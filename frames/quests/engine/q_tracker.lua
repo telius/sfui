@@ -36,7 +36,8 @@ local isMythicSuppressed = false
 local SuppressBlizzardTrackers, RestoreBlizzardTrackers
 
 local SECTION_RANKS = {
-    skills       = 5,
+    camelot_dungeon = 1,
+    skills          = 5,
     abundance    = 8,
     scenario     = 10,
     events       = 20,
@@ -59,6 +60,140 @@ local function SortSectionsComparator(a, b)
     local rB = SECTION_RANKS[b.id] or 99
     return rA < rB
 end
+
+-- ─── Forever / Classic Dungeon Objective Filtering ──────────────────────────
+local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+    or (sfui.common and sfui.common.issecretvalue)
+    or _G.issecretvalue
+    or function() return false end
+
+local QUEST_CAPABLE_SECTIONS = {
+    dungeons  = true,
+    class     = true,
+    quests    = true,
+    campaign  = true,
+    important = true,
+    meta      = true,
+}
+
+local function NormalizeDungeonToken(str)
+    if str == nil or issecretvalue(str) or type(str) ~= "string" then
+        return ""
+    end
+    return (str:lower():gsub("[^%a%d]", ""))
+end
+
+local function DungeonFamily(id)
+    if type(id) ~= "string" then return id end
+    if id:find("^scarlet_monastery_") then return "scarlet_monastery" end
+    if id:find("^dire_maul_") then return "dire_maul" end
+    if id:find("^maraudon_") then return "maraudon" end
+    if id:find("^stratholme_") then return "stratholme" end
+    if id == "lower_blackrock_spire" or id == "upper_blackrock_spire" then
+        return "blackrock_spire"
+    end
+    return id
+end
+
+local function IsInDungeonFilterMode()
+    if SfuiDB and SfuiDB.questlogDungeonHideNonDungeon == false then
+        return false
+    end
+    if type(_G.IsInInstance) ~= "function" then
+        return false
+    end
+    local inInst, instType = _G.IsInInstance()
+    if issecretvalue(inInst) or issecretvalue(instType) or not inInst then
+        return false
+    end
+    return (instType == "party" or instType == "raid")
+end
+
+local function GetCurrentDungeonContext()
+    local curDungeonID = nil
+    local dj = sfui.dj_camelot
+    if dj and dj.GetCurrentInstanceDungeon then
+        curDungeonID = dj.GetCurrentInstanceDungeon()
+    end
+
+    local instName = _G.GetInstanceInfo and (_G.GetInstanceInfo()) or nil
+    local realZone = _G.GetRealZoneText and _G.GetRealZoneText() or nil
+    if not curDungeonID and dj and dj.GetDungeonByName and instName and not issecretvalue(instName) and instName ~= "" then
+        local d = dj.GetDungeonByName(instName)
+        curDungeonID = d and d.id or nil
+    end
+
+    return curDungeonID, DungeonFamily(curDungeonID), NormalizeDungeonToken(instName), NormalizeDungeonToken(realZone)
+end
+
+local function IsBlockInCurrentDungeon(block, sec, curDungeonID, curFamily, instNorm, realZoneNorm)
+    if not block or not block.questID or block.questID <= 0 then
+        return false
+    end
+
+    local dj = sfui.dj_camelot
+    local qData = dj and dj.GetQuestDungeon and dj.GetQuestDungeon(block.questID)
+    if qData and qData.dungeon and qData.dungeon.id then
+        if curFamily then
+            return DungeonFamily(qData.dungeon.id) == curFamily
+        end
+        if curDungeonID then
+            return qData.dungeon.id == curDungeonID
+        end
+        return instNorm ~= "" and NormalizeDungeonToken(qData.dungeon.name) == instNorm
+    end
+
+    -- Fallback for dungeon quests not indexed in dj_camelot
+    local zNorm = NormalizeDungeonToken(block.zoneName)
+    if zNorm ~= "" and ((instNorm ~= "" and zNorm == instNorm) or (realZoneNorm ~= "" and zNorm == realZoneNorm)) then
+        return true
+    end
+    if sec and sec.isCurrentZone then
+        return true
+    end
+    if sec and sec.id == "dungeons" and (zNorm == "" or zNorm == "dungeon" or zNorm == "dungeons" or zNorm == "raid") then
+        return true
+    end
+    return false
+end
+
+local function FilterSectionsForDungeon(sections)
+    if not sections or not IsInDungeonFilterMode() then
+        return sections
+    end
+
+    local curDungeonID, curFamily, instNorm, realZoneNorm = GetCurrentDungeonContext()
+    local out = {}
+
+    for _, sec in ipairs(sections) do
+        if sec.id == "camelot_dungeon" or sec.id == "scenario" then
+            table_insert(out, sec)
+        elseif sec.blocks and #sec.blocks > 0 and (
+            QUEST_CAPABLE_SECTIONS[sec.id]
+            or sec.isZoneSection
+            or (type(sec.id) == "string" and sec.id:find("^zone_"))
+        ) then
+            local kept = {}
+            for _, b in ipairs(sec.blocks) do
+                if IsBlockInCurrentDungeon(b, sec, curDungeonID, curFamily, instNorm, realZoneNorm) then
+                    table_insert(kept, b)
+                end
+            end
+            if #kept > 0 then
+                local copySec = {}
+                for k, v in pairs(sec) do
+                    copySec[k] = v
+                end
+                copySec.blocks = kept
+                copySec.count = #kept
+                table_insert(out, copySec)
+            end
+        end
+    end
+
+    return out
+end
+Tracker.FilterSectionsForDungeon = FilterSectionsForDungeon
 
 -- ─── Throttled Update Loop ──────────────────────────────────────────────────
 local _activeTrackerErrorMod = nil
@@ -123,10 +258,10 @@ local function _ExecuteAllModulesLayout()
     local isCamelot = sfui.isCamelot or (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
     if not isCamelot then
         table_sort(allSections, SortSectionsComparator)
+        Layout.BuildLayout(container, allSections)
+    else
+        Layout.BuildLayout(container, FilterSectionsForDungeon(allSections))
     end
-
-    -- Run vertical stack layout
-    Layout.BuildLayout(container, allSections)
 end
 
 local function ExecuteLayout()

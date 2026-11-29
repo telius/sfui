@@ -108,6 +108,8 @@ local function IsPanelVisible()
     return state.frame:IsShown() == true
 end
 R.IsPanelVisible = IsPanelVisible
+R.IsShown = IsPanelVisible
+R.IsScanning = function() return state.scanActive == true end
 
 local function NowMs()
     if _G.debugprofilestop then

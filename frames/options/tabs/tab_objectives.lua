@@ -325,6 +325,94 @@ sfui.options.RegisterTab({
             resize_hint:SetTextColor(0.45, 0.45, 0.45, 1)
             resize_hint:SetText("unlock the hud above, then drag the purple handle to reposition it.")
         end
+
+        -- ── Section: Forever / Classic Dungeon Tracker & Onyxia Alert ─────────
+        if not sfui.isRetail then
+            local dj_section = p:CreateFontString(nil, "OVERLAY", g.font)
+            dj_section:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            dj_section:SetTextColor(0.25, 0.85, 1, 1)
+            dj_section:SetText("dungeon tracker & onyxia alert")
+            yOff = yOff - 22
+
+            local enable_dtracker_cb = create_checkbox(p, "enable dungeon run tracker",
+                function()
+                    return SfuiDB.questlogTrackDungeon ~= false
+                end,
+                function(checked)
+                    SfuiDB.questlogTrackDungeon = checked
+                    if sfui.camelot_dungeon and sfui.camelot_dungeon.SetEnabled then
+                        sfui.camelot_dungeon.SetEnabled(checked)
+                    end
+                end,
+                "shows elapsed run timer, boss checklist, xp/hr or rep, and gold earned at the top of the objective tracker while keeping quests visible below.")
+            enable_dtracker_cb:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            yOff = yOff - 28
+
+            local solo_dtracker_cb = create_checkbox(p, "track solo dungeon runs",
+                function()
+                    return SfuiDB.questlogDungeonSolo ~= false
+                end,
+                function(checked)
+                    SfuiDB.questlogDungeonSolo = checked
+                    if sfui.camelot_dungeon and sfui.camelot_dungeon.SetSoloEnabled then
+                        sfui.camelot_dungeon.SetSoloEnabled(checked)
+                    end
+                end,
+                "show the live dungeon tracker even when entering an instance solo without a party.")
+            solo_dtracker_cb:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            yOff = yOff - 28
+
+            local autohide_dtracker_cb = create_checkbox(p, "auto-hide non-dungeon objectives",
+                function()
+                    return SfuiDB.questlogDungeonHideNonDungeon ~= false
+                end,
+                function(checked)
+                    SfuiDB.questlogDungeonHideNonDungeon = checked
+                    if sfui.tracker and sfui.tracker.RequestRefresh then
+                        sfui.tracker.RequestRefresh(0.05)
+                    end
+                end,
+                "automatically hide open-world quests, skills, recipes, challenges, and other non-dungeon objectives while inside a dungeon.")
+            autohide_dtracker_cb:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            yOff = yOff - 28
+
+            local dpreview_btn = CreateFlatButton(p, "show preview", 110, 22)
+            dpreview_btn:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            dpreview_btn:SetScript("OnClick", function()
+                if sfui.camelot_dungeon and sfui.camelot_dungeon.ShowPreview then
+                    sfui.camelot_dungeon.ShowPreview()
+                end
+            end)
+
+            local dhide_preview_btn = CreateFlatButton(p, "hide preview", 110, 22)
+            dhide_preview_btn:SetPoint("LEFT", dpreview_btn, "RIGHT", 10, 0)
+            dhide_preview_btn:SetScript("OnClick", function()
+                if sfui.camelot_dungeon and sfui.camelot_dungeon.HidePreview then
+                    sfui.camelot_dungeon.HidePreview()
+                end
+            end)
+            yOff = yOff - 32
+
+            local onyxia_cb = create_checkbox(p, "onyxia attunement alert",
+                function()
+                    return not (SfuiDB.dungeonjournal and SfuiDB.dungeonjournal.onyxiaAlert == false)
+                end,
+                function(checked)
+                    SfuiDB.dungeonjournal = SfuiDB.dungeonjournal or {}
+                    SfuiDB.dungeonjournal.onyxiaAlert = checked
+                end,
+                "shows a clickable alert when you reach the start level for onyxia attunement (48 alliance, 55 horde) until attuned.")
+            onyxia_cb:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            yOff = yOff - 28
+
+            local onyxia_test_btn = CreateFlatButton(p, "test onyxia alert", 130, 22)
+            onyxia_test_btn:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            onyxia_test_btn:SetScript("OnClick", function()
+                if sfui.dungeonjournal and sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.ShowAlert then
+                    sfui.dungeonjournal.onyxia.ShowAlert(true)
+                end
+            end)
+        end
     end,
     onShow = function(p)
         if p and p._refreshMoversBtn then

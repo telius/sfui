@@ -26,9 +26,7 @@ sfui.dungeon_maps_pack = {
             [1] = { { "ScarletMonastery1_s1", 0.2285, 0.5404, 0.2625, 0.5913 }, { "ScarletMonastery1_s2", 0.7066, 0.5749, 0.7405, 0.6257 } },
         },
         shadowfang_keep = {
-            [1] = { { "ShadowfangKeep1_s1", 0.2525, 0.5554, 0.2864, 0.6063 }, { "ShadowfangKeep1_s2", 0.6497, 0.6961, 0.6836, 0.7470 } },
             [2] = { { "ShadowfangKeep7_s1", 0.5659, 0.8024, 0.5998, 0.8533 } },
-            [3] = { { "ShadowfangKeep6_s1", 0.6677, 0.3084, 0.7016, 0.3593 }, { "ShadowfangKeep6_s2", 0.5289, 0.6018, 0.5629, 0.6527 } },
         },
         the_deadmines = {
             [1] = { { "TheDeadmines1_s1", 0.3313, 0.5898, 0.3653, 0.6407 }, { "TheDeadmines1_s2", 0.4721, 0.8413, 0.5060, 0.8922 }, { "TheDeadmines1_1", 0.3194, 0.0150, 0.6996, 0.1347 } },

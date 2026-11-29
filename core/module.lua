@@ -84,6 +84,7 @@ local LEGACY_DB_ENABLE_CHECKS = {
     pet        = function(db) return db.enablePetBar ~= false end,
     minimap    = function(db) return db.enableMinimap ~= false end,
     buffs      = function(db) return not (db.buffReminders and db.buffReminders.enabled == false) end,
+    lootrolls  = function(db) return not (db.lootrolls and db.lootrolls.enabled == false) end,
 }
 
 --- Check whether a registered module is currently enabled.

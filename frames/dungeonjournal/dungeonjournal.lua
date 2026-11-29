@@ -164,6 +164,8 @@ sfui.db.RegisterDefaults("dungeonjournal", {
     showHiddenInSidebar = false,
     autoHideTrivialPins = false,
     showAllDungeons     = false,
+    onyxiaAlert         = true,
+    onyxiaAlertSeen     = {},
 })
 
 local GetPlayerKey = sfui.common.get_player_unique_key
@@ -2096,6 +2098,10 @@ function sfui.dungeonjournal.CreateFrame()
         end
     end)
 
+    if sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.AttachHeaderButton then
+        sfui.dungeonjournal.onyxia.AttachHeaderButton(frame, showMapBtn)
+    end
+
     local mapMenu = CreateFrame("Frame", nil, frame, "BackdropTemplate")
     frame.mapMenu = mapMenu
     mapMenu:SetFrameStrata("DIALOG")
@@ -2364,6 +2370,9 @@ function sfui.dungeonjournal.CreateFrame()
     EnsureExternalTabButtons()
 
     frame:HookScript("OnShow", function()
+        if sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.RefreshHeaderButton then
+            sfui.dungeonjournal.onyxia.RefreshHeaderButton()
+        end
         if journalThemeDirty then
             journalThemeDirty = false
             if not IsExternalTab() then
@@ -2613,6 +2622,11 @@ function sfui.dungeonjournal_debug_info()
     _djDebug.selectedMode    = selectedMode
     _djDebug.selectedTab     = selectedTab
     _djDebug.selectedDungeon = selectedDungeonID
+    if sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.GetDebugInfo then
+        local oi = sfui.dungeonjournal.onyxia.GetDebugInfo()
+        _djDebug.onyxiaEligible = oi.eligible
+        _djDebug.onyxiaAttuned  = oi.attuned
+    end
     return _djDebug
 end
 

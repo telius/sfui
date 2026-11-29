@@ -780,3 +780,20 @@ if sfui.events then
         sfui.events.RegisterMessage("SFUI_RECIPE_BATCH_UPDATED", E.InvalidateCrafts)
     end
 end
+
+-- ── Diagnostics Helper ────────────────────────────────────────────────────────
+local _craftingDebug = {}
+function C.GetDebugInfo()
+    local cachedRecipes = 0
+    for _ in pairs(ecoCache) do cachedRecipes = cachedRecipes + 1 end
+    local rosterCount = (type(rosterCache) == "table") and #rosterCache or 0
+    _craftingDebug.enabled      = true
+    _craftingDebug.priceSource  = (P and P.GetSourceSummary) and P.GetSourceSummary() or "none"
+    _craftingDebug.hasPrice     = (P and P.HasAnyPriceSource) and P.HasAnyPriceSource() or false
+    _craftingDebug.cachedEco    = cachedRecipes
+    _craftingDebug.rosterCount  = rosterCount
+    _craftingDebug.radarShown   = (C.radar and C.radar.IsShown) and C.radar.IsShown() or false
+    _craftingDebug.radarScan    = (C.radar and C.radar.IsScanning) and C.radar.IsScanning() or false
+    return _craftingDebug
+end
+sfui.crafting_debug_info = C.GetDebugInfo

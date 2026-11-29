@@ -665,6 +665,22 @@ function sfui.mem.GetModuleStats()
     end
     stats["lootfeed"] = lfStats
 
+    -- Loot Rolls Module
+    local lrStats = {
+        name = "loot rolls",
+        status = "|cff888888idle|r",
+        line1 = "rolls: 0 act / 0 pool",
+        line2 = "chat: idle • loop: off",
+    }
+    local lr = GetDebug("lootrolls_debug_info", "lootrolls")
+    if lr then
+        local actR = tonumber(lr.activeRolls) or 0
+        lrStats.status = (actR > 0 and "|cff00ff88active|r") or (lr.enabled and "|cff888888idle|r") or "|cffff4444disabled|r"
+        lrStats.line1 = string_format("rolls: %d act / %d pool • rollers: %d", actR, tonumber(lr.rowPool) or 0, tonumber(lr.rollerPool) or 0)
+        lrStats.line2 = string_format("chat: %s • loop: %s", lr.chatHooked and "listening" or "idle", lr.updateLoop and "|cff00ff88on|r" or "off")
+    end
+    stats["lootrolls"] = lrStats
+
     -- Frame Hider Module
     local hideMod = {
         name = "frame hider",
@@ -707,9 +723,33 @@ function sfui.mem.GetModuleStats()
         if dj then
             djStats.status = dj.isShown and "|cff00ff88open|r" or (dj.isCreated and "|cff888888ready|r" or "|cff888888idle|r")
             djStats.line1 = string_format("frame: %s • mode: %s", dj.isCreated and "ready" or "none", tostring(dj.selectedMode or "dungeons"))
-            djStats.line2 = string_format("dungeon: %s • tab: %s", tostring(dj.selectedDungeon or "none"), tostring(dj.selectedTab or "loot"))
+            local onyStr = dj.onyxiaAttuned and "attuned" or (dj.onyxiaEligible and "ready" or "locked")
+            djStats.line2 = string_format("dungeon: %s • tab: %s • onyxia: %s", tostring(dj.selectedDungeon or "none"), tostring(dj.selectedTab or "loot"), onyStr)
         end
         stats["dungeonjournal"] = djStats
+
+        -- Forever / Classic Dungeon Run Tracker Module
+        local cdStats = {
+            name = "dungeon run tracker",
+            status = "|cff888888idle|r",
+            line1 = "run: none",
+            line2 = "listeners: idle • timer: off",
+        }
+        local cd = GetDebug("camelot_dungeon_debug_info", "camelot_dungeon")
+        if cd then
+            if cd.preview then
+                cdStats.status = "|cffff9900preview|r"
+            elseif cd.active then
+                cdStats.status = "|cff00ff88in instance|r"
+            elseif cd.enabled then
+                cdStats.status = "|cff888888idle|r"
+            else
+                cdStats.status = "|cffff4444disabled|r"
+            end
+            cdStats.line1 = string_format("run: %s • bosses: %d/%d", tostring(cd.dungeonID or "none"), tonumber(cd.killed) or 0, tonumber(cd.total) or 0)
+            cdStats.line2 = string_format("listeners: %s • timer: %s", cd.listeners and "hooked" or "idle", cd.timerOn and "|cff00ff881hz|r" or "off")
+        end
+        stats["camelot_dungeon"] = cdStats
 
         -- Recipe Catalogue Module (Camelot / Classic)
         local recStats = {
@@ -725,6 +765,21 @@ function sfui.mem.GetModuleStats()
             recStats.line2 = string_format("filter: %s • %d shown • %d pinned • %d map pins", tostring(rec.activeFilter or "all"):lower(), tonumber(rec.shownCount) or 0, tonumber(rec.pinnedCount) or 0, tonumber(rec.mapPins) or 0)
         end
         stats["recipes"] = recStats
+
+        -- Crafting Profit & Radar Module (Camelot / Classic)
+        local crStats = {
+            name = "craft profit & radar",
+            status = "|cff888888idle|r",
+            line1 = "prices: none",
+            line2 = "cached: 0 • radar: closed",
+        }
+        local cr = GetDebug("crafting_debug_info", "crafting")
+        if cr then
+            crStats.status = cr.radarScan and "|cff00ffffscanning|r" or (cr.radarShown and "|cff00ff88radar open|r" or (cr.hasPrice and "|cff00ff88ready|r" or "|cff888888no prices|r"))
+            crStats.line1 = string_format("prices: %s", tostring(cr.priceSource or "none"):lower())
+            crStats.line2 = string_format("eco cache: %d • roster: %d • radar: %s", tonumber(cr.cachedEco) or 0, tonumber(cr.rosterCount) or 0, cr.radarShown and "open" or "closed")
+        end
+        stats["crafting"] = crStats
 
         -- Spell Rank-Up Automation (Camelot / Classic)
         local rankMod = {

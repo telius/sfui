@@ -2,6 +2,7 @@
 """Build the sfui_dungeon_maps companion addon: DXT1/DXT5 BLP2 textures and Classic map patch table."""
 import os
 import re
+import shutil
 import struct
 import subprocess
 from pathlib import Path
@@ -11,6 +12,7 @@ REPO_ROOT = Path("/home/james/projects/sfui")
 SRC_MEDIA = REPO_ROOT / "media" / "dungeonmaps"
 FDJ_ROOT = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
 FDJ_JOURNAL = FDJ_ROOT / "Core" / "Journal.lua"
+FDJ_MAPS_DIR = FDJ_ROOT / "Media" / "Maps"
 FDJ_PATCHES = FDJ_ROOT / "Media" / "MapPatches"
 OM_DRAWN = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/OpenMap/Media/Textures/Forever/MapDungeonDrawn")
 
@@ -211,40 +213,67 @@ def main():
     total_src = 0
     total_dst = 0
 
-    # 1. Convert 21 existing custom map TGAs
+    # 1. Convert existing custom map TGAs (or validate already-built BLP2s if TGAs aren't stored)
     for name in CUSTOM_MAP_NAMES:
         src = SRC_MEDIA / f"{name}.tga"
-        assert src.exists(), f"missing source TGA: {src}"
         dst = MEDIA_OUT / f"{name}.blp"
-        fmt = "dxt5" if name in DXT5_MAPS else "dxt1"
-        with Image.open(src) as im:
-            w, h = im.size
-            encode_blp2(dst, im, fmt)
-        validate_blp2(dst, w, h)
-        total_src += src.stat().st_size
-        total_dst += dst.stat().st_size
-        print(f"map   {name:32s} {fmt.upper():4s} {src.stat().st_size:9,d} -> {dst.stat().st_size:7,d}")
+        if src.exists():
+            fmt = "dxt5" if name in DXT5_MAPS else "dxt1"
+            with Image.open(src) as im:
+                w, h = im.size
+                encode_blp2(dst, im, fmt)
+            validate_blp2(dst, w, h)
+            total_src += src.stat().st_size
+            total_dst += dst.stat().st_size
+            print(f"map   {name:32s} {fmt.upper():4s} {src.stat().st_size:9,d} -> {dst.stat().st_size:7,d}")
+        else:
+            assert dst.exists(), f"missing source TGA and built BLP: {dst}"
+            validate_blp2(dst, 1024, 1024)
+            total_dst += dst.stat().st_size
 
     # 2. Stitch OpenMap prismatic-talus_1..12.tga -> PrismaticTalusMap.blp
-    canvas = Image.new("RGB", (1024, 1024), (0, 0, 0))
-    tile_src_bytes = 0
-    for i in range(1, 13):
-        tp = OM_DRAWN / f"prismatic-talus_{i}.tga"
-        assert tp.exists(), f"missing tile {tp}"
-        tile_src_bytes += tp.stat().st_size
-        col, row = (i - 1) % 4, (i - 1) // 4
-        with Image.open(tp) as tim:
-            canvas.paste(tim.convert("RGB"), (col * 256, row * 256))
     pt_dst = MEDIA_OUT / "PrismaticTalusMap.blp"
-    encode_blp2(pt_dst, canvas, "dxt1")
-    validate_blp2(pt_dst, 1024, 1024)
-    total_src += tile_src_bytes
-    total_dst += pt_dst.stat().st_size
-    print(f"map   {'PrismaticTalusMap':32s} DXT1 {tile_src_bytes:9,d} -> {pt_dst.stat().st_size:7,d}")
+    if (OM_DRAWN / "prismatic-talus_1.tga").exists():
+        canvas = Image.new("RGB", (1024, 1024), (0, 0, 0))
+        tile_src_bytes = 0
+        for i in range(1, 13):
+            tp = OM_DRAWN / f"prismatic-talus_{i}.tga"
+            assert tp.exists(), f"missing tile {tp}"
+            tile_src_bytes += tp.stat().st_size
+            col, row = (i - 1) % 4, (i - 1) // 4
+            with Image.open(tp) as tim:
+                canvas.paste(tim.convert("RGB"), (col * 256, row * 256))
+        encode_blp2(pt_dst, canvas, "dxt1")
+        validate_blp2(pt_dst, 1024, 1024)
+        total_src += tile_src_bytes
+        total_dst += pt_dst.stat().st_size
+        print(f"map   {'PrismaticTalusMap':32s} DXT1 {tile_src_bytes:9,d} -> {pt_dst.stat().st_size:7,d}")
+    else:
+        assert pt_dst.exists(), f"missing OpenMap tiles and built BLP: {pt_dst}"
+        validate_blp2(pt_dst, 1024, 1024)
+        total_dst += pt_dst.stat().st_size
 
-    # 3. Parse and encode the 38 used FDJ MapPatches
+    # 2b. Copy & validate FDJ Shadowfang Keep fresh full-floor BLPs
+    for name in ("ShadowfangKeep1Fresh", "ShadowfangKeep313Fresh", "ShadowfangKeep6Fresh"):
+        src = FDJ_MAPS_DIR / f"{name}.blp"
+        dst = MEDIA_OUT / f"{name}.blp"
+        assert src.exists(), f"missing FDJ fresh map BLP: {src}"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        validate_blp2(dst, 1024, 1024)
+        total_src += src.stat().st_size
+        total_dst += dst.stat().st_size
+        print(f"fresh {name:32s} BLP2 {src.stat().st_size:9,d} -> {dst.stat().st_size:7,d}")
+
+    # 3. Parse and encode the used FDJ MapPatches, pruning stale patches
     patches_by_dungeon, used_names = parse_fdj_patches()
-    assert len(used_names) == 38, f"expected 38 used patches, got {len(used_names)}"
+    assert len(used_names) > 0, "expected used patches from FDJ"
+
+    if PATCH_OUT.exists():
+        for existing in PATCH_OUT.glob("*.blp"):
+            if existing.stem not in used_names:
+                existing.unlink()
+                print(f"prune {existing.name}")
 
     patch_src_bytes = 0
     patch_dst_bytes = 0

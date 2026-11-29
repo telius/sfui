@@ -118,6 +118,7 @@ local hookedBlizzFrames        = {}
 local hoveredWidget            = nil -- active row or roll button under cursor
 local testSeq                  = -100
 local chatListenerActive       = false
+local tickerActive             = false
 local eventCallbacks           = nil
 
 -- Reusable scratch lists for zero-allocation tooltip sorting
@@ -1458,7 +1459,8 @@ local function HandleLootRollChatMsg(_, msg)
     end
 end
 
-OnTickerUpdate = function(_, elapsed)
+OnTickerUpdate = function(arg1, arg2)
+    local elapsed = (type(arg1) == "number" and arg1) or (type(arg2) == "number" and arg2) or 0
     local count = #activeRolls
     if count == 0 then return end
     local now = GetTime()
@@ -1524,7 +1526,16 @@ end
 
 SyncActiveListeners = function()
     local active = (#activeRolls > 0)
-    if container then
+    if sfui.events and sfui.events.RegisterUpdate and sfui.events.UnregisterUpdate then
+        if active and not tickerActive then
+            tickerActive = true
+            sfui.events.RegisterUpdate("SfuiLootRolls", 0.05, OnTickerUpdate)
+        elseif not active and tickerActive then
+            tickerActive = false
+            sfui.events.UnregisterUpdate("SfuiLootRolls")
+        end
+    elseif container then
+        tickerActive = active
         container:SetScript("OnUpdate", active and OnTickerUpdate or nil)
     end
     if sfui.events and sfui.events.RegisterEvent then
@@ -1837,8 +1848,16 @@ function sfui.lootrolls.TriggerTestRoll()
     UpdateRowCounts(r2)
 end
 
+if sfui.db and sfui.db.RegisterDefaults and sfui.config and sfui.config.lootrolls then
+    sfui.db.RegisterDefaults("lootrolls", sfui.config.lootrolls)
+end
+
 sfui.RegisterModule("lootrolls", {
     OnInit = function()
+        if sfui.db and sfui.db.RegisterDefaults and sfui.config and sfui.config.lootrolls then
+            sfui.db.RegisterDefaults("lootrolls", sfui.config.lootrolls)
+            return
+        end
         SfuiDB = SfuiDB or {}
         SfuiDB.lootrolls = SfuiDB.lootrolls or {}
         local db = SfuiDB.lootrolls
@@ -1920,6 +1939,9 @@ function sfui.lootrolls.GetDebugInfo()
     _lrDebug.enabled     = IsEnabled()
     _lrDebug.activeRolls = #activeRolls
     _lrDebug.rowPool     = #rowPool
+    _lrDebug.rollerPool  = #rollerNodePool
     _lrDebug.chatHooked  = chatListenerActive
+    _lrDebug.updateLoop  = tickerActive
     return _lrDebug
 end
+sfui.lootrolls_debug_info = sfui.lootrolls.GetDebugInfo

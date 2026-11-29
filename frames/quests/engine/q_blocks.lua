@@ -78,8 +78,14 @@ local function Header_OnEnter(self)
         tip:AddLine("|cff888888right-click: open legacy challenges|r", 1, 1, 1)
     elseif secID == "achievements" then
         tip:AddLine("|cff888888right-click: open achievements|r", 1, 1, 1)
+    elseif self._sec and self._sec.rightClickHint then
+        tip:AddLine("|cff888888right-click: " .. tostring(self._sec.rightClickHint) .. "|r", 1, 1, 1)
     end
-    tip:AddLine("|cff888888shift-click: untrack all " .. itemWord .. " in category|r", 1, 1, 1)
+    if self._sec and self._sec.shiftClickHint then
+        tip:AddLine("|cff888888shift-click: " .. tostring(self._sec.shiftClickHint) .. "|r", 1, 1, 1)
+    else
+        tip:AddLine("|cff888888shift-click: untrack all " .. itemWord .. " in category|r", 1, 1, 1)
+    end
     local layout = sfui.tracker and sfui.tracker.layout
     if layout and layout.CanAbandonSection and layout.CanAbandonSection(self._sec) then
         tip:AddLine("|cff888888ctrl-click: abandon all quests in section|r", 1, 1, 1)
@@ -102,7 +108,10 @@ local function Header_OnClick(self, button)
     if not secID or not currentSec then return end
 
     if button == "RightButton" then
-        if secID == "challenges" or secID == "camelot_challenges" then
+        if currentSec.OnRightClick then
+            currentSec.OnRightClick(self)
+            return
+        elseif secID == "challenges" or secID == "camelot_challenges" then
             if _G.ToggleLegacyChallenges then
                 _G.ToggleLegacyChallenges()
             elseif _G.LegacySystemFrame_LoadUI then

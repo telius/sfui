@@ -418,12 +418,20 @@ function Layout.BuildLayout(container, sections)
                 end
 
                 local countVal = sec.count or (sec.blocks and #sec.blocks) or 0
-                if isCollapsed then
+                if type(sec.countText) == "string" then
+                    if isCollapsed then
+                        header.count:SetText(sec.countText .. "  +")
+                    else
+                        header.count:SetText(sec.countText)
+                    end
+                elseif isCollapsed then
                     header.count:SetFormattedText("%d  +", countVal)
                 else
                     header.count:SetFormattedText("%d", countVal)
                 end
-                if header.isCamelotHeader then
+                if sec.countColor then
+                    header.count:SetTextColor(sec.countColor[1] or 1, sec.countColor[2] or 1, sec.countColor[3] or 1, 1)
+                elseif header.isCamelotHeader then
                     local pal = sfui.theme and sfui.theme.GetPalette()
                     if pal and pal.dimTextColor then
                         header.count:SetTextColor(pal.dimTextColor[1], pal.dimTextColor[2], pal.dimTextColor[3], 1)
@@ -437,6 +445,10 @@ function Layout.BuildLayout(container, sections)
                 header.secID = sec.id
                 header._sec = sec
                 header._isZoneSec = isZoneSec
+
+                if type(sec.onHeaderReady) == "function" then
+                    sec.onHeaderReady(header)
+                end
 
                 yOffset = yOffset - (header:GetHeight() or 20) - 2
                 hasAnyVisibleContent = true
