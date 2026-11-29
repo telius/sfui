@@ -1,21 +1,22 @@
 # changelog
 
-## v1.155 (2026-11-24)
+## v1.156 (2026-11-29)
 
 ### new features & improvements
 
-- **camelot cave map overlays (`sfui_overlay_maps/data/overlay_maps_camelot.lua`, `sfui_overlay_maps/media/`, `frames/map/overlay.lua`, `scripts/generate_overlay_poc.py`)**:
-  - added baked camelot cave minimap overlay tiles and area-sorted unmapped cave lookup so smaller nested caves resolve cleanly over larger enclosing zones.
-- **multi-account sync compression & protocol optimization (`frames/sync/codec.lua`, `frames/sync/merge.lua`, `frames/sync/sync.lua`, `frames/sync/hud.lua`)**:
-  - added native `C_EncodingUtil` cbor + deflate + base64 wire compression (`2~` / `3~`) with backward-compatible fallback, safe unsent-snapshot queue coalescing, single-encode multi-channel fanout, and ordered throttle retry/backoff across addon and battle.net channels.
-  - stripped quest tables from `DATA_ALT` with signature-based no-op skip, switched live vendor/trainer/drop/quest contact updates to single-entry `DELTA_CONTACT` packets, added hash-based `DATA_MAIL` manifest reconciliation, removed redundant outbound `deep_copy` allocations, added instant `DATA_ACTIVE_QUESTS` and multibox hud pushes on synced party join, suppressed non-join roster `HELLO` bursts, and backed off idle solo quest-sync ticks to 20s.
-- **quest sync tracker & tooltip completion clarity (`frames/quests/helpers/q_common.lua`, `frames/quests/helpers/q_tooltip.lua`, `frames/quests/modules/q_camelot.lua`, `frames/quests/modules/q_camelot_class.lua`, `frames/quests/modules/q_quests.lua`, `frames/sync/merge.lua`, `frames/sync/sync.lua`)**:
-  - added monotonic quest-delta revision checks, pure active-quest digest recovery (`DATA_ACTIVE_QUESTS`), party-vs-battle.net broadcast deduplication, derived completion when all objectives finish, `(all complete)` collapsed tags and clear peer completion/progress lines in the objective tracker, canonical forever party unit caching with unit/object tooltip completion synthesis, and shared per-refresh peer snapshots across tracker modules and tooltips.
-- **classic gear scoring & armor validation (`frames/gear/highest.lua`, `frames/gear/highest/scorer.lua`, `frames/gear/highest/tooltips.lua`, `frames/gear/highest/validator.lua`, `frames/gear/upgrades.lua`)**:
-  - tuned classic/forever armor subclass tiebreakers by role (healer, tank, melee dps), smoothed the level 40+ mail/plate transition while keeping holy paladin armor unrestricted, exempted future-unlock armor red tooltip text during lookahead checks, and invalidated gear validation caches on skill line updates.
+- **shaman totem bar calls & totemic recall (`frames/bars/totembar.lua`, `frames/options/tabs/tab_classutility.lua`, `config.lua`, `core.lua`)**:
+  - added unified multicast call support for call of the elements, call of the ancestors, and call of the spirits on the left of the totem bar with mouse-wheel/right-click call switching, per-call server slot syncing, empty/skip slot selection, and automatic class utility keybind handoff with classic era `/castsequence` fallback.
+  - added totemic recall (`36936`) button on the right of the totem bar with active-totem alpha feedback, cooldown tracking, `/click SfuiTotemRecallBtn` macro support, and bar visibility toggles in class utility options.
+- **camelot craft profit engine & radar (`frames/crafting/engine.lua`, `frames/crafting/prices.lua`, `frames/crafting/professions.lua`, `frames/crafting/radar.lua`, `frames/crafting/tooltips.lua`, `frames/crafting/trainer.lua`, `frames/options/tabs/tab_recipes.lua`, `commands.lua`)**:
+  - added tsm/auctionator freshness-aware pricing, recipe break-even and cross-alt sub-craft arbitrage calculations, inline professions/trainer profit annotations, tooltips, and the on-demand `/sf craft` profit radar.
+- **pooled group loot rolls ui (`frames/gear/lootrolls.lua`, `frames/gear/lootfeed.lua`, `frames/options/tabs/tab_lootfeed.lua`, `config.lua`)**:
+  - added a lightweight pooled replacement for blizzard group loot roll frames with configurable sizing, growth direction, timers, and a test roll button in loot options.
+- **action bar presets & shared bars (`frames/actionbars/presets.lua`, `frames/options/tabs/tab_actionbars.lua`, `commands.lua`)**:
+  - added action bar presets, per-spec auto-save/restore, shared utility bars across specs, and `/sf bars` slash commands.
+- **shaman reminders & camelot data/ui updates (`frames/reminders/buffs_data.lua`, `frames/options/tabs/tab_buffs.lua`, `frames/fishing/fishing_atlas.lua`, `frames/fishing/fishing_hud.lua`, `frames/professions/`, `frames/quests/modules/q_camelot_recipes.lua`, `frames/merchant/merchant.lua`, `frames/alts/alts.lua`, `data/`)**:
+  - added preferred shaman shield reminder selection (`auto`, `lightning shield`, `water shield`) and updated camelot recipe, fishing, dungeon journal, and merchant/alt integrations.
 
 ### bug fixes & reliability
 
-- **sync handshake & queue hygiene (`frames/sync/sync.lua`, `frames/sync/codec.lua`)**:
-  - gated tracked-skill and pinned-recipe force broadcasts strictly to manifest handshakes so targeted quest `WANT` pulls no longer re-blast skills and pinned recipes.
-  - isolated inbound chunk reassembly buffers per channel and bounded `FlushQueue` under persistent throttle.
+- **active & multicast totem textures (`frames/bars/totembar.lua`)**:
+  - fixed ranked totems summoned via call spells swapping to question-mark textures by forwarding `GetTotemInfo` icon/spellid and `C_ActionBar.GetActionTexture` fallbacks, stripping trailing roman numeral ranks in `StripRank`, and preventing `INV_Misc_QuestionMark` misses from poisoning `iconCache`.
