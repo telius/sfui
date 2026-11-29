@@ -214,6 +214,11 @@ end
 
 local function CompareEntries(a, b)
     if a.state ~= b.state then return a.state < b.state end
+    if a.net ~= b.net then
+        if a.net == nil then return false end
+        if b.net == nil then return true end
+        return a.net > b.net
+    end
     if a.diff ~= b.diff then return a.diff < b.diff end
     if a.minSkill ~= b.minSkill then return a.minSkill > b.minSkill end
     return (a.r.name or "") < (b.r.name or "")
@@ -232,12 +237,25 @@ local function FormatRow(entry, itemID, multi)
     local hex = (entry.state == STATE_KNOWN and DIFFICULTY_HEX[entry.diff]) or HEX_UNKNOWN
     local left = string_format("  |cff%s%s|r |cff%sx%d|r", hex, r.name or ("#" .. r.id), HEX_DIM, count)
 
+    local profitTag = ""
+    if entry.net ~= nil and sfui.crafting and sfui.crafting.FormatProfitTag then
+        profitTag = sfui.crafting.FormatProfitTag(entry.net, entry.margin, entry.isOutlier, "profit")
+    end
+
     local right
     if entry.state == STATE_KNOWN then
-        right = multi and JoinNames(entry.known, MAX_ROW_NAMES) or ""
+        local names = multi and JoinNames(entry.known, MAX_ROW_NAMES) or ""
+        if profitTag ~= "" and names ~= "" then
+            right = profitTag .. "  " .. names
+        elseif profitTag ~= "" then
+            right = profitTag
+        else
+            right = names
+        end
     elseif entry.state == STATE_LEARNABLE then
-        right = "|cff00ff88can learn|r"
-        if multi then right = right .. " " .. JoinNames(entry.learn, MAX_ROW_NAMES) end
+        local learnPart = "|cff00ff88can learn|r"
+        if multi then learnPart = learnPart .. " " .. JoinNames(entry.learn, MAX_ROW_NAMES) end
+        right = (profitTag ~= "") and (profitTag .. "  " .. learnPart) or learnPart
     else
         right = string_format("|cffffbb33needs %d|r", entry.minSkill)
         if multi then right = right .. " " .. JoinNames(entry.needs, MAX_ROW_NAMES) end
@@ -252,6 +270,12 @@ local function BuildLines(itemID, expanded)
 
     local ros = roster or BuildRoster()
     local groups, groupList = {}, {}
+    local craft = sfui.crafting
+    local useProfit = craft and craft.IsEnabled and craft.IsEnabled()
+        and craft.GetSetting and craft.GetSetting("showReagentTooltipProfit")
+        and craft.engine and craft.engine.Get
+    local anyKnownPriced = false
+    local anyKnownProfitable = false
 
     for _, sid in ipairs(sids) do
         local r = recipes[sid]
@@ -274,6 +298,22 @@ local function BuildLines(itemID, expanded)
 
             entry.state = (#entry.known > 0 and STATE_KNOWN) or (#entry.learn > 0 and STATE_LEARNABLE) or STATE_NEEDS_SKILL
             entry.diff = GetDifficulty(r.colors, bestRank) or 4
+
+            if useProfit and (entry.state == STATE_KNOWN or entry.state == STATE_LEARNABLE) then
+                local eco = craft.engine.Get(r.id)
+                local net, margin = craft.engine.PickNet(eco)
+                if type(net) == "number" then
+                    entry.net = net
+                    entry.margin = margin
+                    entry.isOutlier = eco and eco.isOutlier
+                    if entry.state == STATE_KNOWN then
+                        anyKnownPriced = true
+                        if net >= 0 then
+                            anyKnownProfitable = true
+                        end
+                    end
+                end
+            end
 
             local g = groups[r.skillID]
             if not g then
@@ -345,6 +385,12 @@ local function BuildLines(itemID, expanded)
 
     if expandable and not expanded then
         lines[#lines + 1] = { string_format("|cff%shold shift to show all recipes|r", HEX_DIM), "" }
+    end
+    if useProfit and anyKnownPriced and not anyKnownProfitable and craft.prices and craft.prices.GetAHPrice then
+        local rawPrice = craft.prices.GetAHPrice(itemID)
+        if rawPrice then
+            lines[#lines + 1] = { string_format("|cff%sraw ah price beats known crafts|r", HEX_DIM), "" }
+        end
     end
     local isFishSpecies = sfui.fishing_data and sfui.fishing_data.GetAllSpecies and sfui.fishing_data.GetAllSpecies()[itemID] ~= nil
     local db = sfui.recipes_camelot
@@ -460,6 +506,8 @@ if sfui.events then
         sfui.events.RegisterMessage("SFUI_RECIPE_KNOWN_UPDATED", OnDataChanged)
         sfui.events.RegisterMessage("SFUI_RECIPE_BATCH_UPDATED", OnDataChanged)
         sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", OnDataChanged)
+        sfui.events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnDataChanged)
+        sfui.events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnDataChanged)
     end
 end
 

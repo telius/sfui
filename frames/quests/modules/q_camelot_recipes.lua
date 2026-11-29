@@ -641,6 +641,12 @@ function CamelotRecipesModule:Init(engine)
             sfui.tracker.RequestRefresh(0.02)
             ScheduleRecipesSyncBroadcast(true, false)
         end)
+        local function OnPricesUpdated()
+            self:MarkDirty(0.05)
+            sfui.tracker.RequestRefresh(0.05)
+        end
+        sfui.events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnPricesUpdated)
+        sfui.events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnPricesUpdated)
     end
 
     if sfui.sync and sfui.sync.multibox and sfui.sync.multibox.RegisterPartySubmodule then
@@ -719,6 +725,18 @@ local function CamelotRecipe_OnClick(block, btn)
         return
     end
 
+    if _G.IsAltKeyDown and _G.IsAltKeyDown() then
+        local terms = bData._missingTerms
+        if type(terms) == "table" and #terms > 0 then
+            if sfui.prices and sfui.prices.SearchAuctionator then
+                sfui.prices.SearchAuctionator(terms, recipeName, bData._missingCost)
+            end
+        elseif sfui.common and sfui.common.print then
+            sfui.common.print("all reagents ready for " .. recipeName:lower() .. ".")
+        end
+        return
+    end
+
     if not (InCombatLockdown and InCombatLockdown()) then
         if bData.isLearned and C_TradeSkillUI and C_TradeSkillUI.OpenRecipe then
             C_TradeSkillUI.OpenRecipe(spellID)
@@ -755,14 +773,26 @@ local function CamelotRecipe_Tooltip(tip, owner, bData)
             local rCol, gCol, bCol = 0.85, 0.85, 0.85
             if bd.completed then rCol, gCol, bCol = 0.30, 0.90, 0.35 end
             local rightTxt = string_format("%d / %d", bd.total, bd.req)
+            if not bd.completed and bd.missingCost and bd.missingCost > 0 and sfui.prices and sfui.prices.FormatCompact then
+                rightTxt = rightTxt .. string_format(" |cffffd100(~%s)|r", sfui.prices.FormatCompact(bd.missingCost))
+            end
             tip:AddDoubleLine("  • " .. bd.name, rightTxt, rCol, gCol, bCol, rCol, gCol, bCol)
             if bd.holders then
                 tip:AddLine("      " .. bd.holders, 0.70, 0.78, 0.88, true)
             end
         end
     end
+    if bData._missingCost and bData._missingCost > 0 and sfui.prices and sfui.prices.FormatCompact then
+        tip:AddLine(" ")
+        tip:AddDoubleLine("missing mats cost:", "~" .. sfui.prices.FormatCompact(bData._missingCost), 0.75, 0.80, 0.90, 1, 0.85, 0.25)
+    end
+    if type(bData._craftNet) == "number" and sfui.prices and sfui.prices.FormatSigned then
+        local nHex = (bData._craftNet >= 0) and "40e070" or "ff5555"
+        tip:AddDoubleLine("expected ah net:", string_format("|cff%s%s|r", nHex, sfui.prices.FormatSigned(bData._craftNet)), 0.75, 0.80, 0.90, 1, 1, 1)
+    end
     tip:AddLine(" ")
     tip:AddLine("|cff888888left-click: open recipe / catalogue|r", 1, 1, 1)
+    tip:AddLine("|cff888888alt-click: search missing mats in ah|r", 1, 1, 1)
     tip:AddLine("|cff888888shift-click or right-click: unpin recipe|r", 1, 1, 1)
 end
 
@@ -859,6 +889,9 @@ function CamelotRecipesModule:BuildBlocks(container)
     table_sort(recipeList, CompareCamelotRecipeEntries)
 
     local blocks = {}
+    local totalMissingCost = 0
+    local prices = sfui.prices
+    local engine = sfui.crafting and sfui.crafting.engine
 
     for _, entry in ipairs(recipeList) do
         local spellID = entry.recipeID
@@ -876,6 +909,8 @@ function CamelotRecipesModule:BuildBlocks(container)
         local tooltipBreakdowns = {}
         local allReagentsMet = true
         local hasReagents = false
+        local missingCost = 0
+        local missingTerms = {}
 
         -- 1. Source Line (show vendor / trainer / drop if unlearned on local character and pinned locally)
         local isLearned = C_TradeSkillUI and C_TradeSkillUI.IsRecipeProfessionLearned and C_TradeSkillUI.IsRecipeProfessionLearned(spellID)
@@ -980,16 +1015,59 @@ function CamelotRecipesModule:BuildBlocks(container)
                     lineText = string_format("%s (%d/%d)", rName:lower(), totalCount, req)
                 end
 
+                local lineMissingCost = 0
+                if itemID and not isDone then
+                    local deficit = req - totalCount
+                    if deficit > 0 then
+                        table_insert(missingTerms, rName:lower())
+                        if prices and prices.GetReagentBuyPrice then
+                            local uCost = prices.GetReagentBuyPrice(itemID)
+                            if uCost and uCost > 0 then
+                                lineMissingCost = uCost * deficit
+                                missingCost = missingCost + lineMissingCost
+                            end
+                        end
+                    end
+                end
+
                 table_insert(lines, {
                     text      = lineText,
                     completed = isDone,
                 })
                 table_insert(tooltipBreakdowns, {
-                    name      = rName:lower(),
-                    total     = totalCount,
-                    req       = req,
-                    completed = isDone,
-                    holders   = holderParts and table_concat(holderParts, ", ") or nil,
+                    name        = rName:lower(),
+                    total       = totalCount,
+                    req         = req,
+                    completed   = isDone,
+                    missingCost = (lineMissingCost > 0) and lineMissingCost or nil,
+                    holders     = holderParts and table_concat(holderParts, ", ") or nil,
+                })
+            end
+        end
+
+        if missingCost > 0 then
+            totalMissingCost = totalMissingCost + missingCost
+        end
+
+        local craftNet = nil
+        if engine and engine.Get and engine.PickNet then
+            local eco = engine.Get(spellID)
+            craftNet = engine.PickNet(eco)
+        end
+
+        if (missingCost > 0 or type(craftNet) == "number") and prices and prices.FormatCompact then
+            local sumParts = {}
+            if missingCost > 0 then
+                sumParts[#sumParts + 1] = "buy ~" .. prices.FormatCompact(missingCost)
+            end
+            if type(craftNet) == "number" and prices.FormatSigned then
+                local nHex = (craftNet >= 0) and "40e070" or "ff5555"
+                sumParts[#sumParts + 1] = string_format("net |cff%s%s|r", nHex, prices.FormatSigned(craftNet))
+            end
+            if #sumParts > 0 then
+                table_insert(lines, {
+                    text  = table_concat(sumParts, " · "),
+                    color = { 0.85, 0.85, 0.60, 1.0 },
                 })
             end
         end
@@ -1014,6 +1092,9 @@ function CamelotRecipesModule:BuildBlocks(container)
             isLearned          = isLearned,
             isComplete         = isComplete,
             hasReagents        = hasReagents,
+            _missingCost       = (missingCost > 0) and missingCost or nil,
+            _missingTerms      = (#missingTerms > 0) and missingTerms or nil,
+            _craftNet          = craftNet,
             _recipeEntry       = entry,
             _recipeData        = r,
             _tooltipBreakdowns = tooltipBreakdowns,
@@ -1024,10 +1105,14 @@ function CamelotRecipesModule:BuildBlocks(container)
 
     if #blocks > 0 then
         self._hadBlocks = true
+        local secTitle = "tracked recipes"
+        if totalMissingCost > 0 and prices and prices.FormatCompact then
+            secTitle = string_format("tracked recipes (~%s)", prices.FormatCompact(totalMissingCost))
+        end
         return {
             {
                 id     = "camelot_recipes",
-                title  = "tracked recipes",
+                title  = secTitle,
                 color  = { 1.00, 0.75, 0.35 },
                 blocks = blocks,
             }

@@ -154,6 +154,14 @@ SlashCmdList["SFUI"] = function(msg)
                 sfui.common.print("layout profiles (active: " .. active .. "): " .. (#list > 0 and table.concat(list, ", ") or "default") .. " | usage: /sf profile <save|load|sync> [name]")
             end
         end
+    elseif cmd == "bars" or cmd == "actionbars" or cmd == "ab" then
+        if arg == "" then
+            if sfui.toggle_options_panel then
+                sfui.toggle_options_panel("actionbars")
+            end
+        elseif sfui.actionbars and sfui.actionbars.presets and sfui.actionbars.presets.HandleSlash then
+            sfui.actionbars.presets.HandleSlash(arg)
+        end
     elseif cmd == "reload" or cmd == "popup" or cmd == "reloadpopup" then
         if sfui.hide and sfui.hide.ShowEditModeReloadPopup then
             sfui.hide.ShowEditModeReloadPopup()
@@ -173,6 +181,14 @@ SlashCmdList["SFUI"] = function(msg)
             end
         elseif sfui.recipes and sfui.recipes.ToggleBrowser then
             sfui.recipes.ToggleBrowser(arg ~= "" and arg or nil)
+        end
+    elseif (cmd == "craft" or cmd == "radar" or cmd == "profit") and not sfui.isRetail then
+        if arg == "opt" or arg == "options" or arg == "config" then
+            if sfui.toggle_options_panel then
+                sfui.toggle_options_panel("recipes")
+            end
+        elseif sfui.crafting and sfui.crafting.ToggleRadar then
+            sfui.crafting.ToggleRadar()
         end
     elseif (cmd == "upgrades" or cmd == "upgrade" or cmd == "upg") and not sfui.isRetail then
         if sfui.upgrades and sfui.upgrades.Toggle then
@@ -323,7 +339,7 @@ SlashCmdList["SFUI"] = function(msg)
             if sfui.isRetail then
                 sfui.common.print("commands: /sf find [query] | /sf [tab] | /sf edit | /sf profile <save|load|sync> | /sf theme [mode] | /sf portals | /sfmem | /rl")
             else
-                sfui.common.print("commands: /sf find [query] | /sf [tab] | /sf edit | /sf profile <save|load|sync> | /sf theme [mode] | /sf sets | /sf recipes | /sf portals | /sf shards | /sfmem | /rl | /totembar")
+                sfui.common.print("commands: /sf find [query] | /sf [tab] | /sf edit | /sf profile <save|load|sync> | /sf theme [mode] | /sf sets | /sf recipes | /sf craft | /sf portals | /sf shards | /sfmem | /rl | /totembar")
             end
         end
     else

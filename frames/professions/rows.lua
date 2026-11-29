@@ -296,6 +296,14 @@ function B.CreateRow(parent, index)
     pinIcon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_6")
     row.pinIcon = pinIcon
 
+    -- Craft profit column (shown when craft profit module is active)
+    row.profitText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.profitText:SetPoint("RIGHT", row, "RIGHT", -24, 0)
+    row.profitText:SetWidth(78)
+    row.profitText:SetJustifyH("RIGHT")
+    row.profitText:SetWordWrap(false)
+    row.profitText:Hide()
+
     -- Hover script
     row:SetScript("OnEnter", function(self)
         if not self.recipe then return end
@@ -364,6 +372,24 @@ function B.CreateRow(parent, index)
         -- Cross-alt knowledge annotations
         if sfui.recipes and sfui.recipes.AddAltKnowledgeLines then
             sfui.recipes.AddAltKnowledgeLines(GameTooltip, r)
+        end
+
+        -- Craft profit breakdown (TSM / Auctionator)
+        local craft = sfui.crafting
+        if craft and craft.IsEnabled and craft.IsEnabled() and craft.engine and craft.engine.Get then
+            local eco = (self.entry and self.entry.eco) or craft.engine.Get(r.id)
+            if eco and (eco.costComplete or eco.saleUnit ~= nil or eco.net ~= nil) then
+                GameTooltip:AddLine(" ")
+                local costStr = eco.costComplete and craft.FormatMoneyCompact(eco.cost) or "|cffff5555?|r"
+                local net, margin = craft.engine.PickNet(eco)
+                local netStr = craft.FormatProfitTag(net, margin, eco.isOutlier, "both")
+                local srcTag = eco.source and string.format(" |cff777788[%s %s]|r", eco.source, craft.FormatAge(eco.age)) or ""
+                GameTooltip:AddDoubleLine(
+                    string.format("|cffffd100craft cost:|r %s", costStr),
+                    string.format("|cffffd100net:|r %s%s", netStr, srcTag),
+                    0.9, 0.9, 0.9, 1, 1, 1
+                )
+            end
         end
 
         -- Multi-vendor sources list (when more than 1 friendly source exists)
@@ -809,6 +835,26 @@ function B.UpdateList()
                 row.sourceText:SetText("|cff666666- source unknown (explore to discover)|r")
                 row.pinIcon:Hide()
                 row.bestSource = nil
+            end
+
+            local craft = sfui.crafting
+            local showProfitCol = craft and craft.IsEnabled and craft.IsEnabled()
+                and craft.GetSetting and craft.GetSetting("showBrowserProfit")
+                and craft.engine and craft.engine.Get
+            if showProfitCol then
+                local eco = entry.eco or craft.engine.Get(r.id)
+                local net, margin = craft.engine.PickNet(eco)
+                if eco and not eco.outputItemID and net == nil then
+                    row.profitText:Hide()
+                    row.sourceText:SetPoint("RIGHT", row, "RIGHT", -28, 0)
+                else
+                    row.profitText:SetText(craft.FormatProfitTag(net, margin, eco and eco.isOutlier, craft.GetSetting("tagMode") or "profit"))
+                    row.profitText:Show()
+                    row.sourceText:SetPoint("RIGHT", row.profitText, "LEFT", -6, 0)
+                end
+            else
+                row.profitText:Hide()
+                row.sourceText:SetPoint("RIGHT", row, "RIGHT", -28, 0)
             end
 
             row:Show()

@@ -51,6 +51,8 @@ sfui.options.RegisterTab({
 
         local selectedBarKey = "bar1"
         local selectedBarIndex = 1
+        local presetsMod = sfui.actionbars and sfui.actionbars.presets
+        local refreshPresetsUI = nil
         local all_mouseover_cb
         local lock_cb
 
@@ -381,7 +383,7 @@ sfui.options.RegisterTab({
         barStatusText:SetTextColor(1, 0.85, 0.2, 1)
 
         -- Controls forward declaration for right column sync
-        local bar_enabled_cb, bar_mouseover_cb
+        local bar_enabled_cb, bar_mouseover_cb, bar_shared_cb
         local grid_preset_btn
         local buttons_slider, per_row_slider, size_slider, spacing_slider
 
@@ -400,15 +402,29 @@ sfui.options.RegisterTab({
         function update_pill_highlights()
             for b = 1, 10 do
                 local pill = pillButtons[b]
-                if selectedBarKey == ("bar" .. b) then
-                    pill:GetFontString():SetTextColor(0, 1, 1, 1)
-                else
-                    pill:GetFontString():SetTextColor(0.7, 0.7, 0.7, 1)
+                local isShared = presetsMod and presetsMod.IsBarShared and presetsMod.IsBarShared(b)
+                if pill.SetText then
+                    pill:SetText(isShared and string_format("bar %d*", b) or string_format("bar %d", b))
+                end
+                local fs = pill.GetFontString and pill:GetFontString()
+                if fs then
+                    if selectedBarKey == ("bar" .. b) then
+                        fs:SetTextColor(0, 1, 1, 1)
+                    elseif isShared then
+                        fs:SetTextColor(0.45, 0.85, 0.85, 1)
+                    else
+                        fs:SetTextColor(0.7, 0.7, 0.7, 1)
+                    end
                 end
             end
             if selectedBarKey == "pet" then
                 petPill:GetFontString():SetTextColor(0, 1, 1, 1)
                 barStatusText:SetText("editing: pet bar")
+                if bar_shared_cb then
+                    if bar_shared_cb.SetEnabled then bar_shared_cb:SetEnabled(false) end
+                    if bar_shared_cb.SetAlpha then bar_shared_cb:SetAlpha(0.45) end
+                    if bar_shared_cb.SetChecked then bar_shared_cb:SetChecked(false) end
+                end
                 if grid_preset_btn and grid_preset_btn.SetText then
                     grid_preset_btn:SetText("preset: 1x10 row")
                 end
@@ -420,7 +436,18 @@ sfui.options.RegisterTab({
                 end
             else
                 petPill:GetFontString():SetTextColor(0.7, 0.7, 0.7, 1)
-                barStatusText:SetText(string_format("editing: bar %d", selectedBarIndex or 1))
+                local idx = selectedBarIndex or 1
+                local isCurShared = presetsMod and presetsMod.IsBarShared and presetsMod.IsBarShared(idx) or false
+                if isCurShared then
+                    barStatusText:SetText(string_format("editing: bar %d  |cff00cccc(shared)|r", idx))
+                else
+                    barStatusText:SetText(string_format("editing: bar %d", idx))
+                end
+                if bar_shared_cb then
+                    if bar_shared_cb.SetEnabled then bar_shared_cb:SetEnabled(true) end
+                    if bar_shared_cb.SetAlpha then bar_shared_cb:SetAlpha(1.0) end
+                    if bar_shared_cb.SetChecked then bar_shared_cb:SetChecked(isCurShared) end
+                end
                 if grid_preset_btn and grid_preset_btn.SetText then
                     grid_preset_btn:SetText("preset: 3x4 grid")
                 end
@@ -526,6 +553,17 @@ sfui.options.RegisterTab({
         end, "keeps this bar hidden until hovered (automatically active when 'enable mouseover on all bars' is checked).")
         bar_mouseover_cb:SetPoint("TOPLEFT", bar_enabled_cb, "BOTTOMLEFT", 0, -6)
 
+        bar_shared_cb = create_checkbox(panel, "keep buttons shared across specs", function()
+            if selectedBarKey == "pet" or not selectedBarIndex or not presetsMod then return false end
+            return presetsMod.IsBarShared(selectedBarIndex)
+        end, function(val)
+            if selectedBarKey == "pet" or not selectedBarIndex or not presetsMod then return end
+            presetsMod.SetBarShared(selectedBarIndex, val)
+            update_pill_highlights()
+            if refreshPresetsUI then refreshPresetsUI() end
+        end, "buttons on this bar stay identical when swapping specs or loading presets (great for mounts, hearthstone, and consumables).")
+        bar_shared_cb:SetPoint("TOPLEFT", bar_mouseover_cb, "BOTTOMLEFT", 0, -6)
+
         grid_preset_btn = CreateFlatButton(panel, "preset: 3x4 grid", 250, 22, function()
             if selectedBarKey == "pet" then
                 local bCfg = get_bar_cfg("pet")
@@ -550,7 +588,7 @@ sfui.options.RegisterTab({
                 end
             end
         end)
-        grid_preset_btn:SetPoint("TOPLEFT", bar_mouseover_cb, "BOTTOMLEFT", 0, -10)
+        grid_preset_btn:SetPoint("TOPLEFT", bar_shared_cb, "BOTTOMLEFT", 0, -10)
 
         buttons_slider = create_slider_input(panel, "number of buttons (1-12)", function()
             local bCfg = get_bar_cfg(selectedBarKey)
@@ -609,6 +647,330 @@ sfui.options.RegisterTab({
         end)
         reset_pos_btn:SetPoint("TOPLEFT", spacing_slider, "BOTTOMLEFT", 0, -10)
 
+        -- ─────────────────────────────────────────────────────────────────────
+        --  Actionbar Presets & Spec Swap
+        -- ─────────────────────────────────────────────────────────────────────
+        local leftColBottom = lowrank_cb or range_cb
+        local specRowControls = {}
+        local presetRows = {}
+        local auto_swap_cb
+
+        local sep_presets = panel:CreateTexture(nil, "ARTWORK")
+        sep_presets:SetHeight(1)
+        sep_presets:SetPoint("TOPLEFT", leftColBottom, "BOTTOMLEFT", 0, -18)
+        sep_presets:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
+        sep_presets:SetColorTexture(0.2, 0.2, 0.28, 0.9)
+
+        local sec_presets = panel:CreateFontString(nil, "OVERLAY", g.font)
+        sec_presets:SetPoint("TOPLEFT", sep_presets, "BOTTOMLEFT", 0, -12)
+        sec_presets:SetTextColor(0.4, 0.9, 1.0)
+        sec_presets:SetText("actionbar presets & spec swap")
+
+        local presetsDesc = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        presetsDesc:SetPoint("TOPLEFT", sec_presets, "BOTTOMLEFT", 0, -4)
+        presetsDesc:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
+        presetsDesc:SetJustifyH("LEFT")
+        presetsDesc:SetTextColor(0.68, 0.68, 0.74, 1)
+        presetsDesc:SetText(
+            "auto-saves your buttons per spec, or save named backups for respecs. check 'keep buttons shared across specs' above for utility bars."
+        )
+
+        local presetsSummary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        presetsSummary:SetPoint("TOPLEFT", presetsDesc, "BOTTOMLEFT", 0, -6)
+        presetsSummary:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
+        presetsSummary:SetJustifyH("LEFT")
+
+        auto_swap_cb = create_checkbox(panel, "auto-save & restore bars on spec swap", function()
+            return not presetsMod or presetsMod.IsEnabled()
+        end, function(val)
+            if presetsMod then
+                presetsMod.SetEnabled(val)
+            end
+        end, "automatically snapshots slots per spec and diffs/restores missing slots on spec swaps without touching shared bars.")
+        auto_swap_cb:SetPoint("TOPLEFT", presetsSummary, "BOTTOMLEFT", 0, -8)
+
+        local function getSpecBindingOptions()
+            local opts = {
+                { value = "auto", text = "auto (remember spec)" },
+                { value = "off", text = "off (game default)" },
+            }
+            if presetsMod then
+                for _, n in ipairs(presetsMod.GetPresetNames()) do
+                    opts[#opts + 1] = { value = n, text = "preset: " .. n }
+                end
+            end
+            return opts
+        end
+
+        local specList = presetsMod and presetsMod.GetSpecList and presetsMod.GetSpecList() or {
+            { index = 1, label = "spec 1" },
+            { index = 2, label = "spec 2" },
+        }
+
+        local firstColAnchor = auto_swap_cb
+        local lastCol1Anchor = auto_swap_cb
+        for idx, specInfo in ipairs(specList) do
+            local col = (idx - 1) % 2
+            local rowIdx = math.floor((idx - 1) / 2)
+            local row = CreateFrame("Frame", nil, panel)
+            row:SetSize(255, 22)
+            if col == 0 then
+                row:SetPoint("TOPLEFT", firstColAnchor, "BOTTOMLEFT", 0, rowIdx == 0 and -8 or -6)
+                firstColAnchor = row
+                lastCol1Anchor = row
+            else
+                row:SetPoint("LEFT", specRowControls[idx - 1].frame, "RIGHT", 15, 0)
+            end
+
+            local lbl = row:CreateFontString(nil, "OVERLAY", g.font)
+            lbl:SetPoint("LEFT", row, "LEFT", 0, 0)
+            lbl:SetWidth(74)
+            lbl:SetJustifyH("LEFT")
+            lbl:SetWordWrap(false)
+            lbl:SetText(specInfo.label .. ":")
+
+            local dd = nil
+            if common.create_dropdown then
+                local sIdx = specInfo.index
+                dd = common.create_dropdown(row, 176, getSpecBindingOptions, function(val)
+                    if presetsMod then
+                        presetsMod.SetSpecBinding(sIdx, val)
+                    end
+                end, presetsMod and presetsMod.GetSpecBinding(sIdx) or "auto")
+                dd:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+            end
+
+            specRowControls[#specRowControls + 1] = {
+                index     = specInfo.index,
+                baseLabel = specInfo.label,
+                frame     = row,
+                label     = lbl,
+                dropdown  = dd,
+            }
+        end
+
+        -- Full-Width Save Bar
+        local saveLbl = panel:CreateFontString(nil, "OVERLAY", g.font)
+        saveLbl:SetPoint("TOPLEFT", lastCol1Anchor, "BOTTOMLEFT", 0, -12)
+        saveLbl:SetWidth(106)
+        saveLbl:SetJustifyH("LEFT")
+        saveLbl:SetText("save current bars:")
+
+        local presetInputBg = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+        presetInputBg:SetSize(280, 22)
+        presetInputBg:SetPoint("LEFT", saveLbl, "RIGHT", 6, 0)
+        if common.apply_flat_backdrop then
+            common.apply_flat_backdrop(presetInputBg, { 0.03, 0.03, 0.04, 0.95 }, { 0.25, 0.25, 0.30, 1 })
+        end
+
+        local presetInput = CreateFrame("EditBox", nil, presetInputBg)
+        presetInput:SetPoint("TOPLEFT", presetInputBg, "TOPLEFT", 6, -3)
+        presetInput:SetPoint("BOTTOMRIGHT", presetInputBg, "BOTTOMRIGHT", -6, 3)
+        presetInput:SetFontObject("ChatFontNormal")
+        presetInput:SetAutoFocus(false)
+        presetInput:SetMaxLetters(32)
+        if common.get_font_file then
+            presetInput:SetFont(common.get_font_file(), 11, "")
+        end
+
+        local presetPlaceholder = presetInput:CreateFontString(nil, "OVERLAY", g.font)
+        presetPlaceholder:SetPoint("LEFT", presetInput, "LEFT", 2, 0)
+        presetPlaceholder:SetTextColor(0.5, 0.5, 0.5, 1)
+        presetPlaceholder:SetText("preset name (e.g. prot, fury, pvp)...")
+
+        presetInput:SetScript("OnTextChanged", function(self)
+            local txt = self:GetText() or ""
+            if txt == "" then
+                presetPlaceholder:Show()
+            else
+                presetPlaceholder:Hide()
+            end
+        end)
+        presetInput:SetScript("OnEscapePressed", function(self)
+            self:ClearFocus()
+        end)
+
+        local function doSavePreset()
+            if not presetsMod then return end
+            local txt = presetInput:GetText() or ""
+            local clean = string.lower((txt:match("^%s*(.-)%s*$") or ""))
+            local ok = presetsMod.SavePreset(clean)
+            if ok then
+                presetInput:SetText("")
+                presetInput:ClearFocus()
+                if refreshPresetsUI then refreshPresetsUI() end
+            end
+        end
+        presetInput:SetScript("OnEnterPressed", doSavePreset)
+
+        local save_preset_btn = CreateFlatButton(panel, "save preset", 106, 22, doSavePreset)
+        save_preset_btn:SetPoint("LEFT", presetInputBg, "RIGHT", 6, 0)
+
+        -- Full-Width Saved Presets List Card
+        local presetListBox = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+        presetListBox:SetPoint("TOPLEFT", saveLbl, "BOTTOMLEFT", 0, -10)
+        presetListBox:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
+        presetListBox:SetHeight(32)
+        if common.apply_flat_backdrop then
+            common.apply_flat_backdrop(presetListBox, { 0.03, 0.03, 0.05, 0.85 }, { 0.2, 0.2, 0.28, 0.9 })
+        end
+
+        local presetEmptyText = presetListBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        presetEmptyText:SetPoint("LEFT", presetListBox, "LEFT", 10, 0)
+        presetEmptyText:SetPoint("RIGHT", presetListBox, "RIGHT", -10, 0)
+        presetEmptyText:SetJustifyH("LEFT")
+        presetEmptyText:SetTextColor(0.55, 0.55, 0.62, 1)
+        presetEmptyText:SetText("no named presets saved yet — enter a name above or use /sf bars save <name>")
+
+        local function get_or_create_preset_row(idx)
+            if presetRows[idx] then return presetRows[idx] end
+            local row = CreateFrame("Frame", nil, presetListBox)
+            row:SetHeight(24)
+
+            local bg = row:CreateTexture(nil, "BACKGROUND")
+            bg:SetAllPoints()
+            if (idx % 2) == 1 then
+                bg:SetColorTexture(0.06, 0.06, 0.09, 0.55)
+            else
+                bg:SetColorTexture(0.03, 0.03, 0.05, 0.35)
+            end
+
+            local delBtn = CreateFlatButton(row, "|cffff5555x|r", 20, 18, function()
+                if presetsMod and row._presetName then
+                    presetsMod.DeletePreset(row._presetName)
+                    if refreshPresetsUI then refreshPresetsUI() end
+                end
+            end)
+            delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+
+            local updBtn = CreateFlatButton(row, "update", 56, 18, function()
+                if presetsMod and row._presetName then
+                    presetsMod.SavePreset(row._presetName)
+                    if refreshPresetsUI then refreshPresetsUI() end
+                end
+            end)
+            updBtn:SetPoint("RIGHT", delBtn, "LEFT", -4, 0)
+
+            local loadBtn = CreateFlatButton(row, "load", 48, 18, function()
+                if presetsMod and row._presetName then
+                    presetsMod.LoadPreset(row._presetName, false)
+                end
+            end)
+            loadBtn:SetPoint("RIGHT", updBtn, "LEFT", -4, 0)
+
+            local label = row:CreateFontString(nil, "OVERLAY", g.font)
+            label:SetPoint("LEFT", row, "LEFT", 8, 0)
+            label:SetPoint("RIGHT", loadBtn, "LEFT", -8, 0)
+            label:SetJustifyH("LEFT")
+            label:SetWordWrap(false)
+
+            row.label   = label
+            row.loadBtn = loadBtn
+            row.updBtn  = updBtn
+            row.delBtn  = delBtn
+            presetRows[idx] = row
+            return row
+        end
+
+        local presetHint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        presetHint:SetPoint("TOPLEFT", presetListBox, "BOTTOMLEFT", 0, -8)
+        presetHint:SetTextColor(0.55, 0.55, 0.62, 1)
+        presetHint:SetText("slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list")
+
+        refreshPresetsUI = function()
+            if not presetsMod then return end
+            if auto_swap_cb and auto_swap_cb.SetChecked then
+                auto_swap_cb:SetChecked(presetsMod.IsEnabled())
+            end
+
+            local activeSpec = presetsMod.GetActiveSpecIndex()
+            local activeSpecLabel = "spec " .. tostring(activeSpec)
+            local boundSpecsByPreset = {}
+            for _, ctrl in ipairs(specRowControls) do
+                local isActive = (ctrl.index == activeSpec)
+                if isActive then
+                    activeSpecLabel = ctrl.baseLabel
+                end
+                if ctrl.label then
+                    ctrl.label:SetText(isActive and (ctrl.baseLabel .. "*:") or (ctrl.baseLabel .. ":"))
+                    if isActive then
+                        ctrl.label:SetTextColor(0, 1, 1, 1)
+                    else
+                        ctrl.label:SetTextColor(0.85, 0.85, 0.85, 1)
+                    end
+                end
+                local binding = presetsMod.GetSpecBinding(ctrl.index)
+                if ctrl.dropdown and ctrl.dropdown.SetSelectedValue then
+                    ctrl.dropdown:SetSelectedValue(binding)
+                end
+                if binding ~= "auto" and binding ~= "off" then
+                    boundSpecsByPreset[binding] = boundSpecsByPreset[binding] or {}
+                    table.insert(boundSpecsByPreset[binding], "spec " .. tostring(ctrl.index))
+                end
+            end
+
+            local sharedList = {}
+            for b = 1, 10 do
+                if presetsMod.IsBarShared(b) then
+                    sharedList[#sharedList + 1] = "bar " .. b
+                end
+            end
+            local sharedSummary = (#sharedList > 0)
+                and ("|cff00cccc" .. table.concat(sharedList, ", ") .. "|r")
+                or "|cff888888none|r"
+            presetsSummary:SetText(string_format("active: |cff00ffff%s|r   •   shared bars: %s", activeSpecLabel, sharedSummary))
+
+            local names = presetsMod.GetPresetNames()
+            if #names == 0 then
+                presetEmptyText:Show()
+                presetListBox:SetHeight(32)
+            else
+                presetEmptyText:Hide()
+                presetListBox:SetHeight(#names * 24 + 10)
+            end
+
+            for i, name in ipairs(names) do
+                local row = get_or_create_preset_row(i)
+                row._presetName = name
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", presetListBox, "TOPLEFT", 5, -5 - (i - 1) * 24)
+                row:SetPoint("TOPRIGHT", presetListBox, "TOPRIGHT", -5, -5 - (i - 1) * 24)
+                local cnt = presetsMod.GetPresetSlotCount(name)
+                local tags = boundSpecsByPreset[name]
+                local badge = (tags and #tags > 0)
+                    and ("  |cff00cccc[" .. table.concat(tags, ", ") .. "]|r")
+                    or ""
+                row.label:SetText(string_format("%s  |cff888888(%d buttons)|r%s", name, cnt, badge))
+                row:Show()
+            end
+            for i = #names + 1, #presetRows do
+                presetRows[i]._presetName = nil
+                presetRows[i]:Hide()
+            end
+
+            if panel.update_scroll_height then
+                panel.update_scroll_height()
+            end
+        end
+
+        if sfui.events then
+            local function on_presets_or_spec_event()
+                if panel:IsVisible() then
+                    update_pill_highlights()
+                    if refreshPresetsUI then
+                        refreshPresetsUI()
+                    end
+                end
+            end
+            if sfui.events.RegisterMessage then
+                sfui.events.RegisterMessage("SFUI_ACTIONBAR_PRESETS_UPDATED", on_presets_or_spec_event)
+            end
+            if sfui.events.RegisterEvent then
+                sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", on_presets_or_spec_event)
+                sfui.events.RegisterEvent("PLAYER_SPECIALIZATION_CHANGED", on_presets_or_spec_event)
+            end
+        end
+
         refreshTabUI = function()
             if enable_cb and enable_cb.SetChecked then
                 local cfg = get_mod_cfg()
@@ -630,8 +992,17 @@ sfui.options.RegisterTab({
                 mover_btn:RefreshMoversText()
             end
             update_pill_highlights()
+            if refreshPresetsUI then
+                refreshPresetsUI()
+            end
+            if panel.update_scroll_height then
+                panel.update_scroll_height()
+            end
         end
 
         update_pill_highlights()
+        if refreshPresetsUI then
+            refreshPresetsUI()
+        end
     end,
 })

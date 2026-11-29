@@ -21,7 +21,7 @@ sfui.spells_db.AURA_PATTERNS = {
     "^Dampen Magic", "^Amplify Magic", "^Mana Shield", "^Ice Barrier",
     "^Mark of the Wild", "^Gift of the Wild", "^Thorns", "^Omen of Clarity", "^Barkskin", "^Nature's Grasp",
     "^Demon Skin", "^Demon Armor", "^Fel Armor", "^Soul Link", "^Detect Lesser Invisibility", "^Detect Invisibility", "^Unending Breath",
-    "^Lightning Shield", "^Water Shield", "^Earth Shield",
+    "^Lightning Shield", "^Water Shield",
     "^Rockbiter Weapon", "^Windfury Weapon", "^Flametongue Weapon", "^Frostbrand Weapon", "^Earthliving Weapon",
     "^Battle Shout", "^Commanding Shout", "^Bloodrage", "^Berserker Rage",
     "^Blade Flurry", "^Adrenaline Rush", "^Slice and Dice",
@@ -112,7 +112,6 @@ sfui.spells_db.RANK_GROUPS = {
     -- ── Shaman ──
     { names = { "Lightning Shield" }, ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472 } },
     { names = { "Water Shield" },     ids = { 24398, 33736, 33737 } },
-    { names = { "Earth Shield" },     ids = { 974, 32593, 32594 } },
     { names = { "Rockbiter Weapon" }, ids = { 8017, 8018, 8019, 10399, 16314, 16315, 16316, 25479, 25485 } },
     { names = { "Flametongue Weapon" }, ids = { 8024, 8027, 8030, 16339, 16341, 16342, 25489, 58785, 58789, 58790, 318038 } },
     { names = { "Frostbrand Weapon" }, ids = { 8033, 8038, 10459, 16355, 16356, 25500, 58794, 58795, 58796, 196834 } },

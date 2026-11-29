@@ -278,6 +278,17 @@
     "uimap": 2652,
     "wh_id": 16651
   },
+  "16667": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "The Shaper's Terrace",
+    "uimap": 116667,
+    "wh_id": 16667
+  },
   "16732": {
     "category": 2,
     "continent": "eastern_kingdoms",

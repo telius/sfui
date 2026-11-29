@@ -981,6 +981,16 @@ local function RenderLootRowAt(slotIdx, rowIdx)
             typeLabel = typeLabel .. "  ·  |cffcc44ff[" .. table.concat(wishChars, ", ") .. "]|r"
         end
     end
+    if sfui.prices and sfui.prices.GetAHPrice and sfui.prices.FormatCompact then
+        local isRecipeDrop = sfui.recipes and sfui.recipes.IsRecipe and sfui.recipes.IsRecipe(itemID)
+        if isRecipeDrop or not sfui.prices.IsTradeable or sfui.prices.IsTradeable(itemID) then
+            local ahPrice = sfui.prices.GetAHPrice(itemID)
+            if ahPrice and ahPrice >= 100 then
+                local sep = (typeLabel ~= "") and "  ·  " or ""
+                typeLabel = typeLabel .. sep .. "|cffffd100ah " .. sfui.prices.FormatCompact(ahPrice) .. "|r"
+            end
+        end
+    end
     btn.typeText:SetText(typeLabel)
 
     local reqStr = ""

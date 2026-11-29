@@ -942,7 +942,7 @@ OnItemLoot = function(msg, looterName)
     local qty = tonumber(string_match(msg, "r ?x(%d+)")) or 1
 
     -- Parse Item Data
-    local itemName, _, itemQuality, itemLevel, _, _, _, _, _, itemTexture, sellPrice = GetItemInfo(itemLink)
+    local itemName, _, itemQuality, itemLevel, _, _, _, _, _, itemTexture, sellPrice, _, _, bindType = GetItemInfo(itemLink)
     local itemID = sfui.items.get_item_id(itemLink)
 
     -- Handle asynchronous uncached items
@@ -971,18 +971,35 @@ OnItemLoot = function(msg, looterName)
 
     local col = (itemQuality and QUALITY_COLORS[itemQuality]) or { 1, 1, 1 }
 
-    -- Badge: quantity and/or vendor sell price for junk/trade items
+    -- Badge: quantity and AH value (or vendor sell price)
     local badge = nil
     if qty > 1 then
         badge = "x" .. tostring(qty)
     end
-    if cfg.showSellPrice and sellPrice and sellPrice > 0 and (not itemLevel or itemLevel <= 1) then
-        local sp = FormatCopperString(sellPrice * qty)
+    local vendorTotal = (sellPrice and sellPrice > 0) and (sellPrice * qty) or 0
+    local ahTotal = 0
+    local isHighValue = false
+    if cfg.showAHPrice ~= false and itemID and bindType ~= 1 and bindType ~= 4 and sfui.prices and sfui.prices.GetAHPrice then
+        local ahUnit = sfui.prices.GetAHPrice(itemID)
+        if ahUnit and ahUnit > 0 then
+            ahTotal = ahUnit * qty
+        end
+    end
+
+    if ahTotal > 0 and ahTotal > vendorTotal and sfui.prices and sfui.prices.FormatCompact then
+        local ahStr = "|cffffd100ah " .. sfui.prices.FormatCompact(ahTotal) .. "|r"
+        badge = badge and (badge .. " " .. ahStr) or ahStr
+        local threshold = (cfg.highValueThreshold ~= nil) and cfg.highValueThreshold or 50000
+        if not isPartyLoot and threshold > 0 and ahTotal >= threshold then
+            isHighValue = true
+        end
+    elseif cfg.showSellPrice and vendorTotal > 0 and (not itemLevel or itemLevel <= 1) then
+        local sp = FormatCopperString(vendorTotal)
         badge = badge and (badge .. " " .. VENDOR_ICON .. sp) or (VENDOR_ICON .. sp)
     end
 
     local key = "ITEM_" .. (itemID or itemLink) .. (looterName and ("_" .. looterName) or "")
-    local displayTitle = itemLink
+    local displayTitle = isHighValue and ("|cffffd100[$]|r " .. itemLink) or itemLink
     if looterName and looterName ~= "" then
         local cleanLooter = sfui.common.short_name(looterName)
         local _, classFile = UnitClass(looterName)

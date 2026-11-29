@@ -182,6 +182,8 @@ local function ResolveProviderId(entry)
         id = "consumable_oil"
     elseif entry.isFishingLure then
         id = "fishing_lure"
+    elseif pClass == "SHAMAN" and key == "shield" then
+        id = "shaman_shield"
     elseif pClass == "SHAMAN" and (key == "weapon_mh" or key == "weapon_oh") then
         id = "shaman_imbue"
     elseif pClass == "PALADIN" and key == "aura" then

@@ -789,9 +789,13 @@ local function InitBuffReminders()
             enabled = true,
             iconSize = DEFAULT_SIZE,
             spacing = DEFAULT_SPACING,
+            shamanShield = "auto",
             shamanImbueMH = "auto",
             shamanImbueOH = "auto",
         }
+        if SfuiDB.buffReminders.shamanShield == nil or SfuiDB.buffReminders.shamanShield == "earth" then
+            SfuiDB.buffReminders.shamanShield = "auto"
+        end
         if SfuiDB.buffReminders.shamanImbueMH == nil then
             SfuiDB.buffReminders.shamanImbueMH = "auto"
         end

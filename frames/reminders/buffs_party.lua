@@ -188,11 +188,10 @@ local SPEC_SIGNATURE_AURAS = {
     [16278] = { archetype = "melee",  label = "enhancement" }, -- Flurry R3
     [16279] = { archetype = "melee",  label = "enhancement" }, -- Flurry R4
     [16280] = { archetype = "melee",  label = "enhancement" }, -- Flurry R5
-    [974]   = { archetype = "healer", label = "restoration" }, -- Earth Shield R1
-    [32593] = { archetype = "healer", label = "restoration" }, -- Earth Shield R2
-    [32594] = { archetype = "healer", label = "restoration" }, -- Earth Shield R3
-    [24398] = { archetype = "healer", label = "restoration" }, -- Water Shield R1
-    [33736] = { archetype = "healer", label = "restoration" }, -- Water Shield R2
+    [24398]  = { archetype = "healer", label = "restoration" }, -- Water Shield R1
+    [33736]  = { archetype = "healer", label = "restoration" }, -- Water Shield R2
+    [52127]  = { archetype = "healer", label = "restoration" }, -- Water Shield R3+
+    [408510] = { archetype = "healer", label = "restoration" }, -- Water Shield (Camelot)
     [16191] = { archetype = "healer", label = "restoration" }, -- Mana Tide
     [16166] = { archetype = "caster", label = "elemental" },   -- Elemental Mastery
     [30706] = { archetype = "caster", label = "elemental" },   -- Totem of Wrath

@@ -27,6 +27,21 @@ sfui.options.RegisterTab({
                 end
                 sfui.lootfeed:OnSettingsChanged()
             end
+            if SfuiDB.lootrolls then
+                local rDefaults = sfui.config.lootrolls or {}
+                for k, v in pairs(rDefaults) do
+                    if type(v) == "table" then
+                        SfuiDB.lootrolls[k] = {}
+                        for subK, subV in pairs(v) do SfuiDB.lootrolls[k][subK] = subV end
+                    else
+                        SfuiDB.lootrolls[k] = v
+                    end
+                end
+                if sfui.lootrolls then
+                    if sfui.lootrolls.OnEnable then sfui.lootrolls:OnEnable() end
+                    if sfui.lootrolls.UpdateTheme then sfui.lootrolls.UpdateTheme() end
+                end
+            end
             sfui.lootfeed.UpdateTheme()
             if refreshTabUI then
                 refreshTabUI()
@@ -109,6 +124,14 @@ sfui.options.RegisterTab({
             if container then
                 container:ClearAllPoints()
                 container:SetPoint(defaults.point, _G.UIParent, defaults.relativePoint, defaults.x, defaults.y)
+            end
+        end)
+
+        local test_roll_btn = CreateFlatButton(feed_panel, "test roll", 100, 22)
+        test_roll_btn:SetPoint("LEFT", reset_pos_btn, "RIGHT", 10, 0)
+        test_roll_btn:SetScript("OnClick", function()
+            if sfui.lootrolls and sfui.lootrolls.TriggerTestRoll then
+                sfui.lootrolls.TriggerTestRoll()
             end
         end)
 
@@ -209,7 +232,7 @@ sfui.options.RegisterTab({
                 end
 
                 if feed_panel.SetContentHeight then
-                    feed_panel:SetContentHeight(640)
+                    feed_panel:SetContentHeight(668)
                 end
             else
                 camelot_label:Hide()
@@ -219,7 +242,7 @@ sfui.options.RegisterTab({
                 toggles_header:SetPoint("TOPLEFT", test_btn, "BOTTOMLEFT", 0, -18)
 
                 if feed_panel.SetContentHeight then
-                    feed_panel:SetContentHeight(590)
+                    feed_panel:SetContentHeight(618)
                 end
             end
         end
@@ -251,6 +274,23 @@ sfui.options.RegisterTab({
         end, "suppresses blizzard's native loot toasts and upgrade popups so only the sfui loot feed displays (keeps roll frames and loot inspection intact)."))
         disable_blizz_cb:SetPoint("TOPLEFT", enable_cb, "BOTTOMLEFT", 0, -8)
 
+        local roll_win_cb = registerCheckbox(create_checkbox(feed_panel, "loot roll window (replace blizzard rolls)", function()
+            local rdb = SfuiDB and SfuiDB.lootrolls
+            return not rdb or rdb.enabled ~= false
+        end, function(checked)
+            SfuiDB = SfuiDB or {}
+            SfuiDB.lootrolls = SfuiDB.lootrolls or {}
+            SfuiDB.lootrolls.enabled = checked
+            if sfui.lootrolls then
+                if checked and sfui.lootrolls.OnEnable then
+                    sfui.lootrolls:OnEnable()
+                elseif not checked and sfui.lootrolls.OnDisable then
+                    sfui.lootrolls:OnDisable()
+                end
+            end
+        end, "replaces blizzard's group loot roll frames with sfui roll bars showing live need/greed/pass counts and breakdown tooltip."))
+        roll_win_cb:SetPoint("TOPLEFT", disable_blizz_cb, "BOTTOMLEFT", 0, -8)
+
         local grow_down_cb = registerCheckbox(create_checkbox(feed_panel, "grow downwards (rows stack down from top)", function()
             local db = GetDB()
             return db.growDirection ~= "UP"
@@ -259,7 +299,7 @@ sfui.options.RegisterTab({
             db.growDirection = checked and "DOWN" or "UP"
             sfui.lootfeed:OnSettingsChanged("growDirection", db.growDirection)
         end, "when checked, new rows stack downwards with pending count on top. when unchecked, rows grow upwards."))
-        grow_down_cb:SetPoint("TOPLEFT", disable_blizz_cb, "BOTTOMLEFT", 0, -8)
+        grow_down_cb:SetPoint("TOPLEFT", roll_win_cb, "BOTTOMLEFT", 0, -8)
 
         local party_cb = registerCheckbox(create_checkbox(feed_panel, "track party member loot", function()
             local db = GetDB()
@@ -442,7 +482,7 @@ sfui.options.RegisterTab({
         end)
 
         if feed_panel.SetContentHeight then
-            feed_panel:SetContentHeight(560)
+            feed_panel:SetContentHeight(588)
         end
     end,
 })

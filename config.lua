@@ -405,6 +405,21 @@ sfui.config = {
         },
     },
 
+    lootrolls = {
+        enabled = true,
+        width = 330,
+        rowHeight = 34,
+        growDirection = "UP",
+        expireWon = 10,
+        expireLost = 6,
+        pos = {
+            point = "CENTER",
+            relativePoint = "CENTER",
+            x = 0,
+            y = 0,
+        },
+    },
+
     item_frame = {
         width = 200,
         height = 70,
@@ -1139,6 +1154,9 @@ sfui.config = {
         castOrder          = { "Earth", "Fire", "Water", "Air" },
         resetTimer         = 15,
         showSequenceButton = false,
+        showCallButton     = true,
+        showRecallButton   = true,
+        activeCallPage     = 1,
         pos                = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 88 },
         selectedTotems     = {
             Earth = "Stoneskin Totem",

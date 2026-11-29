@@ -74,7 +74,7 @@ local cachedDataRef                 = nil
 local dungeonByID                   = nil
 local dungeonTabByID                = nil
 
-local EXTERNAL_TAB_ORDER = { "upgrades", "sets", "recipes", "fishing" }
+local EXTERNAL_TAB_ORDER = { "upgrades", "sets", "recipes", "radar", "fishing" }
 local EXTERNAL_TAB_DEFS = {
     upgrades = {
         label      = "upgrades",
@@ -102,6 +102,16 @@ local EXTERNAL_TAB_DEFS = {
         btnField   = "recipesTabBtn",
         panelField = "recipesPanel",
         getModule  = function() return sfui.recipes and sfui.recipes.browser end,
+        onRebuild  = function(mod)
+            if mod.OnPanelShown then mod.OnPanelShown() end
+        end,
+    },
+    radar = {
+        label      = "craft radar",
+        width      = 86,
+        btnField   = "radarTabBtn",
+        panelField = "radarPanel",
+        getModule  = function() return sfui.crafting and sfui.crafting.radar end,
         onRebuild  = function(mod)
             if mod.OnPanelShown then mod.OnPanelShown() end
         end,
@@ -2417,7 +2427,9 @@ function sfui.dungeonjournal.CreateFrame()
         bossPanel     = bossPanel,
         questPanel    = questPanel,
         upgradesPanel = externalPanels.upgrades,
+        setsPanel     = externalPanels.sets,
         recipesPanel  = externalPanels.recipes,
+        radarPanel    = externalPanels.radar,
         fishingPanel  = externalPanels.fishing,
     }
 
@@ -2437,7 +2449,9 @@ local function EnsureSubmodulesInitialized()
     EnsureExternalTabButtons()
     if not RefreshSidebar and initPayload then
         initPayload.upgradesPanel = frame.upgradesPanel or externalPanels.upgrades
+        initPayload.setsPanel     = frame.setsPanel or externalPanels.sets
         initPayload.recipesPanel  = frame.recipesPanel or externalPanels.recipes
+        initPayload.radarPanel    = frame.radarPanel or externalPanels.radar
         initPayload.fishingPanel  = frame.fishingPanel or externalPanels.fishing
         if sfui.dungeonjournal._initSidebar then sfui.dungeonjournal._initSidebar(initPayload) end
     end

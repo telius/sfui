@@ -55,6 +55,8 @@ local activeZoneGoal = nil
 local bagCounts = {}
 local goalNotified = {}
 local goalSeeded = false
+local cachedSessionValue = 0
+local sessionValueDirty = true
 
 local UpdateHud
 local OnHudTick
@@ -74,6 +76,7 @@ local function GetHudConfig()
     if cfg.enabled == nil then cfg.enabled = true end
     if cfg.collapsed == nil then cfg.collapsed = false end
     if cfg.hideTrophies == nil then cfg.hideTrophies = true end
+    if cfg.showPriceCol == nil then cfg.showPriceCol = true end
     if type(cfg.goals) ~= "table" then cfg.goals = {} end
     return cfg
 end
@@ -455,6 +458,40 @@ local function OnRowEnter(self)
         tip:AddDoubleLine("bite window:", rowData.biteDetail, 0.7, 0.85, 1, 1, 0.9, 0.5)
     end
 
+    local prices = sfui.prices
+    if prices and prices.GetAHPrice then
+        local ahPrice, ahSrc, ahAge, ahOutlier = prices.GetAHPrice(itemID)
+        if ahPrice and ahPrice > 0 then
+            local fmtPrice = (prices.FormatCompact and prices.FormatCompact(ahPrice)) or tostring(ahPrice)
+            local ageTxt = (sfui.crafting and sfui.crafting.FormatAge and ahAge) and (" " .. sfui.crafting.FormatAge(ahAge)) or ""
+            local warn = ahOutlier and " |cffffaa33!|r" or ""
+            tip:AddDoubleLine(
+                "ah price:",
+                string_format("|cffffd100%s|r |cff888888[%s%s]|r%s", fmtPrice, ahSrc or "ah", ageTxt, warn),
+                0.7, 0.85, 1, 1, 1, 1
+            )
+            if rowData.share and rowData.share > 0 then
+                local ev = ahPrice * (rowData.share / 100)
+                if ev >= 1 then
+                    tip:AddDoubleLine("expected / cast:", "|cffe0e0e0" .. ((prices.FormatCompact and prices.FormatCompact(ev)) or tostring(math_floor(ev))) .. "|r", 0.7, 0.85, 1, 1, 1, 1)
+                end
+            end
+        end
+    end
+
+    local engine = sfui.crafting and sfui.crafting.engine
+    if engine and engine.GetBestCraftForReagent and (not sfui.crafting.IsEnabled or sfui.crafting.IsEnabled()) then
+        local best = engine.GetBestCraftForReagent(itemID)
+        if best and best.name and type(best.net) == "number" then
+            local signed = (prices and prices.FormatSigned and prices.FormatSigned(best.net)) or tostring(best.net)
+            if best.net > 0 then
+                tip:AddDoubleLine("best craft:", string_format("|cff40e070%s (%s)|r", best.name, signed), 0.7, 0.85, 1, 1, 1, 1)
+            else
+                tip:AddDoubleLine("best craft:", string_format("|cffffaa33sell raw beats %s (%s)|r", best.name, signed), 0.7, 0.85, 1, 1, 1, 1)
+            end
+        end
+    end
+
     tip:AddDoubleLine(
         "session / zone / total / bags:",
         string_format("|cffffffff%d|r / |cffffffff%d|r / |cffffffff%d|r / |cff00ffff%d|r", rowData.sessionCount or 0, rowData.zoneTotal or 0, rowData.totalCount or 0, rowData.bagCount or 0),
@@ -614,7 +651,7 @@ local function CreateSpeciesRow(parent, index)
 
     local totalText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     totalText:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-    totalText:SetWidth(34)
+    totalText:SetWidth(40)
     totalText:SetJustifyH("RIGHT")
     totalText:SetWordWrap(false)
     row.totalText = totalText
@@ -889,10 +926,33 @@ local function CreateHudFrame()
 
     local colTotal = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     colTotal:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -6, -61)
-    colTotal:SetWidth(34)
+    colTotal:SetWidth(40)
     colTotal:SetJustifyH("RIGHT")
-    colTotal:SetText("total")
+    colTotal:SetText("ah")
     f.colTotal = colTotal
+
+    local colTotalBtn = CreateFrame("Button", nil, drawer)
+    colTotalBtn:SetPoint("TOPLEFT", colTotal, "TOPLEFT", -2, 2)
+    colTotalBtn:SetPoint("BOTTOMRIGHT", colTotal, "BOTTOMRIGHT", 2, -2)
+    colTotalBtn:EnableMouse(true)
+    colTotalBtn:RegisterForClicks("LeftButtonUp")
+    colTotalBtn:SetScript("OnClick", function()
+        local cfg = GetHudConfig()
+        cfg.showPriceCol = not cfg.showPriceCol
+        UpdateSpeciesList()
+    end)
+    colTotalBtn:SetScript("OnEnter", function(self)
+        local tip = common.get_tooltip()
+        if not tip then return end
+        local cfg = GetHudConfig()
+        tip:SetOwner(self, "ANCHOR_TOP", 0, 6)
+        tip:ClearLines()
+        tip:AddLine(cfg.showPriceCol and "ah unit value" or "lifetime catches", 1, 0.82, 0)
+        tip:AddLine("|cff888888click to toggle between ah price and total catches|r", 0.7, 0.7, 0.7)
+        tip:Show()
+    end)
+    colTotalBtn:SetScript("OnLeave", common.hide_tooltip)
+    f.colTotalBtn = colTotalBtn
 
     local colSess = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     colSess:SetPoint("RIGHT", colTotal, "LEFT", -4, 0)
@@ -1221,9 +1281,32 @@ local function UpdateLure()
     end
 end
 
+local function GetSessionGoldValue(s)
+    if not sessionValueDirty then
+        return cachedSessionValue
+    end
+    local total = 0
+    local prices = sfui.prices
+    if prices and prices.GetItemValue and s and type(s.fish) == "table" then
+        for rawID, cnt in pairs(s.fish) do
+            local id = tonumber(rawID)
+            local count = tonumber(cnt) or 0
+            if id and count > 0 then
+                local unit = prices.GetItemValue(id)
+                if unit and unit > 0 then
+                    total = total + (unit * count)
+                end
+            end
+        end
+    end
+    cachedSessionValue = total
+    sessionValueDirty = false
+    return total
+end
+
 local function UpdateSession()
     if not hudFrame or not hudFrame:IsShown() then return end
-    local s, _, fph = sfui.fishing.GetSessionMetrics()
+    local s, elapsed, fph = sfui.fishing.GetSessionMetrics()
     local sessionStr
     if s then
         local streakStr = (s.streak and s.streak > 1) and string_format(" • |cff00ff88%dx streak|r", s.streak) or ""
@@ -1236,7 +1319,20 @@ local function UpdateSession()
                 goalStr = string_format(" • |cff80d8ffgoal: %d/%d|r", activeZoneGoal.bagCount or 0, activeZoneGoal.goal or 0)
             end
         end
-        sessionStr = string_format("catches: |cffffffff%d|r (|cffffd100%d/hr|r)%s%s", s.catches or 0, fph, streakStr, goalStr)
+        local goldStr = ""
+        local prices = sfui.prices
+        local sessValue = GetSessionGoldValue(s)
+        if sessValue >= 1 then
+            local valTxt = (prices and prices.FormatCompact and prices.FormatCompact(sessValue)) or tostring(math_floor(sessValue))
+            if elapsed and elapsed >= 60 and goalStr == "" then
+                local gph = sessValue / (elapsed / 3600)
+                local gphTxt = (prices and prices.FormatCompact and prices.FormatCompact(gph)) or tostring(math_floor(gph))
+                goldStr = string_format(" • |cffffd100%s|r |cff888888(%s/hr)|r", valTxt, gphTxt)
+            else
+                goldStr = string_format(" • |cffffd100%s|r", valTxt)
+            end
+        end
+        sessionStr = string_format("catches: |cffffffff%d|r (|cffffd100%d/hr|r)%s%s%s", s.catches or 0, fph, goldStr, streakStr, goalStr)
     else
         sessionStr = "catches: |cffffffff0|r"
     end
@@ -1420,6 +1516,9 @@ UpdateSpeciesList = function()
 
     hudFrame.drawer:Show()
     SetTextIfChanged(hudFrame.colSpecies, string_format("zone species (%d/%d)", knownCaughtKinds, totalFishKinds), "_lastColSpecies")
+    local prices = sfui.prices
+    local usePriceCol = cfg.showPriceCol and prices and prices.HasAnyPriceSource and prices.HasAnyPriceSource()
+    SetTextIfChanged(hudFrame.colTotal, usePriceCol and "ah" or "total", "_lastColTotal")
 
     local totalRows = #rowsData
     if totalRows == 0 then
@@ -1490,7 +1589,16 @@ UpdateSpeciesList = function()
                 row.sessText:SetText("|cff5555550|r")
             end
 
-            if (rd.totalCount or 0) > 0 then
+            if usePriceCol then
+                local ahPrice = prices.GetAHPrice and prices.GetAHPrice(rd.itemID)
+                if ahPrice and ahPrice > 0 then
+                    local hex = (ahPrice >= 10000) and "ffd100" or "e0e0e0"
+                    local fmt = (prices.FormatCompact and prices.FormatCompact(ahPrice)) or tostring(ahPrice)
+                    row.totalText:SetText(string_format("|cff%s%s|r", hex, fmt))
+                else
+                    row.totalText:SetText("|cff555555—|r")
+                end
+            elseif (rd.totalCount or 0) > 0 then
                 row.totalText:SetText(string_format("|cffffd100%d|r", rd.totalCount))
             else
                 row.totalText:SetText("|cff5555550|r")
@@ -1609,6 +1717,7 @@ end
 -- ─── Dispatcher Event Wiring ─────────────────────────────────────────────────
 
 local function OnPlayerLogin()
+    sessionValueDirty = true
     RefreshBagCountsAndGoals()
     CheckVisibility()
 end
@@ -1671,12 +1780,18 @@ local function OnSkillChanged()
 end
 
 local function OnSessionEvent()
+    sessionValueDirty = true
     RefreshBagCountsAndGoals()
     if hudFrame and hudFrame:IsShown() then
         UpdateSkill()
         UpdateSpeciesList()
         UpdateSession()
     end
+end
+
+local function OnPriceOrSettingChanged()
+    sessionValueDirty = true
+    UpdateHud()
 end
 
 local function OnItemInfoReceived()
@@ -1733,3 +1848,5 @@ events.RegisterMessage("SFUI_FISHING_GETAWAY_RECORDED", OnSessionEvent)
 events.RegisterMessage("SFUI_FISHING_SESSION_RESET", OnSessionEvent)
 events.RegisterMessage("SFUI_FISHING_SKILLUP", OnSkillChanged)
 events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", UpdateSpeciesList)
+events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnPriceOrSettingChanged)
+events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnPriceOrSettingChanged)

@@ -513,19 +513,26 @@ local function HasQuestieDB()
 end
 
 local function HasTSM()
+    if sfui.prices and sfui.prices.HasAnyPriceSource and sfui.prices.HasAnyPriceSource() then
+        return true
+    end
     return type(_G.TSM_API) == "table"
         and type(_G.TSM_API.GetCustomPriceValue) == "function"
 end
 
 local function GetTSMBuyoutCopper(itemID)
-    if not HasTSM() or type(itemID) ~= "number" or itemID <= 0 then
+    if type(itemID) ~= "number" or itemID <= 0 then
+        return nil
+    end
+    if sfui.prices and sfui.prices.GetAHPrice then
+        local price = sfui.prices.GetAHPrice(itemID)
+        return (type(price) == "number" and price > 0) and price or nil
+    end
+    if type(_G.TSM_API) ~= "table" or type(_G.TSM_API.GetCustomPriceValue) ~= "function" then
         return nil
     end
     local price = _G.TSM_API.GetCustomPriceValue("dbminbuyout", "i:" .. tostring(itemID))
-    if type(price) == "number" and price > 0 then
-        return price
-    end
-    return nil
+    return (type(price) == "number" and price > 0) and price or nil
 end
 
 local function FormatCopperShort(copper)

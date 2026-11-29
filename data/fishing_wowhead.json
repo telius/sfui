@@ -1383,7 +1383,7 @@
       "name": "Badlands",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161800
+      "fetched_at": 1795766711
     },
     "1419": {
       "uimap": 1419,
@@ -3515,7 +3515,7 @@
       "name": "Searing Gorge",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161802
+      "fetched_at": 1795766712
     },
     "1428": {
       "uimap": 1428,
@@ -13547,12 +13547,12 @@
       "uimap": 2521,
       "wh_zone_id": 16593,
       "name": "Zephras Isle",
-      "total_count": 20145,
+      "total_count": 27468,
       "items": [
         {
           "id": 118,
           "name": "minor healing potion",
-          "count": 65,
+          "count": 87,
           "classs": 0,
           "subclass": 1,
           "quality": 1,
@@ -13570,7 +13570,7 @@
         {
           "id": 774,
           "name": "malachite",
-          "count": 4,
+          "count": 5,
           "classs": 7,
           "subclass": 11,
           "quality": 2,
@@ -13579,7 +13579,7 @@
         {
           "id": 2455,
           "name": "minor mana potion",
-          "count": 58,
+          "count": 81,
           "classs": 0,
           "subclass": 1,
           "quality": 1,
@@ -13604,9 +13604,18 @@
           "slot": 0
         },
         {
+          "id": 2959,
+          "name": "journeyman's boots",
+          "count": 1,
+          "classs": 4,
+          "subclass": 1,
+          "quality": 1,
+          "slot": 8
+        },
+        {
           "id": 4560,
           "name": "fine scimitar",
-          "count": 1,
+          "count": 3,
           "classs": 2,
           "subclass": 7,
           "quality": 1,
@@ -13629,6 +13638,15 @@
           "subclass": 15,
           "quality": 1,
           "slot": 13
+        },
+        {
+          "id": 4659,
+          "name": "warrior's girdle",
+          "count": 1,
+          "classs": 4,
+          "subclass": 3,
+          "quality": 1,
+          "slot": 6
         },
         {
           "id": 4663,
@@ -13669,7 +13687,7 @@
         {
           "id": 6289,
           "name": "raw longjaw mud snapper",
-          "count": 7722,
+          "count": 10449,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -13678,7 +13696,7 @@
         {
           "id": 6291,
           "name": "raw brilliant smallfish",
-          "count": 11988,
+          "count": 16444,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -13687,7 +13705,7 @@
         {
           "id": 6292,
           "name": "10 pound mud snapper",
-          "count": 165,
+          "count": 204,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -13696,7 +13714,7 @@
         {
           "id": 6294,
           "name": "12 pound mud snapper",
-          "count": 87,
+          "count": 115,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -13705,7 +13723,7 @@
         {
           "id": 6295,
           "name": "15 pound mud snapper",
-          "count": 12,
+          "count": 23,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -13714,7 +13732,7 @@
         {
           "id": 6514,
           "name": "disciple's cloak",
-          "count": 1,
+          "count": 2,
           "classs": 4,
           "subclass": -6,
           "quality": 1,
@@ -13723,7 +13741,7 @@
         {
           "id": 6643,
           "name": "bloated brilliant smallfish",
-          "count": 23,
+          "count": 33,
           "classs": 15,
           "subclass": 4,
           "quality": 2,
@@ -13759,27 +13777,45 @@
         {
           "id": 8182,
           "name": "pellet rifle",
-          "count": 1,
+          "count": 2,
           "classs": 2,
           "subclass": 3,
           "quality": 1,
           "slot": 15
         }
       ],
-      "fetched_at": 1795161803
+      "fetched_at": 1795766715
     },
     "2482": {
       "uimap": 2482,
       "wh_zone_id": 616,
       "name": "Mount Hyjal",
-      "total_count": 2374,
+      "total_count": 8091,
       "items": [
+        {
+          "id": 3371,
+          "name": "empty vial",
+          "count": 1,
+          "classs": 7,
+          "subclass": 11,
+          "quality": 1,
+          "slot": 0
+        },
         {
           "id": 3820,
           "name": "stranglekelp",
-          "count": 2,
+          "count": 12,
           "classs": 7,
           "subclass": 9,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 3860,
+          "name": "mithril bar",
+          "count": 2,
+          "classs": 7,
+          "subclass": 7,
           "quality": 1,
           "slot": 0
         },
@@ -13787,6 +13823,15 @@
           "id": 4234,
           "name": "heavy leather",
           "count": 1,
+          "classs": 7,
+          "subclass": 6,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 4235,
+          "name": "heavy hide",
+          "count": 2,
           "classs": 7,
           "subclass": 6,
           "quality": 1,
@@ -13802,9 +13847,36 @@
           "slot": 0
         },
         {
+          "id": 4338,
+          "name": "mageweave cloth",
+          "count": 1,
+          "classs": 7,
+          "subclass": 5,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 6037,
+          "name": "truesilver bar",
+          "count": 1,
+          "classs": 7,
+          "subclass": 7,
+          "quality": 2,
+          "slot": 0
+        },
+        {
           "id": 6359,
           "name": "firefin snapper",
-          "count": 39,
+          "count": 108,
+          "classs": 7,
+          "subclass": 11,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 6370,
+          "name": "blackmouth oil",
+          "count": 1,
           "classs": 7,
           "subclass": 11,
           "quality": 1,
@@ -13829,9 +13901,18 @@
           "slot": 0
         },
         {
+          "id": 7067,
+          "name": "elemental earth",
+          "count": 1,
+          "classs": 7,
+          "subclass": 10,
+          "quality": 1,
+          "slot": 0
+        },
+        {
           "id": 7070,
           "name": "elemental water",
-          "count": 111,
+          "count": 244,
           "classs": 7,
           "subclass": 10,
           "quality": 1,
@@ -13840,7 +13921,7 @@
         {
           "id": 7079,
           "name": "globe of water",
-          "count": 104,
+          "count": 181,
           "classs": 7,
           "subclass": 10,
           "quality": 1,
@@ -13849,9 +13930,27 @@
         {
           "id": 7080,
           "name": "essence of water",
-          "count": 102,
+          "count": 173,
           "classs": 7,
           "subclass": 10,
+          "quality": 2,
+          "slot": 0
+        },
+        {
+          "id": 7911,
+          "name": "truesilver ore",
+          "count": 1,
+          "classs": 7,
+          "subclass": 7,
+          "quality": 2,
+          "slot": 0
+        },
+        {
+          "id": 7990,
+          "name": "plans: heavy mithril helm",
+          "count": 1,
+          "classs": 9,
+          "subclass": 4,
           "quality": 2,
           "slot": 0
         },
@@ -13876,11 +13975,20 @@
         {
           "id": 8839,
           "name": "blindweed",
-          "count": 1,
+          "count": 3,
           "classs": 7,
           "subclass": 9,
           "quality": 1,
           "slot": 0
+        },
+        {
+          "id": 10128,
+          "name": "revenant chestplate",
+          "count": 1,
+          "classs": 4,
+          "subclass": 4,
+          "quality": 2,
+          "slot": 5
         },
         {
           "id": 10286,
@@ -13903,7 +14011,7 @@
         {
           "id": 13443,
           "name": "superior mana potion",
-          "count": 9,
+          "count": 37,
           "classs": 0,
           "subclass": 1,
           "quality": 1,
@@ -13912,16 +14020,34 @@
         {
           "id": 13446,
           "name": "major healing potion",
-          "count": 7,
+          "count": 28,
           "classs": 0,
           "subclass": 1,
           "quality": 1,
           "slot": 0
         },
         {
+          "id": 13463,
+          "name": "dreamfoil",
+          "count": 1,
+          "classs": 7,
+          "subclass": 9,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 13464,
+          "name": "golden sansam",
+          "count": 1,
+          "classs": 7,
+          "subclass": 9,
+          "quality": 1,
+          "slot": 0
+        },
+        {
           "id": 13757,
           "name": "lightning eel",
-          "count": 348,
+          "count": 993,
           "classs": 7,
           "subclass": 11,
           "quality": 1,
@@ -13930,7 +14056,7 @@
         {
           "id": 13758,
           "name": "raw redgill",
-          "count": 160,
+          "count": 544,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -13939,7 +14065,7 @@
         {
           "id": 13759,
           "name": "raw nightfin snapper",
-          "count": 261,
+          "count": 1316,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -13948,7 +14074,7 @@
         {
           "id": 13760,
           "name": "raw sunscale salmon",
-          "count": 527,
+          "count": 1474,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -13957,7 +14083,7 @@
         {
           "id": 13889,
           "name": "raw whitescale salmon",
-          "count": 1039,
+          "count": 3583,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -13966,7 +14092,7 @@
         {
           "id": 13890,
           "name": "raw plated armorfish",
-          "count": 323,
+          "count": 1361,
           "classs": 12,
           "subclass": 0,
           "quality": 1,
@@ -13975,7 +14101,7 @@
         {
           "id": 13891,
           "name": "bloated whitescale salmon",
-          "count": 15,
+          "count": 88,
           "classs": 15,
           "subclass": 4,
           "quality": 2,
@@ -13984,7 +14110,7 @@
         {
           "id": 13901,
           "name": "15 pound salmon",
-          "count": 2,
+          "count": 13,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -13993,7 +14119,7 @@
         {
           "id": 13902,
           "name": "18 pound salmon",
-          "count": 2,
+          "count": 12,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -14002,7 +14128,7 @@
         {
           "id": 13903,
           "name": "22 pound salmon",
-          "count": 2,
+          "count": 6,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -14011,7 +14137,7 @@
         {
           "id": 13904,
           "name": "25 pound salmon",
-          "count": 1,
+          "count": 2,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -14020,7 +14146,7 @@
         {
           "id": 13905,
           "name": "29 pound salmon",
-          "count": 1,
+          "count": 2,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -14054,6 +14180,33 @@
           "slot": 0
         },
         {
+          "id": 15938,
+          "name": "mystical orb",
+          "count": 1,
+          "classs": 4,
+          "subclass": -5,
+          "quality": 2,
+          "slot": 23
+        },
+        {
+          "id": 21151,
+          "name": "rumsey rum black label",
+          "count": 9,
+          "classs": 0,
+          "subclass": 5,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 21162,
+          "name": "bloated oily blackmouth",
+          "count": 1,
+          "classs": 15,
+          "subclass": 4,
+          "quality": 2,
+          "slot": 0
+        },
+        {
           "id": 21164,
           "name": "bloated rockscale cod",
           "count": 1,
@@ -14065,43 +14218,61 @@
         {
           "id": 21228,
           "name": "mithril bound trunk",
-          "count": 5,
+          "count": 18,
           "classs": 15,
           "subclass": 4,
           "quality": 1,
           "slot": 0
         },
         {
+          "id": 21243,
+          "name": "bloated glossy mightfish",
+          "count": 1,
+          "classs": 15,
+          "subclass": 4,
+          "quality": 2,
+          "slot": 0
+        },
+        {
           "id": 288206,
           "name": "recipe: draught of water walking",
-          "count": 1,
+          "count": 2,
           "classs": 9,
           "subclass": 6,
           "quality": 2,
           "slot": 0
         }
       ],
-      "fetched_at": 1795161802
+      "fetched_at": 1795766713
     },
     "2548": {
       "uimap": 2548,
       "wh_zone_id": 16591,
       "name": "Riverglades",
-      "total_count": 11621,
+      "total_count": 26731,
       "items": [
         {
           "id": 1710,
           "name": "greater healing potion",
-          "count": 5,
+          "count": 10,
           "classs": 0,
           "subclass": 1,
           "quality": 1,
           "slot": 0
         },
         {
+          "id": 3577,
+          "name": "gold bar",
+          "count": 1,
+          "classs": 7,
+          "subclass": 7,
+          "quality": 2,
+          "slot": 0
+        },
+        {
           "id": 3820,
           "name": "stranglekelp",
-          "count": 292,
+          "count": 702,
           "classs": 7,
           "subclass": 9,
           "quality": 1,
@@ -14110,8 +14281,44 @@
         {
           "id": 3827,
           "name": "mana potion",
-          "count": 2,
+          "count": 6,
           "classs": 0,
+          "subclass": 1,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 3858,
+          "name": "mithril ore",
+          "count": 1,
+          "classs": 7,
+          "subclass": 7,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 4304,
+          "name": "thick leather",
+          "count": 1,
+          "classs": 7,
+          "subclass": 6,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 4339,
+          "name": "bolt of mageweave",
+          "count": 1,
+          "classs": 7,
+          "subclass": 5,
+          "quality": 1,
+          "slot": 0
+        },
+        {
+          "id": 4377,
+          "name": "heavy blasting powder",
+          "count": 1,
+          "classs": 7,
           "subclass": 1,
           "quality": 1,
           "slot": 0
@@ -14119,7 +14326,7 @@
         {
           "id": 4603,
           "name": "raw spotted yellowtail",
-          "count": 848,
+          "count": 2053,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -14128,7 +14335,7 @@
         {
           "id": 6308,
           "name": "raw bristle whisker catfish",
-          "count": 583,
+          "count": 1417,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -14137,7 +14344,7 @@
         {
           "id": 6309,
           "name": "17 pound catfish",
-          "count": 5,
+          "count": 7,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -14146,7 +14353,7 @@
         {
           "id": 6310,
           "name": "19 pound catfish",
-          "count": 2,
+          "count": 7,
           "classs": 4,
           "subclass": -5,
           "quality": 1,
@@ -14164,7 +14371,7 @@
         {
           "id": 6355,
           "name": "sturdy locked chest",
-          "count": 20,
+          "count": 42,
           "classs": 15,
           "subclass": 4,
           "quality": 1,
@@ -14173,7 +14380,7 @@
         {
           "id": 6357,
           "name": "sealed crate",
-          "count": 22,
+          "count": 50,
           "classs": 15,
           "subclass": 4,
           "quality": 1,
@@ -14182,7 +14389,7 @@
         {
           "id": 6358,
           "name": "oily blackmouth",
-          "count": 1424,
+          "count": 3223,
           "classs": 7,
           "subclass": 11,
           "quality": 1,
@@ -14191,7 +14398,7 @@
         {
           "id": 6359,
           "name": "firefin snapper",
-          "count": 1349,
+          "count": 3037,
           "classs": 7,
           "subclass": 11,
           "quality": 1,
@@ -14200,16 +14407,34 @@
         {
           "id": 6362,
           "name": "raw rockscale cod",
-          "count": 2398,
+          "count": 5645,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
           "slot": 0
         },
         {
+          "id": 6363,
+          "name": "26 pound catfish",
+          "count": 1,
+          "classs": 4,
+          "subclass": -5,
+          "quality": 1,
+          "slot": 23
+        },
+        {
+          "id": 6647,
+          "name": "bloated bristle whisker catfish",
+          "count": 2,
+          "classs": 15,
+          "subclass": 4,
+          "quality": 2,
+          "slot": 0
+        },
+        {
           "id": 8365,
           "name": "raw mithril head trout",
-          "count": 987,
+          "count": 2506,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
@@ -14218,7 +14443,7 @@
         {
           "id": 8366,
           "name": "bloated mithril head trout",
-          "count": 2,
+          "count": 11,
           "classs": 15,
           "subclass": 4,
           "quality": 2,
@@ -14227,7 +14452,7 @@
         {
           "id": 13422,
           "name": "stonescale eel",
-          "count": 1116,
+          "count": 2529,
           "classs": 7,
           "subclass": 11,
           "quality": 1,
@@ -14245,7 +14470,7 @@
         {
           "id": 21150,
           "name": "iron bound trunk",
-          "count": 163,
+          "count": 369,
           "classs": 15,
           "subclass": 4,
           "quality": 1,
@@ -14254,7 +14479,7 @@
         {
           "id": 21151,
           "name": "rumsey rum black label",
-          "count": 177,
+          "count": 419,
           "classs": 0,
           "subclass": 5,
           "quality": 1,
@@ -14263,16 +14488,34 @@
         {
           "id": 21153,
           "name": "raw greater sagefish",
-          "count": 1671,
+          "count": 3596,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
           "slot": 0
         },
         {
+          "id": 21162,
+          "name": "bloated oily blackmouth",
+          "count": 1,
+          "classs": 15,
+          "subclass": 4,
+          "quality": 2,
+          "slot": 0
+        },
+        {
+          "id": 21164,
+          "name": "bloated rockscale cod",
+          "count": 5,
+          "classs": 15,
+          "subclass": 4,
+          "quality": 2,
+          "slot": 0
+        },
+        {
           "id": 21228,
           "name": "mithril bound trunk",
-          "count": 572,
+          "count": 1329,
           "classs": 15,
           "subclass": 4,
           "quality": 1,
@@ -14281,7 +14524,7 @@
         {
           "id": 21243,
           "name": "bloated glossy mightfish",
-          "count": 4,
+          "count": 26,
           "classs": 15,
           "subclass": 4,
           "quality": 2,
@@ -14297,7 +14540,7 @@
           "slot": 0
         }
       ],
-      "fetched_at": 1795161804
+      "fetched_at": 1795766716
     },
     "100718": {
       "uimap": 100718,
@@ -14305,7 +14548,7 @@
       "name": "Wailing Caverns",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161806
+      "fetched_at": 1795766717
     },
     "100719": {
       "uimap": 100719,
@@ -14313,7 +14556,7 @@
       "name": "Blackfathom Deeps",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161807
+      "fetched_at": 1795766718
     },
     "100796": {
       "uimap": 100796,
@@ -14321,7 +14564,7 @@
       "name": "Scarlet Monastery",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161809
+      "fetched_at": 1795766719
     },
     "101477": {
       "uimap": 101477,
@@ -14329,7 +14572,7 @@
       "name": "Sunken Temple",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161809
+      "fetched_at": 1795766720
     },
     "101977": {
       "uimap": 101977,
@@ -14337,7 +14580,7 @@
       "name": "Zul'Gurub",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161811
+      "fetched_at": 1795766722
     },
     "102017": {
       "uimap": 102017,
@@ -14345,7 +14588,7 @@
       "name": "Stratholme",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161811
+      "fetched_at": 1795766722
     },
     "102057": {
       "uimap": 102057,
@@ -14353,7 +14596,7 @@
       "name": "Scholomance",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161813
+      "fetched_at": 1795766723
     },
     "102100": {
       "uimap": 102100,
@@ -14361,7 +14604,7 @@
       "name": "Maraudon",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161814
+      "fetched_at": 1795766724
     },
     "102557": {
       "uimap": 102557,
@@ -14369,34 +14612,52 @@
       "name": "Dire Maul",
       "total_count": 0,
       "items": [],
-      "fetched_at": 1795161815
+      "fetched_at": 1795766726
     },
     "2652": {
       "uimap": 2652,
       "wh_zone_id": 16651,
       "name": "Shen'dralas",
-      "total_count": 35,
+      "total_count": 253,
       "items": [
         {
           "id": 6308,
           "name": "raw bristle whisker catfish",
-          "count": 15,
+          "count": 92,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
           "slot": 0
         },
         {
+          "id": 6309,
+          "name": "17 pound catfish",
+          "count": 3,
+          "classs": 4,
+          "subclass": -5,
+          "quality": 1,
+          "slot": 23
+        },
+        {
           "id": 8365,
           "name": "raw mithril head trout",
-          "count": 20,
+          "count": 157,
           "classs": 7,
           "subclass": 8,
           "quality": 1,
           "slot": 0
+        },
+        {
+          "id": 9857,
+          "name": "archer's bracers",
+          "count": 1,
+          "classs": 4,
+          "subclass": 2,
+          "quality": 2,
+          "slot": 9
         }
       ],
-      "fetched_at": 1795161806
+      "fetched_at": 1795766717
     }
   },
   "species": {
@@ -14487,9 +14748,9 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 848,
-          "outof": 11621,
-          "share": 7.3
+          "count": 2053,
+          "outof": 26731,
+          "share": 7.7
         },
         {
           "uimap": 2548,
@@ -14705,9 +14966,9 @@
         {
           "uimap": 2521,
           "name": "zephras isle",
-          "count": 7722,
-          "outof": 20145,
-          "share": 38.3
+          "count": 10449,
+          "outof": 27468,
+          "share": 38.0
         },
         {
           "uimap": 2521,
@@ -14888,9 +15149,9 @@
         {
           "uimap": 2521,
           "name": "zephras isle",
-          "count": 11988,
-          "outof": 20145,
-          "share": 59.5
+          "count": 16444,
+          "outof": 27468,
+          "share": 59.9
         },
         {
           "uimap": 2521,
@@ -14966,9 +15227,9 @@
         {
           "uimap": 2521,
           "name": "zephras isle",
-          "count": 165,
-          "outof": 20145,
-          "share": 0.8
+          "count": 204,
+          "outof": 27468,
+          "share": 0.7
         }
       ]
     },
@@ -15030,8 +15291,8 @@
         {
           "uimap": 2521,
           "name": "zephras isle",
-          "count": 87,
-          "outof": 20145,
+          "count": 115,
+          "outof": 27468,
           "share": 0.4
         }
       ]
@@ -15073,8 +15334,8 @@
         {
           "uimap": 2521,
           "name": "zephras isle",
-          "count": 12,
-          "outof": 20145,
+          "count": 23,
+          "outof": 27468,
           "share": 0.1
         }
       ]
@@ -15441,16 +15702,16 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 583,
-          "outof": 11621,
-          "share": 5.0
+          "count": 1417,
+          "outof": 26731,
+          "share": 5.3
         },
         {
           "uimap": 2652,
           "name": "shen'dralas",
-          "count": 15,
-          "outof": 35,
-          "share": 42.9
+          "count": 92,
+          "outof": 253,
+          "share": 36.4
         },
         {
           "uimap": 2548,
@@ -15606,6 +15867,13 @@
           "count": 47,
           "outof": 21972,
           "share": 0.2
+        },
+        {
+          "uimap": 2652,
+          "name": "shen'dralas",
+          "count": 3,
+          "outof": 253,
+          "share": 1.2
         }
       ]
     },
@@ -15954,8 +16222,8 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 20,
-          "outof": 11621,
+          "count": 42,
+          "outof": 26731,
           "share": 0.2
         }
       ]
@@ -16026,8 +16294,8 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 22,
-          "outof": 11621,
+          "count": 50,
+          "outof": 26731,
           "share": 0.2
         }
       ]
@@ -16188,9 +16456,9 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 1424,
-          "outof": 11621,
-          "share": 12.3
+          "count": 3223,
+          "outof": 26731,
+          "share": 12.1
         },
         {
           "uimap": 2548,
@@ -16322,16 +16590,16 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 39,
-          "outof": 2374,
-          "share": 1.6
+          "count": 108,
+          "outof": 8091,
+          "share": 1.3
         },
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 1349,
-          "outof": 11621,
-          "share": 11.6
+          "count": 3037,
+          "outof": 26731,
+          "share": 11.4
         },
         {
           "uimap": 2548,
@@ -16485,9 +16753,9 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 2398,
-          "outof": 11621,
-          "share": 20.6
+          "count": 5645,
+          "outof": 26731,
+          "share": 21.1
         },
         {
           "uimap": 2548,
@@ -16614,8 +16882,8 @@
         {
           "uimap": 2521,
           "name": "zephras isle",
-          "count": 23,
-          "outof": 20145,
+          "count": 33,
+          "outof": 27468,
           "share": 0.1
         }
       ]
@@ -16828,16 +17096,16 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 987,
-          "outof": 11621,
-          "share": 8.5
+          "count": 2506,
+          "outof": 26731,
+          "share": 9.4
         },
         {
           "uimap": 2652,
           "name": "shen'dralas",
-          "count": 20,
-          "outof": 35,
-          "share": 57.1
+          "count": 157,
+          "outof": 253,
+          "share": 62.1
         },
         {
           "uimap": 2548,
@@ -16928,9 +17196,9 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 1116,
-          "outof": 11621,
-          "share": 9.6
+          "count": 2529,
+          "outof": 26731,
+          "share": 9.5
         },
         {
           "uimap": 102100,
@@ -17191,9 +17459,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 348,
-          "outof": 2374,
-          "share": 14.7
+          "count": 993,
+          "outof": 8091,
+          "share": 12.3
         },
         {
           "uimap": 2482,
@@ -17346,8 +17614,8 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 160,
-          "outof": 2374,
+          "count": 544,
+          "outof": 8091,
           "share": 6.7
         },
         {
@@ -17522,9 +17790,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 261,
-          "outof": 2374,
-          "share": 11.0
+          "count": 1316,
+          "outof": 8091,
+          "share": 16.3
         },
         {
           "uimap": 2482,
@@ -17712,9 +17980,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 527,
-          "outof": 2374,
-          "share": 22.2
+          "count": 1474,
+          "outof": 8091,
+          "share": 18.2
         },
         {
           "uimap": 2482,
@@ -18120,9 +18388,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 1039,
-          "outof": 2374,
-          "share": 43.8
+          "count": 3583,
+          "outof": 8091,
+          "share": 44.3
         },
         {
           "uimap": 2482,
@@ -18226,9 +18494,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 323,
-          "outof": 2374,
-          "share": 13.6
+          "count": 1361,
+          "outof": 8091,
+          "share": 16.8
         }
       ]
     },
@@ -18284,9 +18552,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 2,
-          "outof": 2374,
-          "share": 0.1
+          "count": 13,
+          "outof": 8091,
+          "share": 0.2
         }
       ]
     },
@@ -18334,8 +18602,8 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 2,
-          "outof": 2374,
+          "count": 12,
+          "outof": 8091,
           "share": 0.1
         }
       ]
@@ -18705,8 +18973,8 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 163,
-          "outof": 11621,
+          "count": 369,
+          "outof": 26731,
           "share": 1.4
         },
         {
@@ -18741,9 +19009,9 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 1671,
-          "outof": 11621,
-          "share": 14.4
+          "count": 3596,
+          "outof": 26731,
+          "share": 13.5
         },
         {
           "uimap": 2548,
@@ -18791,16 +19059,16 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 5,
-          "outof": 2374,
+          "count": 18,
+          "outof": 8091,
           "share": 0.2
         },
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 572,
-          "outof": 11621,
-          "share": 4.9
+          "count": 1329,
+          "outof": 26731,
+          "share": 5.0
         },
         {
           "uimap": 2548,
@@ -18840,10 +19108,10 @@
       "icon": "inv_misc_fish_02",
       "zones": [
         {
-          "uimap": 2482,
-          "name": "mount hyjal",
-          "count": 1,
-          "outof": 896,
+          "uimap": 2548,
+          "name": "riverglades",
+          "count": 10,
+          "outof": 17462,
           "share": 0.1
         }
       ]
@@ -18857,8 +19125,8 @@
         {
           "uimap": 2548,
           "name": "riverglades",
-          "count": 1,
-          "outof": 1494,
+          "count": 26,
+          "outof": 26731,
           "share": 0.1
         }
       ]
@@ -18887,9 +19155,9 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 15,
-          "outof": 2374,
-          "share": 0.6
+          "count": 88,
+          "outof": 8091,
+          "share": 1.1
         }
       ]
     },
@@ -18902,8 +19170,8 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 2,
-          "outof": 2374,
+          "count": 6,
+          "outof": 8091,
           "share": 0.1
         }
       ]
@@ -18917,8 +19185,8 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 1,
-          "outof": 896,
+          "count": 2,
+          "outof": 3089,
           "share": 0.1
         }
       ]
@@ -18932,8 +19200,8 @@
         {
           "uimap": 2482,
           "name": "mount hyjal",
-          "count": 1,
-          "outof": 896,
+          "count": 2,
+          "outof": 3089,
           "share": 0.1
         }
       ]

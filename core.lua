@@ -220,7 +220,7 @@ function sfui.keybinds.SetClassUtilityKey(newKey)
     if sfui.common and sfui.common.print then
         local formatted = sfui.keybinds.format_key(newKey)
         local _, pClass = _G.UnitClass("player")
-        local role = (pClass == "SHAMAN" and "totem sequence")
+        local role = (pClass == "SHAMAN" and "totem call / sequence")
             or (pClass == "WARLOCK" and "soul shard purge")
             or "class utility"
         sfui.common.print(role .. " bound to " .. formatted:lower() .. ".")

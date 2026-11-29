@@ -885,9 +885,57 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     container:EnableMouseWheel(true)
     container:SetScript("OnMouseWheel", B.OnListMouseWheel)
 
-    -- Bottom Status Bar
+    -- Bottom Status Bar & Profit Controls
+    local bottomY = ui.mounted and 2 or 5
+    local radarBtn = common.create_flat_button(container, "craft radar", 72, 18, function()
+        if sfui.crafting and sfui.crafting.ToggleRadar then
+            sfui.crafting.ToggleRadar()
+        end
+    end)
+    radarBtn:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -sidePad, bottomY)
+    radarBtn.tooltip = "opens the cross-alt craft profit radar (/sf craft)."
+    ui.radarBtn = radarBtn
+
+    local profFilterBtn = common.create_flat_button(container, "profitable", 68, 18, function()
+        B.profitableOnly = not B.profitableOnly
+        B.UpdateProfitButtons()
+        B.RebuildFilteredList()
+        B.ResetScroll()
+        B.UpdateList()
+    end)
+    profFilterBtn:SetPoint("RIGHT", radarBtn, "LEFT", -4, 0)
+    profFilterBtn.tooltip = "shows only recipes with positive crafting profit."
+    ui.profitableBtn = profFilterBtn
+
+    local profSortBtn = common.create_flat_button(container, "profit sort", 70, 18, function()
+        B.sortByProfit = not B.sortByProfit
+        B.UpdateProfitButtons()
+        B.RebuildFilteredList()
+        B.ResetScroll()
+        B.UpdateList()
+    end)
+    profSortBtn:SetPoint("RIGHT", profFilterBtn, "LEFT", -4, 0)
+    profSortBtn.tooltip = "sorts recipes by highest crafting profit first."
+    ui.profitSortBtn = profSortBtn
+
+    function B.UpdateProfitButtons()
+        local craftOn = sfui.crafting and sfui.crafting.IsEnabled and sfui.crafting.IsEnabled()
+        radarBtn:SetShown(craftOn and true or false)
+        profFilterBtn:SetShown(craftOn and true or false)
+        profSortBtn:SetShown(craftOn and true or false)
+        if not craftOn then return end
+        if theme and theme.ApplyButtonStyle then
+            theme.ApplyButtonStyle(profFilterBtn, B.profitableOnly and true or false)
+            theme.ApplyButtonStyle(profSortBtn, B.sortByProfit and true or false)
+        end
+    end
+    B.UpdateProfitButtons()
+
     ui.statusText = container:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     ui.statusText:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", sidePad + 2, ui.mounted and 4 or 8)
+    ui.statusText:SetPoint("RIGHT", profSortBtn, "LEFT", -8, 0)
+    ui.statusText:SetJustifyH("LEFT")
+    ui.statusText:SetWordWrap(false)
     ui.statusText:SetText("loading catalogue...")
 
     -- Refresh on show & dynamic item info listening
@@ -1319,6 +1367,15 @@ if sfui.events and sfui.events.RegisterMessage then
             B.ApplyTheme()
         end
     end)
+    local function OnCraftingChanged()
+        if B.UpdateProfitButtons then B.UpdateProfitButtons() end
+        if B.IsPanelVisible() then
+            B.RebuildFilteredList()
+            B.UpdateList()
+        end
+    end
+    sfui.events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnCraftingChanged)
+    sfui.events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnCraftingChanged)
 end
 
 

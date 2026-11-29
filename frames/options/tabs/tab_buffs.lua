@@ -40,6 +40,7 @@ sfui.options.RegisterTab({
             trackFishingLure = true,
             trackMinerals = true,
             trackHerbs = true,
+            shamanShield = "auto",
             shamanImbueMH = "auto",
             shamanImbueOH = "auto",
             selectedPet = {},
@@ -371,6 +372,40 @@ sfui.options.RegisterTab({
         end
 
         if playerClass == "SHAMAN" then
+            local create_dropdown = common.create_dropdown
+
+            local shamanShieldOptions = {
+                { text = "auto (smart priority)", value = "auto" },
+                { text = "lightning shield",      value = "lightning" },
+                { text = "water shield",          value = "water" },
+            }
+
+            local shield_label = p:CreateFontString(nil, "OVERLAY", g.font)
+            shield_label:SetPoint("TOPLEFT", last_entry_anchor, "BOTTOMLEFT", 0, -12)
+            shield_label:SetTextColor(white[1], white[2], white[3])
+            shield_label:SetText("preferred shaman shield:")
+
+            local curShield = (SfuiDB.buffReminders and SfuiDB.buffReminders.shamanShield) or "auto"
+            if curShield == "earth" then
+                curShield = "auto"
+                if SfuiDB.buffReminders then
+                    SfuiDB.buffReminders.shamanShield = "auto"
+                end
+            end
+            local shield_dropdown = create_dropdown(p, 200, shamanShieldOptions, function(val)
+                SfuiDB.buffReminders = SfuiDB.buffReminders or {}
+                SfuiDB.buffReminders.shamanShield = val
+                if sfui.buffs and sfui.buffs.scan then
+                    sfui.buffs.scan.RequestScan()
+                end
+                if sfui.buffs and sfui.buffs.UpdateDisplay then
+                    sfui.buffs.UpdateDisplay()
+                end
+            end, curShield, nil, 200)
+            shield_dropdown:SetPoint("TOPLEFT", shield_label, "BOTTOMLEFT", 0, -4)
+            shield_dropdown.tooltip = "selects the preferred shield spell to cast and remind for your shaman."
+            last_entry_anchor = shield_dropdown
+
             local shamanImbueOptions = {
                 { text = "auto (smart priority)", value = "auto" },
                 { text = "rockbiter weapon",      value = "rockbiter" },
@@ -385,7 +420,6 @@ sfui.options.RegisterTab({
             imbue_mh_label:SetTextColor(white[1], white[2], white[3])
             imbue_mh_label:SetText("preferred weapon imbue (main hand):")
 
-            local create_dropdown = common.create_dropdown
             local curMH = (SfuiDB.buffReminders and SfuiDB.buffReminders.shamanImbueMH) or "auto"
             local mh_dropdown = create_dropdown(p, 200, shamanImbueOptions, function(val)
                 SfuiDB.buffReminders = SfuiDB.buffReminders or {}

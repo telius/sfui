@@ -30,17 +30,18 @@ end
 
 local function OnProgressBarEnter(self)
     local d = self._pbData
-    if not d or not GameTooltip then return end
+    if not d or not d.profName or not d.totalCount or not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(string.format("%s catalogue completion", d.profName), 1, 0.82, 0)
-    GameTooltip:AddDoubleLine("total known:", string.format("%d / %d (%.1f%%)", d.knownCount, d.totalCount, d.pct), 1, 1, 1, 0.2, 1, 0.4)
+    GameTooltip:AddDoubleLine("total known:", string.format("%d / %d (%.1f%%)", d.knownCount or 0, d.totalCount, d.pct or 0), 1, 1, 1, 0.2, 1, 0.4)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("source breakdown:", 0.8, 0.8, 0.8)
 
     local function AddBreakdown(label, known, total, r, g, b)
-        if total > 0 then
-            local p = (known / total) * 100
-            GameTooltip:AddDoubleLine("  " .. label .. ":", string.format("%d / %d (%.1f%%)", known, total, p), 0.9, 0.9, 0.9, r, g, b)
+        if total and total > 0 then
+            local k = known or 0
+            local p = (k / total) * 100
+            GameTooltip:AddDoubleLine("  " .. label .. ":", string.format("%d / %d (%.1f%%)", k, total, p), 0.9, 0.9, 0.9, r, g, b)
         end
     end
 
@@ -81,6 +82,7 @@ function B.CreateProgressBar(parent, anchorBelow)
     pb._pbData = {}
     pb:SetScript("OnEnter", OnProgressBarEnter)
     pb:SetScript("OnLeave", OnProgressBarLeave)
+    pb:Hide()
 
     return pb
 end
@@ -204,7 +206,7 @@ function B.UpdateProgressBar()
     local profName = "profession"
     for _, p in ipairs(B.playerProfessions) do
         if p.skillID == B.selectedSkillID then
-            profName = p.name
+            profName = p.name or profName
             break
         end
     end

@@ -457,6 +457,33 @@ end
 -- Grid Population & Display Update
 --------------------------------------------------------------------------------
 
+-- ──────────────────────────────────────────────────────────────────────────────
+-- Merchant Flip Detector (limited-stock & recipes)
+-- ──────────────────────────────────────────────────────────────────────────────
+
+local function GetMerchantFlipProfit(itemID, buyPrice, stackCount, hasExtendedCost, numAvailable, isRecipe)
+    if not itemID or hasExtendedCost then return nil end
+    if type(buyPrice) ~= "number" or buyPrice <= 0 then return nil end
+    local isLimited = (type(numAvailable) == "number" and numAvailable >= 0)
+    if not isRecipe and not isLimited then return nil end
+
+    local prices = sfui.prices
+    if not prices or not prices.GetAHPrice then return nil end
+    local ahPrice = prices.GetAHPrice(itemID)
+    if type(ahPrice) ~= "number" or ahPrice <= 0 then return nil end
+
+    local stack = (type(stackCount) == "number" and stackCount > 0) and stackCount or 1
+    local unitCost = buyPrice / stack
+    local cut = (sfui.crafting and sfui.crafting.GetAHCut and sfui.crafting.GetAHCut()) or 0.05
+    local flipNet = (ahPrice * (1 - cut)) - unitCost
+
+    if flipNet >= 2000 and flipNet >= (unitCost * 0.25) then
+        return flipNet
+    end
+    return nil
+end
+sfui.merchant.GetFlipProfit = GetMerchantFlipProfit
+
 sfui.merchant.update_merchant = function()
     local indices = sfui.merchant.filteredIndices or {}
     local reagentDeficits = (sfui.merchant.mode == "merchant" and sfui.recipes and sfui.recipes.GetPinnedReagentDeficits and sfui.recipes.GetPinnedReagentDeficits()) or nil
@@ -530,6 +557,13 @@ sfui.merchant.update_merchant = function()
                         extraBadge = "|cff33ff88[unlearned]|r"
                     elseif rStatus == "CAN_LEARN_ALT" or (sfui.recipes and sfui.recipes.IsAltNeeded and sfui.recipes.IsAltNeeded(id)) then
                         extraBadge = "|cff80c0ff[alt needs]|r"
+                    end
+                end
+                if sfui.merchant.mode == "merchant" and id then
+                    local flipNet = GetMerchantFlipProfit(id, data.price, data.stackCount or data.quantity, data.hasExtendedCost, data.numAvailable, isRecipe)
+                    if flipNet and sfui.prices and sfui.prices.FormatCompact then
+                        local flipBadge = "|cffffd100[flip +" .. sfui.prices.FormatCompact(flipNet) .. "]|r"
+                        extraBadge = extraBadge and (extraBadge .. " " .. flipBadge) or flipBadge
                     end
                 end
                 if extraBadge then
@@ -719,6 +753,13 @@ end)
 
 sfui.events.RegisterEvent("MERCHANT_UPDATE",       on_merchant_update)
 sfui.events.RegisterEvent("PLAYER_MONEY",          on_merchant_update)
+if sfui.events.RegisterMessage then
+    sfui.events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", function()
+        if frame and frame:IsShown() and sfui.merchant.update_merchant then
+            sfui.merchant.update_merchant()
+        end
+    end)
+end
 
 local _merchDebug = {}
 function sfui.merchant_debug_info()

@@ -50,6 +50,8 @@ B.filterState          = B.filterState or "unlearned" -- "unlearned" (default) |
 B.filterText           = B.filterText or ""
 B.showEventRecipes     = (B.showEventRecipes ~= nil) and B.showEventRecipes or false
 B.showCurrentZoneOnly  = (B.showCurrentZoneOnly ~= nil) and B.showCurrentZoneOnly or false
+B.sortByProfit         = (B.sortByProfit ~= nil) and B.sortByProfit or false
+B.profitableOnly       = (B.profitableOnly ~= nil) and B.profitableOnly or false
 B.activeCategoryFilter = B.activeCategoryFilter or nil
 B.activeSpecFilter     = B.activeSpecFilter or nil
 B.filteredRecipes      = B.filteredRecipes or {}
@@ -1211,6 +1213,18 @@ local function CompareFilteredUnlearned(a, b)
     return (a.recipe.name or "") < (b.recipe.name or "")
 end
 
+local function CompareFilteredProfit(a, b)
+    if a.net ~= b.net then
+        if a.net == nil then return false end
+        if b.net == nil then return true end
+        return a.net > b.net
+    end
+    if B.filterState == "unlearned" then
+        return CompareFilteredUnlearned(a, b)
+    end
+    return CompareFilteredAll(a, b)
+end
+
 --- Rebuild the filtered list based on current filters
 function B.RebuildFilteredList()
     local db = sfui.recipes_camelot and sfui.recipes_camelot.recipes
@@ -1223,6 +1237,12 @@ function B.RebuildFilteredList()
     local searchPattern = (B.filterText ~= "") and B.filterText:lower():gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1") or nil
     local candidates = B.GetCandidatesForSkill(B.selectedSkillID)
     local resultCount = 0
+
+    local craft = sfui.crafting
+    local craftActive = craft and craft.IsEnabled and craft.IsEnabled() and craft.engine and craft.engine.Get
+    local wantProfitData = craftActive and (B.sortByProfit or B.profitableOnly or (craft.GetSetting and craft.GetSetting("showBrowserProfit")))
+    local profitFilterOn = craftActive and B.profitableOnly
+    local profitSortOn = craftActive and B.sortByProfit
 
     local currentMapID, currentZoneText, currentSubZoneText
     if B.showCurrentZoneOnly then
@@ -1349,17 +1369,27 @@ function B.RebuildFilteredList()
                                     end
 
                                     if passSearch then
-                                        local rReq = r.minSkill or (r.colors and r.colors[1]) or 0
-                                        resultCount = resultCount + 1
-                                        local entry = entryPool[resultCount]
-                                        if not entry then
-                                            entry = {}
-                                            entryPool[resultCount] = entry
+                                        local netVal, marginVal, ecoVal = nil, nil, nil
+                                        if wantProfitData then
+                                            ecoVal = craft.engine.Get(r.id)
+                                            netVal, marginVal = craft.engine.PickNet(ecoVal)
                                         end
-                                        entry.recipe = r
-                                        entry.isLearned = isLearned
-                                        entry.canLearn = not isLearned and (rReq <= currentRank)
-                                        B.filteredRecipes[resultCount] = entry
+                                        if not profitFilterOn or (type(netVal) == "number" and netVal > 0) then
+                                            local rReq = r.minSkill or (r.colors and r.colors[1]) or 0
+                                            resultCount = resultCount + 1
+                                            local entry = entryPool[resultCount]
+                                            if not entry then
+                                                entry = {}
+                                                entryPool[resultCount] = entry
+                                            end
+                                            entry.recipe = r
+                                            entry.isLearned = isLearned
+                                            entry.canLearn = not isLearned and (rReq <= currentRank)
+                                            entry.net = netVal
+                                            entry.margin = marginVal
+                                            entry.eco = ecoVal
+                                            B.filteredRecipes[resultCount] = entry
+                                        end
                                     end
                                 end
                             end
@@ -1375,9 +1405,14 @@ function B.RebuildFilteredList()
     end
 
     -- Sort:
+    -- When profit sort is active: highest net profit first (nil last)
     -- In "unlearned" mode: recipes the player qualifies for now first, then higher req
     -- In "all" and "learned" modes: sorted by minSkill ascending, then alphabetical by name
-    table.sort(B.filteredRecipes, (B.filterState == "unlearned") and CompareFilteredUnlearned or CompareFilteredAll)
+    if profitSortOn then
+        table.sort(B.filteredRecipes, CompareFilteredProfit)
+    else
+        table.sort(B.filteredRecipes, (B.filterState == "unlearned") and CompareFilteredUnlearned or CompareFilteredAll)
+    end
 
     if B.ui.statusText then
         local withWaypoints = 0

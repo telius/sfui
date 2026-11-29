@@ -1728,6 +1728,48 @@ local function HeaderCell_OnMouseUp(self, button)
     end
 end
 
+local altBagValueCache = {}
+local ALT_BAG_VAL_TTL = 30
+
+if sfui.events and sfui.events.RegisterMessage then
+    sfui.events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", function()
+        wipe(altBagValueCache)
+    end)
+    sfui.events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", function()
+        wipe(altBagValueCache)
+    end)
+end
+
+local function ComputeAltBagAHValue(alt, guid)
+    if not alt or type(alt.bagItems) ~= "table" then return 0 end
+    local prices = sfui.prices
+    if not prices or not prices.GetAHPrice or not prices.HasAnyPriceSource or not prices.HasAnyPriceSource() then
+        return 0
+    end
+    local now = _G.GetTime and _G.GetTime() or 0
+    local cached = guid and altBagValueCache[guid]
+    if cached and (now - cached.ts) < ALT_BAG_VAL_TTL then
+        return cached.val
+    end
+
+    local total = 0
+    for rawID, cnt in pairs(alt.bagItems) do
+        local id = tonumber(rawID)
+        local n = tonumber(cnt) or 0
+        if id and n > 0 and (not prices.IsTradeable or prices.IsTradeable(id)) then
+            local p = prices.GetAHPrice(id)
+            if p and p > 0 then
+                total = total + (p * n)
+            end
+        end
+    end
+
+    if guid then
+        altBagValueCache[guid] = { val = total, ts = now }
+    end
+    return total
+end
+
 local function HeaderCell_OnEnter(self)
     local d = self._altData
     local guid = self._guid
@@ -1748,6 +1790,13 @@ local function HeaderCell_OnEnter(self)
     if d.money and d.money > 0 then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(_G.GetMoneyString(d.money, true), 1, 0.82, 0)
+    end
+    if not (_G.InCombatLockdown and _G.InCombatLockdown()) and sfui.prices and sfui.prices.FormatCompact then
+        local bagVal = ComputeAltBagAHValue(d, guid)
+        if bagVal >= 10000 then
+            GameTooltip:AddDoubleLine("bags ah value:", "~" .. sfui.prices.FormatCompact(bagVal),
+                NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, 1, 0.85, 0.35)
+        end
     end
     if d.inboxCount and d.inboxCount > 0 then
         GameTooltip:AddLine(" ")

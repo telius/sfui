@@ -39,7 +39,7 @@ sfui.options.RegisterTab({
         keybind_header:SetTextColor(0, 1, 1, 1)
         keybind_header:SetText("class utility keybind")
 
-        local role_str = (playerClass == "SHAMAN" and "|cff00fffftotem sequence|r (casts totems in order)")
+        local role_str = (playerClass == "SHAMAN" and "|cff00fffftotem call / sequence|r (casts active call or totem sequence)")
             or (playerClass == "WARLOCK" and "|cff00ffffsoul shard purge|r (prunes excess shards)")
             or "|cffaaaaaaclass utility (dormant on this class)|r"
 
@@ -51,7 +51,7 @@ sfui.options.RegisterTab({
         local keybind_desc = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
         keybind_desc:SetPoint("TOPLEFT", role_label, "BOTTOMLEFT", 0, -4)
         keybind_desc:SetTextColor(0.7, 0.7, 0.7)
-        keybind_desc:SetText("shared keybind that adapts to your character (shaman: totem sequence, warlock: shard purge).")
+        keybind_desc:SetText("shared keybind that adapts to your character (shaman: active totem call / sequence, warlock: shard purge).")
 
         local keybind_widget = common.create_keybind_input(
             p,
@@ -79,7 +79,7 @@ sfui.options.RegisterTab({
         local shaman_guide = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
         shaman_guide:SetPoint("TOPLEFT", shaman_header, "BOTTOMLEFT", 0, -4)
         shaman_guide:SetTextColor(0.7, 0.7, 0.7)
-        shaman_guide:SetText("scroll icon to pick totem • left-click to cast • right-click to recall/destroy.")
+        shaman_guide:SetText("scroll icons to pick call/totem • left-click to cast • right-click to destroy/cycle.")
 
         local totem_enable_cb = create_checkbox(
             p,
@@ -216,6 +216,48 @@ sfui.options.RegisterTab({
             end
         end)
 
+        local show_call_cb = create_checkbox(
+            p,
+            "show call button",
+            function()
+                if SfuiDB and SfuiDB.totembar and SfuiDB.totembar.showCallButton ~= nil then
+                    return SfuiDB.totembar.showCallButton
+                end
+                return not (sfui.config and sfui.config.totembar and sfui.config.totembar.showCallButton == false)
+            end,
+            function(checked)
+                SfuiDB = SfuiDB or {}
+                SfuiDB.totembar = SfuiDB.totembar or {}
+                SfuiDB.totembar.showCallButton = checked
+                if sfui.totembar and sfui.totembar.ApplySettings then
+                    sfui.totembar.ApplySettings()
+                end
+            end,
+            "show call of the elements / ancestors / spirits button when learned."
+        )
+        show_call_cb:SetPoint("TOPLEFT", unlock_totem_btn, "BOTTOMLEFT", 0, -10)
+
+        local show_recall_cb = create_checkbox(
+            p,
+            "show totemic recall button",
+            function()
+                if SfuiDB and SfuiDB.totembar and SfuiDB.totembar.showRecallButton ~= nil then
+                    return SfuiDB.totembar.showRecallButton
+                end
+                return not (sfui.config and sfui.config.totembar and sfui.config.totembar.showRecallButton == false)
+            end,
+            function(checked)
+                SfuiDB = SfuiDB or {}
+                SfuiDB.totembar = SfuiDB.totembar or {}
+                SfuiDB.totembar.showRecallButton = checked
+                if sfui.totembar and sfui.totembar.ApplySettings then
+                    sfui.totembar.ApplySettings()
+                end
+            end,
+            "show totemic recall button on bar when learned."
+        )
+        show_recall_cb:SetPoint("LEFT", show_call_cb, "LEFT", COL_OFFSET_X, 0)
+
         local show_seq_cb = create_checkbox(
             p,
             "show sequence button on bar",
@@ -233,9 +275,9 @@ sfui.options.RegisterTab({
                     sfui.totembar.ApplySettings()
                 end
             end,
-            "show 5th button on bar for sequence progress."
+            "show sequence button when no call spell is learned."
         )
-        show_seq_cb:SetPoint("TOPLEFT", unlock_totem_btn, "BOTTOMLEFT", 0, -10)
+        show_seq_cb:SetPoint("TOPLEFT", show_call_cb, "BOTTOMLEFT", 0, -8)
 
         local seq_reset_slider = create_slider_input(
             p,
@@ -349,6 +391,6 @@ sfui.options.RegisterTab({
         purge_hint:SetTextColor(0.65, 0.65, 0.65, 1)
         purge_hint:SetText("macro: /click SfuiPurgeSoulShards")
 
-        p.customContentHeight = 560
+        p.customContentHeight = 600
     end,
 })

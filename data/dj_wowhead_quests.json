@@ -487,8 +487,8 @@
     "npc_id": 5770,
     "npc_name": "Nara Wildmane",
     "coords": [
-      45.0,
-      23.0
+      76.0,
+      30.4
     ],
     "zone": "Thunder Bluff",
     "subzone": "Elder Rise",
@@ -1197,8 +1197,8 @@
     "npc_id": 3368,
     "npc_name": "Borstan",
     "coords": [
-      57.0,
-      33.0
+      57.4,
+      53.4
     ],
     "zone": "Orgimmar",
     "subzone": "",
@@ -2115,6 +2115,26 @@
     "starter_qid": 1947,
     "prereq_text": ""
   },
+  "97196": {
+    "qid": 97196,
+    "name": "The Coldbringer's Eye",
+    "dungeon": "Razorfen Downs",
+    "level": 34,
+    "side": "Horde",
+    "is_pre": false,
+    "is_drop": false,
+    "is_shareable": true,
+    "npc_id": 264078,
+    "npc_name": "Sutara Plainstalker",
+    "coords": [
+      35.0,
+      23.0
+    ],
+    "zone": "Mulgore",
+    "subzone": "Skywatcher's Plateau",
+    "starter_qid": null,
+    "prereq_text": ""
+  },
   "3341": {
     "qid": 3341,
     "name": "Bring the End",
@@ -2175,6 +2195,26 @@
     "starter_qid": null,
     "prereq_text": ""
   },
+  "96773": {
+    "qid": 96773,
+    "name": "The Coldbringer's Eye",
+    "dungeon": "Razorfen Downs",
+    "level": 34,
+    "side": "Alliance",
+    "is_pre": false,
+    "is_drop": false,
+    "is_shareable": false,
+    "npc_id": 20735,
+    "npc_name": "Archmage Lan'dalock",
+    "coords": [
+      39.0,
+      27.0
+    ],
+    "zone": "Dalaran",
+    "subzone": "",
+    "starter_qid": null,
+    "prereq_text": ""
+  },
   "6626": {
     "qid": 6626,
     "name": "A Host of Evil",
@@ -2187,8 +2227,8 @@
     "npc_id": 12866,
     "npc_name": "Myriam Moonsinger",
     "coords": [
-      49.0,
-      95.0
+      16.0,
+      74.0
     ],
     "zone": "The Barrens",
     "subzone": "Outside instance portal to RFD",

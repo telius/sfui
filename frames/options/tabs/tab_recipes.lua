@@ -90,7 +90,7 @@ sfui.options.RegisterTab({
         local prev_btn  = nil
 
         if not isRetail then
-            local open_browser_btn = create_flat_button(panel, "open recipe browser", 136, 20, function()
+            local open_browser_btn = create_flat_button(panel, "recipe browser", 112, 20, function()
                 if sfui.recipes and sfui.recipes.ToggleBrowser then
                     sfui.recipes.ToggleBrowser()
                 end
@@ -99,9 +99,18 @@ sfui.options.RegisterTab({
             open_browser_btn.tooltip = "opens the searchable recipe catalogue with trainer, vendor, quest, and drop locations (/recipes)."
             first_btn = open_browser_btn
             prev_btn  = open_browser_btn
+
+            local open_radar_btn = create_flat_button(panel, "open craft radar", 112, 20, function()
+                if sfui.crafting and sfui.crafting.ToggleRadar then
+                    sfui.crafting.ToggleRadar()
+                end
+            end)
+            open_radar_btn:SetPoint("LEFT", prev_btn, "RIGHT", 6, 0)
+            open_radar_btn.tooltip = "opens the cross-alt craft profit radar powered by tsm & auctionator (/sf craft)."
+            prev_btn = open_radar_btn
         end
 
-        local rescan_btn = create_flat_button(panel, "rescan professions", 128, 20, function()
+        local rescan_btn = create_flat_button(panel, "rescan profs", 98, 20, function()
             if sfui.recipes then
                 if sfui.recipes.PruneOrphanCrafts then
                     sfui.recipes.PruneOrphanCrafts()
@@ -114,13 +123,16 @@ sfui.options.RegisterTab({
                 end
             end
             invalidate_all_recipe_caches()
+            if sfui.crafting and sfui.crafting.prices and sfui.crafting.prices.InvalidateCache then
+                sfui.crafting.prices.InvalidateCache()
+            end
             if panel.RefreshRecipesUI then panel.RefreshRecipesUI() end
             if common and common.print then
                 common.print("professions & recipe caches rescanned.")
             end
         end)
         if prev_btn then
-            rescan_btn:SetPoint("LEFT", prev_btn, "RIGHT", 7, 0)
+            rescan_btn:SetPoint("LEFT", prev_btn, "RIGHT", 6, 0)
         else
             rescan_btn:SetPoint("TOPLEFT", subtext, "BOTTOMLEFT", 0, -10)
             first_btn = rescan_btn
@@ -129,7 +141,7 @@ sfui.options.RegisterTab({
         prev_btn = rescan_btn
 
         if not isRetail then
-            local clear_pins_btn = create_flat_button(panel, "clear pinned recipes", 128, 20, function()
+            local clear_pins_btn = create_flat_button(panel, "clear pins", 86, 20, function()
                 local cleared = 0
                 if sfui.recipes and sfui.recipes.ClearPinnedRecipes then
                     cleared = sfui.recipes.ClearPinnedRecipes() or 0
@@ -144,17 +156,17 @@ sfui.options.RegisterTab({
                     common.print(string_format("cleared %d pinned recipe(s).", cleared))
                 end
             end)
-            clear_pins_btn:SetPoint("LEFT", prev_btn, "RIGHT", 7, 0)
+            clear_pins_btn:SetPoint("LEFT", prev_btn, "RIGHT", 6, 0)
             clear_pins_btn.tooltip = "unpins all locally tracked recipes from the objective tracker shopping list."
             prev_btn = clear_pins_btn
         end
 
-        local reset_btn = create_flat_button(panel, "reset defaults", 104, 20, function()
+        local reset_btn = create_flat_button(panel, "reset defaults", 98, 20, function()
             if panel.ResetRecipeDefaults then
                 panel.ResetRecipeDefaults()
             end
         end)
-        reset_btn:SetPoint("LEFT", prev_btn, "RIGHT", 7, 0)
+        reset_btn:SetPoint("LEFT", prev_btn, "RIGHT", 6, 0)
         reset_btn.tooltip = "restores all recipe, reagent tooltip, and world map pin settings to their defaults."
 
         -- Live Status Summary Card
@@ -340,7 +352,110 @@ sfui.options.RegisterTab({
             cb_sync_recipes:SetPoint("LEFT", cb_track_pinned, "LEFT", COL_OFFSET_X, 0)
         end
 
-        -- ── 5. Refresh & Reset Handlers ───────────────────────────────────────
+        -- ── 5. Craft Profit (TSM / Auctionator) ───────────────────────────────
+        local craft_price_status, cb_craft_enabled, cb_craft_rows, cb_craft_slots, cb_craft_trainer,
+              cb_craft_browser, cb_craft_reagent_rank, cb_craft_inter, cb_craft_cross_alt,
+              cb_craft_vendor, cb_craft_tooltip, sl_ah_cut
+
+        if not isRetail then
+            local craft = sfui.crafting
+            local function GetCSetting(k, fallback)
+                if craft and craft.GetSetting then
+                    local v = craft.GetSetting(k)
+                    if v ~= nil then return v end
+                end
+                return fallback
+            end
+            local function SetCSetting(k, v)
+                if craft and craft.SetSetting then
+                    craft.SetSetting(k, v)
+                end
+            end
+
+            local sep_craft = create_section_divider(panel, cb_track_pinned, -10)
+
+            local craft_header = panel:CreateFontString(nil, "OVERLAY", g.font)
+            craft_header:SetPoint("TOPLEFT", sep_craft, "BOTTOMLEFT", 0, -10)
+            craft_header:SetTextColor(accent[1], accent[2], accent[3])
+            craft_header:SetText("craft profit (tsm / auctionator)")
+
+            craft_price_status = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            craft_price_status:SetPoint("LEFT", craft_header, "RIGHT", 12, 0)
+            craft_price_status:SetTextColor(0.60, 0.80, 1.0)
+
+            cb_craft_enabled = create_checkbox(panel, "enable craft profit",
+                function() return GetCSetting("enabled", true) ~= false end,
+                function(v) SetCSetting("enabled", v) end,
+                "enables profit calculations using tsm dbminbuyout (or newer auctionator scans).")
+            cb_craft_enabled:SetPoint("TOPLEFT", craft_header, "BOTTOMLEFT", 0, -8)
+
+            cb_craft_rows = create_checkbox(panel, "profession row tags & panel",
+                function() return GetCSetting("showRowTags", true) ~= false and GetCSetting("showPanel", true) ~= false end,
+                function(v)
+                    SetCSetting("showRowTags", v)
+                    SetCSetting("showPanel", v)
+                end,
+                "shows profit tags on profession recipe rows and the summary breakdown strip.")
+            cb_craft_rows:SetPoint("LEFT", cb_craft_enabled, "LEFT", COL_OFFSET_X, 0)
+
+            cb_craft_slots = create_checkbox(panel, "reagent slot costs",
+                function() return GetCSetting("showReagentCosts", true) ~= false end,
+                function(v) SetCSetting("showReagentCosts", v) end,
+                "shows unit and stack costs under each reagent inside the profession window.")
+            cb_craft_slots:SetPoint("TOPLEFT", cb_craft_enabled, "BOTTOMLEFT", 0, -6)
+
+            cb_craft_trainer = create_checkbox(panel, "trainer roi tags",
+                function() return GetCSetting("showTrainer", true) ~= false end,
+                function(v) SetCSetting("showTrainer", v) end,
+                "shows craft profit and training payback counts at profession trainers.")
+            cb_craft_trainer:SetPoint("LEFT", cb_craft_slots, "LEFT", COL_OFFSET_X, 0)
+
+            cb_craft_browser = create_checkbox(panel, "recipe browser profit column",
+                function() return GetCSetting("showBrowserProfit", true) ~= false end,
+                function(v) SetCSetting("showBrowserProfit", v) end,
+                "displays a profit column and profit sort/filter controls in the sfui recipe browser.")
+            cb_craft_browser:SetPoint("TOPLEFT", cb_craft_slots, "BOTTOMLEFT", 0, -6)
+
+            cb_craft_reagent_rank = create_checkbox(panel, "reagent tooltip profit ranking",
+                function() return GetCSetting("showReagentTooltipProfit", true) ~= false end,
+                function(v) SetCSetting("showReagentTooltipProfit", v) end,
+                "ranks 'used in' reagent tooltips by net profit and flags when raw ah resale beats crafting.")
+            cb_craft_reagent_rank:SetPoint("LEFT", cb_craft_browser, "LEFT", COL_OFFSET_X, 0)
+
+            cb_craft_inter = create_checkbox(panel, "craft intermediates when cheaper",
+                function() return GetCSetting("craftIntermediates", true) ~= false end,
+                function(v) SetCSetting("craftIntermediates", v) end,
+                "prices craftable intermediate reagents (bolts, bars, vials) at their craft cost when cheaper than buying.")
+            cb_craft_inter:SetPoint("TOPLEFT", cb_craft_browser, "BOTTOMLEFT", 0, -6)
+
+            cb_craft_cross_alt = create_checkbox(panel, "use synced alts for intermediates",
+                function() return GetCSetting("crossAltCraft", true) ~= false end,
+                function(v) SetCSetting("crossAltCraft", v) end,
+                "allows intermediate sub-crafts learned on your other characters to reduce reagent cost.")
+            cb_craft_cross_alt:SetPoint("LEFT", cb_craft_inter, "LEFT", COL_OFFSET_X, 0)
+
+            cb_craft_vendor = create_checkbox(panel, "prefer vendor price when cheaper",
+                function() return GetCSetting("useVendorWhenCheaper", true) ~= false end,
+                function(v) SetCSetting("useVendorWhenCheaper", v) end,
+                "uses merchant prices for threads, vials, fluxes, and dyes whenever cheaper than the ah.")
+            cb_craft_vendor:SetPoint("TOPLEFT", cb_craft_inter, "BOTTOMLEFT", 0, -6)
+
+            cb_craft_tooltip = create_checkbox(panel, "show item tooltip profit",
+                function() return GetCSetting("showTooltip", true) ~= false end,
+                function(v) SetCSetting("showTooltip", v) end,
+                "appends craft cost and net profit lines to tooltips on recipe scrolls and crafted items.")
+            cb_craft_tooltip:SetPoint("LEFT", cb_craft_vendor, "LEFT", COL_OFFSET_X, 0)
+
+            sl_ah_cut = create_slider_input(panel, "auction house cut %:",
+                function() return math.floor((tonumber(GetCSetting("ahCut", 0.05)) or 0.05) * 100 + 0.5) end,
+                0, 15, 1,
+                function(v) SetCSetting("ahCut", (tonumber(v) or 5) / 100) end,
+                "percentage deducted from auction house sale prices when calculating net profit (5% standard, 15% neutral ah).",
+                230)
+            sl_ah_cut:SetPoint("TOPLEFT", cb_craft_vendor, "BOTTOMLEFT", 0, -8)
+        end
+
+        -- ── 6. Refresh & Reset Handlers ───────────────────────────────────────
         function panel.RefreshRecipesUI()
             -- Line 1: Active character professions + pinned recipe count
             local profParts = {}
@@ -411,6 +526,26 @@ sfui.options.RegisterTab({
             if cb_sync_recipes and sfui.sync and sfui.sync.GetSettings then
                 cb_sync_recipes:SetChecked(sfui.sync.GetSettings().syncRecipes ~= false)
             end
+
+            if not isRetail and sfui.crafting and sfui.crafting.GetSetting then
+                local c = sfui.crafting
+                if craft_price_status and c.prices and c.prices.GetSourceSummary then
+                    craft_price_status:SetText("prices: " .. c.prices.GetSourceSummary())
+                end
+                if cb_craft_enabled then cb_craft_enabled:SetChecked(c.GetSetting("enabled") ~= false) end
+                if cb_craft_rows then cb_craft_rows:SetChecked(c.GetSetting("showRowTags") ~= false and c.GetSetting("showPanel") ~= false) end
+                if cb_craft_slots then cb_craft_slots:SetChecked(c.GetSetting("showReagentCosts") ~= false) end
+                if cb_craft_trainer then cb_craft_trainer:SetChecked(c.GetSetting("showTrainer") ~= false) end
+                if cb_craft_browser then cb_craft_browser:SetChecked(c.GetSetting("showBrowserProfit") ~= false) end
+                if cb_craft_reagent_rank then cb_craft_reagent_rank:SetChecked(c.GetSetting("showReagentTooltipProfit") ~= false) end
+                if cb_craft_inter then cb_craft_inter:SetChecked(c.GetSetting("craftIntermediates") ~= false) end
+                if cb_craft_cross_alt then cb_craft_cross_alt:SetChecked(c.GetSetting("crossAltCraft") ~= false) end
+                if cb_craft_vendor then cb_craft_vendor:SetChecked(c.GetSetting("useVendorWhenCheaper") ~= false) end
+                if cb_craft_tooltip then cb_craft_tooltip:SetChecked(c.GetSetting("showTooltip") ~= false) end
+                if sl_ah_cut and sl_ah_cut.SetSliderValue then
+                    sl_ah_cut:SetSliderValue(math.floor((tonumber(c.GetSetting("ahCut")) or 0.05) * 100 + 0.5))
+                end
+            end
         end
 
         function panel.ResetRecipeDefaults()
@@ -427,6 +562,9 @@ sfui.options.RegisterTab({
             SfuiDB.recipesShowSources         = true
             SfuiDB.recipesShowMapPins         = true
             SfuiDB.recipesTrackPinned         = true
+            if sfui.crafting and sfui.crafting.ResetDefaults then
+                sfui.crafting.ResetDefaults()
+            end
             if sfui.recipes and sfui.recipes.pins and sfui.recipes.pins.SetOption then
                 sfui.recipes.pins.SetOption("showMapPins", true)
             end

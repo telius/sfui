@@ -36,8 +36,10 @@ local selectedZoneMapID = nil
 
 local speciesFilterText = ""
 local speciesCategoryFilter = "all"
+local speciesSortByValue = false
 local watersFilterText = ""
 local watersContinentFilter = "all"
+local watersSortByGPH = false
 local themeVer = 1
 local lastSelectedCard = nil
 local lastSelectedZoneRow = nil
@@ -81,6 +83,58 @@ ATLAS.IsPanelVisible = IsPanelVisible
 local function FormatDate(timestamp)
     if not timestamp or timestamp <= 0 then return "never" end
     return date("%Y-%m-%d %H:%M", timestamp)
+end
+
+local CASTS_PER_HOUR = 90
+local zoneGphCache = {}
+local speciesValCache = {}
+
+local function EstimateZoneGPH(mapID)
+    local prices = sfui.prices
+    if not prices or not prices.GetAHPrice or not data or not data.GetZoneLoot then
+        return 0
+    end
+    local loot = data.GetZoneLoot(mapID)
+    if type(loot) ~= "table" then return 0 end
+
+    local gph = 0
+    for _, entry in ipairs(loot) do
+        local itemID = entry[1]
+        local share = entry[2] or 0
+        if itemID and share > 0 then
+            local active = true
+            if data.GetSpeciesBiteWindow then
+                local biteState = data.GetSpeciesBiteWindow(itemID)
+                if biteState == "off" then
+                    active = false
+                end
+            end
+            if active then
+                local price = prices.GetAHPrice(itemID)
+                if price and price > 0 then
+                    gph = gph + (share / 100) * price * CASTS_PER_HOUR
+                end
+            end
+        end
+    end
+    return math_floor(gph + 0.5)
+end
+ATLAS.EstimateZoneGPH = EstimateZoneGPH
+
+local function ApplySortToggleStyle(btn, active)
+    if not btn then return end
+    if theme and theme.ApplyTabStyle then
+        theme.ApplyTabStyle(btn, active)
+    else
+        common.apply_flat_backdrop(btn, active and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 }, { 0.3, 0.3, 0.35, 0.8 })
+    end
+    if btn.fs then
+        if active then
+            btn.fs:SetTextColor(1, 0.82, 0, 1)
+        else
+            btn.fs:SetTextColor(0.75, 0.75, 0.78, 1)
+        end
+    end
 end
 
 -- ─── Tab Button Creator ──────────────────────────────────────────────────────
@@ -428,6 +482,22 @@ BuildAtlasTab = function(parent)
         RefreshAtlasView()
     end)
 
+    local sortValBtn = CreateFrame("Button", nil, p, "BackdropTemplate")
+    sortValBtn:SetSize(80, 22)
+    sortValBtn:SetPoint("TOP", searchBox, "TOP", 0, 0)
+    sortValBtn:SetPoint("RIGHT", p, "RIGHT", -6, 0)
+    local svFs = sortValBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    svFs:SetPoint("CENTER")
+    svFs:SetText("sort: value")
+    sortValBtn.fs = svFs
+    sortValBtn:SetScript("OnClick", function(self)
+        speciesSortByValue = not speciesSortByValue
+        ApplySortToggleStyle(self, speciesSortByValue)
+        RefreshAtlasView()
+    end)
+    ApplySortToggleStyle(sortValBtn, speciesSortByValue)
+    p.sortValBtn = sortValBtn
+
     -- Left Scroll Container (Cards Grid)
     local scrollFrame, scrollChild = CreateStyledScrollFrame(p, "SfuiFishingAtlasScroll", 498)
     scrollFrame:SetPoint("TOPLEFT", p, "TOPLEFT", 4, -32)
@@ -529,6 +599,22 @@ BuildWatersTab = function(parent)
         watersContinentFilter = id
         RefreshWatersView()
     end)
+
+    local sortGphBtn = CreateFrame("Button", nil, p, "BackdropTemplate")
+    sortGphBtn:SetSize(78, 22)
+    sortGphBtn:SetPoint("TOP", searchBox, "TOP", 0, 0)
+    sortGphBtn:SetPoint("RIGHT", p, "RIGHT", -6, 0)
+    local sgFs = sortGphBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    sgFs:SetPoint("CENTER")
+    sgFs:SetText("sort: g/hr")
+    sortGphBtn.fs = sgFs
+    sortGphBtn:SetScript("OnClick", function(self)
+        watersSortByGPH = not watersSortByGPH
+        ApplySortToggleStyle(self, watersSortByGPH)
+        RefreshWatersView()
+    end)
+    ApplySortToggleStyle(sortGphBtn, watersSortByGPH)
+    p.sortGphBtn = sortGphBtn
 
     -- Left Column: Zone List ScrollFrame
     local scrollFrame, scrollChild = CreateStyledScrollFrame(p, "SfuiWatersListScroll", 310)
@@ -693,7 +779,26 @@ local function UpdateSpeciesDetail(speciesID)
         or (hab == "inland" and " • |cff66dd88inland (freshwater)|r")
         or (hab == "oasis" and " • |cffffcc44oasis pond|r")
         or ""
-    det.meta:SetText(string_format("%s%s • min skill: %d", kindLabel, habLabel, item.minSkill or 0))
+    local metaLine = string_format("%s%s • min skill: %d", kindLabel, habLabel, item.minSkill or 0)
+    local prices = sfui.prices
+    if prices and prices.GetAHPrice then
+        local ahP, ahSrc, ahAge = prices.GetAHPrice(speciesID)
+        if ahP and ahP > 0 then
+            local pTxt = (prices.FormatCompact and prices.FormatCompact(ahP)) or tostring(ahP)
+            local ageTxt = (sfui.crafting and sfui.crafting.FormatAge and ahAge) and (" " .. sfui.crafting.FormatAge(ahAge)) or ""
+            metaLine = metaLine .. string_format("\nah: |cffffd100%s|r |cff888888[%s%s]|r", pTxt, ahSrc or "ah", ageTxt)
+        end
+    end
+    local engine = sfui.crafting and sfui.crafting.engine
+    if engine and engine.GetBestCraftForReagent then
+        local best = engine.GetBestCraftForReagent(speciesID)
+        if best and best.name and type(best.net) == "number" then
+            local sTxt = (prices and prices.FormatSigned and prices.FormatSigned(best.net)) or tostring(best.net)
+            local hex = (best.net >= 0) and "40e070" or "ffaa33"
+            metaLine = metaLine .. string_format(" • craft: %s (|cff%s%s|r)", best.name, hex, sTxt)
+        end
+    end
+    det.meta:SetText(metaLine)
 
     -- Catch Statistics
     local savedSpecies = SfuiDB and SfuiDB.fishing and SfuiDB.fishing.species and SfuiDB.fishing.species[speciesID]
@@ -794,7 +899,11 @@ local function UpdateZoneDetail(mapID)
         local color = (totalSkill >= reqSkill) and "|cff00ff88" or "|cffff4444"
         local subText = subArea and string_format(" • %s: |cffffd100%d|r", subArea.area, subArea.skill) or ""
         local mixText = (data.MIXED_ZONES and data.MIXED_ZONES[mapID]) and " • |cff44bbff[coast]|r & |cff66dd88[inland]|r" or ""
-        det.req:SetText(string_format("required skill: %s%d|r (your skill: |cffffffff%d|r)%s%s", color, reqSkill, totalSkill, subText, mixText))
+        local estGPH = EstimateZoneGPH(mapID)
+        local gphText = (estGPH >= 100 and sfui.prices and sfui.prices.FormatCompact)
+            and string_format(" • |cffffd100est ~%s/hr|r", sfui.prices.FormatCompact(estGPH))
+            or ""
+        det.req:SetText(string_format("required skill: %s%d|r (your skill: |cffffffff%d|r)%s%s%s", color, reqSkill, totalSkill, subText, mixText, gphText))
     else
         det.req:SetText("required skill: |cff888888unknown|r")
     end
@@ -860,7 +969,14 @@ local function UpdateZoneDetail(mapID)
 
             local caughtCol = (count > 0) and "|cff00ff88" or "|cff888888"
             local youTag = (count > myCount) and string_format(" |cffaaaaaa(you: %d)|r", myCount) or ""
-            row.shareFs:SetText(string_format("%.1f%%  %scaught %d|r%s", share or 0, caughtCol, count, youTag))
+            local ahTag = ""
+            if sfui.prices and sfui.prices.GetAHPrice and sfui.prices.FormatCompact then
+                local ahP = sfui.prices.GetAHPrice(itemID)
+                if ahP and ahP > 0 then
+                    ahTag = string_format(" · |cffffd100%s|r", sfui.prices.FormatCompact(ahP))
+                end
+            end
+            row.shareFs:SetText(string_format("%.1f%%%s  %scaught %d|r%s", share or 0, ahTag, caughtCol, count, youTag))
 
             row.speciesID = itemID
             row:Show()
@@ -993,14 +1109,25 @@ local function RenderVisibleAtlasCards(force, scrollOffset)
             count = (savedSpecies[item.itemID] and savedSpecies[item.itemID].n) or 0
             myCount = count
         end
+        local priceTag = ""
+        if sfui.prices and sfui.prices.GetAHPrice and sfui.prices.FormatCompact then
+            local ahP = sfui.prices.GetAHPrice(item.itemID)
+            if ahP and ahP > 0 then
+                priceTag = string_format(" |cff666666·|r |cffffd100%s|r", sfui.prices.FormatCompact(ahP))
+            end
+        end
         if count > 0 then
             if count > myCount then
-                card.countFs:SetText(string_format("|cff00ff88caught: %d|r |cffaaaaaa(you: %d)|r", count, myCount))
+                card.countFs:SetText(string_format("|cff00ff88caught: %d|r |cffaaaaaa(%d)|r%s", count, myCount, priceTag))
             else
-                card.countFs:SetText(string_format("|cff00ff88caught: %d|r", count))
+                card.countFs:SetText(string_format("|cff00ff88caught: %d|r%s", count, priceTag))
             end
         else
-            card.countFs:SetText("|cffff4444not caught|r")
+            if priceTag ~= "" then
+                card.countFs:SetText(string_format("|cffff44440|r%s", priceTag))
+            else
+                card.countFs:SetText("|cffff4444not caught|r")
+            end
         end
         card.skillFs:SetText(string_format("skill %d", item.minSkill or 0))
 
@@ -1086,6 +1213,22 @@ RefreshAtlasView = function()
         end)
     end
 
+    if speciesSortByValue and sfui.prices and sfui.prices.GetAHPrice then
+        local getAH = sfui.prices.GetAHPrice
+        for k in pairs(speciesValCache) do speciesValCache[k] = nil end
+        for i = 1, #filtered do
+            local id = filtered[i].itemID
+            speciesValCache[id] = getAH(id) or 0
+        end
+        table_sort(filtered, function(a, b)
+            local pa = speciesValCache[a.itemID] or 0
+            local pb = speciesValCache[b.itemID] or 0
+            if pa ~= pb then return pa > pb end
+            if a.minSkill ~= b.minSkill then return a.minSkill < b.minSkill end
+            return a.itemID < b.itemID
+        end)
+    end
+
     p.filteredSpecies = filtered
     p.filteredSaved = savedSpecies
     p._renderVisible = RenderVisibleAtlasCards
@@ -1160,6 +1303,12 @@ RefreshWatersView = function()
         selectedZoneMapID = filteredAll[1].mapID
     end
 
+    for k in pairs(zoneGphCache) do zoneGphCache[k] = nil end
+    for i = 1, #filteredAll do
+        local mapID = filteredAll[i].mapID
+        zoneGphCache[mapID] = EstimateZoneGPH(mapID)
+    end
+
     local pool = p.zoneRowsPool
     local headerPool = p.continentHeadersPool
     local HEADER_H = 24
@@ -1172,6 +1321,14 @@ RefreshWatersView = function()
     for _, sec in ipairs(CONTINENT_SECTIONS) do
         local list = byContinent[sec.key]
         if list and #list > 0 then
+            if watersSortByGPH then
+                table_sort(list, function(a, b)
+                    local ga = zoneGphCache[a.mapID] or 0
+                    local gb = zoneGphCache[b.mapID] or 0
+                    if ga ~= gb then return ga > gb end
+                    return (a.reqSkill or 0) < (b.reqSkill or 0)
+                end)
+            end
             headerIdx = headerIdx + 1
             local hdr = headerPool[headerIdx]
             if not hdr then
@@ -1241,8 +1398,12 @@ RefreshWatersView = function()
                 local skillCol = isQualified and "|cff00ff88" or "|cffff4444"
                 local zStats = savedZones[w.mapID]
                 local catchesCount = zStats and zStats.catches or 0
+                local estGPH = zoneGphCache[w.mapID] or 0
+                local gphTag = (estGPH >= 100 and sfui.prices and sfui.prices.FormatCompact)
+                    and string_format(" · |cffffd100~%s/hr|r", sfui.prices.FormatCompact(estGPH))
+                    or ""
 
-                row.badge:SetText(string_format("%sskill %d|r  (|cffffffff%d caught|r)", skillCol, w.reqSkill, catchesCount))
+                row.badge:SetText(string_format("%sskill %d|r  (|cffffffff%d|r)%s", skillCol, w.reqSkill, catchesCount, gphTag))
 
                 local isSelected = (w.mapID == selectedZoneMapID)
                 SetStyledCardState(row, isSelected and 2 or 1)
@@ -1492,6 +1653,12 @@ if events and events.RegisterMessage then
     events.RegisterMessage("SFUI_FISHING_CATCH_RECORDED", ATLAS.Update)
     events.RegisterMessage("SFUI_FISHING_SESSION_RESET", ATLAS.Update)
     events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", ATLAS.Update)
+    local function OnPricesOrSettingsChanged()
+        for k in pairs(zoneGphCache) do zoneGphCache[k] = nil end
+        ATLAS.Update()
+    end
+    events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnPricesOrSettingsChanged)
+    events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnPricesOrSettingsChanged)
 end
 
 if events and events.RegisterEvent then

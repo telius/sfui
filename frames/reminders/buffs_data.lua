@@ -5,6 +5,7 @@ sfui.buffs.data = {}
 
 local _G = _G
 local pairs = _G.pairs
+local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
 
 local playerClass = sfui.common.get_player_class()
 sfui.buffs.playerClass = playerClass
@@ -405,6 +406,143 @@ function sfui.buffs.data.CycleShamanImbue(slot, delta)
         end
         if sfui.ring and sfui.ring.request_rebuild then
             sfui.ring.request_rebuild("specs")
+        end
+        return chosen
+    end
+    return nil
+end
+
+-- ─────────────────────────────────────────────────────────────
+--  SHAMAN SHIELD PRIORITY & CYCLING (WATER / LIGHTNING)
+-- ─────────────────────────────────────────────────────────────
+
+local SHAMAN_SHIELD_DATA = {
+    lightning = {
+        key = "lightning",
+        name = "Lightning Shield",
+        displayName = "lightning shield",
+        ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472 },
+        icon = "Interface\\Icons\\Spell_Nature_LightningShield",
+    },
+    water = {
+        key = "water",
+        name = "Water Shield",
+        displayName = "water shield",
+        ids = { 24398, 33736, 33737, 52127, 408510 },
+        icon = "Interface\\Icons\\Ability_Shaman_WaterShield",
+    },
+}
+sfui.buffs.data.SHAMAN_SHIELD_DATA = SHAMAN_SHIELD_DATA
+sfui.buffs.data.SHAMAN_SHIELD_KEYS = { "auto", "lightning", "water" }
+
+local function HasActiveShamanShieldAura(ids)
+    local cAuras = _G.C_UnitAuras
+    if not (cAuras and cAuras.GetPlayerAuraBySpellID and ids) then return false end
+    local checkSecret = _G.C_Secrets and _G.C_Secrets.ShouldSpellAuraBeSecret
+    for i = 1, #ids do
+        local sID = ids[i]
+        if not (checkSecret and checkSecret(sID)) then
+            local aura = cAuras.GetPlayerAuraBySpellID(sID)
+            if aura and not issecretvalue(aura) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function sfui.buffs.data.GetBestShamanShield()
+    local cfg = SfuiDB and SfuiDB.buffReminders
+    local pref = cfg and cfg.shamanShield
+
+    if pref and pref ~= "auto" and SHAMAN_SHIELD_DATA[pref] then
+        local name, icon, id = GetHighestKnownRank(SHAMAN_SHIELD_DATA[pref])
+        if name then return name, icon, id end
+    end
+
+    local activeOrder = { "water", "lightning" }
+    for i = 1, #activeOrder do
+        local info = SHAMAN_SHIELD_DATA[activeOrder[i]]
+        if HasActiveShamanShieldAura(info.ids) then
+            local name, icon, id = GetHighestKnownRank(info)
+            if name then
+                return name, icon, id
+            end
+            return ResolveSpellName(info.ids[#info.ids], info.name), ResolveTexture(info.ids[#info.ids], info.icon), info.ids[#info.ids]
+        end
+    end
+
+    local defaultOrder = { "water", "lightning" }
+    for i = 1, #defaultOrder do
+        local name, icon, id = GetHighestKnownRank(SHAMAN_SHIELD_DATA[defaultOrder[i]])
+        if name then return name, icon, id end
+    end
+
+    return "Lightning Shield", "Interface\\Icons\\Spell_Nature_LightningShield", 324
+end
+
+local cachedShamanShields = {}
+function sfui.buffs.data.GetAvailableShamanShields()
+    _G.wipe(cachedShamanShields)
+    if playerClass ~= "SHAMAN" then return cachedShamanShields end
+    local order = { "lightning", "water" }
+    for i = 1, #order do
+        local key = order[i]
+        local def = SHAMAN_SHIELD_DATA[key]
+        local name, icon, id = GetHighestKnownRank(def)
+        if name and id then
+            cachedShamanShields[#cachedShamanShields + 1] = {
+                key = key,
+                id = id,
+                spellName = name,
+                displayName = def.displayName or name:lower(),
+                icon = icon or def.icon,
+            }
+        end
+    end
+    return cachedShamanShields
+end
+
+function sfui.buffs.data.CycleShamanShield(delta)
+    local all = sfui.buffs.data.GetAvailableShamanShields()
+    if not all or #all <= 1 then return nil end
+
+    local cfg = SfuiDB and SfuiDB.buffReminders
+    local pref = cfg and cfg.shamanShield
+    local curName = sfui.buffs.data.GetBestShamanShield()
+    local curIdx = 1
+    for i = 1, #all do
+        if (pref and all[i].key == pref) or (curName and all[i].spellName == curName) then
+            curIdx = i
+            break
+        end
+    end
+
+    local nextIdx = curIdx + (delta > 0 and 1 or -1)
+    if nextIdx > #all then
+        nextIdx = 1
+    elseif nextIdx < 1 then
+        nextIdx = #all
+    end
+
+    local chosen = all[nextIdx]
+    if chosen then
+        SfuiDB = SfuiDB or {}
+        SfuiDB.buffReminders = SfuiDB.buffReminders or {}
+        SfuiDB.buffReminders.shamanShield = chosen.key
+        if sfui.buffs.scan and sfui.buffs.scan.GetResults then
+            local results = sfui.buffs.scan.GetResults()
+            if results then
+                for i = 1, #results do
+                    local rec = results[i]
+                    if rec and rec.entry and rec.entry.key == "shield" then
+                        rec.icon = chosen.icon
+                    end
+                end
+            end
+        end
+        if sfui.buffs.UpdateDisplay then
+            sfui.buffs.UpdateDisplay()
         end
         return chosen
     end
@@ -1010,7 +1148,12 @@ local function GetBestCastSpell(entry, activeEnchantName)
         end
     end
 
-    if playerClass == "SHAMAN" and (entry.key == "weapon_mh" or entry.key == "weapon_oh") then
+    if playerClass == "SHAMAN" and entry.key == "shield" then
+        local spellName, spellIcon, spellID = sfui.buffs.data.GetBestShamanShield()
+        if spellName then
+            return spellName, spellIcon, spellID
+        end
+    elseif playerClass == "SHAMAN" and (entry.key == "weapon_mh" or entry.key == "weapon_oh") then
         local spellName, spellIcon, spellID = sfui.buffs.data.GetBestShamanImbue(entry.slot or 16, activeEnchantName)
         if spellName then
             return spellName, spellIcon, spellID
@@ -1308,10 +1451,9 @@ local CLASS_BUFFS = {
             type = "aura_group",
             spellIDs = {
                 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472, -- Lightning Shield
-                24398, 33736, 33737,                                   -- Water Shield
-                974, 32593, 32594,                                     -- Earth Shield
+                24398, 33736, 33737, 52127, 408510,                    -- Water Shield
             },
-            names = { "Lightning Shield", "Water Shield", "Earth Shield" },
+            names = { "Lightning Shield", "Water Shield" },
             threshold = 60,
             fallbackIcon = "Interface\\Icons\\Spell_Nature_LightningShield",
         },
@@ -1708,6 +1850,31 @@ if P and P.Register then
             P.AddClickPrompt(tip, "cast", castSpell and castSpell:lower(), isTestMode)
             local allImbues = sfui.buffs.data.GetAvailableShamanImbues()
             P.AddSpellChoiceList(tip, "scroll wheel to select weapon imbue:", allImbues, "spellName", castSpell)
+        end,
+    })
+
+    P.Register("shaman_shield", {
+        scanType = "aura",
+        resolveScanIcon = function(_, icon)
+            local _, shieldIcon = sfui.buffs.data.GetBestShamanShield()
+            return (P.IsValidTexture(shieldIcon) and shieldIcon) or (P.IsValidTexture(icon) and icon) or nil
+        end,
+        resolveVisual = function(rec)
+            local _, shieldIcon = sfui.buffs.data.GetBestShamanShield()
+            local tex = (P.IsValidTexture(shieldIcon) and shieldIcon)
+                or (P.IsValidTexture(rec.icon) and rec.icon)
+                or P.QUESTION_MARK_ICON
+            return tex, P.DefaultCountText(rec)
+        end,
+        cycle = function(_, delta)
+            return sfui.buffs.data.CycleShamanShield(delta) ~= nil
+        end,
+        populateTooltip = function(tip, rec, _, isTestMode)
+            P.AddStatusHeader(tip, rec)
+            local castSpell = sfui.buffs.data.GetBestShamanShield()
+            P.AddClickPrompt(tip, "cast", castSpell and castSpell:lower(), isTestMode)
+            local allShields = sfui.buffs.data.GetAvailableShamanShields()
+            P.AddSpellChoiceList(tip, "scroll wheel to select shield:", allShields, "spellName", castSpell)
         end,
     })
 

@@ -176,17 +176,25 @@ local function IsQuestCompleted(questID)
 end
 
 local function GetTSMPriceText(itemID)
-    local tsm = _G.TSM_API
-    if type(tsm) ~= "table" or type(tsm.GetCustomPriceValue) ~= "function" then
+    local copper = nil
+    if sfui.prices and sfui.prices.GetAHPrice then
+        copper = sfui.prices.GetAHPrice(itemID)
+    else
+        local tsm = _G.TSM_API
+        if type(tsm) ~= "table" or type(tsm.GetCustomPriceValue) ~= "function" then
+            return nil, nil
+        end
+        local key = "i:" .. tostring(itemID)
+        copper = tsm.GetCustomPriceValue("dbminbuyout", key)
+        if type(copper) ~= "number" or copper <= 0 then
+            copper = tsm.GetCustomPriceValue("dbmarket", key)
+        end
+    end
+    if type(copper) ~= "number" or copper <= 0 then
         return nil, nil
     end
-    local key = "i:" .. tostring(itemID)
-    local copper = tsm.GetCustomPriceValue("dbminbuyout", key)
-    if type(copper) ~= "number" or copper <= 0 then
-        copper = tsm.GetCustomPriceValue("dbmarket", key)
-    end
-    if type(copper) ~= "number" or copper <= 0 then
-        return nil, nil
+    if sfui.prices and sfui.prices.FormatCompact then
+        return sfui.prices.FormatCompact(copper), copper
     end
     if copper >= 10000 then
         return string_format("%dg", math_floor(copper / 10000 + 0.5)), copper
