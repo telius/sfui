@@ -165,48 +165,194 @@ local function ItemIDFromLink(link)
     return tonumber(string_match(link, "item:(%d+)"))
 end
 
-local function ClassColoredName(name, classFile)
-    if type(name) ~= "string" or name == "" then return "?" end
-    local short = string_match(name, "^([^-]+)") or name
-    local cc = _G.RAID_CLASS_COLORS
-    local col = classFile and cc and cc[classFile]
-    if col and sfui.colors and sfui.colors.rgb_to_hex then
-        return string_format("|cff%s%s|r", sfui.colors.rgb_to_hex(col.r, col.g, col.b), short)
-    elseif col and col.colorStr then
-        return "|c" .. col.colorStr .. short .. "|r"
-    end
-    return short
+local function GetSurnameSeparator()
+    local sep = _G.Constants and _G.Constants.CharacterNameSeparatorConsts
+        and _G.Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR
+    return (type(sep) == "string" and sep ~= "") and sep or " "
 end
 
-local function ResolveGroupMemberClass(name)
-    if type(name) ~= "string" or name == "" then return nil end
-    local shortWant = (string_match(name, "^([^-]+)") or name):lower()
+local function IsCamelotNameSystem()
+    if _G.RegionalUniqueNamesEnabled and _G.RegionalUniqueNamesEnabled() then
+        return true
+    end
+    if _G.C_CharacterCreation and _G.C_CharacterCreation.AreRegionalUniqueNamesEnabled
+        and _G.C_CharacterCreation.AreRegionalUniqueNamesEnabled()
+    then
+        return true
+    end
+    if _G.NameUtil and _G.NameUtil.GetUnitFirstName ~= nil then
+        return true
+    end
+    return false
+end
 
-    local myName = _G.UnitName and _G.UnitName("player")
-    if myName and not issecretvalue(myName) and (string_match(myName, "^([^-]+)") or myName):lower() == shortWant then
-        if _G.UnitClass then
-            local _, cf = _G.UnitClass("player")
-            if cf and not issecretvalue(cf) then return cf end
+local function IsServerRealmName(token)
+    if type(token) ~= "string" or token == "" or issecretvalue(token) then
+        return false
+    end
+    if sfui.common and sfui.common.is_server_realm_name then
+        return sfui.common.is_server_realm_name(token)
+    end
+    return false
+end
+
+local function TrimString(s)
+    if type(s) ~= "string" then return "" end
+    return string_match(s, "^%s*(.-)%s*$") or ""
+end
+
+local function ParsePlayerName(raw)
+    if type(raw) ~= "string" or raw == "" or issecretvalue(raw) then
+        return nil, nil
+    end
+    local s = string_gsub(raw, "|Hplayer:[^|]*|h%[?([^%]|]*)%]?|h", "%1")
+    s = string_gsub(s, "|c%x%x%x%x%x%x%x%x", "")
+    s = string_gsub(s, "|r", "")
+    s = string_gsub(s, "%s*%+.*$", "")
+    s = string_gsub(s, "%s*%([^%)]*%)$", "")
+    s = TrimString(s)
+    if s:sub(1, 1) == "[" and s:sub(-1) == "]" then
+        s = TrimString(s:sub(2, -2))
+    end
+    if s == "" or string_match(s, "^%d+$") or s:lower() == "everyone" then
+        return nil, nil
+    end
+
+    local surname = nil
+    local left, right = string_match(s, "^([^%-]+)%-(.+)$")
+    if left and right then
+        left = TrimString(left)
+        right = TrimString(right)
+        s = left
+        if right ~= "" and IsCamelotNameSystem() and not IsServerRealmName(right) then
+            surname = right
         end
     end
 
-    local numGroup = _G.GetNumGroupMembers and _G.GetNumGroupMembers() or 0
-    if not issecretvalue(numGroup) and numGroup > 0 and _G.UnitName and _G.UnitClass then
-        local prefix = (_G.IsInRaid and _G.IsInRaid()) and "raid" or "party"
-        local limit = (prefix == "party") and math_min(4, numGroup) or numGroup
-        for i = 1, limit do
-            local unit = prefix .. i
-            local uName = _G.UnitName(unit)
-            if uName and not issecretvalue(uName) then
-                local shortU = (string_match(uName, "^([^-]+)") or uName):lower()
-                if shortU == shortWant then
-                    local _, cf = _G.UnitClass(unit)
-                    if cf and not issecretvalue(cf) then return cf end
+    local firstName = s
+    local sep = GetSurnameSeparator()
+    if sep ~= "" then
+        local sIdx, eIdx = s:find(sep, 1, true)
+        if sIdx and sIdx > 1 then
+            local fPart = TrimString(s:sub(1, sIdx - 1))
+            local sPart = TrimString(s:sub(eIdx + 1))
+            if sPart:find(sep, 1, true) or sPart:lower() == "automatically" then
+                return nil, nil
+            end
+            if fPart ~= "" then
+                firstName = fPart
+                if sPart ~= "" and not IsServerRealmName(sPart) then
+                    surname = sPart
                 end
             end
         end
     end
+
+    if firstName == "" or string_match(firstName, "^%d+$") or firstName:lower() == "everyone" then
+        return nil, nil
+    end
+    return firstName, surname
+end
+
+local function CleanPlayerName(raw)
+    local first = ParsePlayerName(raw)
+    return first
+end
+
+local function GetUnitNameParts(unit)
+    if not _G.UnitName then return nil, nil end
+    local n1, n2 = _G.UnitName(unit)
+    if not n1 or issecretvalue(n1) then return nil, nil end
+    local firstName, surname = ParsePlayerName(n1)
+    if not firstName then return nil, nil end
+    if surname == nil and type(n2) == "string" and not issecretvalue(n2) and n2 ~= "" then
+        local trimmed2 = TrimString(n2)
+        if trimmed2 ~= "" and IsCamelotNameSystem() and not IsServerRealmName(trimmed2) then
+            surname = trimmed2
+        end
+    end
+    return firstName, surname
+end
+
+local function InspectUnitForMatch(unit, isSelf, wantGUID, wantFirst, wantSurname, guidMatch, exactMatch, firstMatches)
+    local uGUID = _G.UnitGUID and _G.UnitGUID(unit) or nil
+    if issecretvalue(uGUID) or type(uGUID) ~= "string" or uGUID == "" then
+        uGUID = nil
+    end
+    local uFirst, uSurname = GetUnitNameParts(unit)
+    local cf = nil
+    if _G.UnitClass then
+        local _, rawCf = _G.UnitClass(unit)
+        if rawCf and not issecretvalue(rawCf) then cf = rawCf end
+    end
+
+    if wantGUID and uGUID == wantGUID then
+        guidMatch.guid, guidMatch.first, guidMatch.surname, guidMatch.cf, guidMatch.isSelf =
+            uGUID, uFirst, uSurname, cf, isSelf
+        return true
+    end
+    if not uFirst or not wantFirst then return false end
+    if uFirst:lower() ~= wantFirst then return false end
+
+    if wantSurname and uSurname then
+        if wantSurname == uSurname:lower() then
+            exactMatch.guid, exactMatch.first, exactMatch.surname, exactMatch.cf, exactMatch.isSelf =
+                uGUID, uFirst, uSurname, cf, isSelf
+        end
+        return false
+    end
+
+    firstMatches[#firstMatches + 1] = {
+        guid = uGUID,
+        first = uFirst,
+        surname = uSurname,
+        cf = cf,
+        isSelf = isSelf,
+    }
+    return false
+end
+
+local function ResolveGroupMember(rawName, guid)
+    local wantGUID = (type(guid) == "string" and not issecretvalue(guid) and guid ~= "") and guid or nil
+    local pFirst, pSurname = ParsePlayerName(rawName)
+    local wantFirst = pFirst and pFirst:lower() or nil
+    local wantSurname = pSurname and pSurname:lower() or nil
+    if not wantGUID and not wantFirst then return nil end
+
+    local guidMatch = {}
+    local exactMatch = {}
+    local firstMatches = {}
+
+    if InspectUnitForMatch("player", true, wantGUID, wantFirst, wantSurname, guidMatch, exactMatch, firstMatches) then
+        return guidMatch.guid, guidMatch.first, guidMatch.surname, guidMatch.cf, guidMatch.isSelf
+    end
+
+    local numGroup = _G.GetNumGroupMembers and _G.GetNumGroupMembers() or 0
+    if not issecretvalue(numGroup) and type(numGroup) == "number" and numGroup > 0 then
+        local prefix = (_G.IsInRaid and _G.IsInRaid()) and "raid" or "party"
+        local limit = (prefix == "party") and math_min(4, numGroup) or numGroup
+        for i = 1, limit do
+            local unit = prefix .. i
+            local isSelfUnit = (_G.UnitIsUnit and _G.UnitIsUnit(unit, "player") == true) or false
+            if InspectUnitForMatch(unit, isSelfUnit, wantGUID, wantFirst, wantSurname, guidMatch, exactMatch, firstMatches) then
+                return guidMatch.guid, guidMatch.first, guidMatch.surname, guidMatch.cf, guidMatch.isSelf
+            end
+        end
+    end
+
+    if exactMatch.first or exactMatch.guid then
+        return exactMatch.guid, exactMatch.first, exactMatch.surname, exactMatch.cf, exactMatch.isSelf
+    end
+    if #firstMatches == 1 then
+        local m = firstMatches[1]
+        return m.guid, m.first, m.surname, m.cf, m.isSelf
+    end
     return nil
+end
+
+local function ResolveGroupMemberClass(name, guid)
+    local _, _, _, cf = ResolveGroupMember(name, guid)
+    return cf
 end
 
 local function AcquireRoller()
@@ -220,6 +366,133 @@ local function ReleaseRollers(row)
         table_insert(rollerNodePool, node)
         row.rollers[k] = nil
     end
+end
+
+local function ClassColoredName(displayName, classFile)
+    if type(displayName) ~= "string" or displayName == "" or issecretvalue(displayName) then
+        return "?"
+    end
+    local short = string_gsub(displayName, "|Hplayer:[^|]*|h%[?([^%]|]*)%]?|h", "%1")
+    short = string_gsub(short, "|c%x%x%x%x%x%x%x%x", "")
+    short = TrimString(string_gsub(short, "|r", ""))
+    if short == "" then return "?" end
+    local cc = _G.RAID_CLASS_COLORS
+    local col = classFile and cc and cc[classFile]
+    if col and sfui.colors and sfui.colors.rgb_to_hex then
+        return string_format("|cff%s%s|r", sfui.colors.rgb_to_hex(col.r, col.g, col.b), short)
+    elseif col and col.colorStr then
+        return "|c" .. col.colorStr .. short .. "|r"
+    end
+    return short
+end
+
+local function FormatRollerDisplayName(row, entry)
+    if not entry or not entry.name or entry.name == "" then return "?" end
+    if entry.surname and entry.surname ~= "" and row and row.rollers then
+        local firstLower = entry.name:lower()
+        local surLower = entry.surname:lower()
+        for _, other in pairs(row.rollers) do
+            if other ~= entry and other.name and other.name:lower() == firstLower then
+                local oSur = other.surname and other.surname:lower() or nil
+                if oSur ~= surLower then
+                    return entry.name .. GetSurnameSeparator() .. entry.surname
+                end
+            end
+        end
+    end
+    return entry.name
+end
+
+local function FindMatchingRoller(row, firstName, surname, guid)
+    local rollers = row and row.rollers
+    if not rollers then return nil, nil end
+
+    if guid then
+        if rollers[guid] then
+            return guid, rollers[guid]
+        end
+        for k, entry in pairs(rollers) do
+            if entry.guid == guid then
+                return k, entry
+            end
+        end
+    end
+
+    if not firstName then return nil, nil end
+    local firstLower = firstName:lower()
+    local surLower = surname and surname:lower() or nil
+
+    -- Check whether multiple distinct surnames share this first name in the row.
+    local firstCount = 0
+    for _, entry in pairs(rollers) do
+        if entry.name and entry.name:lower() == firstLower then
+            if not (guid and entry.guid and entry.guid ~= guid) then
+                firstCount = firstCount + 1
+            end
+        end
+    end
+
+    for k, entry in pairs(rollers) do
+        if entry.name and entry.name:lower() == firstLower then
+            local conflictGUID = (guid and entry.guid and entry.guid ~= guid)
+            if not conflictGUID then
+                local eSur = entry.surname and entry.surname:lower() or nil
+                if surLower and eSur then
+                    if surLower == eSur then
+                        return k, entry
+                    end
+                elseif firstCount == 1 then
+                    return k, entry
+                end
+            end
+        end
+    end
+    return nil, nil
+end
+
+local function AcquireOrUpdateRoller(row, name, class, choice, roll, isWinner, isSelf, guid)
+    local firstName, surname = ParsePlayerName(name)
+    local cleanGUID = (type(guid) == "string" and not issecretvalue(guid) and guid ~= "") and guid or nil
+
+    local uGUID, uFirst, uSurname, uClass, uIsSelf = ResolveGroupMember(name, cleanGUID)
+    guid = uGUID or cleanGUID
+    firstName = uFirst or firstName
+    surname = uSurname or surname
+    if not firstName and not guid then return nil end
+    firstName = firstName or "?"
+
+    class = class or uClass
+    isSelf = isSelf or uIsSelf
+
+    local canonicalKey = guid or (firstName:lower() .. (surname and (" " .. surname:lower()) or ""))
+    local oldKey, e = FindMatchingRoller(row, firstName, surname, guid)
+    if e then
+        if oldKey ~= canonicalKey then
+            local upgradeToGUID = (e.guid == nil and guid ~= nil)
+            local upgradeWithSurname = (e.guid == nil and guid == nil and e.surname == nil and surname ~= nil)
+            if upgradeToGUID or upgradeWithSurname then
+                row.rollers[oldKey] = nil
+                row.rollers[canonicalKey] = e
+            end
+        end
+    else
+        e = AcquireRoller()
+        row.rollers[canonicalKey] = e
+    end
+
+    e.name = firstName
+    if surname and surname ~= "" then
+        e.surname = surname
+    end
+    if guid then
+        e.guid = guid
+    end
+    e.class = class or e.class or ResolveGroupMemberClass(firstName .. (e.surname and (" " .. e.surname) or ""), e.guid)
+    if choice ~= nil then e.choice = choice end
+    if roll ~= nil then e.roll = roll end
+    if isWinner then e.isWinner = true end
+    if isSelf then e.isSelf = true end
+    return e
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -372,7 +645,7 @@ local function AppendRollersBreakdown(tip, row, filterChoice)
                 tip:AddLine(CHOICE_LABELS[choice] .. ":", col[1], col[2], col[3])
                 for i = 1, #list do
                     local e = list[i]
-                    local playerStr = ClassColoredName(e.name, e.class)
+                    local playerStr = ClassColoredName(FormatRollerDisplayName(row, e), e.class)
                     if e.isSelf then
                         playerStr = playerStr .. " |cff888888(you)|r"
                     end
@@ -492,7 +765,7 @@ local function UpdateRowCounts(row)
             end
         end
         if best then
-            local cStr = ClassColoredName(best.name, best.class)
+            local cStr = ClassColoredName(FormatRollerDisplayName(row, best), best.class)
             if best.roll then
                 row.statusText:SetText(string_format("%s (%d)", cStr, best.roll))
             else
@@ -566,7 +839,7 @@ local function SetRowAwaiting(row, selfChoice)
     RefreshHoverTooltip(row)
 end
 
-local function CompleteRoll(row, winnerName, winnerClass, winnerChoice, winnerRoll, isSelf, allPassed)
+local function CompleteRoll(row, winnerName, winnerClass, winnerChoice, winnerRoll, isSelf, allPassed, winnerGUID)
     if not row or row.completed then return end
     row.completed = true
     row.awaiting = false
@@ -580,28 +853,22 @@ local function CompleteRoll(row, winnerName, winnerClass, winnerChoice, winnerRo
     row.statusText:Show()
     AnchorTitleRightTo(row, row.statusText)
 
-    if winnerName and winnerName ~= "" and not allPassed then
-        local key = (string_match(winnerName, "^([^-]+)") or winnerName):lower()
-        local existing = row.rollers[key]
-        if not existing then
-            existing = AcquireRoller()
-            row.rollers[key] = existing
-        end
-        existing.name = existing.name or winnerName
-        existing.class = winnerClass or existing.class or ResolveGroupMemberClass(winnerName)
-        if winnerChoice ~= nil then existing.choice = winnerChoice end
-        if winnerRoll ~= nil then existing.roll = winnerRoll end
-        existing.isWinner = true
-        if isSelf then existing.isSelf = true end
-        row.winnerName = existing.name
-        winnerChoice = (winnerChoice ~= nil) and winnerChoice or existing.choice
-        winnerRoll   = winnerRoll or existing.roll
+    local winEntry = nil
+    if not allPassed then
+        winEntry = AcquireOrUpdateRoller(row, winnerName, winnerClass, winnerChoice, winnerRoll, true, isSelf, winnerGUID)
+    end
+    if winEntry then
+        row.winnerName = FormatRollerDisplayName(row, winEntry)
+        winnerChoice = (winnerChoice ~= nil) and winnerChoice or winEntry.choice
+        winnerRoll   = winnerRoll or winEntry.roll
+        winnerClass  = winEntry.class or winnerClass
+        isSelf       = isSelf or winEntry.isSelf
     end
 
-    if allPassed or not winnerName or winnerName == "" then
+    if allPassed or not winEntry then
         row.statusText:SetText("|cff888888all passed|r")
     else
-        local display = ClassColoredName(winnerName, winnerClass or ResolveGroupMemberClass(winnerName))
+        local display = ClassColoredName(row.winnerName, winnerClass)
         if winnerRoll then
             row.statusText:SetText(string_format("%s |cff40e070(%d)|r", display, winnerRoll))
         elseif winnerChoice ~= nil and CHOICE_LABELS[winnerChoice] then
@@ -640,23 +907,6 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Row Pool & Construction
 -- ─────────────────────────────────────────────────────────────────────────────
-local function AcquireOrUpdateRoller(row, name, class, choice, roll, isWinner, isSelf)
-    if type(name) ~= "string" or name == "" then return nil end
-    local key = (string_match(name, "^([^-]+)") or name):lower()
-    local e = row.rollers[key]
-    if not e then
-        e = AcquireRoller()
-        row.rollers[key] = e
-    end
-    e.name = string_match(name, "^([^-]+)") or name
-    e.class = class or e.class or ResolveGroupMemberClass(name)
-    if choice ~= nil then e.choice = choice end
-    if roll ~= nil then e.roll = roll end
-    if isWinner then e.isWinner = true end
-    if isSelf then e.isSelf = true end
-    return e
-end
-
 local function HandleTestButtonClick(row, rollType)
     local myName = (_G.UnitName and _G.UnitName("player")) or "player"
     local myClass = "MAGE"
@@ -1033,20 +1283,32 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 local chatPatterns = nil
 
-local function FormatGlobalToPattern(globalName, defaultPattern, argOrder, action, choice, isSelf)
-    local fmt = _G[globalName]
+local function StripLootHistoryFromFormat(fmt)
+    if type(fmt) ~= "string" then return nil end
+    local s, e = fmt:find("|HlootHistory:.-|h.-|h:?%s*")
+    if not s then
+        return string_match(fmt, "^%s*(.-)%s*$") or fmt
+    end
+    local tagPos = tonumber(fmt:sub(s, e):match("%%(%d+)%$"))
+    local rest = fmt:sub(1, s - 1) .. fmt:sub(e + 1)
+    if tagPos then
+        rest = string_gsub(rest, "%%(%d+)%$", function(posStr)
+            local pos = tonumber(posStr)
+            return "%" .. ((pos and pos > tagPos) and (pos - 1) or pos) .. "$"
+        end)
+    end
+    return string_match(rest, "^%s*(.-)%s*$") or rest
+end
+
+local function FormatGlobalToPattern(globalName, defaultPattern, action, choice, isSelf)
+    local fmt = StripLootHistoryFromFormat(_G[globalName])
     if fmt and not issecretvalue(fmt) and type(fmt) == "string" and fmt ~= "" then
-        local order = {}
         local pat = fmt
-        -- Tokenize positional and sequential placeholders before escaping regex meta chars
-        pat = string_gsub(pat, "%%(%d+)%$([sd])", function(idx, kind)
-            order[#order + 1] = tonumber(idx)
+        -- Normalize positional (%1$s / %2$d) and sequential (%s / %d) placeholders before escaping
+        pat = string_gsub(pat, "%%(%d+)%$([sd])", function(_, kind)
             return (kind == "d") and "__SFUI_NUM__" or "__SFUI_STR__"
         end)
-        local seq = 0
         pat = string_gsub(pat, "%%([sd])", function(kind)
-            seq = seq + 1
-            order[#order + 1] = seq
             return (kind == "d") and "__SFUI_NUM__" or "__SFUI_STR__"
         end)
         pat = string_gsub(pat, "([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
@@ -1054,8 +1316,6 @@ local function FormatGlobalToPattern(globalName, defaultPattern, argOrder, actio
         pat = string_gsub(pat, "__SFUI_NUM__", "(%%d+)")
         return {
             pattern = "^" .. pat .. "$",
-            order   = order,
-            args    = argOrder,
             action  = action,
             choice  = choice,
             isSelf  = isSelf,
@@ -1063,7 +1323,6 @@ local function FormatGlobalToPattern(globalName, defaultPattern, argOrder, actio
     end
     return {
         pattern = defaultPattern,
-        args    = argOrder,
         action  = action,
         choice  = choice,
         isSelf  = isSelf,
@@ -1072,34 +1331,36 @@ end
 
 local function EnsureChatPatterns()
     if chatPatterns then return chatPatterns end
-    -- Standard arg mappings in WoW GlobalStrings:
-    --   LOOT_ROLL_NEED:            %s has selected Need for: %s           -> player=1, item=2
-    --   LOOT_ROLL_NEED_SELF:       You have selected Need for: %s          -> item=1
-    --   LOOT_ROLL_ROLLED_NEED:     Need Roll - %d for %s by %s             -> roll=1, item=2, player=3
-    --   LOOT_ROLL_WON:             %s won: %s                              -> player=1, item=2
-    --   LOOT_ROLL_WON_NO_SPAM_NEED:%s won: %s (Need - %d)                  -> player=1, item=2, roll=3
-    --   LOOT_ROLL_YOU_WON:         You won: %s                             -> item=1
-    --   LOOT_ROLL_ALL_PASSED:      Everyone passed on: %s                  -> item=1
     chatPatterns = {
-        FormatGlobalToPattern("LOOT_ROLL_NEED_SELF",        "^You have selected Need for: (.-)$",            { "item" },                   "select", ROLL_NEED,       true),
-        FormatGlobalToPattern("LOOT_ROLL_GREED_SELF",       "^You have selected Greed for: (.-)$",           { "item" },                   "select", ROLL_GREED,      true),
-        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT_SELF",  "^You have selected Disenchant for: (.-)$",      { "item" },                   "select", ROLL_DISENCHANT, true),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF",      "^You passed on: (.-)$",                         { "item" },                   "select", ROLL_PASS,       true),
-        FormatGlobalToPattern("LOOT_ROLL_NEED",             "^(.-) has selected Need for: (.-)$",            { "player", "item" },         "select", ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_GREED",            "^(.-) has selected Greed for: (.-)$",           { "player", "item" },         "select", ROLL_GREED,      false),
-        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT",       "^(.-) has selected Disenchant for: (.-)$",      { "player", "item" },         "select", ROLL_DISENCHANT, false),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED",           "^(.-) passed on: (.-)$",                        { "player", "item" },         "select", ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO",      "^(.-) automatically passed on: (.+)$",          { "player", "item" },         "select", ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO_FEMALE", "^(.-) automatically passed on: (.+)$",        { "player", "item" },         "select", ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED",      "^Need Roll %- (%d+) for (.-) by (.-)$",        { "roll", "item", "player" }, "roll",   ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_GREED",     "^Greed Roll %- (%d+) for (.-) by (.-)$",       { "roll", "item", "player" }, "roll",   ROLL_GREED,      false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_DE",        "^Disenchant Roll %- (%d+) for (.-) by (.-)$",  { "roll", "item", "player" }, "roll",   ROLL_DISENCHANT, false),
-        FormatGlobalToPattern("LOOT_ROLL_YOU_WON",          "^You won: (.-)$",                               { "item" },                   "won",    nil,             true),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_NEED", "^(.-) won: (.-) %(Need %- (%d+)%)$",           { "player", "item", "roll" }, "won",    ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_GREED","^(.-) won: (.-) %(Greed %- (%d+)%)$",          { "player", "item", "roll" }, "won",    ROLL_GREED,      false),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_DE",   "^(.-) won: (.-) %(Disenchant %- (%d+)%)$",     { "player", "item", "roll" }, "won",    ROLL_DISENCHANT, false),
-        FormatGlobalToPattern("LOOT_ROLL_WON",              "^(.-) won: (.-)$",                              { "player", "item" },         "won",    nil,             false),
-        FormatGlobalToPattern("LOOT_ROLL_ALL_PASSED",       "^Everyone passed on: (.-)$",                   { "item" },                   "allpass", ROLL_PASS,      false),
+        FormatGlobalToPattern("LOOT_ROLL_ALL_PASSED",               "^Everyone passed on: (.-)$",                              "allpass", ROLL_PASS,       false),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF_AUTO",         "^You automatically passed on: (.+)$",                      "select",  ROLL_PASS,       true),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO",              "^(.-) automatically passed on: (.+)$",                     "select",  ROLL_PASS,       false),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO_FEMALE",       "^(.-) automatically passed on: (.+)$",                     "select",  ROLL_PASS,       false),
+        FormatGlobalToPattern("LOOT_ROLL_NEED_SELF",                "^You have selected Need for: (.-)$",                       "select",  ROLL_NEED,       true),
+        FormatGlobalToPattern("LOOT_ROLL_GREED_SELF",               "^You have selected Greed for: (.-)$",                      "select",  ROLL_GREED,      true),
+        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT_SELF",          "^You have selected Disenchant for: (.-)$",                 "select",  ROLL_DISENCHANT, true),
+        FormatGlobalToPattern("LOOT_ROLL_TRANSMOG_SELF",            "^You have selected Transmog for: (.-)$",                   "select",  ROLL_TRANSMOG,   true),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF",              "^You passed on: (.-)$",                                    "select",  ROLL_PASS,       true),
+        FormatGlobalToPattern("LOOT_ROLL_NEED",                     "^(.-) has selected Need for: (.-)$",                       "select",  ROLL_NEED,       false),
+        FormatGlobalToPattern("LOOT_ROLL_GREED",                    "^(.-) has selected Greed for: (.-)$",                      "select",  ROLL_GREED,      false),
+        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT",               "^(.-) has selected Disenchant for: (.-)$",                 "select",  ROLL_DISENCHANT, false),
+        FormatGlobalToPattern("LOOT_ROLL_TRANSMOG",                 "^(.-) has selected Transmog for: (.-)$",                   "select",  ROLL_TRANSMOG,   false),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED",                   "^(.-) passed on: (.-)$",                                   "select",  ROLL_PASS,       false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED_ROLE_BONUS",   "^Need Roll %- (%d+) for (.-) by (.-)$",                   "roll",    ROLL_NEED,       false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED",              "^Need Roll %- (%d+) for (.-) by (.-)$",                   "roll",    ROLL_NEED,       false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_GREED",             "^Greed Roll %- (%d+) for (.-) by (.-)$",                  "roll",    ROLL_GREED,      false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_DE",                "^Disenchant Roll %- (%d+) for (.-) by (.-)$",             "roll",    ROLL_DISENCHANT, false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_TRANSMOG",          "^Transmog Roll %- (%d+) for (.-) by (.-)$",              "roll",    ROLL_TRANSMOG,   false),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_NEED",     "^You won: (.-) %(Need %- (%d+)%)$",                       "won",     ROLL_NEED,       true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_GREED",    "^You won: (.-) %(Greed %- (%d+)%)$",                      "won",     ROLL_GREED,      true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_DE",       "^You won: (.-) %(Disenchant %- (%d+)%)$",                 "won",     ROLL_DISENCHANT, true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_TRANSMOG", "^You won: (.-) %(Transmog %- (%d+)%)$",                   "won",     ROLL_TRANSMOG,   true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON",                  "^You won: (.-)$",                                          "won",     nil,             true),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_NEED",         "^(.-) won: (.-) %(Need %- (%d+)%)$",                      "won",     ROLL_NEED,       false),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_GREED",        "^(.-) won: (.-) %(Greed %- (%d+)%)$",                     "won",     ROLL_GREED,      false),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_DE",           "^(.-) won: (.-) %(Disenchant %- (%d+)%)$",                "won",     ROLL_DISENCHANT, false),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_TRANSMOG",     "^(.-) won: (.-) %(Transmog %- (%d+)%)$",                  "won",     ROLL_TRANSMOG,   false),
+        FormatGlobalToPattern("LOOT_ROLL_WON",                      "^(.-) won: (.-)$",                                         "won",     nil,             false),
     }
     return chatPatterns
 end
@@ -1122,43 +1383,73 @@ local function HandleLootRollChatMsg(_, msg)
     local itemID = ItemIDFromLink(msg)
     if not itemID then return end
 
+    -- Strip embedded |HlootHistory:<id>|h[Loot]|h tags before pattern matching so the
+    -- numeric lootHistory ID can never be captured in place of a player name.
+    local cleanMsg = string_gsub(msg, "|HlootHistory:[^|]*|h.-|h:?%s*", "")
+    cleanMsg = TrimString(cleanMsg)
+
     local patterns = EnsureChatPatterns()
     for i = 1, #patterns do
         local rule = patterns[i]
-        local c1, c2, c3 = string_match(msg, rule.pattern)
+        local c1, c2, c3, c4 = string_match(cleanMsg, rule.pattern)
         if c1 then
             local row = FindLiveRowByItemID(itemID, false)
             if not row then return end
-
-            local rawCaps = { c1, c2, c3 }
-            local player, rollVal
-            for idx, argName in ipairs(rule.args) do
-                local val = rule.order and rawCaps[rule.order[idx]] or rawCaps[idx]
-                if argName == "player" then
-                    player = val
-                elseif argName == "roll" then
-                    rollVal = tonumber(val)
-                end
-            end
 
             if rule.action == "allpass" then
                 CompleteRoll(row, nil, nil, ROLL_PASS, nil, false, true)
                 return
             end
 
-            local isSelf = (rule.isSelf == true)
-            local myName = _G.UnitName and _G.UnitName("player")
-            if isSelf or (player and myName and not issecretvalue(myName) and (string_match(player, "^([^-]+)") or player):lower() == myName:lower()) then
-                player = myName or "player"
-                isSelf = true
+            local playerFirst, playerSurname, rollVal
+            local rawCaps = { c1, c2, c3, c4 }
+            for idx = 1, 4 do
+                local val = rawCaps[idx]
+                if val and not val:find("|Hitem:", 1, true) then
+                    if string_match(val, "^%d+$") then
+                        rollVal = rollVal or tonumber(val)
+                    else
+                        local f, s = ParsePlayerName(val)
+                        if f then
+                            playerFirst = f
+                            playerSurname = s
+                        end
+                    end
+                end
+            end
+
+            local sep = GetSurnameSeparator()
+            local player = playerFirst and (playerSurname and (playerFirst .. sep .. playerSurname) or playerFirst) or nil
+            local isSelf = (rule.isSelf == true) or (playerFirst and playerFirst:lower() == "you") or false
+
+            local myFirst, mySurname = GetUnitNameParts("player")
+            local myGUID = _G.UnitGUID and _G.UnitGUID("player") or nil
+            if issecretvalue(myGUID) or type(myGUID) ~= "string" or myGUID == "" then myGUID = nil end
+
+            if not isSelf and playerFirst and myFirst and playerFirst:lower() == myFirst:lower() then
+                if not playerSurname or not mySurname or playerSurname:lower() == mySurname:lower() then
+                    isSelf = true
+                end
+            end
+
+            local uGUID, _, _, uClass, uIsSelf = ResolveGroupMember(player, isSelf and myGUID or nil)
+            if uIsSelf then isSelf = true end
+
+            if isSelf then
+                if myFirst then
+                    player = mySurname and (myFirst .. sep .. mySurname) or myFirst
+                elseif not player or (playerFirst and playerFirst:lower() == "you") then
+                    player = "player"
+                end
+                uGUID = uGUID or myGUID
             end
             if not player or player == "" then return end
 
-            local cls = ResolveGroupMemberClass(player)
+            local cls = uClass or ResolveGroupMemberClass(player, uGUID)
             if rule.action == "won" then
-                CompleteRoll(row, player, cls, rule.choice, rollVal, isSelf, false)
+                CompleteRoll(row, player, cls, rule.choice, rollVal, isSelf, false, uGUID)
             else
-                AcquireOrUpdateRoller(row, player, cls, rule.choice, rollVal, false, isSelf)
+                AcquireOrUpdateRoller(row, player, cls, rule.choice, rollVal, false, isSelf, uGUID)
                 UpdateRowCounts(row)
                 RefreshHoverTooltip(row)
             end
@@ -1445,7 +1736,8 @@ local function OnLootHistoryUpdateDrop(encounterID, lootListKey)
             then
                 local choice = RETAIL_STATE_TO_CHOICE[info.state]
                 local rNum = (info.roll ~= nil and not issecretvalue(info.roll)) and info.roll or nil
-                local e = AcquireOrUpdateRoller(row, info.playerName, info.playerClass, choice, rNum, info.isWinner == true, info.isSelf == true)
+                local pGUID = (type(info.playerGUID) == "string" and not issecretvalue(info.playerGUID)) and info.playerGUID or nil
+                local e = AcquireOrUpdateRoller(row, info.playerName, info.playerClass, choice, rNum, info.isWinner == true, info.isSelf == true, pGUID)
                 if e and info.isSelf and choice ~= nil and row.selfChoice == nil then
                     row.selfChoice = choice
                 end
@@ -1459,7 +1751,8 @@ local function OnLootHistoryUpdateDrop(encounterID, lootListKey)
         if w and not issecretvalue(w) and not issecretvalue(w.playerName) and not issecretvalue(w.playerClass) then
             local wChoice = RETAIL_STATE_TO_CHOICE and RETAIL_STATE_TO_CHOICE[w.state] or nil
             local wRoll = (w.roll ~= nil and not issecretvalue(w.roll)) and w.roll or nil
-            CompleteRoll(row, w.playerName, w.playerClass, wChoice, wRoll, w.isSelf == true, false)
+            local wGUID = (type(w.playerGUID) == "string" and not issecretvalue(w.playerGUID)) and w.playerGUID or nil
+            CompleteRoll(row, w.playerName, w.playerClass, wChoice, wRoll, w.isSelf == true, false, wGUID)
         else
             CompleteRoll(row, nil, nil, ROLL_PASS, nil, false, drop.allPassed == true)
         end

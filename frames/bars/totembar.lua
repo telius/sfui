@@ -701,7 +701,7 @@ local function SafeTotemInfo(slot)
     if issecretvalue and issecretvalue(spellID) then
         spellID = nil
     end
-    if haveTotem and name and name ~= "" then
+    if haveTotem and name and name ~= "" and type(duration) == "number" and duration > 0 then
         return true, name, startTime, duration, icon, spellID
     end
     return false
@@ -802,7 +802,6 @@ local seqBtn
 local recallBtn
 local buttons = {}      -- element -> { frame, icon, cooldown, overlay, timerText, emptyText, border, activeBorder, selectedTotem, selectedSpellID }
 local activeState = {}  -- element -> { name, startTime, duration }
-local activeTotemCount = 0
 local statePool = {}
 local deferredArm = {}  -- element -> string or { name, id, page } (deferred if scrolled in combat)
 local deferredCallPage = nil
@@ -811,6 +810,7 @@ local deferredSettingsUpdate = false
 local lastPlayerCastTime = 0
 local lastCallCastPage = nil
 local lastCallCastTime = 0
+local lastRecallCastTime = 0
 local lastElementClickTime = {}
 
 local isUnlocked = false
@@ -897,7 +897,9 @@ local function SanitizeTimeAndDuration(name, startTime, duration, existingState)
     local now = GetTime()
     if type(startTime) == "number" and startTime > 0 and (now - startTime) <= dur and (startTime - now) <= 1.0 then
         st = startTime
-    elseif existingState and existingState.startTime and existingState.startTime > 0 and (now - existingState.startTime) <= dur then
+    elseif existingState and existingState.name == name and existingState.startTime and existingState.startTime > 0
+        and (now - (lastCallCastTime or 0)) > 0.5 and (now - (lastPlayerCastTime or 0)) > 0.5
+        and (now - existingState.startTime) <= dur then
         st = existingState.startTime
     else
         st = now
@@ -911,8 +913,12 @@ local function GetElementTimeLeft(element, state, now)
     local fnTimeLeft = _G.GetTotemTimeLeft
     if slot and fnTimeLeft then
         local tl = fnTimeLeft(slot)
-        if not (issecretvalue and issecretvalue(tl)) and type(tl) == "number" and tl > 0 then
-            return tl
+        if not (issecretvalue and issecretvalue(tl)) and type(tl) == "number" then
+            if tl > 0 then
+                return tl
+            elseif state and state.startTime and (now - state.startTime) > 0.5 then
+                return 0
+            end
         end
     end
     if state and state.duration and state.startTime then
@@ -1015,7 +1021,7 @@ end
 
 UpdateRecallButtonAlpha = function()
     if not recallBtn or not recallBtn.icon then return end
-    recallBtn.icon:SetAlpha(activeTotemCount > 0 and 1.0 or REST_ALPHA)
+    recallBtn.icon:SetAlpha(next(activeState) ~= nil and 1.0 or REST_ALPHA)
 end
 
 UpdateButtonCooldown = function(btn, spellID)
@@ -1090,9 +1096,6 @@ local function SetActive(element, name, startTime, duration, directIcon, spellID
     state.icon      = tex
     state.spellID   = spellID
 
-    if not existing then
-        activeTotemCount = activeTotemCount + 1
-    end
     activeState[element] = state
 
     if btn.emptyText then
@@ -1155,7 +1158,6 @@ local function SetInactive(element)
     local existing = activeState[element]
     if existing then
         activeState[element] = nil
-        activeTotemCount = math.max(0, activeTotemCount - 1)
         wipe(existing)
         statePool[#statePool + 1] = existing
     end
@@ -1197,6 +1199,17 @@ local function SetInactive(element)
         for _, p in ipairs(btn.activeBorder) do p:SetAlpha(0) end
     end
     UpdateRecallButtonAlpha()
+end
+
+local function HandleTotemicRecall(now)
+    lastRecallCastTime = now or GetTime()
+    lastPlayerCastTime = 0
+    lastCallCastPage = nil
+    lastCallCastTime = 0
+    wipe(lastElementClickTime)
+    for _, el in ipairs(ELEMENTS) do
+        SetInactive(el)
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1837,6 +1850,7 @@ function CreateTotemBar()
                 SetInactive(element)
             else
                 local now = GetTime()
+                lastRecallCastTime = 0
                 lastPlayerCastTime = now
                 lastElementClickTime[element] = now
             end
@@ -1914,6 +1928,7 @@ function CreateTotemBar()
                 return
             end
             local now = GetTime()
+            lastRecallCastTime = 0
             lastPlayerCastTime = now
             if seqBtn.activeCall then
                 lastCallCastPage = seqBtn.activeCall.page
@@ -1960,7 +1975,7 @@ function CreateTotemBar()
 
         recallBtn:HookScript("PostClick", function(_, _, down)
             if down then return end
-            lastPlayerCastTime = GetTime()
+            HandleTotemicRecall(GetTime())
         end)
     end
 
@@ -2046,7 +2061,7 @@ end
 -- OnUpdate Loop (Throttled Active Totem Timers)
 -- ---------------------------------------------------------------------------
 local function OnTotemUpdate(_)
-    if activeTotemCount <= 0 then return end
+    if not next(activeState) then return end
 
     -- Countdown timer updates on active totems
     local now = GetTime()
@@ -2090,7 +2105,6 @@ local function OnSpellcastSucceeded(_, unit, castGUID, spellID)
     if not (issecretvalue and issecretvalue(unit)) and unit ~= "player" then return end
 
     local now = GetTime()
-    lastPlayerCastTime = now
 
     local id = nil
     if not (issecretvalue and issecretvalue(spellID)) and type(spellID) == "number" then
@@ -2100,11 +2114,13 @@ local function OnSpellcastSucceeded(_, unit, castGUID, spellID)
     end
 
     if id == RECALL_SPELL_ID then
-        for _, el in ipairs(ELEMENTS) do SetInactive(el) end
+        HandleTotemicRecall(now)
         return
     end
 
     if id and CALL_PAGE_BY_ID[id] then
+        lastRecallCastTime = 0
+        lastPlayerCastTime = now
         lastCallCastPage = CALL_PAGE_BY_ID[id]
         lastCallCastTime = now
         return
@@ -2122,9 +2138,12 @@ local function OnSpellcastSucceeded(_, unit, castGUID, spellID)
     if not spellName or spellName == "" then return end
 
     if spellName == "Totemic Call" or spellName == "Totemic Recall" then
-        for _, el in ipairs(ELEMENTS) do SetInactive(el) end
+        HandleTotemicRecall(now)
         return
     end
+
+    lastRecallCastTime = 0
+    lastPlayerCastTime = now
 
     local element = TOTEM_ELEMENT[spellName] or TOTEM_ELEMENT[StripRank(spellName)]
     if element then
@@ -2155,6 +2174,10 @@ local function OnPlayerTotemUpdate(_, slot)
         -- occurred on this tick, activate the selected totem for this slot; otherwise if the
         -- slot updated with no recent player cast, the existing totem expired or was destroyed.
         local now = GetTime()
+        if lastRecallCastTime > 0 and (now - lastRecallCastTime) <= 0.5 then
+            SetInactive(element)
+            return
+        end
         if lastCallCastPage and (now - lastCallCastTime) <= 0.5 then
             local assignedID, assignedName = GetMultiCastAssignedSpell(lastCallCastPage, element)
             if assignedID and assignedID > 0 and assignedName and assignedName ~= NONE_TOTEM then

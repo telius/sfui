@@ -548,6 +548,9 @@ if sfui.events and sfui.events.RegisterEvent then
 
     sfui.events.RegisterEvent("PLAYER_TOTEM_UPDATE", function()
         sfui.trackedbars.isDirty = true
+        if sfui.trackedicons and sfui.trackedicons.MarkDirty then
+            sfui.trackedicons.MarkDirty(true)
+        end
     end)
 
     if sfui.events.RegisterUnitEvent then
