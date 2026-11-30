@@ -152,6 +152,75 @@ local function CheckFlyoutSlot(flyoutID, targetSpellID)
 end
 
 -- 4. Talent Known Resolver (Classic / Camelot spells)
+local _camelotTalentCache = {}
+local _camelotTalentCacheConfigID = nil
+
+local function InvalidateCamelotTalentCache()
+    _G.wipe(_camelotTalentCache)
+    _camelotTalentCacheConfigID = nil
+end
+sfui.talents.invalidate_camelot_talent_cache = InvalidateCamelotTalentCache
+
+local function RecordTraitDefinitionSpells(configID, entryID)
+    local C_Traits = _G.C_Traits
+    local entryInfo = entryID and C_Traits.GetEntryInfo(configID, entryID)
+    if entryInfo and entryInfo.definitionID then
+        local defInfo = C_Traits.GetDefinitionInfo(entryInfo.definitionID)
+        if defInfo then
+            if defInfo.spellID and defInfo.spellID > 0 then
+                _camelotTalentCache[defInfo.spellID] = true
+            end
+            if defInfo.overriddenSpellID and defInfo.overriddenSpellID > 0 then
+                _camelotTalentCache[defInfo.overriddenSpellID] = true
+            end
+        end
+    end
+end
+
+local function PopulateCamelotTraitTalentCache()
+    local C_Traits = _G.C_Traits
+    if not C_Traits or not C_Traits.GetConfigInfo or not C_Traits.GetTreeNodes
+        or not C_Traits.GetNodeInfo or not C_Traits.GetEntryInfo or not C_Traits.GetDefinitionInfo then
+        return false
+    end
+
+    local activeGroup = (C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup and C_SpecializationInfo.GetActiveSpecGroup()) or 1
+    local configID = (C_SpecializationInfo and C_SpecializationInfo.GetCombatConfigIDForSpecGroup and C_SpecializationInfo.GetCombatConfigIDForSpecGroup(activeGroup))
+        or (_G.C_ClassTalents and _G.C_ClassTalents.GetActiveConfigID and _G.C_ClassTalents.GetActiveConfigID())
+    if not configID or configID <= 0 then
+        return false
+    end
+
+    if _camelotTalentCacheConfigID ~= configID then
+        _G.wipe(_camelotTalentCache)
+        _camelotTalentCacheConfigID = configID
+
+        local configInfo = C_Traits.GetConfigInfo(configID)
+        if configInfo and configInfo.treeIDs then
+            for _, treeID in ipairs(configInfo.treeIDs) do
+                local nodes = C_Traits.GetTreeNodes(treeID)
+                if nodes then
+                    for _, nodeID in ipairs(nodes) do
+                        local nodeInfo = C_Traits.GetNodeInfo(configID, nodeID)
+                        if nodeInfo and ((nodeInfo.activeRank and nodeInfo.activeRank > 0) or (nodeInfo.currentRank and nodeInfo.currentRank > 0)) then
+                            if nodeInfo.activeEntry then
+                                RecordTraitDefinitionSpells(configID, nodeInfo.activeEntry.entryID)
+                            end
+                            if nodeInfo.entryIDsWithCommittedRanks then
+                                for _, entryID in ipairs(nodeInfo.entryIDsWithCommittedRanks) do
+                                    RecordTraitDefinitionSpells(configID, entryID)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return true
+end
+
 local function CamelotTalentKnownResolver(targetSpellID)
     if not targetSpellID or targetSpellID <= 0 then return false end
     local C_SpellBook = _G.C_SpellBook
@@ -187,9 +256,20 @@ local function CamelotTalentKnownResolver(targetSpellID)
     if not C_SpellBook and _G.IsSpellKnown and _G.IsSpellKnown(targetSpellID) then return true end
     local C_Spell = _G.C_Spell
     if C_Spell and C_Spell.IsSpellLearned and C_Spell.IsSpellLearned(targetSpellID) then return true end
+    if PopulateCamelotTraitTalentCache() and _camelotTalentCache[targetSpellID] == true then
+        return true
+    end
     return false
 end
 sfui.talents._talentKnownResolver = CamelotTalentKnownResolver
+
+if sfui.events and sfui.events.RegisterEvent then
+    sfui.events.RegisterEvent("TRAIT_CONFIG_UPDATED", InvalidateCamelotTalentCache)
+    sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", InvalidateCamelotTalentCache)
+    sfui.events.RegisterEvent("CHARACTER_POINTS_CHANGED", InvalidateCamelotTalentCache)
+    sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", InvalidateCamelotTalentCache)
+    sfui.events.RegisterEvent("SPELLS_CHANGED", InvalidateCamelotTalentCache)
+end
 
 -- 5. Rogue Dual Wield Ability Resolver
 --- Checks if the player is a Rogue and has learned the Dual Wield passive ability (spell ID 674).

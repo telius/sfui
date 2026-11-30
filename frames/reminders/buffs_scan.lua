@@ -175,9 +175,57 @@ local function CollectPlayerAuras()
     end
 end
 
+local function HasAnyPlayerAura(spellIDs, lowerNames)
+    if AreAurasSecret() then
+        return false
+    end
+    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and spellIDs then
+        local checkSpellSecret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+        for i = 1, #spellIDs do
+            local sID = spellIDs[i]
+            if not (checkSpellSecret and checkSpellSecret(sID)) and C_UnitAuras.GetPlayerAuraBySpellID(sID) then
+                return true
+            end
+        end
+    end
+    if spellIDs then
+        for i = 1, #spellIDs do
+            if activeAurasBySpellID[spellIDs[i]] then
+                return true
+            end
+        end
+    end
+    if lowerNames then
+        for i = 1, #lowerNames do
+            if activeAurasByName[lowerNames[i]] then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local SOUL_LINK_SPELL_IDS = { 19028 }
+local SOUL_LINK_LOWER_NAMES = { "soul link" }
+
+local function HasDemonicSacrificeBuff()
+    if sfui.buffs.playerClass ~= "WARLOCK" then return false end
+    return HasAnyPlayerAura(data.DEMONIC_SACRIFICE_BUFF_IDS, data.DEMONIC_SACRIFICE_BUFF_LOWER_NAMES)
+end
+
+local function HasSoulLinkBuff()
+    if sfui.buffs.playerClass ~= "WARLOCK" then return false end
+    return HasAnyPlayerAura(SOUL_LINK_SPELL_IDS, SOUL_LINK_LOWER_NAMES)
+end
+
 local function ScanPlayerAura(entry)
     if AreAurasSecret() then
         return false, 0, 0, 0, nil
+    end
+    if entry.key == "soul_link" and HasDemonicSacrificeBuff() then
+        return true, 0, 0, 0, nil
+    elseif entry.key == "demonic_sacrifice" and HasSoulLinkBuff() then
+        return true, 0, 0, 0, nil
     end
     local spellIDs = entry.spellIDs
 
@@ -601,6 +649,9 @@ local function ScanPet(entry)
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then
         return true, 0, 0, 0, nil
     end
+    if sfui.buffs.playerClass == "WARLOCK" and HasDemonicSacrificeBuff() then
+        return true, 0, 0, 0, nil
+    end
 
     local hasPet = UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet"))
     if hasPet then
@@ -804,7 +855,8 @@ function sfui.buffs.scan.RunScan()
                     icon = provider.resolveScanIcon(entry, icon)
                 end
                 if not IsValidTexture(icon) then
-                    icon = (entry.spellIDs and data.ResolveTexture(entry.spellIDs[1], entry.fallbackIcon)) or entry.fallbackIcon
+                    local iconSpellID = (entry.castSpellIDs and entry.castSpellIDs[1]) or (entry.spellIDs and entry.spellIDs[1])
+                    icon = (iconSpellID and data.ResolveTexture(iconSpellID, entry.fallbackIcon)) or entry.fallbackIcon
                 end
                 if IsValidTexture(icon) then
                     rec.icon = icon
@@ -933,6 +985,9 @@ local function InitScanEvents()
     end
 
     local function on_knowledge_change()
+        if sfui.talents and sfui.talents.invalidate_camelot_talent_cache then
+            sfui.talents.invalidate_camelot_talent_cache()
+        end
         if sfui.talents and sfui.talents.invalidate_protection_paladin_cache then
             sfui.talents.invalidate_protection_paladin_cache()
         end

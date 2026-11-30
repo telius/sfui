@@ -1210,7 +1210,7 @@ local function GetBestCastSpell(entry, activeEnchantName)
         for i = #candidateSpellIDs, 1, -1 do
             local id = candidateSpellIDs[i]
             if IsSpellActuallyKnown(id) then
-                local name = ResolveSpellName(id)
+                local name = ResolveSpellName(id, entry.castFallbackName)
                 if name and name ~= "" then
                     local icon = ResolveTexture(id, entry.fallbackIcon)
                     return name, icon, id
@@ -1222,13 +1222,17 @@ local function GetBestCastSpell(entry, activeEnchantName)
         for i = #entry.spellIDs, 1, -1 do
             local id = entry.spellIDs[i]
             if IsSpellActuallyKnown(id) then
-                local name = ResolveSpellName(id)
+                local name = ResolveSpellName(id, entry.castFallbackName)
                 if name and name ~= "" then
                     local icon = ResolveTexture(id, entry.fallbackIcon)
                     return name, icon, id
                 end
             end
         end
+    end
+
+    if entry.castFallbackName then
+        return entry.castFallbackName, entry.fallbackIcon, (entry.castSpellIDs and entry.castSpellIDs[1]) or nil
     end
 
     if entry.names and #entry.names > 0 then
@@ -1242,6 +1246,14 @@ sfui.buffs.data.GetBestCastSpell = GetBestCastSpell
 -- ─────────────────────────────────────────────────────────────
 --  CLASS REMINDER DEFINITIONS (CAMELOT / CLASSIC FOREVER)
 -- ─────────────────────────────────────────────────────────────
+sfui.buffs.data.DEMONIC_SACRIFICE_SPELL_ID = 18788
+sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_IDS = { 18789, 18790, 18791, 18792 }
+sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_LOWER_NAMES = {
+    "burning wish",
+    "fel stamina",
+    "touch of shadow",
+    "fel energy",
+}
 -- Entry fields:
 --   key: unique string identifier
 --   name: display label for tooltips
@@ -1568,6 +1580,20 @@ local CLASS_BUFFS = {
             fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonImp",
             isKnownCheck = function(entry)
                 return sfui.buffs.pets and sfui.buffs.pets.GetAvailablePets and #sfui.buffs.pets.GetAvailablePets() > 0
+            end,
+        },
+        {
+            key = "demonic_sacrifice",
+            name = "demonic sacrifice",
+            type = "aura",
+            castSpellIDs = { 18788 },
+            castFallbackName = "Demonic Sacrifice",
+            spellIDs = { 18789, 18790, 18791, 18792 }, -- Burning Wish, Fel Stamina, Touch of Shadow, Fel Energy
+            names = { "Burning Wish", "Fel Stamina", "Touch of Shadow", "Fel Energy" },
+            threshold = 300,
+            fallbackIcon = "Interface\\Icons\\Spell_Shadow_PsychicScream",
+            isKnownCheck = function()
+                return IsSpellActuallyKnown(18788)
             end,
         },
         {
