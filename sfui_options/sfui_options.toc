@@ -1,0 +1,37 @@
+## Interface: 120105, 16001, 11509
+## Title: |cff6600ffsf|rui options
+## Author: teli
+## Version: v1.158
+## Notes: on-demand options panel and settings tabs for sfui.
+## Dependencies: sfui
+## Group: sfui
+## LoadOnDemand: 1
+## IconTexture: Interface/AddOns/sfui/icon.png
+
+options.lua
+tabs/tab_main.lua
+tabs/tab_theme.lua
+tabs/tab_automation.lua
+tabs/tab_bars.lua
+tabs/tab_actionbars.lua
+tabs/tab_classutility.lua [AllowLoadGameType camelot, classic]
+tabs/tab_portals.lua
+tabs/tab_ring.lua
+tabs/tab_buffs.lua [AllowLoadGameType camelot, classic]
+tabs/tab_castbars.lua
+tabs/tab_chat.lua
+tabs/tab_combattext.lua
+tabs/tab_currency.lua
+tabs/tab_fishing.lua
+tabs/tab_gear.lua
+tabs/tab_lootfeed.lua
+tabs/tab_experience.lua
+tabs/tab_merchant.lua
+tabs/tab_minimap.lua
+tabs/tab_objectives.lua
+tabs/tab_pets.lua
+tabs/tab_recipes.lua
+tabs/tab_research.lua [AllowLoadGameType standard]
+tabs/tab_sync.lua
+tabs/tab_hide.lua
+tabs/tab_debug.lua

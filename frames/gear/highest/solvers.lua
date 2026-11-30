@@ -119,15 +119,11 @@ function sfui.highest.SolveWeapons(best, finalPick, specID, rule, context)
     local classID = context.classID
     local isTank = context.isTank
     local isHeal = context.isHeal
-    local isHunter = context.isHunter
-    local isRetPaladin = context.isRetPaladin
-    local isPvP = context.isPvP
 
     local isPaladinWeap = isClassicSpec and (classID == 1486 or specID == 1486 or (specID and specID >= 14861 and specID <= 14863))
     local isWarriorWeap = isClassicSpec and (classID == 1491 or specID == 1491 or (specID and specID >= 14911 and specID <= 14913))
     local isShamanWeap  = isClassicSpec and (classID == 1489 or specID == 1489 or (specID and specID >= 14891 and specID <= 14893))
     local isRogueWeap   = isClassicSpec and (classID == 1488 or specID == 1488 or (specID and specID >= 14881 and specID <= 14883))
-    local isHunterWeap  = isHunter
 
     local best2H = nil
 
@@ -236,41 +232,8 @@ function sfui.highest.SolveWeapons(best, finalPick, specID, rule, context)
             end
         end
 
-        local isDualWield = bestOH and (bestOH.itemEquipLoc == "INVTYPE_WEAPON" or bestOH.itemEquipLoc == "INVTYPE_WEAPONOFFHAND" or (bestOH.itemEquipLoc == "INVTYPE_2HWEAPON" and rule.weaps["2H_Dual"]))
         local isClassicCaster = sfui.highest.IsClassicCasterContext and sfui.highest.IsClassicCasterContext(rule, context) or false
-        local score2H = best2H and best2H.score or 0
-        local scoreDual
-        if isClassicCaster and bestOH and not isDualWield then
-            -- Classic casters & healers comparing 2H staff vs 1H + off-hand/shield:
-            -- ScoreItem uses minimal ilvl tie-breaking (0.05x) and omits melee DPS and quality padding
-            -- on caster stat-stick slots, so compare cleanly on stats + symmetric ilvl tie-breaker.
-            -- For caster DPS (e.g. Elemental Shaman) with a shield, ignore shield armor/block inflation.
-            if best2H then
-                score2H = score2H + ((best2H.ilvl or 0) * 0.05)
-            end
-            if not isHeal and bestOH.itemEquipLoc == "INVTYPE_SHIELD" then
-                scoreDual = (best1H and best1H.score or 0) + ((bestOH.ilvl or 0) * 0.05) + (bestOH.statScore or 0)
-            else
-                scoreDual = (best1H and best1H.score or 0) + (bestOH and bestOH.score or 0)
-            end
-        elseif isClassicSpec and not isTank and not isHeal and bestOH and not isDualWield then
-            -- For Classic physical DPS (Ret Paladin, Arms Warrior, Enhancement/leveling Shaman) considering 1H + Shield/Offhand vs 2H:
-            -- An off-hand shield or frill does not deal weapon damage; evaluate based purely on weapon DPS and stats on the items.
-            local ohStatScore = bestOH.statScore or 0
-            scoreDual = (best1H and best1H.score or 0) + ohStatScore
-        else
-            if best2H and bestOH then
-                local twoHandIlvlMult = isClassicSpec and 10 or (isPvP and 100 or 1000)
-                score2H = score2H + (best2H.ilvl * twoHandIlvlMult)
-                if isClassicSpec then
-                    local q = best2H.quality or 1
-                    local qBonus = (sfui.highest.GetClassicQualityBonus and sfui.highest.GetClassicQualityBonus(q))
-                        or (q == 5 and 400 or q == 4 and 150 or q == 3 and 75 or q == 2 and 30 or q == 1 and 10 or 0)
-                    score2H = score2H + qBonus
-                end
-            end
-            scoreDual = (best1H and best1H.score or 0) + (bestOH and bestOH.score or 0)
-        end
+        local score2H, scoreDual = sfui.highest.ComputeWeaponPairComparison(best2H, best1H, bestOH, rule, context)
 
         local prioMH_OH = (specID == 62 or specID == 63 or specID == 64 or specID == 265 or specID == 266 or specID == 267 or specID == 258) or isClassicCaster or (isClassicSpec and isHeal)
         local choose2H = false
@@ -281,24 +244,7 @@ function sfui.highest.SolveWeapons(best, finalPick, specID, rule, context)
         elseif best2H and not best1H then
             choose2H = true
         elseif best2H and best1H then
-            local dps1H = sfui.highest.GetWeaponDPS(best1H)
-            local dps2H = sfui.highest.GetWeaponDPS(best2H)
-
-            if isHunter or isRetPaladin then
-                -- Hunter & Ret Paladin in Classic / Camelot:
-                -- Melee weapon choice prioritizes weapon DPS and overall combat value.
-                -- If the 1-handed weapon has higher weapon DPS than the 2-handed weapon, ALWAYS prefer the 1-hander!
-                -- Also if the 1-handed weapon (+ shield/offhand) overall score is equal or better than the 2-hander, prefer 1H!
-                if dps1H > dps2H then
-                    choose2H = false
-                elseif scoreDual >= score2H then
-                    choose2H = false
-                elseif dps2H > dps1H then
-                    choose2H = (score2H > scoreDual)
-                else
-                    choose2H = (score2H > scoreDual)
-                end
-            elseif prioMH_OH then
+            if prioMH_OH then
                 -- For Mage, Warlock & Shadow Priest or Classic Casters/Healers: prioritize MH + OH if stats/score are equal or better
                 local tieMargin = isClassicCaster and 0.05 or 1.0
                 if score2H > (scoreDual + tieMargin) then
@@ -314,22 +260,15 @@ function sfui.highest.SolveWeapons(best, finalPick, specID, rule, context)
                     choose2H = true
                 end
             else
-                if not bestOH and isClassicSpec and not isTank and not isHeal and dps1H > dps2H then
+                if not bestOH and isClassicSpec and not isTank and not isHeal
+                    and sfui.highest.GetWeaponDPS(best1H) > sfui.highest.GetWeaponDPS(best2H)
+                then
                     choose2H = false
                 elseif score2H > scoreDual then
                     choose2H = true
                 else
                     choose2H = false
                 end
-            end
-        end
-
-        -- Classic Hunter & Ret Paladin Weapon DPS / Upgrade Override:
-        if (isHunterWeap or isRetPaladin) and best1H and best2H then
-            local dps1H = sfui.highest.GetWeaponDPS(best1H)
-            local dps2H = sfui.highest.GetWeaponDPS(best2H)
-            if dps1H > dps2H or scoreDual >= score2H then
-                choose2H = false
             end
         end
 

@@ -966,7 +966,11 @@ local function on_durability_or_regen()
 end
 
 -- Event Listeners
-sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_bags_updated)
+if sfui.events.RegisterMessage then
+    sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_bags_updated)
+else
+    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_bags_updated)
+end
 sfui.events.RegisterEvent("TRAIT_CONFIG_UPDATED", on_traits_updated)
 sfui.events.RegisterEvent("SKILL_LINES_CHANGED", on_traits_updated)
 sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", on_equipment_updated)

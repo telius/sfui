@@ -360,21 +360,36 @@ local function HasWishlistDrop(boss)
 end
 
 local function ResolveItemValueCopper(itemLink, itemID)
-    local qty = 1
-    local price = nil
-    local _, _, _, _, _, _, _, _, _, _, sp = GetSafeItemInfo(itemLink or itemID)
-    local sellPrice = SafeNum(sp)
-    if sellPrice and sellPrice > 0 then
-        price = sellPrice
+    local _, _, _, _, _, _, _, _, _, _, sp, _, _, bindType = GetSafeItemInfo(itemLink or itemID)
+    local sellPrice = SafeNum(sp) or 0
+
+    local pricesMod = (sfui.prices and sfui.prices) or (sfui.crafting and sfui.crafting.prices)
+    local isTradeable = true
+    local safeBind = SafeNum(bindType)
+    if safeBind ~= nil then
+        isTradeable = (safeBind ~= 1 and safeBind ~= 4)
+    elseif pricesMod and pricesMod.IsTradeable and itemID then
+        isTradeable = pricesMod.IsTradeable(itemID) ~= false
     end
 
-    if sfui.crafting and sfui.crafting.prices and sfui.crafting.prices.GetItemValue and itemID then
-        local p = SafeNum((sfui.crafting.prices.GetItemValue(itemID)))
-        if p and p > (price or 0) then
-            price = p
+    if isTradeable and pricesMod and itemID then
+        local ahPrice = pricesMod.GetAHPrice and SafeNum((pricesMod.GetAHPrice(itemID)))
+        if ahPrice and ahPrice > sellPrice then
+            return ahPrice, "ah"
+        end
+        if pricesMod.GetItemValue then
+            local p, src = pricesMod.GetItemValue(itemID)
+            local pNum = SafeNum(p)
+            if pNum and pNum > sellPrice and src ~= "vendor" then
+                return pNum, "ah"
+            end
         end
     end
-    return (price or 0) * qty
+
+    if sellPrice > 0 then
+        return sellPrice, "vendor"
+    end
+    return 0, "vendor"
 end
 
 -- ─── Elapsed Clock & Header In-Place Update ───────────────────────────────────
@@ -477,12 +492,14 @@ local function StartRun(dungeon, isPreview)
         startTime  = isPreview and (now - 754) or now,
         endTime    = nil,
         completed  = false,
-        xp         = isPreview and 18450 or 0,
-        repTotal   = 0,
-        repMap     = {},
-        coinCopper = isPreview and 42500 or 0,
-        lootCopper = isPreview and 61500 or 0,
-        deaths     = 0,
+        xp           = isPreview and 18450 or 0,
+        repTotal     = 0,
+        repMap       = {},
+        coinCopper   = isPreview and 42500 or 0,
+        vendorCopper = isPreview and 19000 or 0,
+        ahCopper     = isPreview and 42500 or 0,
+        lootCopper   = isPreview and 61500 or 0,
+        deaths       = 0,
         bosses     = bosses,
         byNpc      = byNpc,
         byNormName = byNormName,
@@ -644,9 +661,15 @@ local function HandleRunEvent(event, ...)
             if link then
                 local itemID = GetSafeItemID(link)
                 local qty = tonumber(countStr) or 1
-                local val = ResolveItemValueCopper(link, itemID) * qty
+                local unitVal, kind = ResolveItemValueCopper(link, itemID)
+                local val = (unitVal or 0) * qty
                 if val > 0 then
-                    activeRun.lootCopper = (activeRun.lootCopper or 0) + val
+                    if kind == "ah" then
+                        activeRun.ahCopper = (activeRun.ahCopper or 0) + val
+                    else
+                        activeRun.vendorCopper = (activeRun.vendorCopper or 0) + val
+                    end
+                    activeRun.lootCopper = (activeRun.vendorCopper or 0) + (activeRun.ahCopper or 0)
                     if hostModule then hostModule:MarkDirty(0.25) end
                 end
             end
@@ -732,11 +755,15 @@ local function ShowSummaryTooltip(tip, _, _)
             tip:AddLine(string_format("  %s: +%d", faction:lower(), amt), 0.75, 0.90, 0.78)
         end
     end
-    local totalCopper = (activeRun.coinCopper or 0) + (activeRun.lootCopper or 0)
-    tip:AddLine(string_format("gold earned: %s (coin %s + loot %s)",
-        FormatGoldCompact(totalCopper),
-        FormatGoldCompact(activeRun.coinCopper or 0),
-        FormatGoldCompact(activeRun.lootCopper or 0)), 1.0, 0.84, 0.25)
+    local vendorCopper = activeRun.vendorCopper or 0
+    local ahCopper = activeRun.ahCopper or 0
+    local coinCopper = activeRun.coinCopper or 0
+    local totalCopper = coinCopper + vendorCopper + ahCopper
+    tip:AddLine(" ", 1, 1, 1)
+    tip:AddLine(string_format("gold earned: %s", FormatGoldCompact(totalCopper)), 1.0, 0.84, 0.25)
+    tip:AddLine(string_format("  coin: %s", FormatGoldCompact(coinCopper)), 0.85, 0.88, 0.92)
+    tip:AddLine(string_format("  vendor loot: %s", FormatGoldCompact(vendorCopper)), 0.85, 0.88, 0.92)
+    tip:AddLine(string_format("  ah loot: %s", FormatGoldCompact(ahCopper)), 0.35, 0.85, 1.0)
     if (activeRun.deaths or 0) > 0 then
         tip:AddLine(string_format("deaths: %d", activeRun.deaths), 1.0, 0.35, 0.35)
     end
@@ -789,30 +816,46 @@ local function MakeBossTooltipFn(bossEntry)
     end
 end
 
-local function BuildMetricsText(run)
+local function BuildProgressTitle(run)
     local elapsed = GetRunElapsed(run)
     local parts = {}
     local showRep = IsAtLevelCap() and ((run.repTotal or 0) > 0 or (run.xp or 0) == 0)
 
     if showRep then
-        parts[#parts + 1] = string_format("rep +%s", FormatCompactNumber(run.repTotal or 0))
+        parts[#parts + 1] = string_format("|cff59e68crep +%s|r", FormatCompactNumber(run.repTotal or 0))
     else
         local xp = run.xp or 0
         if xp > 0 and elapsed >= 10 then
             local xpHr = math_floor((xp * 3600) / elapsed)
-            parts[#parts + 1] = string_format("xp +%s (%s/h)", FormatCompactNumber(xp), FormatCompactNumber(xpHr))
+            parts[#parts + 1] = string_format("|cffb890ffxp +%s|r |cff8e99a8(%s/h)|r", FormatCompactNumber(xp), FormatCompactNumber(xpHr))
         else
-            parts[#parts + 1] = string_format("xp +%s", FormatCompactNumber(xp))
+            parts[#parts + 1] = string_format("|cffb890ffxp +%s|r", FormatCompactNumber(xp))
         end
     end
-
-    local totalCopper = (run.coinCopper or 0) + (run.lootCopper or 0)
-    parts[#parts + 1] = FormatGoldCompact(totalCopper)
 
     if (run.deaths or 0) > 0 then
         parts[#parts + 1] = string_format("|cffff5555%dd|r", run.deaths)
     end
     return table_concat(parts, "  ·  ")
+end
+
+local function BuildEconomyLines(run)
+    local coinCopper = run.coinCopper or 0
+    local vendorCopper = run.vendorCopper or 0
+    local ahCopper = run.ahCopper or 0
+    local totalCopper = coinCopper + vendorCopper + ahCopper
+    return {
+        {
+            text  = string_format("|cffffd100gold %s|r  ·  |cffb8c2cccoin %s|r",
+                FormatGoldCompact(totalCopper), FormatGoldCompact(coinCopper)),
+            color = COLOR_META_LINE,
+        },
+        {
+            text  = string_format("|cffb8c2ccvend %s|r  ·  |cff55d4ffah %s|r",
+                FormatGoldCompact(vendorCopper), FormatGoldCompact(ahCopper)),
+            color = COLOR_META_LINE,
+        },
+    }
 end
 
 -- ─── Tracker Module Definition ────────────────────────────────────────────────
@@ -893,10 +936,10 @@ function CamelotDungeonModule:BuildBlocks()
     end
 
     local summaryBlock = {
-        title       = BuildMetricsText(run),
+        title       = BuildProgressTitle(run),
         titleColor  = COLOR_META_LINE,
         tooltip     = ShowSummaryTooltip,
-        lines       = {},
+        lines       = BuildEconomyLines(run),
     }
     if total > 0 then
         summaryBlock.progressBar = {
@@ -1006,7 +1049,10 @@ function sfui.camelot_dungeon.GetDebugInfo()
     _debugInfo.killed    = killed
     _debugInfo.total     = total
     _debugInfo.xp        = activeRun and activeRun.xp or 0
-    _debugInfo.gold      = activeRun and ((activeRun.coinCopper or 0) + (activeRun.lootCopper or 0)) or 0
+    _debugInfo.coin      = activeRun and activeRun.coinCopper or 0
+    _debugInfo.vendor    = activeRun and activeRun.vendorCopper or 0
+    _debugInfo.ah        = activeRun and activeRun.ahCopper or 0
+    _debugInfo.gold      = activeRun and ((activeRun.coinCopper or 0) + (activeRun.vendorCopper or 0) + (activeRun.ahCopper or 0)) or 0
     _debugInfo.listeners = listenersHooked
     _debugInfo.timerOn   = timerActive
     return _debugInfo

@@ -910,7 +910,7 @@ local function ShouldTrackWeaponOils(db)
 end
 
 if (sfui.isCamelot or sfui.isClassic) and sfui.events then
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", function()
+    local function on_consumable_bags_changed()
         local db = SfuiDB and SfuiDB.buffReminders
         local trackOils = ShouldTrackWeaponOils(db)
         if not (db and db.enabled ~= false and (db.trackFood or db.trackFlask or trackOils)) then return end
@@ -936,7 +936,12 @@ if (sfui.isCamelot or sfui.isClassic) and sfui.events then
                 sfui.buffs.UpdateDisplay()
             end
         end
-    end)
+    end
+    if sfui.events.RegisterMessage then
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_consumable_bags_changed)
+    else
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_consumable_bags_changed)
+    end
     sfui.events.RegisterEvent("PLAYER_REGEN_ENABLED", function()
         if isFoodScanDirty or isFlaskScanDirty or isOilScanDirty then
             local db = SfuiDB and SfuiDB.buffReminders

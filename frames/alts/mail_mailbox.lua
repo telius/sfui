@@ -886,10 +886,15 @@ if sfui.events and sfui.events.RegisterEvent then
         end
     end)
 
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", function()
+    local function on_bags_changed()
         if sidecarFrame and sidecarFrame:IsShown() and not mail.IsDispatching() then
             RefreshSidecar(false)
         end
-    end)
+    end
+    if sfui.events.RegisterMessage then
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_bags_changed)
+    else
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_bags_changed)
+    end
 end
 

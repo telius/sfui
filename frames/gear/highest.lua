@@ -37,18 +37,32 @@ sfui.gear = sfui.gear or {}
 local _upgradeEvalCache = {}
 local _upgradeEvalCount = 0
 local UPGRADE_EVAL_CACHE_MAX = 3000
+local _ownedRoleBaselines = {}
+local _ownedResistBaselines = {}
+local _multiUpgradeEvalCache = {}
+local _multiUpgradeEvalCount = 0
 local _evalTargetSlots = {}
 local CAMELOT_EXEMPT_UPGRADE_ITEMS = {
     [264908] = true, -- Ancient heirloom
 }
 
+local function InvalidateOwnedBaselineCache()
+    wipe(_ownedRoleBaselines)
+    wipe(_ownedResistBaselines)
+    wipe(_multiUpgradeEvalCache)
+    _multiUpgradeEvalCount = 0
+end
+sfui.highest.InvalidateOwnedBaselineCache = InvalidateOwnedBaselineCache
+
 local function InvalidateUpgradeEvalCache()
     wipe(_upgradeEvalCache)
     _upgradeEvalCount = 0
+    wipe(_multiUpgradeEvalCache)
+    _multiUpgradeEvalCount = 0
 end
 sfui.highest.InvalidateUpgradeEvalCache = InvalidateUpgradeEvalCache
 
-local function ResolveEffectiveSpecContext(specID, isPvP)
+local function ResolveEffectiveSpecContext(specID, isPvP, roleOverride, freshWeights)
     if not specID or specID == 0 then return nil end
     local rule = (sfui.highest.GetRule and sfui.highest.GetRule(specID)) or (sfui.highest.rules and sfui.highest.rules[specID])
     if not rule then return nil end
@@ -57,13 +71,8 @@ local function ResolveEffectiveSpecContext(specID, isPvP)
     local playerClass, pClassID = sfui.talents.get_player_class()
     local classID = isClassicSpec and ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID >= 1482 and specID <= 1491 and specID)) or pClassID
 
-    local isPaladin = (playerClass == "PALADIN" or classID == 1486 or specID == 1486 or specID == 65 or specID == 66 or specID == 70 or (specID >= 14861 and specID <= 14863))
-    local isWarrior = (playerClass == "WARRIOR" or classID == 1491 or specID == 1491 or specID == 71 or specID == 72 or specID == 73 or (specID >= 14911 and specID <= 14913))
-    local isShaman  = (playerClass == "SHAMAN" or classID == 1489 or specID == 1489 or specID == 262 or specID == 263 or specID == 264 or (specID >= 14891 and specID <= 14893))
-    local isDruid   = (playerClass == "DRUID" or classID == 1484 or specID == 1484 or specID == 102 or specID == 103 or specID == 104 or specID == 105 or (specID >= 14841 and specID <= 14844))
-    local isPriest  = (playerClass == "PRIEST" or classID == 1487 or specID == 1487 or specID == 256 or specID == 257 or specID == 258 or (specID >= 14871 and specID <= 14873))
-    local isRogue   = (playerClass == "ROGUE" or classID == 1488 or specID == 1488 or specID == 259 or specID == 260 or specID == 261 or (specID >= 14881 and specID <= 14883))
-    local isHunter  = (playerClass == "HUNTER" or classID == 1485 or specID == 1485 or specID == 253 or specID == 254 or specID == 255 or (specID >= 14851 and specID <= 14853))
+    local cf = sfui.highest.ResolveClassFlags(specID, playerClass, classID)
+    local isHunter = cf.isHunter
 
     if not isClassicSpec and specID == 251 then
         if common.is_talent_known(FROSTBANE_TALENT_ID) or common.is_talent_known(BREATH_OF_SINDRAGOSA_ID_1) or common.is_talent_known(BREATH_OF_SINDRAGOSA_ID_2) then
@@ -73,56 +82,49 @@ local function ResolveEffectiveSpecContext(specID, isPvP)
         rule = { armor = rule.armor, stat = rule.stat, weaps = { ["2H"] = true }, allowedWeapons = rule.allowedWeapons }
     end
 
-    local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
-    local specDB
-    if isClassicSpec then
-        specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+    local specDB, classicRole, cRoleLower, isTank, isHeal
+    local hasRoleOverride = isClassicSpec and type(roleOverride) == "string" and roleOverride ~= ""
+    if hasRoleOverride then
+        cRoleLower = roleOverride:lower()
+        classicRole = cRoleLower
+        isTank = (cRoleLower == "tank" or cRoleLower == "bear" or cRoleLower == "prot")
+        isHeal = (cRoleLower == "heal" or cRoleLower == "resto" or cRoleLower == "holy" or cRoleLower == "disc")
+        local roleCfg = sfui.gear and sfui.gear.GetRoleConfig and sfui.gear.GetRoleConfig(cRoleLower, false)
+        specDB = {
+            classic_role    = cRoleLower,
+            role            = isTank and "TANK" or (isHeal and "HEALER" or "DAMAGER"),
+            is_tank         = isTank,
+            is_healer       = isHeal,
+            armor_ilvl_prio = (roleCfg and roleCfg.armor_ilvl_prio ~= nil) and roleCfg.armor_ilvl_prio or isTank,
+            force_ilvl      = roleCfg and roleCfg.force_ilvl,
+            stat_order      = roleCfg and roleCfg.stat_order,
+            stat_equals     = roleCfg and roleCfg.stat_equals,
+            pawn_weights    = roleCfg and roleCfg.pawn_weights,
+        }
     else
-        specDB = SfuiDB and SfuiDB.gear and SfuiDB.gear[specID]
+        local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
+        if isClassicSpec then
+            specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+        else
+            specDB = SfuiDB and SfuiDB.gear and SfuiDB.gear[specID]
+        end
+        classicRole = (specDB and specDB.classic_role) or (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
+        cRoleLower = classicRole and classicRole:lower()
+        isTank = (specDB and (specDB.is_tank or specDB.armor_ilvl_prio))
+            or (cRoleLower == "tank" or cRoleLower == "bear" or cRoleLower == "prot")
+            or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB)) or false
+        isHeal = (specDB and specDB.is_healer)
+            or (cRoleLower == "heal" or cRoleLower == "resto" or cRoleLower == "holy" or cRoleLower == "disc")
+            or (sfui.gear and sfui.gear.IsHealerSpec and sfui.gear.IsHealerSpec(specID, specDB)) or false
     end
-    local classicRole = (specDB and specDB.classic_role) or (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
-    local cRoleLower = classicRole and classicRole:lower()
-    local isTank = (specDB and (specDB.is_tank or specDB.armor_ilvl_prio))
-        or (cRoleLower == "tank" or cRoleLower == "bear" or cRoleLower == "prot")
-        or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB)) or false
-    local isHeal = (specDB and specDB.is_healer)
-        or (cRoleLower == "heal" or cRoleLower == "resto" or cRoleLower == "holy" or cRoleLower == "disc")
-        or (sfui.gear and sfui.gear.IsHealerSpec and sfui.gear.IsHealerSpec(specID, specDB)) or false
-    local isRetPaladin = isClassicSpec and (isPaladin or classID == 1486) and not isTank and not isHeal
+    local isRetPaladin = isClassicSpec and (cf.isPaladin or classID == 1486) and not isTank and not isHeal
 
     if isClassicSpec then
-        if isRogue then
-            local hasDualWield = sfui.common.is_rogue_dual_wield_known and sfui.common.is_rogue_dual_wield_known() or false
-            if not hasDualWield then
-                rule = { armor = rule.armor, stat = rule.stat, weaps = { ["1H_Main"] = true, ["1H_Dual"] = false, ["Ranged"] = true }, allowedWeapons = rule.allowedWeapons }
-            end
-        end
-        if isTank and (isWarrior or isPaladin) then
-            rule = { armor = rule.armor, stat = rule.stat, weaps = { ["1H_Shield"] = true, ["Ranged"] = isWarrior }, allowedWeapons = rule.allowedWeapons }
-        elseif isHeal then
-            if isPaladin or isShaman then
-                rule = { armor = rule.armor, stat = 4, weaps = { ["1H_Shield"] = true, ["1H_Off"] = true, ["2H"] = true }, allowedWeapons = rule.allowedWeapons }
-            elseif isDruid then
-                rule = { armor = rule.armor, stat = 4, weaps = { ["1H_Off"] = true, ["2H"] = true }, allowedWeapons = rule.allowedWeapons }
-            elseif isPriest then
-                rule = { armor = rule.armor, stat = 4, weaps = { ["1H_Off"] = true, ["2H"] = true, ["Ranged"] = true }, allowedWeapons = rule.allowedWeapons }
-            end
-        else
-            if isPaladin then
-                rule = { armor = rule.armor, stat = 1, weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true }, allowedWeapons = rule.allowedWeapons }
-            elseif isWarrior then
-                rule = { armor = rule.armor, stat = 1, weaps = { ["2H"] = true, ["1H_Dual"] = true, ["1H_Shield"] = true, ["Ranged"] = true }, allowedWeapons = rule.allowedWeapons }
-            elseif isDruid then
-                local isMoon = (cRoleLower == "moon" or specID == 14841 or specID == 102)
-                rule = { armor = rule.armor, stat = isMoon and 4 or (cRoleLower == "cat" and 2 or 1), weaps = { ["2H"] = true, ["1H_Off"] = true }, allowedWeapons = rule.allowedWeapons }
-            elseif isShaman then
-                local isEle = (cRoleLower == "ele" or specID == 14891 or specID == 262)
-                rule = { armor = rule.armor, stat = isEle and 4 or 1, weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true }, allowedWeapons = rule.allowedWeapons }
-            end
-        end
+        rule = sfui.highest.ResolveClassicRoleRule(specID, rule, cRoleLower, isTank, isHeal, cf, false)
     end
 
-    local pweights, statWeights = sfui.highest.ResolveStatWeights(specID, rule, specDB)
+    local useFresh = (freshWeights == true) or hasRoleOverride
+    local pweights, statWeights = sfui.highest.ResolveStatWeights(specID, rule, specDB, useFresh)
     local forceIlvl = specDB and (specDB.force_ilvl == true)
     local armorIlvlPrio = (specDB and specDB.armor_ilvl_prio)
     if armorIlvlPrio == nil then armorIlvlPrio = isTank end
@@ -206,21 +208,6 @@ local function BuildScoredItemObj(link, slotID, specID, st, isEquipped)
     return obj
 end
 
-local function GetTwoHandPairBonus(itm, isClassicSpec, isPvP, isClassicCaster)
-    if isClassicCaster then
-        return (itm.ilvl or 1) * 0.05
-    end
-    local mult = isClassicSpec and 10 or (isPvP and 100 or 1000)
-    local bonus = (itm.ilvl or 1) * mult
-    if isClassicSpec then
-        local q = itm.quality or 1
-        local qBonus = (sfui.highest.GetClassicQualityBonus and sfui.highest.GetClassicQualityBonus(q))
-            or (q == 5 and 400 or q == 4 and 150 or q == 3 and 75 or q == 2 and 30 or q == 1 and 10 or 0)
-        bonus = bonus + qBonus
-    end
-    return bonus
-end
-
 local function GetEquippedSlotLink(slotID)
     if sfui.inventory then
         if sfui.inventory.GetEquippedLink then
@@ -240,13 +227,35 @@ local function GetEquippedSlotLink(slotID)
     return GetInventoryItemLink("player", slotID)
 end
 
-local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel, isOffSpec)
-    local isValid, _, _, itemEquipLoc = sfui.highest.IsItemValidForSpec(itemLink, specID, ignorePlayerLevel)
+local function resolveBaselineLink(baselineBySlot, slotID)
+    if baselineBySlot then
+        local entry = baselineBySlot[slotID]
+        return entry and entry.link or nil
+    end
+    return GetEquippedSlotLink(slotID)
+end
+
+local function resolveBaselineObj(baselineBySlot, slotID, specID, st)
+    if baselineBySlot then
+        local entry = baselineBySlot[slotID]
+        if not entry then return nil end
+        if type(entry) == "table" and entry.score ~= nil then
+            return entry
+        end
+        local l = type(entry) == "table" and entry.link or entry
+        return l and BuildScoredItemObj(l, slotID, specID, st, false) or nil
+    end
+    local eqLink = GetEquippedSlotLink(slotID)
+    return eqLink and BuildScoredItemObj(eqLink, slotID, specID, st, true) or nil
+end
+
+local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel, isOffSpec, roleOverride, baselineBySlot)
+    local isValid, _, _, itemEquipLoc = sfui.highest.IsItemValidForSpec(itemLink, specID, ignorePlayerLevel, nil, roleOverride)
     if not isValid or not itemEquipLoc or itemEquipLoc == "" then
         return nil
     end
 
-    local st = ResolveEffectiveSpecContext(specID, false)
+    local st = ResolveEffectiveSpecContext(specID, false, roleOverride, roleOverride ~= nil)
     if not st or not st.rule then return nil end
 
     local numSlots = common.populate_slots_for_invtype(_evalTargetSlots, itemEquipLoc, st.rule.weaps["1H_Dual"], st.rule.weaps["2H_Dual"])
@@ -258,7 +267,7 @@ local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel,
     if candID and isUnique then
         for i = 1, numSlots do
             local s = _evalTargetSlots[i]
-            local eqLink = GetEquippedSlotLink(s)
+            local eqLink = resolveBaselineLink(baselineBySlot, s)
             if eqLink and common.get_item_id(eqLink) == candID then
                 lockedSlotMatch = s
                 break
@@ -273,6 +282,7 @@ local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel,
     local requiresHigherLevel = false
     local playerLvl = _G.UnitLevel and _G.UnitLevel("player") or 1
     local isClassicCaster = sfui.highest.IsClassicCasterContext and sfui.highest.IsClassicCasterContext(st.rule, st.context) or false
+    local isBareIDLink = itemLink:match("^item:%d+$") ~= nil
 
     for i = 1, numSlots do
         local slotID = _evalTargetSlots[i]
@@ -281,8 +291,8 @@ local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel,
             local candValidScore = candObj and (candObj.score or 0) > 0
             if candValidScore and st.context.isClassicSpec then
                 local eqLoc = candObj.itemEquipLoc
-                local isCombatCoreCand = (((slotID == 16 or slotID == 17) and not (isClassicCaster and eqLoc ~= "INVTYPE_SHIELD"))
-                    or slotID == 18 or eqLoc == "INVTYPE_SHIELD" or eqLoc == "INVTYPE_TRINKET"
+                local isCombatCoreCand = (((slotID == 16 or slotID == 17) and not isClassicCaster)
+                    or slotID == 18 or (eqLoc == "INVTYPE_SHIELD" and st.context.isTank) or eqLoc == "INVTYPE_TRINKET"
                     or eqLoc == "INVTYPE_RELIC" or eqLoc == "INVTYPE_AMMO")
                 if not isCombatCoreCand then
                     if common.is_random_enchant_item and common.is_random_enchant_item(itemLink) and (candObj.statScore or 0) <= 0 then
@@ -299,40 +309,48 @@ local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel,
                     requiresHigherLevel = true
                 end
 
-                local eqLink = GetEquippedSlotLink(slotID)
-                if eqLink ~= itemLink then
+                local eqLink = resolveBaselineLink(baselineBySlot, slotID)
+                local sameBaselineItem = (eqLink == itemLink)
+                    or (baselineBySlot ~= nil and isBareIDLink and candID and eqLink and common.get_item_id(eqLink) == candID)
+                if not sameBaselineItem then
                     local candEff = candObj.score or 0
                     local eqEff = 0
                     local eqIlvl = 0
 
                     if slotID == 16 and candObj.is2H then
-                        local eq16 = eqLink and BuildScoredItemObj(eqLink, 16, specID, st, true)
-                        local eq17Link = GetEquippedSlotLink(17)
-                        local eq17 = eq17Link and BuildScoredItemObj(eq17Link, 17, specID, st, true)
+                        local eq16 = resolveBaselineObj(baselineBySlot, 16, specID, st)
+                        local eq17 = resolveBaselineObj(baselineBySlot, 17, specID, st)
                         if eq16 and eq17 and not eq16.is2H then
-                            candEff = candEff + GetTwoHandPairBonus(candObj, st.context.isClassicSpec, false, isClassicCaster)
-                            local eq17Eff = (isClassicCaster and not st.context.isHeal and eq17.itemEquipLoc == "INVTYPE_SHIELD")
-                                and (((eq17.ilvl or 0) * 0.05) + (eq17.statScore or 0))
-                                or (eq17.score or 0)
-                            eqEff = (eq16.score or 0) + eq17Eff
+                            candEff, eqEff = sfui.highest.ComputeWeaponPairComparison(candObj, eq16, eq17, st.rule, st.context)
                             eqIlvl = ((eq16.ilvl or 0) + (eq17.ilvl or 0)) * 0.5
                         elseif eq16 then
                             eqEff = eq16.score or 0
                             eqIlvl = eq16.ilvl or 0
+                        elseif eq17 then
+                            eqEff = sfui.highest.GetOffhandPairScore(eq17, st.rule, st.context)
+                            eqIlvl = eq17.ilvl or 0
                         end
                     elseif (slotID == 16 or slotID == 17) and not candObj.is2H then
-                        local eq16Link = GetEquippedSlotLink(16)
-                        local eq16 = eq16Link and BuildScoredItemObj(eq16Link, 16, specID, st, true)
+                        local eq16 = resolveBaselineObj(baselineBySlot, 16, specID, st)
                         if eq16 and eq16.is2H then
-                            eqEff = ((eq16.score or 0) + GetTwoHandPairBonus(eq16, st.context.isClassicSpec, false, isClassicCaster)) * 0.5
+                            if st.context.isClassicSpec and not isClassicCaster then
+                                if st.rule.weaps["1H_Dual"] then
+                                    local total2H = (eq16.score or 0) + sfui.highest.GetTwoHandPairBonus(eq16, true, false, false)
+                                    eqEff = total2H * ((slotID == 16) and 0.62 or 0.38)
+                                else
+                                    eqEff = eq16.score or 0
+                                end
+                            else
+                                eqEff = ((eq16.score or 0) + sfui.highest.GetTwoHandPairBonus(eq16, st.context.isClassicSpec, false, isClassicCaster)) * 0.5
+                            end
                             eqIlvl = eq16.ilvl or 0
                         elseif eqLink then
-                            local eqObj = BuildScoredItemObj(eqLink, slotID, specID, st, true)
+                            local eqObj = resolveBaselineObj(baselineBySlot, slotID, specID, st)
                             eqEff = eqObj and eqObj.score or 0
                             eqIlvl = eqObj and eqObj.ilvl or 0
                         end
                     elseif eqLink then
-                        local eqObj = BuildScoredItemObj(eqLink, slotID, specID, st, true)
+                        local eqObj = resolveBaselineObj(baselineBySlot, slotID, specID, st)
                         eqEff = eqObj and eqObj.score or 0
                         eqIlvl = eqObj and eqObj.ilvl or 0
                     end
@@ -368,7 +386,7 @@ local function EvaluateCandidateAgainstSpec(itemLink, specID, ignorePlayerLevel,
     return nil
 end
 
-function sfui.gear.EvaluateItemUpgrade(itemLinkOrID, explicitSpecID, ignorePlayerLevel)
+local function normalizeEvaluatedItemLink(itemLinkOrID)
     if not itemLinkOrID then return nil end
     if issecretvalue and issecretvalue(itemLinkOrID) then return nil end
 
@@ -383,21 +401,25 @@ function sfui.gear.EvaluateItemUpgrade(itemLinkOrID, explicitSpecID, ignorePlaye
         return nil
     end
 
-    if sfui.isCamelot then
-        local checkID = type(itemLinkOrID) == "number" and itemLinkOrID or common.get_item_id(itemLink)
-        if checkID and CAMELOT_EXEMPT_UPGRADE_ITEMS[checkID] then
-            return nil
-        end
+    local checkID = type(itemLinkOrID) == "number" and itemLinkOrID or common.get_item_id(itemLink)
+    if sfui.isCamelot and checkID and CAMELOT_EXEMPT_UPGRADE_ITEMS[checkID] then
+        return nil
     end
 
     local name = GetItemInfo(itemLink)
     if not name then
-        local id = common.get_item_id(itemLink)
+        local id = checkID or common.get_item_id(itemLink)
         if id and common.request_item_load then
             common.request_item_load(id)
         end
         return nil
     end
+    return itemLink, checkID
+end
+
+function sfui.gear.EvaluateItemUpgrade(itemLinkOrID, explicitSpecID, ignorePlayerLevel)
+    local itemLink = normalizeEvaluatedItemLink(itemLinkOrID)
+    if not itemLink then return nil end
 
     local ignoreLvl = (ignorePlayerLevel ~= false)
     local activeSpecID = explicitSpecID or sfui.common.get_current_spec_id()
@@ -473,11 +495,19 @@ end
 if sfui.events then
     local function onGearContextChanged()
         InvalidateUpgradeEvalCache()
+        InvalidateOwnedBaselineCache()
+        if sfui.highest.InvalidateResistSummaryCache then
+            sfui.highest.InvalidateResistSummaryCache()
+        end
+    end
+    local function onOwnedInventoryChanged()
+        InvalidateOwnedBaselineCache()
         if sfui.highest.InvalidateResistSummaryCache then
             sfui.highest.InvalidateResistSummaryCache()
         end
     end
     local function onValidityContextChanged()
+        InvalidateOwnedBaselineCache()
         if sfui.highest.ClearValidationCache then
             sfui.highest.ClearValidationCache()
         else
@@ -486,6 +516,9 @@ if sfui.events then
     end
     if sfui.events.RegisterMessage then
         sfui.events.RegisterMessage("SFUI_EQUIPMENT_DELTA", onGearContextChanged)
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", onOwnedInventoryChanged)
+        sfui.events.RegisterMessage("SFUI_BANK_GEAR_UPDATED", onOwnedInventoryChanged)
+        sfui.events.RegisterMessage("SFUI_GEAR_TRACKED_CHANGED", onOwnedInventoryChanged)
         sfui.events.RegisterMessage("SFUI_ROLE_CONTEXT_CHANGED", onValidityContextChanged)
     end
     if sfui.events.RegisterEvent then
@@ -503,6 +536,14 @@ if sfui.events then
     end
 end
 
+local function getSchoolColorHex(schoolKey)
+    local def = common and common.RESIST_SCHOOL_BY_KEY and schoolKey and common.RESIST_SCHOOL_BY_KEY[schoolKey]
+    local c = def and def.color
+    if not c then return "66ccff" end
+    return string.format("%02x%02x%02x", math.floor((c[1] or 0.4) * 255 + 0.5), math.floor((c[2] or 0.8) * 255 + 0.5), math.floor((c[3] or 1.0) * 255 + 0.5))
+end
+sfui.highest.GetSchoolColorHex = getSchoolColorHex
+
 if sfui.tooltips and sfui.tooltips.RegisterItemProvider then
     sfui.tooltips.RegisterItemProvider("gear_upgrade", 10, function(tooltip, ctx)
         if SfuiDB and SfuiDB.enableUpgradeTooltips == false then return end
@@ -517,17 +558,63 @@ if sfui.tooltips and sfui.tooltips.RegisterItemProvider then
             return
         end
 
-        local eval = sfui.gear.EvaluateItemUpgrade(ctx.itemLink or ctx.itemID, nil, true)
-        if not eval or not eval.isUpgrade then return end
+        if sfui.isRetail or not (sfui.gear and sfui.gear.EvaluateItemUpgradeMulti) then
+            local eval = sfui.gear.EvaluateItemUpgrade(ctx.itemLink or ctx.itemID, nil, true)
+            if not eval or not eval.isUpgrade then return end
 
-        local pctStr = (eval.pctGain >= 99.5) and "empty slot" or string.format("+%.1f%%", eval.pctGain)
-        local roleSuffix = (eval.roleLabel and eval.roleLabel ~= "") and (" (" .. eval.roleLabel .. ")") or ""
-        local lvlNote = eval.requiresHigherLevel and " · higher lvl" or ""
+            local pctStr = (eval.pctGain >= 99.5) and "empty slot" or string.format("+%.1f%%", eval.pctGain)
+            local roleSuffix = (eval.roleLabel and eval.roleLabel ~= "") and (" (" .. eval.roleLabel .. ")") or ""
+            local lvlNote = eval.requiresHigherLevel and " · higher lvl" or ""
 
-        if eval.isOffSpec then
-            tooltip:AddLine(string.format("|cff66ccffoff-spec upgrade:|r %s%s%s", pctStr, roleSuffix, lvlNote))
-        else
-            tooltip:AddLine(string.format("|cff33ff88upgrade:|r %s%s%s", pctStr, roleSuffix, lvlNote))
+            if eval.isOffSpec then
+                tooltip:AddLine(string.format("|cff66ccffoff-spec upgrade:|r %s%s%s", pctStr, roleSuffix, lvlNote))
+            else
+                tooltip:AddLine(string.format("|cff33ff88upgrade:|r %s%s%s", pctStr, roleSuffix, lvlNote))
+            end
+            return
+        end
+
+        local multi = sfui.gear.EvaluateItemUpgradeMulti(ctx.itemLink or ctx.itemID, true)
+        if not multi then return end
+
+        local prim = multi.primary
+        if prim and prim.isUpgrade then
+            local pctStr = (prim.pctGain >= 99.5) and "empty slot" or string.format("+%.1f%%", prim.pctGain)
+            local roleSuffix = (prim.roleLabel and prim.roleLabel ~= "") and (" (" .. prim.roleLabel .. ")") or ""
+            local lvlNote = prim.requiresHigherLevel and " · higher lvl" or ""
+            if prim.isOffSpec then
+                tooltip:AddLine(string.format("|cff66ccffoff-spec upgrade:|r %s%s%s", pctStr, roleSuffix, lvlNote))
+            else
+                tooltip:AddLine(string.format("|cff33ff88upgrade:|r %s%s%s", pctStr, roleSuffix, lvlNote))
+            end
+        end
+
+        local hasOffRoles = multi.offRoles and #multi.offRoles > 0
+        local hasResists = multi.resists and #multi.resists > 0
+        if hasOffRoles or hasResists then
+            local tokens = {}
+            local anyHigherLvl = false
+            if hasOffRoles then
+                for _, e in ipairs(multi.offRoles) do
+                    local pctStr = (e.pctGain >= 99.5) and "empty" or string.format("+%.0f%%", e.pctGain)
+                    tokens[#tokens + 1] = pctStr .. " " .. tostring(e.roleLabel or "")
+                    if e.requiresHigherLevel then anyHigherLvl = true end
+                end
+            end
+            if hasResists then
+                for _, e in ipairs(multi.resists) do
+                    local hex = getSchoolColorHex(e.schoolKey)
+                    local deltaNote = (e.ownedResist and e.ownedResist > 0) and string.format(" (+%d)", e.resistDelta or 0) or ""
+                    tokens[#tokens + 1] = string.format("|cff%s+%d %s|r%s", hex, e.resistVal or 0, tostring(e.schoolKey or ""), deltaNote)
+                    if e.requiresHigherLevel then anyHigherLvl = true end
+                end
+            end
+            local lvlNote = anyHigherLvl and " · higher lvl" or ""
+            tooltip:AddLine("|cff66ccffoff-set:|r " .. table.concat(tokens, " · ") .. lvlNote)
+        end
+
+        if multi.ownedInSets and #multi.ownedInSets > 0 then
+            tooltip:AddLine("|cffe6cc80best owned:|r " .. table.concat(multi.ownedInSets, ", "))
         end
     end)
 end
@@ -551,14 +638,12 @@ function sfui.highest.GetBestItems(isPvP)
     local playerClass, pClassID = sfui.talents.get_player_class()
     local classID = isClassicSpec and ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or pClassID
 
-    local isPaladin = (playerClass == "PALADIN" or classID == 1486 or specID == 1486 or specID == 65 or specID == 66 or specID == 70 or (specID and specID >= 14861 and specID <= 14863))
-    local isWarrior = (playerClass == "WARRIOR" or classID == 1491 or specID == 1491 or specID == 71 or specID == 72 or specID == 73 or (specID and specID >= 14911 and specID <= 14913))
-    local isShaman  = (playerClass == "SHAMAN" or classID == 1489 or specID == 1489 or specID == 262 or specID == 263 or specID == 264 or (specID and specID >= 14891 and specID <= 14893))
-    local isDruid   = (playerClass == "DRUID" or classID == 1484 or specID == 1484 or specID == 102 or specID == 103 or specID == 104 or specID == 105 or (specID and specID >= 14841 and specID <= 14844))
-    local isPriest  = (playerClass == "PRIEST" or classID == 1487 or specID == 1487 or specID == 256 or specID == 257 or specID == 258 or (specID and specID >= 14871 and specID <= 14873))
-    local isRogue   = (playerClass == "ROGUE" or classID == 1488 or specID == 1488 or specID == 259 or specID == 260 or specID == 261 or (specID and specID >= 14881 and specID <= 14883))
-    local isDK      = (playerClass == "DEATHKNIGHT" or classID == 1483 or specID == 1483 or specID == 250 or specID == 251 or specID == 252 or (specID and specID >= 14831 and specID <= 14833))
-    local isHunter  = (playerClass == "HUNTER" or classID == 1485 or specID == 1485 or specID == 253 or specID == 254 or specID == 255 or (specID and specID >= 14851 and specID <= 14853))
+    local cf = sfui.highest.ResolveClassFlags(specID, playerClass, classID)
+    local isPaladin = cf.isPaladin
+    local isShaman  = cf.isShaman
+    local isDruid   = cf.isDruid
+    local isDK      = cf.isDK
+    local isHunter  = cf.isHunter
 
     -- Dynamic Frost DK Talent Overrides
     if not isClassicSpec and specID == 251 then
@@ -589,83 +674,9 @@ function sfui.highest.GetBestItems(isPvP)
         or (sfui.gear and sfui.gear.IsHealerSpec and sfui.gear.IsHealerSpec(specID, specDB)) or false
     local isRetPaladin = isClassicSpec and (isPaladin or classID == 1486) and not isTank and not isHeal
 
-    -- Classic Role Weapon & Stat Override: Warrior/Paladin tanks & Paladin/Shaman/Druid/Priest healers
+    -- Classic Role Weapon & Stat Override
     if isClassicSpec then
-        if isRogue then
-            local hasDualWield = sfui.common.is_rogue_dual_wield_known and sfui.common.is_rogue_dual_wield_known() or false
-            if not hasDualWield then
-                rule = {
-                    armor = rule.armor,
-                    stat = rule.stat,
-                    weaps = { ["1H_Main"] = true, ["1H_Dual"] = false, ["Ranged"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            end
-        end
-
-        if isTank and (isWarrior or isPaladin) then
-            rule = {
-                armor = rule.armor,
-                stat = rule.stat,
-                weaps = { ["1H_Shield"] = true, ["Ranged"] = isWarrior },
-                allowedWeapons = rule.allowedWeapons,
-            }
-        elseif isHeal then
-            if isPaladin or isShaman then
-                rule = {
-                    armor = rule.armor,
-                    stat = 4,
-                    weaps = { ["1H_Shield"] = true, ["1H_Off"] = true, ["2H"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isDruid then
-                rule = {
-                    armor = rule.armor,
-                    stat = 4,
-                    weaps = { ["1H_Off"] = true, ["2H"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isPriest then
-                rule = {
-                    armor = rule.armor,
-                    stat = 4,
-                    weaps = { ["1H_Off"] = true, ["2H"] = true, ["Ranged"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            end
-        else
-            if isPaladin then
-                rule = {
-                    armor = rule.armor,
-                    stat = 1,
-                    weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isWarrior then
-                rule = {
-                    armor = rule.armor,
-                    stat = 1,
-                    weaps = { ["2H"] = true, ["1H_Dual"] = true, ["1H_Shield"] = true, ["Ranged"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isDruid then
-                local isMoon = (cRoleLower == "moon" or specID == 14841 or specID == 102)
-                rule = {
-                    armor = rule.armor,
-                    stat = isMoon and 4 or (cRoleLower == "cat" and 2 or 1),
-                    weaps = { ["2H"] = true, ["1H_Off"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isShaman then
-                local isEle = (cRoleLower == "ele" or specID == 14891 or specID == 262)
-                rule = {
-                    armor = rule.armor,
-                    stat = isEle and 4 or 1,
-                    weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            end
-        end
+        rule = sfui.highest.ResolveClassicRoleRule(specID, rule, cRoleLower, isTank, isHeal, cf, false)
     end
 
     -- Persistent GC Table Pooling
@@ -754,60 +765,72 @@ function sfui.highest.GetBestItems(isPvP)
             numSlots = common.populate_slots_for_invtype(pooledTargetSlots, itemEquipLoc, rule.weaps["1H_Dual"], rule.weaps["2H_Dual"])
         end
 
-        poolIndex               = poolIndex + 1
-        itemDataPool[poolIndex] = itemDataPool[poolIndex] or {}
-        local itemData          = itemDataPool[poolIndex]
-
-        itemData.link           = itemLink
-        itemData.itemID         = common.get_item_id(itemLink)
-        itemData.setID          = select(16, GetItemInfo(itemLink))
-        itemData.ilvl           = itemLevel
-        itemData.quality        = itemQuality or common.get_item_quality(itemLink) or 1
-        itemData.statVal        = statVal
-        itemData.is2H           = ((itemEquipLoc == "INVTYPE_2HWEAPON" and not rule.weaps["2H_Dual"]) or ((not isClassicSpec) and (itemEquipLoc == "INVTYPE_RANGED" or itemEquipLoc == "INVTYPE_RANGEDRIGHT")))
-        itemData.isEquipped     = isEquipped
-        itemData.equippedSlot   = isEquipped and slotOverride or nil
-        itemData.physId         = isEquipped and (-(slotOverride + 1000)) or evaluateIndex
-        itemData.itemEquipLoc   = itemEquipLoc
-        itemData.bag            = bag
-        itemData.slot           = slot
-        itemData.score          = nil
-        itemData.statScore      = 0
-        itemData.isEmbellished  = sfui.highest.HasEmbellishment(itemData)
-        itemData.isLockedItem   = isLockedItem
-        itemData.isTier         = nil
-        itemData.equipReason    = nil
-
+        local itemID = common.get_item_id(itemLink)
+        local setID = select(16, GetItemInfo(itemLink))
+        local quality = itemQuality or common.get_item_quality(itemLink) or 1
+        local is2H = ((itemEquipLoc == "INVTYPE_2HWEAPON" and not rule.weaps["2H_Dual"])
+            or ((not isClassicSpec) and (itemEquipLoc == "INVTYPE_RANGED" or itemEquipLoc == "INVTYPE_RANGEDRIGHT")))
+        local equippedSlot = isEquipped and slotOverride or nil
+        local physId = isEquipped and (-(slotOverride + 1000)) or evaluateIndex
+        local equipReason = nil
         if isLockedItem then
             if itemEquipLoc == "INVTYPE_TRINKET" then
-                itemData.equipReason = "Locked Trinket"
+                equipReason = "Locked Trinket"
             elseif itemEquipLoc == "INVTYPE_FINGER" then
-                itemData.equipReason = "Locked Ring"
+                equipReason = "Locked Ring"
             elseif itemEquipLoc == "INVTYPE_NECK" then
-                itemData.equipReason = "Locked Neck"
+                equipReason = "Locked Neck"
             elseif itemEquipLoc == "INVTYPE_AMMO" then
-                itemData.equipReason = "Locked Ammo"
+                equipReason = "Locked Ammo"
             elseif itemEquipLoc == "INVTYPE_RELIC" then
                 if isShaman then
-                    itemData.equipReason = "Locked Totem"
+                    equipReason = "Locked Totem"
                 elseif isPaladin then
-                    itemData.equipReason = "Locked Libram"
+                    equipReason = "Locked Libram"
                 elseif isDruid then
-                    itemData.equipReason = "Locked Idol"
+                    equipReason = "Locked Idol"
                 elseif isDK then
-                    itemData.equipReason = "Locked Sigil"
+                    equipReason = "Locked Sigil"
                 else
-                    itemData.equipReason = "Locked Relic"
+                    equipReason = "Locked Relic"
                 end
             elseif itemEquipLoc == "INVTYPE_WEAPON" or itemEquipLoc == "INVTYPE_2HWEAPON" or itemEquipLoc == "INVTYPE_WEAPONMAINHAND" or itemEquipLoc == "INVTYPE_WEAPONOFFHAND" or itemEquipLoc == "INVTYPE_SHIELD" or itemEquipLoc == "INVTYPE_HOLDABLE" or itemEquipLoc == "INVTYPE_RANGED" or itemEquipLoc == "INVTYPE_RANGEDRIGHT" or itemEquipLoc == "INVTYPE_THROWN" then
-                itemData.equipReason = "Locked Weapon"
+                equipReason = "Locked Weapon"
             else
-                itemData.equipReason = "Locked Item"
+                equipReason = "Locked Item"
             end
         end
+        local isEmbellished = nil
 
         for i = 1, numSlots do
             local s = pooledTargetSlots[i]
+            poolIndex               = poolIndex + 1
+            itemDataPool[poolIndex] = itemDataPool[poolIndex] or {}
+            local itemData          = itemDataPool[poolIndex]
+
+            itemData.link           = itemLink
+            itemData.itemID         = itemID
+            itemData.setID          = setID
+            itemData.ilvl           = itemLevel
+            itemData.quality        = quality
+            itemData.statVal        = statVal
+            itemData.is2H           = is2H
+            itemData.isEquipped     = isEquipped
+            itemData.equippedSlot   = equippedSlot
+            itemData.physId         = physId
+            itemData.itemEquipLoc   = itemEquipLoc
+            itemData.bag            = bag
+            itemData.slot           = slot
+            itemData.score          = nil
+            itemData.statScore      = 0
+            if isEmbellished == nil then
+                isEmbellished = sfui.highest.HasEmbellishment(itemData)
+            end
+            itemData.isEmbellished  = isEmbellished
+            itemData.isLockedItem   = isLockedItem
+            itemData.isTier         = nil
+            itemData.equipReason    = equipReason
+
             table.insert(best[s], itemData)
             if _G.SFUI_DEBUG_SLOT and s == _G.SFUI_DEBUG_SLOT then
                 local nameStr = GetItemInfo(itemLink) or itemLink
@@ -844,7 +867,7 @@ function sfui.highest.GetBestItems(isPvP)
     end, true, true, false)
 
     -- Resolve Stat Weights
-    local pweights, statWeights = sfui.highest.ResolveStatWeights(specID, rule, specDB)
+    local pweights, statWeights = sfui.highest.ResolveStatWeights(specID, rule, specDB, false)
 
     local forceIlvl = specDB and (specDB.force_ilvl == true)
     local armorIlvlPrio = (specDB and specDB.armor_ilvl_prio)
@@ -1477,4 +1500,650 @@ function sfui.highest.GetResistSummary(schoolKey, opts)
         resistSummaryCache[cacheKey] = summary
     end
     return summary
+end
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- Best-Owned Virtual Baselines & Multi-Set Evaluator (Classic / Camelot)
+-- ══════════════════════════════════════════════════════════════════════════════
+local function CollectOwnedEquippableItems()
+    local items = {}
+    local idx = 0
+
+    for slotID = 1, 18 do
+        if slotID ~= 4 then
+            local link = GetInventoryItemLink("player", slotID)
+            if link and link ~= "" then
+                local itemID = common.get_item_id(link)
+                local name = GetItemInfo(link)
+                if name and itemID then
+                    idx = idx + 1
+                    items[#items + 1] = {
+                        source       = "equipped",
+                        equippedSlot = slotID,
+                        physId       = -(slotID + 1000),
+                        itemID       = itemID,
+                        link         = link,
+                        isBound      = true,
+                    }
+                end
+            end
+        end
+    end
+
+    if common.for_each_bag_item then
+        common.for_each_bag_item(function(bag, slot, itemID, link)
+            if not link or link == "" then return end
+            local _, _, _, _, _, classID = common.get_item_instant_info(link or itemID)
+            if classID ~= 2 and classID ~= 4 then return end
+            local name = GetItemInfo(link)
+            if not name then
+                if itemID and common.request_item_load then common.request_item_load(itemID) end
+                return
+            end
+            idx = idx + 1
+            items[#items + 1] = {
+                source  = "bag",
+                bag     = bag,
+                slot    = slot,
+                physId  = idx,
+                itemID  = itemID or common.get_item_id(link),
+                link    = link,
+                isBound = sfui.highest.IsBagItemBound and sfui.highest.IsBagItemBound(bag, slot) or false,
+            }
+        end, true, true, false)
+    end
+
+    local bankLinks = sfui.alts and sfui.alts.GetCurrentCharBankGearLinks and sfui.alts.GetCurrentCharBankGearLinks()
+    if type(bankLinks) == "table" then
+        for bIdx, rawLink in ipairs(bankLinks) do
+            if type(rawLink) == "string" and rawLink ~= "" then
+                local name, resolvedLink = GetItemInfo(rawLink)
+                local useLink = resolvedLink or rawLink
+                local itemID = common.get_item_id(useLink)
+                if not name then
+                    if itemID and common.request_item_load then common.request_item_load(itemID) end
+                elseif itemID then
+                    local _, _, _, _, _, classID = common.get_item_instant_info(useLink)
+                    if classID == 2 or classID == 4 then
+                        items[#items + 1] = {
+                            source  = "bank",
+                            physId  = 100000 + bIdx,
+                            itemID  = itemID,
+                            link    = useLink,
+                            isBound = true,
+                        }
+                    end
+                end
+            end
+        end
+    end
+
+    return items
+end
+
+local function compareOwnedRoleCandidates(a, b)
+    if (a.score or 0) ~= (b.score or 0) then
+        return (a.score or 0) > (b.score or 0)
+    end
+    if (a.isEquipped == true) ~= (b.isEquipped == true) then
+        return a.isEquipped == true
+    end
+    return (a.physId or 0) < (b.physId or 0)
+end
+
+local function solveOwnedPairedRoleSlots(slotA, slotB, candA, candB, bySlot)
+    local pool = {}
+    local seen = {}
+    if candA then
+        for _, itm in ipairs(candA) do appendUniquePoolItem(pool, seen, itm) end
+    end
+    if candB then
+        for _, itm in ipairs(candB) do appendUniquePoolItem(pool, seen, itm) end
+    end
+    if #pool == 0 then return end
+
+    table.sort(pool, compareOwnedRoleCandidates)
+    local first = pool[1]
+    local second = nil
+    for i = 2, #pool do
+        if not isItemUniqueConflict(pool[i], first) then
+            second = pool[i]
+            break
+        end
+    end
+    if first and second then
+        if first.equippedSlot == slotB and second.equippedSlot ~= slotB then
+            bySlot[slotB] = first
+            bySlot[slotA] = second
+        elseif second.equippedSlot == slotA and first.equippedSlot ~= slotA then
+            bySlot[slotA] = second
+            bySlot[slotB] = first
+        elseif second.equippedSlot == slotB and first.equippedSlot ~= slotB then
+            bySlot[slotA] = first
+            bySlot[slotB] = second
+        else
+            bySlot[slotA] = first
+            bySlot[slotB] = second
+        end
+    elseif first then
+        if first.equippedSlot == slotB then
+            bySlot[slotB] = first
+        else
+            bySlot[slotA] = first
+        end
+    end
+end
+
+local function solveOwnedRoleWeapons(cand16, cand17, st, bySlot)
+    table.sort(cand16, compareOwnedRoleCandidates)
+    table.sort(cand17, compareOwnedRoleCandidates)
+
+    local best2H = nil
+    for _, itm in ipairs(cand16) do
+        if itm.is2H then
+            best2H = itm
+            break
+        end
+    end
+
+    local bestPairMH, bestPairOH, bestPairEff = nil, nil, -1
+    local mhList = {}
+    for _, itm in ipairs(cand16) do
+        if not itm.is2H then
+            mhList[#mhList + 1] = itm
+        end
+    end
+    local ohList = {}
+    for _, itm in ipairs(cand17) do
+        if not itm.is2H and itm.itemEquipLoc ~= "INVTYPE_WEAPONMAINHAND" then
+            ohList[#ohList + 1] = itm
+        end
+    end
+
+    for _, mh in ipairs(mhList) do
+        local bestOH = nil
+        local bestOHEff = 0
+        for _, oh in ipairs(ohList) do
+            if not isItemUniqueConflict(mh, oh) then
+                local ohEff = sfui.highest.GetOffhandPairScore(oh, st.rule, st.context)
+                if not bestOH or ohEff > bestOHEff then
+                    bestOH = oh
+                    bestOHEff = ohEff
+                end
+            end
+        end
+        local pairEff = (mh.score or 0) + bestOHEff
+        if pairEff > bestPairEff then
+            bestPairEff = pairEff
+            bestPairMH = mh
+            bestPairOH = bestOH
+        end
+    end
+
+    if not bestPairMH and #ohList > 0 then
+        local soloOH = ohList[1]
+        local ohEff = sfui.highest.GetOffhandPairScore(soloOH, st.rule, st.context)
+        if ohEff > bestPairEff then
+            bestPairOH = soloOH
+            bestPairEff = ohEff
+        end
+    end
+
+    local score2H, scoreDual = sfui.highest.ComputeWeaponPairComparison(best2H, bestPairMH, bestPairOH, st.rule, st.context)
+    if best2H and score2H >= scoreDual then
+        bySlot[16] = best2H
+        bySlot[17] = nil
+    else
+        bySlot[16] = bestPairMH
+        bySlot[17] = bestPairOH
+    end
+end
+
+local function recordBaselineWinners(bySlot)
+    local winnersByLink = {}
+    local winnersByItemID = {}
+    for _, entry in pairs(bySlot) do
+        if type(entry) == "table" then
+            if entry.link then winnersByLink[entry.link] = true end
+            if entry.itemID then winnersByItemID[entry.itemID] = true end
+        end
+    end
+    return winnersByLink, winnersByItemID
+end
+
+function sfui.highest.GetOwnedRoleBaseline(roleKey)
+    if type(roleKey) ~= "string" or roleKey == "" then return nil end
+    local rLower = roleKey:lower()
+    local activeSpecID = sfui.common and sfui.common.get_current_spec_id and sfui.common.get_current_spec_id()
+    if not activeSpecID or activeSpecID == 0 then return nil end
+
+    local cacheKey = tostring(activeSpecID) .. ":" .. rLower
+    if _ownedRoleBaselines[cacheKey] then
+        return _ownedRoleBaselines[cacheKey]
+    end
+
+    local st = ResolveEffectiveSpecContext(activeSpecID, false, rLower, true)
+    if not st or not st.rule then return nil end
+
+    local candidates = {}
+    for s = 1, 18 do
+        if s ~= 4 then candidates[s] = {} end
+    end
+
+    local owned = CollectOwnedEquippableItems()
+    local slotBuf = {}
+    for _, ownedItem in ipairs(owned) do
+        local isValid, _, _, itemEquipLoc = sfui.highest.IsItemValidForSpec(ownedItem.link, activeSpecID, true, false, rLower)
+        if isValid and itemEquipLoc and itemEquipLoc ~= "" then
+            local numSlots = common.populate_slots_for_invtype(slotBuf, itemEquipLoc, st.rule.weaps["1H_Dual"], st.rule.weaps["2H_Dual"])
+            if numSlots and numSlots > 0 then
+                local isUnique, limitCount, limitCat = getItemUniqueMeta(ownedItem.itemID, ownedItem.link)
+                for i = 1, numSlots do
+                    local slotID = slotBuf[i]
+                    local obj = BuildScoredItemObj(ownedItem.link, slotID, activeSpecID, st, ownedItem.source == "equipped")
+                    if obj and (obj.score or 0) > 0 then
+                        obj.source = ownedItem.source
+                        obj.bag = ownedItem.bag
+                        obj.slot = ownedItem.slot
+                        obj.equippedSlot = ownedItem.equippedSlot
+                        obj.physId = ownedItem.physId
+                        obj.isUnique = isUnique
+                        obj.limitCategoryCount = limitCount
+                        obj.limitCategoryID = limitCat
+                        candidates[slotID][#candidates[slotID] + 1] = obj
+                    end
+                end
+            end
+        end
+    end
+
+    local bySlot = {}
+    for slotID = 1, 18 do
+        if slotID ~= 4 and slotID ~= 11 and slotID ~= 12 and slotID ~= 13 and slotID ~= 14 and slotID ~= 16 and slotID ~= 17 then
+            local list = candidates[slotID]
+            if #list > 0 then
+                table.sort(list, compareOwnedRoleCandidates)
+                bySlot[slotID] = list[1]
+            end
+        end
+    end
+
+    solveOwnedPairedRoleSlots(11, 12, candidates[11], candidates[12], bySlot)
+    solveOwnedPairedRoleSlots(13, 14, candidates[13], candidates[14], bySlot)
+    solveOwnedRoleWeapons(candidates[16], candidates[17], st, bySlot)
+
+    local winnersByLink, winnersByItemID = recordBaselineWinners(bySlot)
+    local result = {
+        roleKey         = rLower,
+        st              = st,
+        bySlot          = bySlot,
+        winnersByLink   = winnersByLink,
+        winnersByItemID = winnersByItemID,
+    }
+    _ownedRoleBaselines[cacheKey] = result
+    return result
+end
+
+function sfui.highest.GetOwnedResistBaseline(schoolKey, allowOffArmorOverride)
+    if type(schoolKey) ~= "string" or schoolKey == "" then return nil end
+    local lowerKey = schoolKey:lower()
+    local schoolDef = common and common.RESIST_SCHOOL_BY_KEY and common.RESIST_SCHOOL_BY_KEY[lowerKey]
+    if not schoolDef then return nil end
+
+    local allowOffArmor
+    if allowOffArmorOverride ~= nil then
+        allowOffArmor = (allowOffArmorOverride == true)
+    elseif sfui.gear and sfui.gear.IsResistOffArmorEnabled then
+        allowOffArmor = sfui.gear.IsResistOffArmorEnabled()
+    else
+        allowOffArmor = true
+    end
+
+    local cacheKey = lowerKey .. ":" .. (allowOffArmor and "1" or "0")
+    if _ownedResistBaselines[cacheKey] then
+        return _ownedResistBaselines[cacheKey]
+    end
+
+    local activeSpecID = common and common.get_current_spec_id and common.get_current_spec_id()
+    local rule = (activeSpecID and activeSpecID ~= 0 and sfui.highest.GetRule and sfui.highest.GetRule(activeSpecID))
+        or (activeSpecID and sfui.highest.rules and sfui.highest.rules[activeSpecID])
+    local isClassic = sfui.highest.isClassicOrVanilla()
+
+    local candidates = {}
+    for s = 1, 18 do
+        if s ~= 4 then candidates[s] = {} end
+    end
+
+    local canDualWield = false
+    local evalIdx = 0
+    local baselineScoreByLink = {}
+    local owned = CollectOwnedEquippableItems()
+    local isPvPCtx = sfui.gear and sfui.gear.isCurrentlyPvP and sfui.gear.isCurrentlyPvP() or false
+    local st = activeSpecID and activeSpecID ~= 0 and ResolveEffectiveSpecContext(activeSpecID, isPvPCtx, nil, true) or nil
+
+    for _, ownedItem in ipairs(owned) do
+        local rVal = getSchoolResistForItem(ownedItem.itemID, ownedItem.link, lowerKey)
+        if rVal > 0 then
+            local isValid, itemLevel, itemEquipLoc, _, isProperArmor, itemDualWield =
+                sfui.highest.IsItemValidForResist(ownedItem.link, activeSpecID, allowOffArmor, true)
+            if isValid then
+                if itemDualWield then canDualWield = true end
+                local can2H = (rule and rule.weaps and rule.weaps["2H_Dual"] == true) or false
+                local nSlots, s1, s2 = common.get_slots_for_invtype(itemEquipLoc, itemDualWield, can2H)
+                if nSlots and nSlots > 0 then
+                    evalIdx = evalIdx + 1
+                    local is2H = (itemEquipLoc == "INVTYPE_2HWEAPON" and not can2H)
+                        or ((not isClassic) and (itemEquipLoc == "INVTYPE_RANGED" or itemEquipLoc == "INVTYPE_RANGEDRIGHT"))
+                    if st and s1 then
+                        local bObj = BuildScoredItemObj(ownedItem.link, s1, activeSpecID, st, ownedItem.source == "equipped")
+                        if bObj and (bObj.score or 0) > (baselineScoreByLink[ownedItem.link] or 0) then
+                            baselineScoreByLink[ownedItem.link] = bObj.score or 0
+                        end
+                    end
+                    local cand = buildResistCandidate(
+                        ownedItem.link, ownedItem.itemID, ownedItem.source == "equipped", ownedItem.equippedSlot,
+                        ownedItem.bag, ownedItem.slot, lowerKey, ownedItem.physId or evalIdx,
+                        baselineScoreByLink, isProperArmor, itemLevel, itemEquipLoc, is2H, ownedItem.isBound
+                    )
+                    if s1 and candidates[s1] then candidates[s1][#candidates[s1] + 1] = cand end
+                    if nSlots >= 2 and s2 and s2 ~= s1 and candidates[s2] then candidates[s2][#candidates[s2] + 1] = cand end
+                end
+            end
+        end
+    end
+
+    local bySlot = {}
+    for slotID = 1, 18 do
+        if slotID ~= 4 and slotID ~= 11 and slotID ~= 12 and slotID ~= 13 and slotID ~= 14 and slotID ~= 16 and slotID ~= 17 then
+            local list = candidates[slotID]
+            if #list > 0 then
+                table.sort(list, compareResistCandidates)
+                if (list[1].resistVal or 0) > 0 then
+                    bySlot[slotID] = list[1]
+                end
+            end
+        end
+    end
+
+    solveResistPairedSlots(11, 12, candidates[11], candidates[12], nil, nil, bySlot)
+    solveResistPairedSlots(13, 14, candidates[13], candidates[14], nil, nil, bySlot)
+    solveResistWeapons(candidates[16], candidates[17], nil, nil, nil, nil, nil, canDualWield, bySlot)
+
+    local totalResist = 0
+    for slotID = 1, 18 do
+        if bySlot[slotID] and (bySlot[slotID].resistVal or 0) > 0 then
+            totalResist = totalResist + bySlot[slotID].resistVal
+        elseif slotID == 16 or slotID == 17 then
+            if bySlot[slotID] and (bySlot[slotID].resistVal or 0) <= 0 then
+                bySlot[slotID] = nil
+            end
+        end
+    end
+
+    local winnersByLink, winnersByItemID = recordBaselineWinners(bySlot)
+    local result = {
+        schoolKey       = lowerKey,
+        allowOffArmor   = allowOffArmor,
+        bySlot          = bySlot,
+        totalResist     = totalResist,
+        winnersByLink   = winnersByLink,
+        winnersByItemID = winnersByItemID,
+    }
+    _ownedResistBaselines[cacheKey] = result
+    return result
+end
+
+function sfui.gear.EvaluateItemUpgradeForRole(itemLinkOrID, roleKey, ignorePlayerLevel, useOwnedBaseline)
+    if type(roleKey) ~= "string" or roleKey == "" then return nil end
+    local itemLink = normalizeEvaluatedItemLink(itemLinkOrID)
+    if not itemLink then return nil end
+
+    local activeSpecID = sfui.common and sfui.common.get_current_spec_id and sfui.common.get_current_spec_id()
+    if not activeSpecID or activeSpecID == 0 then return nil end
+
+    local rLower = roleKey:lower()
+    local ignoreLvl = (ignorePlayerLevel ~= false)
+    local baselineBySlot = nil
+    if useOwnedBaseline then
+        local baseline = sfui.highest.GetOwnedRoleBaseline(rLower)
+        baselineBySlot = baseline and baseline.bySlot or {}
+    end
+
+    return EvaluateCandidateAgainstSpec(itemLink, activeSpecID, ignoreLvl, true, rLower, baselineBySlot)
+end
+
+function sfui.gear.EvaluateItemResistUpgrade(itemLinkOrID, schoolKey, ignorePlayerLevel, allowOffArmorOverride)
+    if type(schoolKey) ~= "string" or schoolKey == "" then return nil end
+    local kLower = schoolKey:lower()
+    if not (common and common.RESIST_SCHOOL_BY_KEY and common.RESIST_SCHOOL_BY_KEY[kLower]) then
+        return nil
+    end
+
+    local itemLink, candID = normalizeEvaluatedItemLink(itemLinkOrID)
+    if not itemLink then return nil end
+    candID = candID or common.get_item_id(itemLink)
+
+    local resistVal = getSchoolResistForItem(candID, itemLink, kLower)
+    if resistVal <= 0 then return nil end
+
+    local activeSpecID = sfui.common and sfui.common.get_current_spec_id and sfui.common.get_current_spec_id()
+    local allowOffArmor
+    if allowOffArmorOverride ~= nil then
+        allowOffArmor = (allowOffArmorOverride == true)
+    elseif sfui.gear and sfui.gear.IsResistOffArmorEnabled then
+        allowOffArmor = sfui.gear.IsResistOffArmorEnabled()
+    else
+        allowOffArmor = true
+    end
+
+    local ignoreLvl = (ignorePlayerLevel ~= false)
+    local isValid, _, itemEquipLoc, _, _, itemDualWield = sfui.highest.IsItemValidForResist(itemLink, activeSpecID, allowOffArmor, ignoreLvl)
+    if not isValid or not itemEquipLoc or itemEquipLoc == "" then return nil end
+
+    local rule = (activeSpecID and activeSpecID ~= 0 and sfui.highest.GetRule and sfui.highest.GetRule(activeSpecID))
+        or (activeSpecID and sfui.highest.rules and sfui.highest.rules[activeSpecID])
+    local can2H = (rule and rule.weaps and rule.weaps["2H_Dual"] == true) or false
+    local numSlots = common.populate_slots_for_invtype(_evalTargetSlots, itemEquipLoc, itemDualWield, can2H)
+    if not numSlots or numSlots <= 0 then return nil end
+
+    local baseline = sfui.highest.GetOwnedResistBaseline(kLower, allowOffArmor)
+    local bySlot = baseline and baseline.bySlot or {}
+    local isUnique = select(17, GetItemInfo(itemLink))
+    local lockedSlotMatch = nil
+    if candID and isUnique then
+        for i = 1, numSlots do
+            local s = _evalTargetSlots[i]
+            local base = bySlot[s]
+            if base and base.itemID == candID then
+                lockedSlotMatch = s
+                break
+            end
+        end
+    end
+
+    local _, _, _, _, minLvl = GetItemInfo(itemLink)
+    local playerLvl = _G.UnitLevel and _G.UnitLevel("player") or 1
+    local requiresHigherLevel = (minLvl or 0) > playerLvl
+    local isBareIDLink = itemLink:match("^item:%d+$") ~= nil
+    local is2H = (itemEquipLoc == "INVTYPE_2HWEAPON" and not can2H)
+        or ((not sfui.highest.isClassicOrVanilla()) and (itemEquipLoc == "INVTYPE_RANGED" or itemEquipLoc == "INVTYPE_RANGEDRIGHT"))
+
+    local bestDelta, bestOwnedRes, bestSlot = 0, 0, nil
+    for i = 1, numSlots do
+        local slotID = _evalTargetSlots[i]
+        if not lockedSlotMatch or lockedSlotMatch == slotID then
+            local base = bySlot[slotID]
+            local sameItem = base and (
+                (base.link == itemLink)
+                or (isBareIDLink and candID and base.itemID == candID)
+            )
+            if not sameItem then
+                local baseRes = 0
+                if slotID == 16 and is2H then
+                    local b16 = bySlot[16]
+                    local b17 = bySlot[17]
+                    if b16 and b17 and not b16.is2H then
+                        baseRes = (b16.resistVal or 0) + (b17.resistVal or 0)
+                    elseif b16 then
+                        baseRes = b16.resistVal or 0
+                    end
+                elseif (slotID == 16 or slotID == 17) and not is2H then
+                    local b16 = bySlot[16]
+                    if b16 and b16.is2H then
+                        baseRes = (b16.resistVal or 0) * 0.5
+                    elseif base then
+                        baseRes = base.resistVal or 0
+                    end
+                elseif base then
+                    baseRes = base.resistVal or 0
+                end
+                local delta = resistVal - baseRes
+                if delta > 0 and delta > bestDelta then
+                    bestDelta = delta
+                    bestOwnedRes = baseRes
+                    bestSlot = slotID
+                end
+            end
+        end
+    end
+
+    if bestSlot and bestDelta > 0 then
+        return {
+            isUpgrade           = true,
+            isResist            = true,
+            schoolKey           = kLower,
+            resistVal           = resistVal,
+            ownedResist         = bestOwnedRes,
+            resistDelta         = bestDelta,
+            slotID              = bestSlot,
+            requiresHigherLevel = requiresHigherLevel,
+        }
+    end
+    return nil
+end
+
+local function isOwnedBaselineWinner(baseline, itemLink, itemID)
+    if not baseline then return false end
+    if itemLink and baseline.winnersByLink and baseline.winnersByLink[itemLink] then
+        return true
+    end
+    local id = itemID or (itemLink and common.get_item_id(itemLink))
+    if not id or not baseline.winnersByItemID or not baseline.winnersByItemID[id] then
+        return false
+    end
+    if not itemLink or itemLink:match("^item:%d+$") then
+        return true
+    end
+    if common.is_random_enchant_item and common.is_random_enchant_item(itemLink) then
+        return false
+    end
+    return true
+end
+
+function sfui.highest.IsItemProtectedByTrackedSets(itemLink, itemID)
+    if sfui.isRetail then return false end
+    if sfui.gear and sfui.gear.GetTrackedRoles then
+        local roles = sfui.gear.GetTrackedRoles(true)
+        for _, rKey in ipairs(roles) do
+            local bl = sfui.highest.GetOwnedRoleBaseline(rKey)
+            if isOwnedBaselineWinner(bl, itemLink, itemID) then
+                return true
+            end
+        end
+    end
+    if sfui.gear and sfui.gear.GetTrackedResists then
+        local resists = sfui.gear.GetTrackedResists()
+        for _, sKey in ipairs(resists) do
+            local bl = sfui.highest.GetOwnedResistBaseline(sKey)
+            if isOwnedBaselineWinner(bl, itemLink, itemID) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function sfui.gear.EvaluateItemUpgradeMulti(itemLinkOrID, ignorePlayerLevel)
+    local itemLink, candID = normalizeEvaluatedItemLink(itemLinkOrID)
+    if not itemLink then return nil end
+    candID = candID or common.get_item_id(itemLink)
+
+    local ignoreLvl = (ignorePlayerLevel ~= false)
+    local activeSpecID = sfui.common and sfui.common.get_current_spec_id and sfui.common.get_current_spec_id()
+    if not activeSpecID or activeSpecID == 0 then return nil end
+
+    local activeRole = ""
+    if not sfui.isRetail and sfui.gear and sfui.gear.GetClassicRole then
+        local sdb = SfuiDB and SfuiDB.gear and SfuiDB.gear[activeSpecID]
+        activeRole = sfui.gear.GetClassicRole(activeSpecID, sdb) or ""
+    end
+
+    local cacheKey = itemLink .. ":" .. tostring(activeSpecID) .. ":" .. tostring(activeRole) .. ":" .. (ignoreLvl and "1" or "0")
+    local cached = _multiUpgradeEvalCache[cacheKey]
+    if cached ~= nil then
+        return cached ~= false and cached or nil
+    end
+
+    local primary = sfui.gear.EvaluateItemUpgrade(itemLink, nil, ignoreLvl)
+    local offRoles = {}
+    local resists = {}
+    local ownedInSets = {}
+
+    if not sfui.isRetail and sfui.gear then
+        local trackedOff = sfui.gear.GetTrackedRoles and sfui.gear.GetTrackedRoles(false)
+        if trackedOff then
+            for _, rKey in ipairs(trackedOff) do
+                local ev = sfui.gear.EvaluateItemUpgradeForRole(itemLink, rKey, ignoreLvl, true)
+                if ev and ev.isUpgrade then
+                    offRoles[#offRoles + 1] = ev
+                end
+            end
+        end
+
+        local trackedRes = sfui.gear.GetTrackedResists and sfui.gear.GetTrackedResists()
+        if trackedRes then
+            for _, sKey in ipairs(trackedRes) do
+                local rev = sfui.gear.EvaluateItemResistUpgrade(itemLink, sKey, ignoreLvl)
+                if rev and rev.isUpgrade then
+                    resists[#resists + 1] = rev
+                end
+            end
+        end
+
+        local trackedAllRoles = sfui.gear.GetTrackedRoles and sfui.gear.GetTrackedRoles(true)
+        if trackedAllRoles then
+            for _, rKey in ipairs(trackedAllRoles) do
+                local bl = sfui.highest.GetOwnedRoleBaseline(rKey)
+                if isOwnedBaselineWinner(bl, itemLink, candID) then
+                    ownedInSets[#ownedInSets + 1] = rKey
+                end
+            end
+        end
+        if trackedRes then
+            for _, sKey in ipairs(trackedRes) do
+                local bl = sfui.highest.GetOwnedResistBaseline(sKey)
+                if isOwnedBaselineWinner(bl, itemLink, candID) then
+                    ownedInSets[#ownedInSets + 1] = sKey
+                end
+            end
+        end
+    end
+
+    local res = nil
+    if primary or #offRoles > 0 or #resists > 0 or #ownedInSets > 0 then
+        res = {
+            primary     = primary,
+            offRoles    = offRoles,
+            resists     = resists,
+            ownedInSets = ownedInSets,
+        }
+    end
+
+    if _multiUpgradeEvalCount >= UPGRADE_EVAL_CACHE_MAX then
+        wipe(_multiUpgradeEvalCache)
+        _multiUpgradeEvalCount = 0
+    end
+    _multiUpgradeEvalCount = _multiUpgradeEvalCount + 1
+    _multiUpgradeEvalCache[cacheKey] = res or false
+    return res
 end

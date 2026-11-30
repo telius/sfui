@@ -1110,7 +1110,7 @@ function sfui.portals.initialize()
             invalidate_portals_frame()
         end
     end)
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", function()
+    local function on_portal_bags_changed()
         if portalFrame and portalFrame:IsShown() then
             if portalFrame.refreshable then
                 for _, btn in ipairs(portalFrame.refreshable) do
@@ -1121,7 +1121,12 @@ function sfui.portals.initialize()
                 portalFrame:customRefresh()
             end
         end
-    end)
+    end
+    if sfui.events.RegisterMessage then
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_portal_bags_changed)
+    else
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_portal_bags_changed)
+    end
     sfui.events.RegisterEvent("PLAYER_REGEN_DISABLED", function()
         currentlyClicking = false
         if portalFrame and portalFrame:IsShown() then

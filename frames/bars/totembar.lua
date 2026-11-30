@@ -1077,6 +1077,8 @@ local function UpdateSpecialCooldowns()
     end
 end
 
+local SyncTotemTicker
+
 -- ---------------------------------------------------------------------------
 -- Core Functions: Set Active / Inactive
 -- ---------------------------------------------------------------------------
@@ -1149,6 +1151,7 @@ local function SetActive(element, name, startTime, duration, directIcon, spellID
     UpdateButtonBorderAlpha(btn, true)
     StartActiveGlow(btn)
     UpdateRecallButtonAlpha()
+    if SyncTotemTicker then SyncTotemTicker() end
 end
 
 local function SetInactive(element)
@@ -1174,6 +1177,7 @@ local function SetInactive(element)
         btn.timerText:SetText("")
         btn.timerText:Hide()
     end
+    if SyncTotemTicker then SyncTotemTicker() end
 
     local selected, isKnown, selectedID = GetDefaultTotemForElement(element)
     if selected == NONE_TOTEM then
@@ -2060,8 +2064,13 @@ end
 -- ---------------------------------------------------------------------------
 -- OnUpdate Loop (Throttled Active Totem Timers)
 -- ---------------------------------------------------------------------------
+local totemTickerActive = false
+
 local function OnTotemUpdate(_)
-    if not next(activeState) then return end
+    if not next(activeState) then
+        if SyncTotemTicker then SyncTotemTicker() end
+        return
+    end
 
     -- Countdown timer updates on active totems
     local now = GetTime()
@@ -2094,6 +2103,24 @@ local function OnTotemUpdate(_)
                     end
                 end
             end
+        end
+    end
+    if not next(activeState) and SyncTotemTicker then
+        SyncTotemTicker()
+    end
+end
+
+SyncTotemTicker = function()
+    local want = next(activeState) ~= nil
+    if want == totemTickerActive then return end
+    totemTickerActive = want
+    if want then
+        if sfui.events and sfui.events.RegisterUpdate then
+            sfui.events.RegisterUpdate("TotemBar", 0.2, OnTotemUpdate)
+        end
+    else
+        if sfui.events and sfui.events.UnregisterUpdate then
+            sfui.events.UnregisterUpdate("TotemBar")
         end
     end
 end
@@ -2586,7 +2613,7 @@ if sfui.events then
     sfui.events.RegisterEvent("SPELL_UPDATE_COOLDOWN", UpdateSpecialCooldowns)
     sfui.events.RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN", UpdateSpecialCooldowns)
     sfui.events.RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", OnSpellcastSucceeded)
-    sfui.events.RegisterUpdate("TotemBar", 0.2, OnTotemUpdate)
+    SyncTotemTicker()
     sfui.events.RegisterEvent("UPDATE_BINDINGS", OnBindingsUpdated)
     if sfui.events.RegisterMessage then
         sfui.events.RegisterMessage("SFUI_SPEC_CHANGED", UpdateActiveColors)

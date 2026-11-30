@@ -553,14 +553,31 @@ function MapHandlers.LadderClick(s, button)
     end
 end
 
-function MapHandlers.LinkPulseUpdate(p, elapsed)
-    p.pulse = (p.pulse or 0) + (elapsed or 0)
+local _pulsePin = nil
+local function OnLinkPulseTick(elapsed)
+    local p = _pulsePin
+    if not p or not p:IsShown() then
+        _pulsePin = nil
+        if sfui.events and sfui.events.UnregisterUpdate then
+            sfui.events.UnregisterUpdate("DJMapLinkPulse")
+        end
+        return
+    end
+    p.pulse = (p.pulse or 0) + (elapsed or 0.03)
     if p.pulse >= 2.4 then
         p.glow:SetAlpha(0)
-        p:SetScript("OnUpdate", nil)
+        _pulsePin = nil
+        if sfui.events and sfui.events.UnregisterUpdate then
+            sfui.events.UnregisterUpdate("DJMapLinkPulse")
+        end
         return
     end
     p.glow:SetAlpha(0.5 - 0.5 * math.cos(p.pulse * 7.854))
+end
+
+function MapHandlers.LinkPulseUpdate(p, elapsed)
+    _pulsePin = p
+    OnLinkPulseTick(elapsed)
 end
 
 function MapHandlers.LinkEnter(s)
@@ -579,8 +596,16 @@ function MapHandlers.LinkClick(s, button)
     end
     local destPin = s._targetIdx and ctrl.linkByIndex and ctrl.linkByIndex[s._targetIdx]
     if destPin and destPin:IsShown() then
+        if _pulsePin and _pulsePin ~= destPin and _pulsePin.glow then
+            _pulsePin.glow:SetAlpha(0)
+        end
         destPin.pulse = 0
-        destPin:SetScript("OnUpdate", MapHandlers.LinkPulseUpdate)
+        _pulsePin = destPin
+        if sfui.events and sfui.events.RegisterUpdate then
+            sfui.events.RegisterUpdate("DJMapLinkPulse", 0.03, OnLinkPulseTick)
+        else
+            destPin:SetScript("OnUpdate", MapHandlers.LinkPulseUpdate)
+        end
     end
 end
 

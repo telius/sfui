@@ -909,6 +909,29 @@ local function refresh_open_quest_advisor()
     end
 end
 
+local _questItemInfoListening = false
+
+local function on_quest_item_info_received()
+    if not is_any_quest_dialog_open() then return end
+    if sfui.common and sfui.common.debounce then
+        sfui.common.debounce("quest_advisor_item_info", 0.08, refresh_open_quest_advisor)
+    else
+        refresh_open_quest_advisor()
+    end
+end
+
+local function sync_quest_item_info_listener(active)
+    if not (sfui.events and sfui.events.RegisterEvent) then return end
+    local want = active == true
+    if want == _questItemInfoListening then return end
+    _questItemInfoListening = want
+    if want then
+        sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", on_quest_item_info_received)
+    elseif sfui.events.UnregisterEvent then
+        sfui.events.UnregisterEvent("GET_ITEM_INFO_RECEIVED", on_quest_item_info_received)
+    end
+end
+
 local function hook_dialogue_ui()
     if _dialogueUIHooked then return end
     local duiFrame = _G.DUIQuestFrame
@@ -916,16 +939,25 @@ local function hook_dialogue_ui()
     _dialogueUIHooked = true
 
     if duiFrame.HandleQuestDetail then
-        _G.hooksecurefunc(duiFrame, "HandleQuestDetail", decorate_quest_reward_choices)
+        _G.hooksecurefunc(duiFrame, "HandleQuestDetail", function()
+            sync_quest_item_info_listener(true)
+            decorate_quest_reward_choices()
+        end)
     end
     if duiFrame.HandleQuestComplete then
-        _G.hooksecurefunc(duiFrame, "HandleQuestComplete", decorate_quest_reward_choices)
+        _G.hooksecurefunc(duiFrame, "HandleQuestComplete", function()
+            sync_quest_item_info_listener(true)
+            decorate_quest_reward_choices()
+        end)
     end
     if duiFrame.ReleaseAllObjects then
         _G.hooksecurefunc(duiFrame, "ReleaseAllObjects", hide_all_advisor_badges)
     end
     if duiFrame.HookScript then
-        duiFrame:HookScript("OnHide", hide_all_advisor_badges)
+        duiFrame:HookScript("OnHide", function()
+            sync_quest_item_info_listener(false)
+            hide_all_advisor_badges()
+        end)
     end
 end
 
@@ -941,8 +973,14 @@ if sfui.events and sfui.events.RegisterEvent then
             hook_dialogue_ui()
         end
     end)
-    sfui.events.RegisterEvent("QUEST_DETAIL", on_quest_detail)
-    sfui.events.RegisterEvent("QUEST_COMPLETE", on_quest_complete)
+    sfui.events.RegisterEvent("QUEST_DETAIL", function(...)
+        sync_quest_item_info_listener(true)
+        on_quest_detail(...)
+    end)
+    sfui.events.RegisterEvent("QUEST_COMPLETE", function(...)
+        sync_quest_item_info_listener(true)
+        on_quest_complete(...)
+    end)
     sfui.events.RegisterEvent("QUEST_ITEM_UPDATE", function()
         if sfui.common and sfui.common.debounce then
             sfui.common.debounce("quest_advisor_item_update", 0.06, refresh_open_quest_advisor)
@@ -950,15 +988,8 @@ if sfui.events and sfui.events.RegisterEvent then
             refresh_open_quest_advisor()
         end
     end)
-    sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", function()
-        if not is_any_quest_dialog_open() then return end
-        if sfui.common and sfui.common.debounce then
-            sfui.common.debounce("quest_advisor_item_info", 0.08, refresh_open_quest_advisor)
-        else
-            refresh_open_quest_advisor()
-        end
-    end)
     sfui.events.RegisterEvent("QUEST_FINISHED", function()
+        sync_quest_item_info_listener(false)
         clear_pending_auto_reward()
         completedAutoRewardKey = nil
         shiftCancelledRewardKey = nil

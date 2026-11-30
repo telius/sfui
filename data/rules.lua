@@ -57,6 +57,9 @@ local WEAPS_2H_1H_OFF_RANGED  = { ["2H"] = true, ["1H_Off"] = true, ["Ranged"] =
 local WEAPS_2H_1H_SHIELD_OFF  = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true }
 local WEAPS_RANGED_2H_1H_DUAL = { ["Ranged"] = true, ["2H"] = true, ["1H_Dual"] = true }
 local WEAPS_WARRIOR_CLASSIC   = { ["2H"] = true, ["1H_Dual"] = true, ["1H_Shield"] = true, ["Ranged"] = true }
+local WEAPS_2H_RANGED         = { ["2H"] = true, ["Ranged"] = true }
+local WEAPS_FURY_CLASSIC      = { ["2H"] = true, ["1H_Dual"] = true, ["Ranged"] = true }
+local WEAPS_PROT_WARRIOR      = { ["1H_Shield"] = true, ["Ranged"] = true }
 
 sfui.highest.rules            = {
     -- Death Knight
@@ -129,15 +132,15 @@ sfui.highest.rules            = {
 -- ────────────────────────────────────────────────────────────────────────────
 sfui.highest.classic_rules    = not _isRetailBuild and {
     -- Warrior (1491): Arms, Fury, Prot (all can equip Ranged weapons in Classic)
-    [71]   = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },                         -- Arms
-    [72]   = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },                         -- Fury
-    [73]   = { armor = 4, stat = 1, weaps = { ["1H_Shield"] = true, ["Ranged"] = true }, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },   -- Protection
-    [1491] = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },                         -- Warrior
+    [71]   = { armor = 4, stat = 1, weaps = WEAPS_2H_RANGED, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },         -- Arms
+    [72]   = { armor = 4, stat = 1, weaps = WEAPS_FURY_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },      -- Fury
+    [73]   = { armor = 4, stat = 1, weaps = WEAPS_PROT_WARRIOR, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },      -- Protection
+    [1491] = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },   -- Warrior
 
     -- Paladin (1486): Holy (Int), Prot (Tank/Str), Ret (Str)
     [65]   = { armor = 4, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_PALADIN }, -- Holy
     [66]   = { armor = 4, stat = 1, weaps = WEAPS_1H_SHIELD, allowedWeapons = WEAPONS_PALADIN },        -- Protection
-    [70]   = { armor = 4, stat = 1, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_PALADIN }, -- Retribution
+    [70]   = { armor = 4, stat = 1, weaps = WEAPS_2H, allowedWeapons = WEAPONS_PALADIN },               -- Retribution
     [1486] = { armor = 4, stat = 1, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_PALADIN }, -- Paladin
 
     -- Hunter (1485): BM, MM, Surv (Ranged Slot 18 + 2H/Dual Wield Melee)
@@ -160,7 +163,7 @@ sfui.highest.classic_rules    = not _isRetailBuild and {
 
     -- Shaman (1489): Elemental, Enhancement, Restoration
     [262]  = { armor = 3, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Elemental
-    [263]  = { armor = 3, stat = 1, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Enhancement
+    [263]  = { armor = 3, stat = 1, weaps = WEAPS_2H, allowedWeapons = WEAPONS_SHAMAN_CLASSIC },               -- Enhancement
     [264]  = { armor = 3, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Restoration
     [1489] = { armor = 3, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Shaman
 
@@ -201,8 +204,8 @@ sfui.highest.classic_rules    = not _isRetailBuild and {
     [14853] = { armor = 3, stat = 2, weaps = WEAPS_RANGED_2H_1H_DUAL, allowedWeapons = WEAPONS_HUNTER_CLASSIC }, -- Survival
     -- Paladin (1486)
     [14861] = { armor = 4, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_PALADIN }, -- Holy (stat=4 Int)
-    [14862] = { armor = 4, stat = 1, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_PALADIN }, -- Protection (stat=1 Str)
-    [14863] = { armor = 4, stat = 1, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_PALADIN }, -- Retribution (stat=1 Str)
+    [14862] = { armor = 4, stat = 1, weaps = WEAPS_1H_SHIELD, allowedWeapons = WEAPONS_PALADIN },        -- Protection (stat=1 Str)
+    [14863] = { armor = 4, stat = 1, weaps = WEAPS_2H, allowedWeapons = WEAPONS_PALADIN },               -- Retribution (stat=1 Str)
     -- Priest (1487)
     [14871] = { armor = 1, stat = 4, weaps = WEAPS_2H_1H_OFF_RANGED, allowedWeapons = WEAPONS_PRIEST }, -- Discipline
     [14872] = { armor = 1, stat = 4, weaps = WEAPS_2H_1H_OFF_RANGED, allowedWeapons = WEAPONS_PRIEST }, -- Holy
@@ -213,15 +216,15 @@ sfui.highest.classic_rules    = not _isRetailBuild and {
     [14883] = { armor = 2, stat = 2, weaps = WEAPS_1H_DUAL_RANGED, allowedWeapons = WEAPONS_ROGUE_CLASSIC }, -- Subtlety
     -- Shaman (1489)
     [14891] = { armor = 3, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Elemental (stat=4 Int)
-    [14892] = { armor = 3, stat = 1, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Enhancement (stat=1 Str)
+    [14892] = { armor = 3, stat = 1, weaps = WEAPS_2H, allowedWeapons = WEAPONS_SHAMAN_CLASSIC },               -- Enhancement (stat=1 Str)
     [14893] = { armor = 3, stat = 4, weaps = WEAPS_2H_1H_SHIELD_OFF, allowedWeapons = WEAPONS_SHAMAN_CLASSIC }, -- Restoration (stat=4 Int)
     -- Warlock (1490)
     [14901] = { armor = 1, stat = 4, weaps = WEAPS_2H_1H_OFF_RANGED, allowedWeapons = WEAPONS_WARLOCK }, -- Affliction
     [14902] = { armor = 1, stat = 4, weaps = WEAPS_2H_1H_OFF_RANGED, allowedWeapons = WEAPONS_WARLOCK }, -- Demonology
     [14903] = { armor = 1, stat = 4, weaps = WEAPS_2H_1H_OFF_RANGED, allowedWeapons = WEAPONS_WARLOCK }, -- Destruction
     -- Warrior (1491)
-    [14911] = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC }, -- Arms
-    [14912] = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC }, -- Fury
-    [14913] = { armor = 4, stat = 1, weaps = WEAPS_WARRIOR_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC }, -- Protection
+    [14911] = { armor = 4, stat = 1, weaps = WEAPS_2H_RANGED, allowedWeapons = WEAPONS_WARRIOR_CLASSIC },    -- Arms
+    [14912] = { armor = 4, stat = 1, weaps = WEAPS_FURY_CLASSIC, allowedWeapons = WEAPONS_WARRIOR_CLASSIC }, -- Fury
+    [14913] = { armor = 4, stat = 1, weaps = WEAPS_PROT_WARRIOR, allowedWeapons = WEAPONS_WARRIOR_CLASSIC }, -- Protection
 } or {}
 

@@ -655,14 +655,31 @@ sfui.options.RegisterTab({
             end
         end
 
+        local _itemAssetListening = false
+        local function sync_item_asset_listeners(active)
+            local want = active == true
+            if want == _itemAssetListening then return end
+            _itemAssetListening = want
+            if want then
+                sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", on_item_asset_loaded)
+                sfui.events.RegisterEvent("ITEM_DATA_LOAD_RESULT", on_item_asset_loaded)
+            elseif sfui.events.UnregisterEvent then
+                sfui.events.UnregisterEvent("GET_ITEM_INFO_RECEIVED", on_item_asset_loaded)
+                sfui.events.UnregisterEvent("ITEM_DATA_LOAD_RESULT", on_item_asset_loaded)
+            end
+        end
+        if p.HookScript then
+            p:HookScript("OnShow", function() sync_item_asset_listeners(true) end)
+            p:HookScript("OnHide", function() sync_item_asset_listeners(false) end)
+        end
+        if p:IsShown() then sync_item_asset_listeners(true) end
+
         sfui.events.RegisterEvent("SPELLS_CHANGED", on_spec_or_spells_updated)
         sfui.events.RegisterEvent("PLAYER_SPECIALIZATION_CHANGED", on_spec_or_spells_updated)
         sfui.events.RegisterEvent("TRAIT_CONFIG_UPDATED", on_spec_or_spells_updated)
         sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", on_spec_or_spells_updated)
         sfui.events.RegisterEvent("TOYS_UPDATED", on_spec_or_spells_updated)
         sfui.events.RegisterEvent("NEW_TOY_ADDED", on_spec_or_spells_updated)
-        sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", on_item_asset_loaded)
-        sfui.events.RegisterEvent("ITEM_DATA_LOAD_RESULT", on_item_asset_loaded)
         sfui.events.RegisterMessage("SFUI_SPEC_CHANGED", on_spec_or_spells_updated)
     end,
 })

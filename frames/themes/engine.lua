@@ -2794,25 +2794,29 @@ function sfui.theme.ApplyInputStyle(editBox)
 end
 
 -- 7.5 ScrollBar Styling (Bronze MinimalScrollBar for Camelot, Flat Bar for Modern)
+local function SetAtlasSafe3(t1, a1, t2, a2, t3, a3)
+    if t1 and t1.SetAtlas then pcall(t1.SetAtlas, t1, a1, false) end
+    if t2 and t2.SetAtlas then pcall(t2.SetAtlas, t2, a2, false) end
+    if t3 and t3.SetAtlas then pcall(t3.SetAtlas, t3, a3, false) end
+end
+
 local function SetButtonAtlasSafe(btn, normalAtlas, pushedAtlas, hlAtlas, disAtlas)
     if not btn then return end
-    pcall(function()
-        if btn.SetNormalAtlas then
-            btn:SetNormalAtlas(normalAtlas)
-            btn:SetPushedAtlas(pushedAtlas or normalAtlas)
-            btn:SetHighlightAtlas(hlAtlas or normalAtlas)
-            btn:SetDisabledAtlas(disAtlas or normalAtlas)
-        else
-            local nt = btn:GetNormalTexture()
-            if nt and nt.SetAtlas then nt:SetAtlas(normalAtlas) end
-            local pt = btn:GetPushedTexture()
-            if pt and pt.SetAtlas then pt:SetAtlas(pushedAtlas or normalAtlas) end
-            local ht = btn:GetHighlightTexture()
-            if ht and ht.SetAtlas then ht:SetAtlas(hlAtlas or normalAtlas) end
-            local dt = btn:GetDisabledTexture()
-            if dt and dt.SetAtlas then dt:SetAtlas(disAtlas or normalAtlas) end
-        end
-    end)
+    if btn.SetNormalAtlas then
+        pcall(btn.SetNormalAtlas, btn, normalAtlas)
+        if btn.SetPushedAtlas then pcall(btn.SetPushedAtlas, btn, pushedAtlas or normalAtlas) end
+        if btn.SetHighlightAtlas then pcall(btn.SetHighlightAtlas, btn, hlAtlas or normalAtlas) end
+        if btn.SetDisabledAtlas then pcall(btn.SetDisabledAtlas, btn, disAtlas or normalAtlas) end
+    else
+        local nt = btn.GetNormalTexture and btn:GetNormalTexture()
+        if nt and nt.SetAtlas then pcall(nt.SetAtlas, nt, normalAtlas) end
+        local pt = btn.GetPushedTexture and btn:GetPushedTexture()
+        if pt and pt.SetAtlas then pcall(pt.SetAtlas, pt, pushedAtlas or normalAtlas) end
+        local ht = btn.GetHighlightTexture and btn:GetHighlightTexture()
+        if ht and ht.SetAtlas then pcall(ht.SetAtlas, ht, hlAtlas or normalAtlas) end
+        local dt = btn.GetDisabledTexture and btn:GetDisabledTexture()
+        if dt and dt.SetAtlas then pcall(dt.SetAtlas, dt, disAtlas or normalAtlas) end
+    end
 end
 
 function sfui.theme.ApplyScrollBarStyle(scrollBar)
@@ -2985,11 +2989,11 @@ function sfui.theme.ApplyScrollBarStyle(scrollBar)
             trackFrame.mid = trackMid
         end
         trackFrame:Show()
-        pcall(function()
-            trackFrame.top:SetAtlas("minimal-scrollbar-track-top", false)
-            trackFrame.bot:SetAtlas("minimal-scrollbar-track-bottom", false)
-            trackFrame.mid:SetAtlas("!minimal-scrollbar-track-middle", false)
-        end)
+        SetAtlasSafe3(
+            trackFrame.top, "minimal-scrollbar-track-top",
+            trackFrame.bot, "minimal-scrollbar-track-bottom",
+            trackFrame.mid, "!minimal-scrollbar-track-middle"
+        )
 
         -- Thumb Skin (Smooth 3-part rounded bronze pill)
         if thumb then
@@ -3022,11 +3026,11 @@ function sfui.theme.ApplyScrollBarStyle(scrollBar)
                 thumbSkin.mid = tMid
             end
             thumbSkin:Show()
-            pcall(function()
-                thumbSkin.top:SetAtlas("minimal-scrollbar-small-thumb-top", false)
-                thumbSkin.mid:SetAtlas("minimal-scrollbar-small-thumb-middle", false)
-                thumbSkin.bot:SetAtlas("minimal-scrollbar-small-thumb-bottom", false)
-            end)
+            SetAtlasSafe3(
+                thumbSkin.top, "minimal-scrollbar-small-thumb-top",
+                thumbSkin.mid, "minimal-scrollbar-small-thumb-middle",
+                thumbSkin.bot, "minimal-scrollbar-small-thumb-bottom"
+            )
         end
 
         -- Stepper Buttons
@@ -3084,11 +3088,11 @@ function sfui.theme.ApplyScrollBarStyle(scrollBar)
                 local skin = scrollBar.thumbSkin
                 if not skin or not skin.top then return end
                 local suffix = (state == "down" and "-down") or (state == "over" and "-over") or ""
-                pcall(function()
-                    skin.top:SetAtlas("minimal-scrollbar-small-thumb-top" .. suffix, false)
-                    skin.mid:SetAtlas("minimal-scrollbar-small-thumb-middle" .. suffix, false)
-                    skin.bot:SetAtlas("minimal-scrollbar-small-thumb-bottom" .. suffix, false)
-                end)
+                SetAtlasSafe3(
+                    skin.top, "minimal-scrollbar-small-thumb-top" .. suffix,
+                    skin.mid, "minimal-scrollbar-small-thumb-middle" .. suffix,
+                    skin.bot, "minimal-scrollbar-small-thumb-bottom" .. suffix
+                )
             end
 
             scrollBar:HookScript("OnEnter", function() setThumbState("over") end)

@@ -271,6 +271,35 @@ local function get_or_create_location_frame()
     return f
 end
 
+local function StopLocationPvpTicker(f)
+    if not f or not f._pvpTickerRunning then return end
+    f._pvpTickerRunning = nil
+    if sfui.events and sfui.events.UnregisterUpdate then
+        sfui.events.UnregisterUpdate("SfuiLocationPvPTimer")
+    else
+        f:SetScript("OnUpdate", nil)
+    end
+end
+
+local function OnLocationPvpTick()
+    local f = locationFrame
+    if not f or not f:IsShown() or not IsPVPTimerRunning or not IsPVPTimerRunning() then
+        StopLocationPvpTicker(f)
+        if not f then return end
+    end
+    local zText = GetMinimapZoneText and GetMinimapZoneText() or ""
+    local rTag, pTag = get_status_tags()
+    f.text:SetText(zText .. pTag .. rTag)
+end
+
+local function OnLocationFramePvpUpdate(self, dt)
+    self.elapsed = (self.elapsed or 0) + dt
+    if self.elapsed >= 1.0 then
+        self.elapsed = 0
+        OnLocationPvpTick()
+    end
+end
+
 -- ------------------------------------------------------------------------------
 -- Main Update Function
 -- ------------------------------------------------------------------------------
@@ -283,7 +312,7 @@ function sfui.minimap.update_location_bar(overrideX, overrideY)
 
     if not showLocation then
         f:Hide()
-        f:SetScript("OnUpdate", nil)
+        StopLocationPvpTicker(f)
         return
     end
 
@@ -321,26 +350,15 @@ function sfui.minimap.update_location_bar(overrideX, overrideY)
     if IsPVPTimerRunning and IsPVPTimerRunning() then
         if not f._pvpTickerRunning then
             f._pvpTickerRunning = true
-            f.elapsed = 0
-            f:SetScript("OnUpdate", function(self, dt)
-                self.elapsed = (self.elapsed or 0) + dt
-                if self.elapsed >= 1.0 then
-                    self.elapsed = 0
-                    if not IsPVPTimerRunning or not IsPVPTimerRunning() then
-                        self._pvpTickerRunning = nil
-                        self:SetScript("OnUpdate", nil)
-                    end
-                    local zText = GetMinimapZoneText and GetMinimapZoneText() or ""
-                    local rTag, pTag = get_status_tags()
-                    self.text:SetText(zText .. pTag .. rTag)
-                end
-            end)
+            if sfui.events and sfui.events.RegisterUpdate then
+                sfui.events.RegisterUpdate("SfuiLocationPvPTimer", 1.0, OnLocationPvpTick)
+            else
+                f.elapsed = 0
+                f:SetScript("OnUpdate", OnLocationFramePvpUpdate)
+            end
         end
     else
-        if f._pvpTickerRunning then
-            f._pvpTickerRunning = nil
-            f:SetScript("OnUpdate", nil)
-        end
+        StopLocationPvpTicker(f)
     end
 end
 

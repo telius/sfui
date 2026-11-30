@@ -47,6 +47,7 @@ local GOAL_PRESETS = { 10, 20, 40, 60, 100 }
 
 local hudFrame = nil
 local isHudLocked = true
+local OnItemInfoReceived
 local pendingCombatUpdate = false
 local QueueCombatUpdate
 local openingContainerUntil = 0
@@ -740,9 +741,15 @@ local function CreateHudFrame()
             f.overlayFrame:SetFrameLevel((f:GetFrameLevel() or 1) + 5)
         end
         events.RegisterUpdate("sfui_fishing_hud", 0.5, OnHudTick)
+        if OnItemInfoReceived then
+            events.RegisterEvent("GET_ITEM_INFO_RECEIVED", OnItemInfoReceived)
+        end
     end)
     f:HookScript("OnHide", function()
         events.UnregisterUpdate("sfui_fishing_hud")
+        if OnItemInfoReceived and events.UnregisterEvent then
+            events.UnregisterEvent("GET_ITEM_INFO_RECEIVED", OnItemInfoReceived)
+        end
     end)
 
     -- ── Header Row 1: Zone | Bag Warning | [Container] | [Trophy Filter] | [-/+] ──
@@ -1794,7 +1801,7 @@ local function OnPriceOrSettingChanged()
     UpdateHud()
 end
 
-local function OnItemInfoReceived()
+OnItemInfoReceived = function()
     if not hudFrame or not hudFrame:IsShown() then return end
     if common and common.debounce then
         common.debounce("fishing_hud_item_info", 0.25, UpdateSpeciesList)
@@ -1836,9 +1843,12 @@ events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", OnPoleEquipChanged)
 events.RegisterEvent("ZONE_CHANGED_NEW_AREA", OnZoneChanged)
 events.RegisterEvent("ZONE_CHANGED", OnZoneChanged)
 events.RegisterEvent("ZONE_CHANGED_INDOORS", OnZoneChanged)
-events.RegisterEvent("BAG_UPDATE_DELAYED", OnBagsChanged)
+if events.RegisterMessage then
+    events.RegisterMessage("SFUI_INVENTORY_DELTA", OnBagsChanged)
+else
+    events.RegisterEvent("BAG_UPDATE_DELAYED", OnBagsChanged)
+end
 events.RegisterEvent("SKILL_LINES_CHANGED", OnSkillChanged)
-events.RegisterEvent("GET_ITEM_INFO_RECEIVED", OnItemInfoReceived)
 events.RegisterEvent("LOOT_READY", OnContainerLootReady)
 events.RegisterEvent("LOOT_OPENED", OnContainerLootReady)
 events.RegisterEvent("LOOT_CLOSED", OnLootClosed)

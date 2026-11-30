@@ -1124,10 +1124,16 @@ function D.FindBestLureInBags(skillRank)
     return cachedLure
 end
 
-if sfui.events and sfui.events.RegisterEvent then
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", D.InvalidateLureCache)
-    sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", D.InvalidateLureCache)
-    sfui.events.RegisterEvent("SKILL_LINES_CHANGED", D.InvalidateLureCache)
+if sfui.events then
+    if sfui.events.RegisterMessage then
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", D.InvalidateLureCache)
+    elseif sfui.events.RegisterEvent then
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", D.InvalidateLureCache)
+    end
+    if sfui.events.RegisterEvent then
+        sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", D.InvalidateLureCache)
+        sfui.events.RegisterEvent("SKILL_LINES_CHANGED", D.InvalidateLureCache)
+    end
 end
 if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_FISHING_CATCH_RECORDED", function(_, itemID)

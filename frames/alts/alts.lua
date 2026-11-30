@@ -2222,10 +2222,14 @@ function sfui.alts.initialize()
         SfuiDB.alts[guid] = SfuiDB.alts[guid] or {}
         local bankCounts = SfuiDB.alts[guid].bankItems or {}
         wipe(bankCounts)
+        local bankGearLinks = SfuiDB.alts[guid].bankGearLinks or {}
+        wipe(bankGearLinks)
+        local linkCopyCounts = {}
 
         local C_Cont = _G.C_Container
         local getNumSlots = (C_Cont and C_Cont.GetContainerNumSlots) or _G.GetContainerNumSlots
         local getItemInfo = (C_Cont and C_Cont.GetContainerItemInfo) or _G.GetContainerItemInfo
+        local getItemLink = (C_Cont and C_Cont.GetContainerItemLink) or _G.GetContainerItemLink
         if not getNumSlots or not getItemInfo then return end
 
         local bankContainers = { -1 }
@@ -2247,7 +2251,20 @@ function sfui.alts.initialize()
             end
         end
 
+        local getInstant = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
         local issecret = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue
+        local function recordBankGearLink(lnk, itemID)
+            if type(lnk) ~= "string" or lnk == "" or (issecret and issecret(lnk)) then return end
+            if not getInstant then return end
+            local _, _, _, _, _, classID = getInstant(lnk or itemID)
+            if classID ~= 2 and classID ~= 4 then return end
+            local cnt = linkCopyCounts[lnk] or 0
+            if cnt < 2 then
+                linkCopyCounts[lnk] = cnt + 1
+                bankGearLinks[#bankGearLinks + 1] = lnk
+            end
+        end
+
         for _, bagID in ipairs(bankContainers) do
             local nSlots = getNumSlots(bagID) or 0
             for slot = 1, nSlots do
@@ -2257,6 +2274,8 @@ function sfui.alts.initialize()
                     local cnt = info.stackCount or 1
                     if id and not (issecret and issecret(id)) and not (issecret and issecret(cnt)) and cnt > 0 then
                         bankCounts[id] = (bankCounts[id] or 0) + cnt
+                        local lnk = info.hyperlink or (getItemLink and getItemLink(bagID, slot))
+                        recordBankGearLink(lnk, id)
                     end
                 elseif info ~= nil and _G.GetContainerItemLink then
                     local _, cnt = _G.GetContainerItemInfo(bagID, slot)
@@ -2264,11 +2283,16 @@ function sfui.alts.initialize()
                     local id = sfui.items.get_item_id(lnk)
                     if id and type(cnt) == "number" and cnt > 0 then
                         bankCounts[id] = (bankCounts[id] or 0) + cnt
+                        recordBankGearLink(lnk, id)
                     end
                 end
             end
         end
         SfuiDB.alts[guid].bankItems = bankCounts
+        SfuiDB.alts[guid].bankGearLinks = bankGearLinks
+        if sfui.events and sfui.events.SendMessage then
+            sfui.events.SendMessage("SFUI_BANK_GEAR_UPDATED")
+        end
     end
 
     sfui.events.RegisterEvent("BANKFRAME_OPENED", function()
@@ -2349,6 +2373,33 @@ function sfui.alts.GetAccountItemSummary(itemID, excludeCurrent)
         totalAlts = totalAlts,
         alts      = list,
     }
+end
+
+function sfui.alts.GetCurrentCharBankGearLinks()
+    local guid = GetCurrentCharacterGUID and GetCurrentCharacterGUID()
+    if not guid or not SfuiDB or type(SfuiDB.alts) ~= "table" then return nil end
+    local alt = SfuiDB.alts[guid]
+    if type(alt) ~= "table" then return nil end
+    if type(alt.bankGearLinks) == "table" then
+        return alt.bankGearLinks
+    end
+    if type(alt.bankItems) ~= "table" then return nil end
+    local getInstant = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+    if not getInstant then return nil end
+    local fallback = {}
+    for itemID, cnt in pairs(alt.bankItems) do
+        if type(itemID) == "number" and itemID > 0 and type(cnt) == "number" and cnt > 0 then
+            local _, _, _, _, _, classID = getInstant(itemID)
+            if classID == 2 or classID == 4 then
+                local lnk = "item:" .. tostring(itemID)
+                local copies = (cnt >= 2) and 2 or 1
+                for _ = 1, copies do
+                    fallback[#fallback + 1] = lnk
+                end
+            end
+        end
+    end
+    return fallback
 end
 
 local _altsDebug = {}

@@ -881,10 +881,30 @@ local function GetPlayerIdentifiers()
 end
 
 local isLearnedCache = {}
+local cachedPlayerProfSet = nil
 
 --- Clear memoized recipe learned status
 function B.ClearLearnedCache()
     wipe(isLearnedCache)
+    cachedPlayerProfSet = nil
+end
+
+--- Check if the active player has a crafting profession (lazily cached without mutating B.playerProfessions)
+--- @param skillID number?
+--- @return boolean
+function B.PlayerHasProfession(skillID)
+    if not skillID then return false end
+    if not cachedPlayerProfSet then
+        cachedPlayerProfSet = {}
+        if B.GetPlayerProfessionsList then
+            for _, p in ipairs(B.GetPlayerProfessionsList()) do
+                if p.skillID then
+                    cachedPlayerProfSet[p.skillID] = true
+                end
+            end
+        end
+    end
+    return cachedPlayerProfSet[skillID] == true
 end
 
 --- Return number of memoized recipe states for telemetry
@@ -954,16 +974,12 @@ function B.IsRecipeLearned(recipeOrSpellID, rOrGUID, optionalRealm)
 
     -- Base / starter recipes (minSkill <= 0) are learned automatically upon learning the profession
     local minSkill = (r and (r.minSkill or (r.colors and r.colors[1]))) or 0
-    if minSkill <= 0 then
-        local skillID = r and r.skillID or B.selectedSkillID
+    if r and not r.isDynamic and minSkill <= 0 then
+        local skillID = r.skillID or B.selectedSkillID
         if isPlayer then
-            if skillID then
-                for _, p in ipairs(B.playerProfessions) do
-                    if p.skillID == skillID then
-                        if spellID then isLearnedCache[spellID] = true end
-                        return true
-                    end
-                end
+            if skillID and B.PlayerHasProfession(skillID) then
+                if spellID then isLearnedCache[spellID] = true end
+                return true
             end
         else
             if SfuiDB and SfuiDB.alts and targetGUID and SfuiDB.alts[targetGUID] then

@@ -27,6 +27,76 @@ local min                  = math.min
 
 local MAX_SOURCE_LINES     = 3
 
+local function ShouldSuppressSourceTooltip(itemID, res)
+    local recMod = sfui.recipes
+    if not recMod or not res then return false end
+
+    local recipe = res._recipe
+    local isDynamic = recipe and recipe.isDynamic
+    local spellID = (recipe and recipe.id) or (not isDynamic and res.recipeID) or nil
+    local recipeItemID = res.recipeItemID
+    local outputItemID = res.output
+    local skillID = res.skillID or (recipe and recipe.skillID)
+    local B = recMod.browser
+    local playerGUID = _G.UnitGUID and _G.UnitGUID("player")
+
+    local isRecipeScroll = (recMod.IsRecipe and recMod.IsRecipe(itemID))
+        or (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID] ~= nil)
+        or false
+    local scrollID = recipeItemID or (isRecipeScroll and itemID) or nil
+    local scrollStatus = nil
+    if scrollID and recMod.GetRecipeStatus and recMod.IsRecipe and recMod.IsRecipe(scrollID) then
+        scrollStatus = recMod.GetRecipeStatus(scrollID)
+    end
+
+    -- 1. Active character already knows this recipe
+    if B and B.IsRecipeLearned and (spellID or (recipe and not isDynamic)) then
+        if B.IsRecipeLearned(spellID or recipe, recipe) then
+            return true
+        end
+    end
+    if scrollStatus == "KNOWN_CURRENT" then
+        return true
+    end
+    if spellID and recMod.IsSpellKnownByActivePlayer and recMod.IsSpellKnownByActivePlayer(spellID, true) then
+        return true
+    end
+    if playerGUID and recMod.IsRecipeKnownInDB then
+        if (spellID and recMod.IsRecipeKnownInDB(spellID, playerGUID))
+        or (recipeItemID and recMod.IsRecipeKnownInDB(recipeItemID, playerGUID))
+        or (isRecipeScroll and itemID and recMod.IsRecipeKnownInDB(itemID, playerGUID)) then
+            return true
+        end
+    end
+    local craftID = outputItemID or (not isRecipeScroll and itemID) or nil
+    if playerGUID and craftID and _G.SfuiDB and _G.SfuiDB.crafts
+        and _G.SfuiDB.crafts[craftID] and _G.SfuiDB.crafts[craftID][playerGUID] then
+        return true
+    end
+
+    -- 2. Active character lacks this profession, an alt already knows it, and no other alt needs it
+    if skillID and B and B.PlayerHasProfession and not B.PlayerHasProfession(skillID) then
+        local altKnows = (scrollStatus == "KNOWN_ALT") or false
+        if not altKnows and recMod.IsRecipeKnownByAnyAltInDB then
+            altKnows = (spellID and recMod.IsRecipeKnownByAnyAltInDB(spellID, playerGUID))
+                or (recipeItemID and recMod.IsRecipeKnownByAnyAltInDB(recipeItemID, playerGUID))
+                or (isRecipeScroll and itemID and recMod.IsRecipeKnownByAnyAltInDB(itemID, playerGUID))
+                or false
+        end
+        if not altKnows and craftID and recMod.IsCraftKnownByAnyAlt then
+            altKnows = recMod.IsCraftKnownByAnyAlt(craftID)
+        end
+        if altKnows then
+            local altNeeds = recMod.IsAltNeeded and recMod.IsAltNeeded(recipe or spellID or itemID)
+            if not altNeeds then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
 --- Check if an item is a recipe scroll or recipe-related item
 local function OnItemTooltip(tooltip, ctxOrData)
     if not tooltip or not tooltip.AddLine then return end
@@ -56,6 +126,7 @@ local function OnItemTooltip(tooltip, ctxOrData)
 
     local res = sfui.recipes.GetSource(itemID)
     if not res or not res.sources or #res.sources == 0 then return end
+    if ShouldSuppressSourceTooltip(itemID, res) then return end
 
     -- Mark to avoid duplicate runs on the same tooltip display cycle
     tooltip.sfuiRecipeSourceDone = true
@@ -179,7 +250,15 @@ local function HookSchematicForm()
 
     hooksecurefunc(Mixin, "Init", function(self, recipeInfo)
         if SfuiDB and SfuiDB.recipesShowSources == false then return end
-        if not recipeInfo or recipeInfo.learned then return end
+        if not recipeInfo or recipeInfo.learned then
+            local btn = self.RecipeSourceButton
+            if btn then
+                btn._res = nil
+                btn._bestSource = nil
+                btn._recipeID = nil
+            end
+            return
+        end
         local recipeID = recipeInfo.recipeID
         if not recipeID then return end
 

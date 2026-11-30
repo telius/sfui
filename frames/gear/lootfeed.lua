@@ -618,7 +618,31 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Master Ticker (Zero CPU When Idle)
 -- ─────────────────────────────────────────────────────────────────────────────
-local function MasterOnUpdate(self, elapsed)
+local tickerActive = false
+local MasterOnUpdate
+local function StopTicker()
+    if not tickerActive then return end
+    tickerActive = false
+    if sfui.events and sfui.events.UnregisterUpdate then
+        sfui.events.UnregisterUpdate("SfuiLootFeed")
+    elseif container then
+        container:SetScript("OnUpdate", nil)
+    end
+end
+
+local function EnsureTickerRunning()
+    if tickerActive then return end
+    if sfui.events and sfui.events.RegisterUpdate then
+        tickerActive = true
+        sfui.events.RegisterUpdate("SfuiLootFeed", 0.03, MasterOnUpdate)
+    elseif container and not container:GetScript("OnUpdate") then
+        tickerActive = true
+        container:SetScript("OnUpdate", MasterOnUpdate)
+    end
+end
+
+MasterOnUpdate = function(arg1, arg2)
+    local elapsed = (type(arg1) == "number" and arg1) or arg2 or 0.03
     local cfg = GetConfig()
     local fadeDuration = cfg.fadeDuration or 0.35
 
@@ -660,18 +684,10 @@ local function MasterOnUpdate(self, elapsed)
         UpdateLayout()
     end
 
-    -- Unhook OnUpdate completely if there are no active rows and no pending items (Zero CPU!)
+    -- Unhook ticker completely if there are no active rows and no pending items (Zero CPU!)
     if #activeRows == 0 and #pendingQueue == 0 then
-        if container then
-            container:SetScript("OnUpdate", nil)
-        end
+        StopTicker()
         if pendingHeader then pendingHeader:Hide() end
-    end
-end
-
-local function EnsureTickerRunning()
-    if container and not container:GetScript("OnUpdate") then
-        container:SetScript("OnUpdate", MasterOnUpdate)
     end
 end
 
@@ -1030,14 +1046,38 @@ OnItemLoot = function(msg, looterName)
     local isUpgrade = false
     local upgradeTag = nil
     local canQuickEquip = false
-    if not isPartyLoot and sfui.gear and sfui.gear.EvaluateItemUpgrade then
-        local eval = sfui.gear.EvaluateItemUpgrade(itemLink, nil, false)
-        if eval and eval.isUpgrade then
-            isUpgrade = true
-            local clr = eval.isOffSpec and "|cff66ccff" or "|cff33ff88"
-            local pct = (eval.pctGain >= 99.5) and "+upgrade" or string_format("+%.0f%%", eval.pctGain)
-            upgradeTag = clr .. "[" .. pct .. "]|r"
-            canQuickEquip = not eval.requiresHigherLevel
+    if not isPartyLoot and sfui.gear then
+        if not sfui.isRetail and sfui.gear.EvaluateItemUpgradeMulti then
+            local multi = sfui.gear.EvaluateItemUpgradeMulti(itemLink, false)
+            if multi and multi.primary and multi.primary.isUpgrade then
+                local eval = multi.primary
+                isUpgrade = true
+                local clr = eval.isOffSpec and "|cff66ccff" or "|cff33ff88"
+                local pct = (eval.pctGain >= 99.5) and "+upgrade" or string_format("+%.0f%%", eval.pctGain)
+                upgradeTag = clr .. "[" .. pct .. "]|r"
+                canQuickEquip = not eval.requiresHigherLevel
+            elseif multi and multi.offRoles and multi.offRoles[1] then
+                local offEv = multi.offRoles[1]
+                isUpgrade = true
+                local pct = (offEv.pctGain >= 99.5) and "+upg" or string_format("+%.0f%%", offEv.pctGain)
+                upgradeTag = "|cff66ccff[" .. pct .. " " .. tostring(offEv.roleLabel or "") .. "]|r"
+                canQuickEquip = false
+            elseif multi and multi.resists and multi.resists[1] then
+                local rEv = multi.resists[1]
+                isUpgrade = true
+                local hex = sfui.highest and sfui.highest.GetSchoolColorHex and sfui.highest.GetSchoolColorHex(rEv.schoolKey) or "66ccff"
+                upgradeTag = string_format("|cff%s[+%d %s]|r", hex, rEv.resistVal or 0, tostring(rEv.schoolKey or ""))
+                canQuickEquip = false
+            end
+        elseif sfui.gear.EvaluateItemUpgrade then
+            local eval = sfui.gear.EvaluateItemUpgrade(itemLink, nil, false)
+            if eval and eval.isUpgrade then
+                isUpgrade = true
+                local clr = eval.isOffSpec and "|cff66ccff" or "|cff33ff88"
+                local pct = (eval.pctGain >= 99.5) and "+upgrade" or string_format("+%.0f%%", eval.pctGain)
+                upgradeTag = clr .. "[" .. pct .. "]|r"
+                canQuickEquip = not eval.requiresHigherLevel
+            end
         end
     end
 
@@ -1695,8 +1735,8 @@ local M = sfui.RegisterModule("lootfeed", {
             end
             self.eventCallbacks = nil
         end
+        StopTicker()
         if container then
-            container:SetScript("OnUpdate", nil)
             for _, r in ipairs(activeRows) do ReleaseRowFrame(r) end
             wipe(activeRows)
             wipe(activeRowsByKey)

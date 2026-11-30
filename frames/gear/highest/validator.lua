@@ -76,10 +76,45 @@ end
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Primary Stat Validation
 -- ══════════════════════════════════════════════════════════════════════════════
-local function HasPrimaryStat(itemLink, primaryStatName, specID)
+local function resolveClassicRoleState(specID, roleOverride)
+    if type(roleOverride) == "string" and roleOverride ~= "" then
+        local cRole = roleOverride:lower()
+        local isHeal = (cRole == "heal" or cRole == "resto" or cRole == "holy" or cRole == "disc")
+        local isTank = (cRole == "tank" or cRole == "bear" or cRole == "prot")
+        return cRole, isTank, isHeal
+    end
+    local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
+    local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+    local rawRole = (specDB and specDB.classic_role) or (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
+    local cRole = rawRole and rawRole:lower() or nil
+    local isTank = (specDB and (specDB.is_tank or specDB.armor_ilvl_prio))
+        or (cRole == "tank" or cRole == "bear" or cRole == "prot")
+        or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB)) or false
+    local isHeal = (specDB and specDB.is_healer)
+        or (cRole == "heal" or cRole == "resto" or cRole == "holy" or cRole == "disc")
+        or (sfui.gear and sfui.gear.IsHealerSpec and sfui.gear.IsHealerSpec(specID, specDB)) or false
+    return cRole, isTank, isHeal
+end
+
+local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
     local _, _, _, equipLoc = common.get_item_instant_info(itemLink)
-    -- Shields, Relics, and Ammo never require primary stats in Classic
-    if equipLoc == "INVTYPE_SHIELD" or equipLoc == "INVTYPE_RELIC" or equipLoc == "INVTYPE_AMMO" then return true end
+    -- Relics and Ammo never require primary stats in Classic; Shields require caster/healer stats for Int specs at lvl >= 15
+    if equipLoc == "INVTYPE_RELIC" or equipLoc == "INVTYPE_AMMO" then return true end
+    if equipLoc == "INVTYPE_SHIELD" then
+        if not isClassicOrVanilla() or primaryStatName ~= "ITEM_MOD_INTELLECT_SHORT" or ((UnitLevel and UnitLevel("player")) or 1) < 15 then
+            return true
+        end
+        local shieldStats = common.get_item_stats(itemLink)
+        if not shieldStats then return false end
+        return (shieldStats["ITEM_MOD_INTELLECT_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPELL_POWER_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPIRIT_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_CRIT_SPELL_RATING_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_HIT_SPELL_RATING_SHORT"] or 0) > 0
+    end
 
     local stats = common.get_item_stats(itemLink)
     -- Fast-path mathematically sound API match
@@ -112,14 +147,7 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID)
 
     if isClassic and classID then
         if stats then
-            local b = sfui.talents.SPEC_BRIDGE[specID]
-            local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
-            local rawRole = (specDB and specDB.classic_role) or (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
-            local cRole = rawRole and rawRole:lower()
-            local isHeal = (cRole == "heal" or cRole == "resto" or cRole == "holy" or cRole == "disc" or (specDB and specDB.is_healer))
-                or (sfui.gear and sfui.gear.IsHealerSpec and sfui.gear.IsHealerSpec(specID, specDB)) or false
-            local isTank = (cRole == "tank" or cRole == "bear" or cRole == "prot" or (specDB and (specDB.is_tank or specDB.armor_ilvl_prio)))
-                or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB)) or false
+            local cRole, isTank, isHeal = resolveClassicRoleState(specID, roleOverride)
             local isCasterDps = (cRole == "moon" or cRole == "ele")
 
             local strVal  = stats["ITEM_MOD_STRENGTH_SHORT"] or 0
@@ -237,6 +265,105 @@ local function resolveClassFlags(specID, playerClass, classID)
         isHunter  = (playerClass == "HUNTER" or classID == 1485 or specID == 1485 or specID == 253 or specID == 254 or specID == 255 or (specID and specID >= 14851 and specID <= 14853)),
     }
 end
+sfui.highest.ResolveClassFlags = resolveClassFlags
+
+function sfui.highest.ResolveClassicRoleRule(specID, rule, cRoleLower, isTank, isHeal, cf, ignoreTalents)
+    if cf.isRogue then
+        local hasDualWield = (ignoreTalents == true)
+            or (sfui.common.is_rogue_dual_wield_known and sfui.common.is_rogue_dual_wield_known() or false)
+        if not hasDualWield then
+            rule = {
+                armor = rule.armor,
+                stat = rule.stat,
+                weaps = { ["1H_Main"] = true, ["1H_Dual"] = false, ["Ranged"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        end
+    end
+
+    if isTank and (cf.isWarrior or cf.isPaladin) then
+        return {
+            armor = rule.armor,
+            stat = rule.stat,
+            weaps = { ["1H_Shield"] = true, ["Ranged"] = cf.isWarrior },
+            allowedWeapons = rule.allowedWeapons,
+        }
+    elseif isHeal then
+        if cf.isPaladin or cf.isShaman then
+            return {
+                armor = rule.armor,
+                stat = 4,
+                weaps = { ["1H_Shield"] = true, ["1H_Off"] = true, ["2H"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        elseif cf.isDruid then
+            return {
+                armor = rule.armor,
+                stat = 4,
+                weaps = { ["1H_Off"] = true, ["2H"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        elseif cf.isPriest then
+            return {
+                armor = rule.armor,
+                stat = 4,
+                weaps = { ["1H_Off"] = true, ["2H"] = true, ["Ranged"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        end
+    else
+        if cf.isPaladin then
+            return {
+                armor = rule.armor,
+                stat = 1,
+                weaps = { ["2H"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        elseif cf.isWarrior then
+            local isArms = (cRoleLower == "arms") or (not cRoleLower and (specID == 14911 or specID == 71))
+            if isArms then
+                return {
+                    armor = rule.armor,
+                    stat = 1,
+                    weaps = { ["2H"] = true, ["Ranged"] = true },
+                    allowedWeapons = rule.allowedWeapons,
+                }
+            end
+            return {
+                armor = rule.armor,
+                stat = 1,
+                weaps = { ["2H"] = true, ["1H_Dual"] = true, ["Ranged"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        elseif cf.isDruid then
+            local isMoon = (cRoleLower == "moon" or (not cRoleLower and (specID == 14841 or specID == 102)))
+            return {
+                armor = rule.armor,
+                stat = isMoon and 4 or (cRoleLower == "cat" and 2 or 1),
+                weaps = { ["2H"] = true, ["1H_Off"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        elseif cf.isShaman then
+            local isEle = (cRoleLower == "ele" or (not cRoleLower and (specID == 14891 or specID == 262)))
+            if isEle then
+                return {
+                    armor = rule.armor,
+                    stat = 4,
+                    weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true },
+                    allowedWeapons = rule.allowedWeapons,
+                }
+            end
+            return {
+                armor = rule.armor,
+                stat = 1,
+                weaps = { ["2H"] = true },
+                allowedWeapons = rule.allowedWeapons,
+            }
+        end
+    end
+
+    return rule
+end
 
 local function isRelicValidForClass(subclassID, flags)
     if flags.isDruid then
@@ -263,7 +390,7 @@ local function canPlayerDualWield(flags, rule)
 end
 
 -- Returns true, itemLevel, statVal, itemEquipLoc if the item is valid for the spec rules
-local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, ignoreTalents)
+local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, ignoreTalents, roleOverride)
     local rule = (sfui.highest.GetRule and sfui.highest.GetRule(specID)) or sfui.highest.rules[specID]
     if not rule then return false end
 
@@ -273,12 +400,6 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
 
     local cf = resolveClassFlags(specID, playerClass, playerClassID)
     local isPaladin = cf.isPaladin
-    local isWarrior = cf.isWarrior
-    local isShaman  = cf.isShaman
-    local isDruid   = cf.isDruid
-    local isPriest  = cf.isPriest
-    local isRogue   = cf.isRogue
-    local isDK      = cf.isDK
 
     -- Dynamic Frost DK Talent Overrides (ignored for general loot eligibility)
     if not ignoreTalents and specID == 251 and not isClassic then
@@ -292,101 +413,13 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
         rule = { armor = rule.armor, stat = rule.stat, weaps = { ["2H"] = true }, allowedWeapons = rule.allowedWeapons }
     end
 
-    -- Classic Rogue Dual Wield check (requires level 10 + trainer passive ability 674)
-    if isClassic and isRogue then
-        local hasDualWield = true
-        if not ignoreTalents then
-            hasDualWield = sfui.common.is_rogue_dual_wield_known and sfui.common.is_rogue_dual_wield_known() or false
-        end
-        if not hasDualWield then
-            rule = {
-                armor = rule.armor,
-                stat = rule.stat,
-                weaps = { ["1H_Main"] = true, ["1H_Dual"] = false, ["Ranged"] = true },
-                allowedWeapons = rule.allowedWeapons,
-            }
-        end
-    end
-
-    -- Classic Role Weapon & Stat Override: Warrior/Paladin tanks & Paladin/Shaman/Druid/Priest healers
+    -- Classic Role Weapon & Stat Override
     local isTank = false
     local isHeal = false
+    local cRoleLower = nil
     if isClassic then
-        local b = sfui.talents.SPEC_BRIDGE[specID]
-        local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
-        local classicRole = (specDB and specDB.classic_role) or (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
-        local cRoleLower = classicRole and classicRole:lower()
-        isTank = (specDB and (specDB.is_tank or specDB.armor_ilvl_prio))
-            or (cRoleLower == "tank" or cRoleLower == "bear" or cRoleLower == "prot")
-            or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB)) or false
-        isHeal = (specDB and specDB.is_healer)
-            or (cRoleLower == "heal" or cRoleLower == "resto" or cRoleLower == "holy" or cRoleLower == "disc")
-            or (sfui.gear and sfui.gear.IsHealerSpec and sfui.gear.IsHealerSpec(specID, specDB)) or false
-
-        if isTank and (isWarrior or isPaladin) then
-            rule = {
-                armor = rule.armor,
-                stat = rule.stat,
-                weaps = { ["1H_Shield"] = true, ["Ranged"] = isWarrior },
-                allowedWeapons = rule.allowedWeapons,
-            }
-        elseif isHeal then
-            if isPaladin or isShaman then -- Paladin, Shaman (Healer: 1H + Shield/Offhand or 2H, Intellect)
-                rule = {
-                    armor = rule.armor,
-                    stat = 4, -- Intellect / Spell
-                    weaps = { ["1H_Shield"] = true, ["1H_Off"] = true, ["2H"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isDruid then -- Druid (Healer: 1H + Offhand or 2H Mace/Staff, Intellect)
-                rule = {
-                    armor = rule.armor,
-                    stat = 4,
-                    weaps = { ["1H_Off"] = true, ["2H"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isPriest then -- Priest (Healer: 1H + Offhand or 2H Staff, Wand, Intellect)
-                rule = {
-                    armor = rule.armor,
-                    stat = 4,
-                    weaps = { ["1H_Off"] = true, ["2H"] = true, ["Ranged"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            end
-        else
-            -- Classic / Camelot DPS Role:
-            if isPaladin then
-                rule = {
-                    armor = rule.armor,
-                    stat = 1, -- Strength
-                    weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isWarrior then
-                rule = {
-                    armor = rule.armor,
-                    stat = 1, -- Strength
-                    weaps = { ["2H"] = true, ["1H_Dual"] = true, ["1H_Shield"] = true, ["Ranged"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isDruid then
-                local isMoon = (cRoleLower == "moon" or specID == 14841 or specID == 102)
-                rule = {
-                    armor = rule.armor,
-                    stat = isMoon and 4 or (cRoleLower == "cat" and 2 or 1),
-                    weaps = { ["2H"] = true, ["1H_Off"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            elseif isShaman then
-                local isEle = (cRoleLower == "ele" or specID == 14891 or specID == 262)
-                rule = {
-                    armor = rule.armor,
-                    stat = isEle and 4 or 1,
-                    weaps = { ["2H"] = true, ["1H_Shield"] = true, ["1H_Off"] = true },
-                    allowedWeapons = rule.allowedWeapons,
-                }
-            end
-        end
+        cRoleLower, isTank, isHeal = resolveClassicRoleState(specID, roleOverride)
+        rule = sfui.highest.ResolveClassicRoleRule(specID, rule, cRoleLower, isTank, isHeal, cf, ignoreTalents)
     end
 
     local primaryStatName = common.get_stat_key(rule.stat)
@@ -520,12 +553,16 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
     local isNonDynamicStatPiece = isClassic or (itemClassID == 2 or itemEquipLoc == "INVTYPE_TRINKET" or itemEquipLoc == "INVTYPE_CLOAK" or itemEquipLoc == "INVTYPE_NECK" or itemEquipLoc == "INVTYPE_FINGER" or itemEquipLoc == "INVTYPE_HOLDABLE" or itemEquipLoc == "INVTYPE_SHIELD" or itemEquipLoc == "INVTYPE_RELIC" or itemEquipLoc == "INVTYPE_AMMO")
 
     if isNonDynamicStatPiece then
-        if not HasPrimaryStat(itemLink, primaryStatName, specID) then return false end
+        if not HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride) then return false end
     end
 
     -- Role and spec eligibility check for trinkets (prevents tank trinkets on DPS/Healers, healer trinkets on DPS/Tanks)
     if itemEquipLoc == "INVTYPE_TRINKET" then
-        if not common.is_trinket_valid_for_spec(itemLink, specID) then
+        local targetRoleOverride = nil
+        if isClassic and type(roleOverride) == "string" and roleOverride ~= "" then
+            targetRoleOverride = isTank and "TANK" or (isHeal and "HEALER" or "DAMAGER")
+        end
+        if not common.is_trinket_valid_for_spec(itemLink, specID, targetRoleOverride) then
             return false
         end
     end
@@ -534,22 +571,26 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
     return true, itemLevel, statVal, itemEquipLoc, itemQuality
 end
 
-function sfui.highest.IsItemValidForSpec(itemLink, specID, ignorePlayerLevel, ignoreTalents)
+function sfui.highest.IsItemValidForSpec(itemLink, specID, ignorePlayerLevel, ignoreTalents, roleOverride)
     local curLvl = tostring(UnitLevel("player") or 1)
     local playerLvlKey = ignorePlayerLevel and ("ign:" .. curLvl) or curLvl
     local isClassic = isClassicOrVanilla()
     local roleKey = ""
     if isClassic then
-        local b = sfui.talents.SPEC_BRIDGE[specID]
-        local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
-        roleKey = (specDB and (specDB.classic_role or specDB.role)) or ""
+        if type(roleOverride) == "string" and roleOverride ~= "" then
+            roleKey = roleOverride:lower()
+        else
+            local b = sfui.talents.SPEC_BRIDGE[specID]
+            local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+            roleKey = (specDB and (specDB.classic_role or specDB.role)) or ""
+        end
     end
     local cacheKey = itemLink .. ":" .. tostring(specID) .. ":" .. playerLvlKey .. ":" .. roleKey .. (ignoreTalents and ":igntal" or "")
     if validationCache[cacheKey] ~= nil then
         local c = validationCache[cacheKey]
         return c[1], c[2], c[3], c[4], c[5]
     end
-    local isValid, itemLevel, statVal, itemEquipLoc, itemQuality = IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, ignoreTalents)
+    local isValid, itemLevel, statVal, itemEquipLoc, itemQuality = IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, ignoreTalents, roleOverride)
     if (sfui.highest.validationCacheCount or 0) >= VALIDATION_CACHE_MAX then
         wipe(validationCache)
         sfui.highest.validationCacheCount = 0
@@ -578,7 +619,7 @@ local RESIST_NON_ARMOR_LOCS = {
     INVTYPE_RELIC    = true,
 }
 
-function sfui.highest.IsItemValidForResist(itemLink, specID, allowOffArmor)
+function sfui.highest.IsItemValidForResist(itemLink, specID, allowOffArmor, ignorePlayerLevel)
     if not itemLink or itemLink == "" then return false end
     local itemID, _, _, itemEquipLoc, _, itemClassID, subclassID = common.get_item_instant_info(itemLink)
     if not itemEquipLoc or itemEquipLoc == "" or RESIST_EXCLUDED_LOCS[itemEquipLoc] then
@@ -587,13 +628,14 @@ function sfui.highest.IsItemValidForResist(itemLink, specID, allowOffArmor)
     if sfui.highest.IsFishingPoleItem and sfui.highest.IsFishingPoleItem(itemID, itemLink) then
         return false
     end
-    if not sfui.highest.CanPlayerUseItem(itemLink, itemID, false) then
+    local ignoreLvl = ignorePlayerLevel == true
+    if not sfui.highest.CanPlayerUseItem(itemLink, itemID, ignoreLvl) then
         return false
     end
 
     local _, _, itemQuality, baseLevel, itemMinLevel = GetItemInfo(itemLink)
     local playerLvl = (UnitLevel and UnitLevel("player")) or 1
-    if itemMinLevel and itemMinLevel > playerLvl then
+    if not ignoreLvl and itemMinLevel and itemMinLevel > playerLvl then
         return false
     end
 

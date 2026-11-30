@@ -109,6 +109,7 @@ local bindCache       = {} -- [itemID] = number (bindType: static across scans)
 local sellPriceCache  = {} -- [itemID] = number (copper) | 0 (unsellable)
 local sellRequested   = {} -- [itemID] = true
 local sellDebounce    = false
+local SyncSellRequestListener
 
 -- ── Settings ─────────────────────────────────────────────────────────────────
 
@@ -471,6 +472,7 @@ function P.GetVendorSellPrice(itemID)
     local cItem = _G.C_Item
     if not sellRequested[itemID] and cItem and type(cItem.RequestLoadItemDataByID) == "function" then
         sellRequested[itemID] = true
+        if SyncSellRequestListener then SyncSellRequestListener(true) end
         cItem.RequestLoadItemDataByID(itemID)
     end
     return nil, "pending"
@@ -795,26 +797,47 @@ if sfui.events and sfui.events.RegisterEvent then
     sfui.events.RegisterEvent("MERCHANT_SHOW", LearnMerchantVendorPrices)
     sfui.events.RegisterEvent("MERCHANT_UPDATE", LearnMerchantVendorPrices)
 
-    sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, itemID, success)
+    local sellListening = false
+    local lastSellItemID = nil
+    local function FireVendorUpdate()
+        sellDebounce = false
+        if sfui.events and sfui.events.SendMessage then
+            sfui.events.SendMessage("SFUI_CRAFTING_ITEMS_CACHED", lastSellItemID)
+        end
+    end
+
+    local function OnSellItemInfoReceived(_, itemID, success)
         if not itemID or not sellRequested[itemID] then return end
         sellRequested[itemID] = nil
+        if next(sellRequested) == nil and SyncSellRequestListener then
+            SyncSellRequestListener(false)
+        end
         if success == false then
             sellPriceCache[itemID] = 0
             bindCache[itemID] = 0
             return
         end
+        lastSellItemID = itemID
         if sellDebounce then return end
         sellDebounce = true
-        local function FireVendorUpdate()
-            sellDebounce = false
-            if sfui.events and sfui.events.SendMessage then
-                sfui.events.SendMessage("SFUI_CRAFTING_ITEMS_CACHED", itemID)
-            end
-        end
         if _G.C_Timer and _G.C_Timer.After then
             _G.C_Timer.After(0.4, FireVendorUpdate)
         else
             FireVendorUpdate()
         end
-    end)
+    end
+
+    SyncSellRequestListener = function(active)
+        local want = active == true and (next(sellRequested) ~= nil)
+        if want == sellListening then return end
+        sellListening = want
+        if want then
+            sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", OnSellItemInfoReceived)
+        elseif sfui.events.UnregisterEvent then
+            sfui.events.UnregisterEvent("GET_ITEM_INFO_RECEIVED", OnSellItemInfoReceived)
+        end
+    end
+    if next(sellRequested) ~= nil then
+        SyncSellRequestListener(true)
+    end
 end

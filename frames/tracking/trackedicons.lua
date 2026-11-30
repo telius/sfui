@@ -1702,9 +1702,14 @@ function sfui.trackedicons.initialize()
         _needsStateUpdate = true
     end)
 
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", function()
+    local function on_icon_bags_changed()
         _needsStateUpdate = true
-    end)
+    end
+    if sfui.events.RegisterMessage then
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_icon_bags_changed)
+    else
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_icon_bags_changed)
+    end
 
     local function OnIconAssetLoaded()
         if entryHelper and entryHelper.HasAnyColdIcon and not entryHelper.HasAnyColdIcon() then

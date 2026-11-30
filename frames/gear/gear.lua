@@ -550,6 +550,13 @@ local function ensureStatRowButtons(card, ui, id, numStats)
                 end
                 ldb.pawn_weights = nil
                 ldb.pawn_string = nil
+                if not sfui.isRetail and sfui.gear.SyncActiveSpecToRoleConfig then
+                    sfui.gear.SyncActiveSpecToRoleConfig(id)
+                end
+                if sfui.highest then
+                    if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
+                    if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
+                end
                 if sfui.upgrades and sfui.upgrades.MarkDirty then
                     sfui.upgrades.MarkDirty()
                 end
@@ -598,6 +605,13 @@ local function ensureStatRowButtons(card, ui, id, numStats)
                     ldb.stat_equals = eq
                     ldb.pawn_weights = nil
                     ldb.pawn_string = nil
+                    if not sfui.isRetail and sfui.gear.SyncActiveSpecToRoleConfig then
+                        sfui.gear.SyncActiveSpecToRoleConfig(id)
+                    end
+                    if sfui.highest then
+                        if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
+                        if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
+                    end
                     if sfui.upgrades and sfui.upgrades.MarkDirty then
                         sfui.upgrades.MarkDirty()
                     end
@@ -1319,6 +1333,13 @@ gearFrame:SetScript("OnShow", function(self)
                 if db[lockKey] then
                     db[lockKey][b.itemID] = nil
                 end
+                if not sfui.isRetail and sfui.gear.SyncActiveSpecToRoleConfig then
+                    sfui.gear.SyncActiveSpecToRoleConfig(specID)
+                end
+                if sfui.highest then
+                    if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
+                    if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
+                end
                 hide_tooltip()
                 sfui.gear.UpdateStatUI()
                 sfui.gear.Update()
@@ -1427,6 +1448,13 @@ gearFrame:SetScript("OnShow", function(self)
                         ldb[key][itemID] = nil
                     else
                         ldb[key][itemID] = true
+                    end
+                    if not sfui.isRetail and sfui.gear.SyncActiveSpecToRoleConfig then
+                        sfui.gear.SyncActiveSpecToRoleConfig(id)
+                    end
+                    if sfui.highest then
+                        if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
+                        if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
                     end
                     sfui.gear.UpdateStatUI()
                     sfui.gear.Update()

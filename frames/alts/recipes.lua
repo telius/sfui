@@ -262,6 +262,26 @@ local function IsRecipeKnownByAnyAltInDB(id, excludeGUID)
     return false
 end
 
+--- Check if an output itemID is craftable by any alt in current scope (excluding active player)
+--- @param outputItemID number?
+--- @return boolean
+local function IsCraftKnownByAnyAlt(outputItemID)
+    EnsurePlayerContext()
+    if not outputItemID or not SfuiDB or type(SfuiDB.crafts) ~= "table" then
+        return false
+    end
+    local crafters = SfuiDB.crafts[outputItemID]
+    if type(crafters) ~= "table" then
+        return false
+    end
+    for guid, canCraft in pairs(crafters) do
+        if canCraft and guid ~= myGUID and IsAltInCurrentScope(guid) then
+            return true
+        end
+    end
+    return false
+end
+
 --- Check if the active player knows a recipe spellID via native spellbook API (O(1) hash lookup)
 --- @param spellID number?
 --- @param allowTradeSkillUI boolean?
@@ -367,6 +387,8 @@ local function RecordKnownRecipeForChar(spellOrItemID, guid, realm)
     return changed
 end
 sfui.recipes.IsRecipeKnownInDB = IsRecipeKnownInDB
+sfui.recipes.IsRecipeKnownByAnyAltInDB = IsRecipeKnownByAnyAltInDB
+sfui.recipes.IsCraftKnownByAnyAlt = IsCraftKnownByAnyAlt
 sfui.recipes.IsSpellKnownByActivePlayer = IsSpellKnownByActivePlayer
 sfui.recipes.RecordKnownRecipeForChar = RecordKnownRecipeForChar
 
@@ -781,7 +803,10 @@ local function GetRecipeStatus(itemID)
 
     if isKnownCurrent then
         if myRealm and myGUID then
-            RecordKnownRecipeForChar(itemID, myGUID, myRealm)
+            if RecordKnownRecipeForChar(itemID, myGUID, myRealm)
+                and sfui.recipes and sfui.recipes.browser and sfui.recipes.browser.ClearLearnedCache then
+                sfui.recipes.browser.ClearLearnedCache()
+            end
         end
         CachePut(recipeStatusCache, itemID, "KNOWN_CURRENT", 1000)
         return "KNOWN_CURRENT", STATUS_COLORS.KNOWN_CURRENT

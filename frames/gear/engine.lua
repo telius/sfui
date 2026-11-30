@@ -453,12 +453,18 @@ local function _OnBagUpdateDebounce()
     end
 end
 
-sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", function()
+local function _QueueBagUpdateDebounce()
     if not bagUpdatePending then
         bagUpdatePending = true
         C_Timer.After(0.4, _OnBagUpdateDebounce)
     end
-end)
+end
+
+if sfui.events.RegisterMessage then
+    sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", _QueueBagUpdateDebounce)
+else
+    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", _QueueBagUpdateDebounce)
+end
 
 sfui.events.RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player", function()
     local isClassicSpec = (sfui.isClassic or sfui.isCamelot or (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_classic_era or sfui.compat.is_classic)))
@@ -632,6 +638,13 @@ local function InitPaperDollLockHook()
                     else
                         SfuiDB.gear[specID][key][itemID] = true
                         sfui.common.print(string.format("%s locked (%s): %s", slotName, ctxPvP and "pvp" or "pve", link))
+                    end
+                    if not sfui.isRetail and sfui.gear.SyncActiveSpecToRoleConfig then
+                        sfui.gear.SyncActiveSpecToRoleConfig(specID)
+                    end
+                    if sfui.highest then
+                        if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
+                        if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
                     end
                     sfui.gear.UpdateStatUI()
                 end

@@ -1277,10 +1277,10 @@ function sfui.items.get_trinket_value_multiplier(itemLinkOrID, specID)
 end
 sfui.common.get_trinket_value_multiplier = sfui.items.get_trinket_value_multiplier
 
-function sfui.items.is_trinket_valid_for_spec(itemLinkOrID, specID)
+function sfui.items.is_trinket_valid_for_spec(itemLinkOrID, specID, targetRoleOverride)
     if not itemLinkOrID or not specID or specID <= 0 then return true end
 
-    local targetRole = sfui.talents.get_spec_role(specID)
+    local targetRole = targetRoleOverride or sfui.talents.get_spec_role(specID)
     local trinketRole = sfui.items.get_trinket_role_type(itemLinkOrID)
     local specList = sfui.items.get_item_spec_info(itemLinkOrID)
 

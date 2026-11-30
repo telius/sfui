@@ -373,7 +373,7 @@ local function is_safe_to_delete_white_equipable(bag, slot, itemID, itemLink, eq
         if inSet then return false end
     end
 
-    -- Protect items locked in SFUI Gear Manager
+    -- Protect items locked in SFUI Gear Manager (per-spec and per-role configs)
     if SfuiDB and type(SfuiDB.gear) == "table" then
         for _, specGear in pairs(SfuiDB.gear) do
             if type(specGear) == "table" then
@@ -385,12 +385,57 @@ local function is_safe_to_delete_white_equipable(bag, slot, itemID, itemLink, eq
                 end
             end
         end
+        if type(SfuiDB.gear.roles) == "table" then
+            for _, roleGear in pairs(SfuiDB.gear.roles) do
+                if type(roleGear) == "table" then
+                    if (roleGear.locked_items_pve and roleGear.locked_items_pve[itemID])
+                        or (roleGear.locked_items_pvp and roleGear.locked_items_pvp[itemID])
+                    then
+                        return false
+                    end
+                end
+            end
+        end
+    end
+
+    -- Protect best-owned items for tracked Classic roles or resist schools
+    if sfui.highest and sfui.highest.IsItemProtectedByTrackedSets
+        and sfui.highest.IsItemProtectedByTrackedSets(itemLink, itemID)
+    then
+        return false
     end
 
     -- If item is not valid/usable for the player's class/spec (e.g. wrong armor type or weapon proficiency), it is safe to delete
     local specID = common.get_current_spec_id and common.get_current_spec_id()
     if sfui.highest and sfui.highest.IsItemValidForSpec and specID then
         local isValidForSpec = sfui.highest.IsItemValidForSpec(itemLink, specID, true, true)
+        if not isValidForSpec and not sfui.isRetail and sfui.gear then
+            local trackedRoles = sfui.gear.GetTrackedRoles and sfui.gear.GetTrackedRoles(false)
+            if trackedRoles then
+                for _, rKey in ipairs(trackedRoles) do
+                    if sfui.highest.IsItemValidForSpec(itemLink, specID, true, true, rKey) then
+                        isValidForSpec = true
+                        break
+                    end
+                end
+            end
+            if not isValidForSpec and sfui.gear.GetTrackedResists and sfui.highest.IsItemValidForResist
+                and common.get_item_resistances
+            then
+                local trackedRes = sfui.gear.GetTrackedResists()
+                if trackedRes and #trackedRes > 0 then
+                    local resTbl = common.get_item_resistances(itemID, itemLink)
+                    local allowOff = not sfui.gear.IsResistOffArmorEnabled or sfui.gear.IsResistOffArmorEnabled()
+                    if resTbl and sfui.highest.IsItemValidForResist(itemLink, specID, allowOff, true) then
+                        for _, sKey in ipairs(trackedRes) do
+                            if (resTbl[sKey] or 0) > 0 then
+                                return false
+                            end
+                        end
+                    end
+                end
+            end
+        end
         if not isValidForSpec then
             return true
         end

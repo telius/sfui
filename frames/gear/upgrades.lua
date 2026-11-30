@@ -49,34 +49,11 @@ local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
     or _G.issecretvalue
     or function() return false end
 
-local LEVEL_FILTER_OPTIONS = {
-    { value = "all_equippable", text = "all equippable",        below = nil, above = 0,  equippableOnly = true  },
-    { value = "equippable_20",  text = "equippable (-20 lvls)", below = 20,  above = 0,  equippableOnly = true  },
-    { value = "range_20_4",     text = "lvl -20 to +4",         below = 20,  above = 4,  equippableOnly = false },
-    { value = "range_10_6",     text = "lvl -10 to +6",         below = 10,  above = 6,  equippableOnly = false },
-    { value = "range_5_4",      text = "lvl -5 to +4",          below = 5,   above = 4,  equippableOnly = false },
-    { value = "range_20_10",    text = "lvl -20 to +10",        below = 20,  above = 10, equippableOnly = false },
-}
-
-local LEVEL_FILTER_BY_ID = {}
-for _, opt in ipairs(LEVEL_FILTER_OPTIONS) do
-    LEVEL_FILTER_BY_ID[opt.value] = opt
-end
-
-local AH_GOLD_CAP_OPTIONS = {
-    { value = 0,    text = "ah: any gold"  },
-    { value = 10,   text = "ah: <= 10g"    },
-    { value = 50,   text = "ah: <= 50g"    },
-    { value = 100,  text = "ah: <= 100g"   },
-    { value = 250,  text = "ah: <= 250g"   },
-    { value = 500,  text = "ah: <= 500g"   },
-    { value = 1000, text = "ah: <= 1000g"  },
-}
-
-local AH_GOLD_CAP_BY_VAL = {}
-for _, opt in ipairs(AH_GOLD_CAP_OPTIONS) do
-    AH_GOLD_CAP_BY_VAL[opt.value] = opt
-end
+local UD = sfui.upgrades_data or {}
+local LEVEL_FILTER_OPTIONS  = UD.LEVEL_FILTER_OPTIONS
+local LEVEL_FILTER_BY_ID    = UD.LEVEL_FILTER_BY_ID
+local AH_GOLD_CAP_OPTIONS   = UD.AH_GOLD_CAP_OPTIONS
+local AH_GOLD_CAP_BY_VAL    = UD.AH_GOLD_CAP_BY_VAL
 
 -- ─── SavedVariables Defaults ──────────────────────────────────────────────────
 if sfui.db and sfui.db.RegisterDefaults then
@@ -178,185 +155,19 @@ local function IsItemHidden(itemID)
 end
 
 -- ─── Constants & Lookups ──────────────────────────────────────────────────────
-local CONST = {
-    FRAME_W               = 760,
-    FRAME_H               = 540,
-    RAIL_W                = 200,
-    SLOT_BTN_H            = 26,
-    SLOT_BTN_GAP          = 1,
-    ROW_H                 = 46,
-    ROW_GAP               = 2,
-    SCAN_BUDGET_MS        = 3.5,
-    SCAN_FALLBACK_STEP    = 120,
-    STAGE_A_SYNC_LIMIT    = 40,
-    LOAD_BATCH_SIZE       = 40,
-    LOAD_BATCH_DELAY      = 0.05,
-    LOAD_TIMEOUT_SEC      = 4.0,
-    ARMOR_ILVL_MARGIN     = 12,
-    WEAPON_ACC_ILVL_MARGIN= 16,
-}
-
-local SLOT_DEFS = {
-    { key = "all",      label = "all slots", slotIDs = nil },
-    { key = "head",     label = "head",      slotIDs = { 1 } },
-    { key = "neck",     label = "neck",      slotIDs = { 2 } },
-    { key = "shoulder", label = "shoulder",  slotIDs = { 3 } },
-    { key = "back",     label = "back",      slotIDs = { 15 } },
-    { key = "chest",    label = "chest",     slotIDs = { 5 } },
-    { key = "wrist",    label = "wrist",     slotIDs = { 9 } },
-    { key = "hands",    label = "hands",     slotIDs = { 10 } },
-    { key = "waist",    label = "waist",     slotIDs = { 6 } },
-    { key = "legs",     label = "legs",      slotIDs = { 7 } },
-    { key = "feet",     label = "feet",      slotIDs = { 8 } },
-    { key = "finger",   label = "finger",    slotIDs = { 11, 12 } },
-    { key = "trinket",  label = "trinket",   slotIDs = { 13, 14 } },
-    { key = "mainhand", label = "main hand", slotIDs = { 16 } },
-    { key = "offhand",  label = "off hand",  slotIDs = { 17 } },
-    { key = "ranged",   label = "ranged",    slotIDs = { 18 } },
-}
-
-local SLOT_ID_TO_KEY = {}
-local SLOT_KEY_TO_DEF = {}
-for _, def in ipairs(SLOT_DEFS) do
-    SLOT_KEY_TO_DEF[def.key] = def
-    if def.slotIDs then
-        for _, sID in ipairs(def.slotIDs) do
-            SLOT_ID_TO_KEY[sID] = def.key
-        end
-    end
-end
-
-local EQUIP_LOC_VALID = {
-    INVTYPE_HEAD           = true,
-    INVTYPE_NECK           = true,
-    INVTYPE_SHOULDER       = true,
-    INVTYPE_CLOAK          = true,
-    INVTYPE_CHEST          = true,
-    INVTYPE_ROBE           = true,
-    INVTYPE_WRIST          = true,
-    INVTYPE_HAND           = true,
-    INVTYPE_WAIST          = true,
-    INVTYPE_LEGS           = true,
-    INVTYPE_FEET           = true,
-    INVTYPE_FINGER         = true,
-    INVTYPE_TRINKET        = true,
-    INVTYPE_WEAPON         = true,
-    INVTYPE_2HWEAPON       = true,
-    INVTYPE_WEAPONMAINHAND = true,
-    INVTYPE_WEAPONOFFHAND  = true,
-    INVTYPE_HOLDABLE       = true,
-    INVTYPE_SHIELD         = true,
-    INVTYPE_RANGED         = true,
-    INVTYPE_RANGEDRIGHT    = true,
-    INVTYPE_THROWN         = true,
-    INVTYPE_RELIC          = true,
-}
-
-local ACCESSORY_EQUIP_LOCS = {
-    INVTYPE_CLOAK    = true,
-    INVTYPE_FINGER   = true,
-    INVTYPE_TRINKET  = true,
-    INVTYPE_NECK     = true,
-    INVTYPE_HOLDABLE = true,
-    INVTYPE_SHIELD   = true,
-    INVTYPE_RELIC    = true,
-}
-
-local EQUIP_LOC_TO_SLOT_KEY = {
-    INVTYPE_HEAD           = "head",
-    INVTYPE_NECK           = "neck",
-    INVTYPE_SHOULDER       = "shoulder",
-    INVTYPE_CLOAK          = "back",
-    INVTYPE_CHEST          = "chest",
-    INVTYPE_ROBE           = "chest",
-    INVTYPE_WRIST          = "wrist",
-    INVTYPE_HAND           = "hands",
-    INVTYPE_WAIST          = "waist",
-    INVTYPE_LEGS           = "legs",
-    INVTYPE_FEET           = "feet",
-    INVTYPE_FINGER         = "finger",
-    INVTYPE_TRINKET        = "trinket",
-    INVTYPE_WEAPON         = "mainhand",
-    INVTYPE_2HWEAPON       = "mainhand",
-    INVTYPE_WEAPONMAINHAND = "mainhand",
-    INVTYPE_WEAPONOFFHAND  = "offhand",
-    INVTYPE_HOLDABLE       = "offhand",
-    INVTYPE_SHIELD         = "offhand",
-    INVTYPE_RANGED         = "ranged",
-    INVTYPE_RANGEDRIGHT    = "ranged",
-    INVTYPE_THROWN         = "ranged",
-    INVTYPE_RELIC          = "ranged",
-}
-
-local WIDE_MARGIN_SLOTS = {
-    neck     = true,
-    back     = true,
-    finger   = true,
-    mainhand = true,
-    offhand  = true,
-    ranged   = true,
-}
-
--- Matches QuestieDB/src/corrections/enum/expansions.lua (Forever bits 32/33 for Skyborne)
-local RACE_MASK_BY_ID = {
-    [1]  = 1,
-    [2]  = 2,
-    [3]  = 4,
-    [4]  = 8,
-    [5]  = 16,
-    [6]  = 32,
-    [7]  = 64,
-    [8]  = 128,
-    [9]  = 256,
-    [10] = 512,
-    [11] = 1024,
-    [22] = 2097152,
-    [24] = 8388608,
-    [25] = 16777216,
-    [26] = 33554432,
-    [95] = 4294967296,
-    [96] = 8589934592,
-}
-
-local CLASS_MASK_BY_FILE = {
-    WARRIOR     = 1,
-    PALADIN     = 2,
-    HUNTER      = 4,
-    ROGUE       = 8,
-    PRIEST      = 16,
-    DEATHKNIGHT = 32,
-    SHAMAN      = 64,
-    MAGE        = 128,
-    WARLOCK     = 256,
-    MONK        = 512,
-    DRUID       = 1024,
-}
-
-local CLASS_MAX_ARMOR = {
-    MAGE        = 1,
-    PRIEST      = 1,
-    WARLOCK     = 1,
-    ROGUE       = 2,
-    DRUID       = 2,
-    HUNTER      = 3,
-    SHAMAN      = 3,
-    WARRIOR     = 4,
-    PALADIN     = 4,
-    DEATHKNIGHT = 4,
-}
-
-local SHIELD_CLASSES = {
-    WARRIOR = true,
-    PALADIN = true,
-    SHAMAN  = true,
-}
-
-local RELIC_SUBCLASS_BY_CLASS = {
-    PALADIN     = 7,
-    DRUID       = 8,
-    SHAMAN      = 9,
-    DEATHKNIGHT = 10,
-}
+local CONST                   = UD.CONST
+local SLOT_DEFS               = UD.SLOT_DEFS
+local SLOT_ID_TO_KEY          = UD.SLOT_ID_TO_KEY
+local SLOT_KEY_TO_DEF         = UD.SLOT_KEY_TO_DEF
+local EQUIP_LOC_VALID         = UD.EQUIP_LOC_VALID
+local ACCESSORY_EQUIP_LOCS    = UD.ACCESSORY_EQUIP_LOCS
+local EQUIP_LOC_TO_SLOT_KEY   = UD.EQUIP_LOC_TO_SLOT_KEY
+local WIDE_MARGIN_SLOTS       = UD.WIDE_MARGIN_SLOTS
+local RACE_MASK_BY_ID         = UD.RACE_MASK_BY_ID
+local CLASS_MASK_BY_FILE      = UD.CLASS_MASK_BY_FILE
+local CLASS_MAX_ARMOR         = UD.CLASS_MAX_ARMOR
+local SHIELD_CLASSES          = UD.SHIELD_CLASSES
+local RELIC_SUBCLASS_BY_CLASS = UD.RELIC_SUBCLASS_BY_CLASS
 
 local R = {}
 do
@@ -378,17 +189,8 @@ do
         end
     end
 end
-R.ARMOR_LABELS = { [1] = "cloth", [2] = "leather", [3] = "mail", [4] = "plate" }
-R.SKILL_NAMES = {
-    [164] = "blacksmithing",
-    [165] = "leatherworking",
-    [197] = "tailoring",
-    [202] = "engineering",
-    [171] = "alchemy",
-    [333] = "enchanting",
-    [185] = "cooking",
-    [129] = "first aid",
-}
+R.ARMOR_LABELS = UD.ARMOR_LABELS
+R.SKILL_NAMES  = UD.SKILL_NAMES
 
 -- ─── Runtime State ────────────────────────────────────────────────────────────
 local state = {
@@ -427,6 +229,8 @@ local state = {
     resistFilter          = nil,
     resistAnyArmor        = false,
     resistCraftedOverride = nil,
+    targetRole            = nil,
+    ownedRev              = 0,
 }
 
 local sessionIndex = {
@@ -469,6 +273,8 @@ local ui = {
     rowPool             = {},
     filterBtns          = {},
     resistBtns          = {},
+    roleBtns            = {},
+    roleBar             = nil,
     anyArmorBtn         = nil,
     resistEquippedLabel = nil,
     driver              = nil,
@@ -694,74 +500,131 @@ local function GetPlayerContext()
     local factionLetter = (faction == "Horde") and "H" or "A"
 
     local activeSpecID = (common and common.get_current_spec_id and common.get_current_spec_id()) or 0
-    local roleLabel = nil
+    local activeRole = nil
     local specDB = _G.SfuiDB and _G.SfuiDB.gear and _G.SfuiDB.gear[activeSpecID]
     if sfui.gear and sfui.gear.GetClassicRole then
-        roleLabel = sfui.gear.GetClassicRole(activeSpecID, specDB)
+        activeRole = sfui.gear.GetClassicRole(activeSpecID, specDB)
     elseif specDB and specDB.classic_role then
-        roleLabel = specDB.classic_role
+        activeRole = specDB.classic_role
     end
-    roleLabel = roleLabel and LowerText(roleLabel) or "dps"
+    activeRole = activeRole and LowerText(activeRole) or "dps"
+
+    local targetLower = (type(state.targetRole) == "string" and state.targetRole ~= "") and LowerText(state.targetRole) or nil
+    local roleLabel = targetLower or activeRole
+    local isNonActiveRole = (targetLower ~= nil and targetLower ~= activeRole)
+    local effectiveSpecDB = isNonActiveRole
+        and (sfui.gear and sfui.gear.GetRoleConfig and sfui.gear.GetRoleConfig(roleLabel, false))
+        or specDB
 
     local eqParts = {}
-    for sID = 1, 18 do
-        if sID ~= 4 then
-            local link = GetInventoryItemLink and GetInventoryItemLink("player", sID)
-            if link and not issecretvalue(link) then
-                eqParts[#eqParts + 1] = tostring(sID) .. "=" .. tostring(link)
-            else
-                eqParts[#eqParts + 1] = tostring(sID) .. "=0"
-            end
-        end
-    end
-
     local equippedSlots = {}
     local equippedMinIlvlBySlot = {}
     local equippedLinksBySlot = {}
-    for _, def in ipairs(SLOT_DEFS) do
-        if def.slotIDs then
-            local eqTex, eqIlvl = nil, 0
-            local bestEqIlvl = nil
-            local hasEmpty = false
-            local slotLinks = {}
-            for _, sID in ipairs(def.slotIDs) do
-                local link = GetInventoryItemLink and GetInventoryItemLink("player", sID)
-                local tex = GetInventoryItemTexture and GetInventoryItemTexture("player", sID)
-                if not link or issecretvalue(link) or link == "" then
-                    hasEmpty = true
+    local mainHandIs2H = false
+
+    local ownedBaseline = isNonActiveRole and sfui.highest and sfui.highest.GetOwnedRoleBaseline
+        and sfui.highest.GetOwnedRoleBaseline(roleLabel) or nil
+    local baselineBySlot = ownedBaseline and ownedBaseline.bySlot or nil
+
+    if isNonActiveRole and baselineBySlot then
+        for sID = 1, 18 do
+            if sID ~= 4 then
+                local entry = baselineBySlot[sID]
+                local link = entry and entry.link
+                if link and not issecretvalue(link) and link ~= "" then
+                    eqParts[#eqParts + 1] = tostring(sID) .. "=" .. tostring(link)
                 else
-                    slotLinks[#slotLinks + 1] = link
-                    local ilvl = SafeGetItemLevel(link, 0)
-                    if not bestEqIlvl or ilvl < bestEqIlvl then
-                        bestEqIlvl = ilvl
-                        eqIlvl = ilvl
-                        eqTex = tex
-                    end
+                    eqParts[#eqParts + 1] = tostring(sID) .. "=0"
                 end
             end
-            equippedSlots[def.key] = { tex = eqTex, ilvl = eqIlvl or 0 }
-            equippedMinIlvlBySlot[def.key] = hasEmpty and 0 or (bestEqIlvl or 0)
-            equippedLinksBySlot[def.key] = slotLinks
+        end
+        for _, def in ipairs(SLOT_DEFS) do
+            if def.slotIDs then
+                local eqTex, eqIlvl = nil, 0
+                local bestEqIlvl = nil
+                local hasEmpty = false
+                local slotLinks = {}
+                for _, sID in ipairs(def.slotIDs) do
+                    local entry = baselineBySlot[sID]
+                    local link = entry and entry.link
+                    if not link or issecretvalue(link) or link == "" then
+                        hasEmpty = true
+                    else
+                        slotLinks[#slotLinks + 1] = link
+                        local ilvl = entry.ilvl or SafeGetItemLevel(link, 0)
+                        local _, _, _, _, iconTex = SafeGetItemInfoInstant(link)
+                        if not bestEqIlvl or ilvl < bestEqIlvl then
+                            bestEqIlvl = ilvl
+                            eqIlvl = ilvl
+                            eqTex = iconTex
+                        end
+                    end
+                end
+                equippedSlots[def.key] = { tex = eqTex, ilvl = eqIlvl or 0 }
+                equippedMinIlvlBySlot[def.key] = hasEmpty and 0 or (bestEqIlvl or 0)
+                equippedLinksBySlot[def.key] = slotLinks
+            end
+        end
+        local mhEntry = baselineBySlot[16]
+        if mhEntry and mhEntry.link then
+            mainHandIs2H = mhEntry.is2H == true
+        end
+    else
+        for sID = 1, 18 do
+            if sID ~= 4 then
+                local link = GetInventoryItemLink and GetInventoryItemLink("player", sID)
+                if link and not issecretvalue(link) then
+                    eqParts[#eqParts + 1] = tostring(sID) .. "=" .. tostring(link)
+                else
+                    eqParts[#eqParts + 1] = tostring(sID) .. "=0"
+                end
+            end
+        end
+
+        for _, def in ipairs(SLOT_DEFS) do
+            if def.slotIDs then
+                local eqTex, eqIlvl = nil, 0
+                local bestEqIlvl = nil
+                local hasEmpty = false
+                local slotLinks = {}
+                for _, sID in ipairs(def.slotIDs) do
+                    local link = GetInventoryItemLink and GetInventoryItemLink("player", sID)
+                    local tex = GetInventoryItemTexture and GetInventoryItemTexture("player", sID)
+                    if not link or issecretvalue(link) or link == "" then
+                        hasEmpty = true
+                    else
+                        slotLinks[#slotLinks + 1] = link
+                        local ilvl = SafeGetItemLevel(link, 0)
+                        if not bestEqIlvl or ilvl < bestEqIlvl then
+                            bestEqIlvl = ilvl
+                            eqIlvl = ilvl
+                            eqTex = tex
+                        end
+                    end
+                end
+                equippedSlots[def.key] = { tex = eqTex, ilvl = eqIlvl or 0 }
+                equippedMinIlvlBySlot[def.key] = hasEmpty and 0 or (bestEqIlvl or 0)
+                equippedLinksBySlot[def.key] = slotLinks
+            end
+        end
+
+        local mhLink = GetInventoryItemLink and GetInventoryItemLink("player", 16)
+        if mhLink and not issecretvalue(mhLink) and mhLink ~= "" then
+            local _, _, _, mhEqLoc = SafeGetItemInfoInstant(mhLink)
+            mainHandIs2H = (mhEqLoc == "INVTYPE_2HWEAPON")
         end
     end
 
-    local mainHandIs2H = false
-    local mhLink = GetInventoryItemLink and GetInventoryItemLink("player", 16)
-    if mhLink and not issecretvalue(mhLink) and mhLink ~= "" then
-        local _, _, _, mhEqLoc = SafeGetItemInfoInstant(mhLink)
-        mainHandIs2H = (mhEqLoc == "INVTYPE_2HWEAPON")
-    end
-
-    local weightSig = ""
-    if specDB then
-        local orderStr = type(specDB.stat_order) == "table" and table.concat(specDB.stat_order, ",") or ""
-        local pawnStr = tostring(specDB.pawn_string or "")
-        weightSig = tostring(specDB.classic_role or "") .. ":" .. orderStr .. ":" .. pawnStr
+    local weightSig = tostring(roleLabel) .. ":" .. tostring(isNonActiveRole and 1 or 0)
+    if effectiveSpecDB then
+        local orderStr = type(effectiveSpecDB.stat_order) == "table" and table.concat(effectiveSpecDB.stat_order, ",") or ""
+        local pawnStr = tostring(effectiveSpecDB.pawn_string or "")
+        weightSig = weightSig .. ":" .. orderStr .. ":" .. pawnStr
     end
 
     local equippedSig = table.concat(eqParts, ";")
-    local contextSig = string.format("%d|%s|%s|%s|%s|%s",
-        playerLevel, tostring(activeSpecID), roleLabel, factionLetter, weightSig, equippedSig)
+    local contextSig = string.format("%d|%s|%s|%s|%s|%s|%s|%d",
+        playerLevel, tostring(activeSpecID), roleLabel, tostring(state.targetRole or "active"), factionLetter, weightSig, equippedSig, state.ownedRev or 0)
 
     return {
         playerLevel           = playerLevel,
@@ -773,7 +636,9 @@ local function GetPlayerContext()
         faction               = faction,
         factionLetter         = factionLetter,
         activeSpecID          = activeSpecID,
+        activeRole            = activeRole,
         roleLabel             = roleLabel,
+        isNonActiveRole       = isNonActiveRole,
         equippedSlots         = equippedSlots,
         equippedMinIlvlBySlot = equippedMinIlvlBySlot,
         equippedLinksBySlot   = equippedLinksBySlot,
@@ -850,7 +715,7 @@ function R.IsCraftedEnabled(db)
 end
 
 local function MakeFilterSig(db)
-    return string.format("%s:%s:%s:%s:%s:%s:%s:%s:%s",
+    return string.format("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%d",
         tostring((db and db.levelFilter) or "range_20_4"),
         (db.sources and db.sources.dungeon) and "1" or "0",
         (db.sources and db.sources.quest) and "1" or "0",
@@ -859,7 +724,9 @@ local function MakeFilterSig(db)
         (db.sources and db.sources.ah and HasTSM()) and "1" or "0",
         tostring((db and db.ahMaxGold) or 0),
         tostring(state.resistFilter or "none"),
-        state.resistAnyArmor and "1" or "0"
+        state.resistAnyArmor and "1" or "0",
+        tostring(state.targetRole or "active"),
+        state.ownedRev or 0
     )
 end
 
@@ -915,6 +782,31 @@ end
 function R.BuildEquippedResistBySlot(ctx, schoolKey)
     local out = {}
     if not ctx or not schoolKey then return out end
+    if sfui.highest and sfui.highest.GetOwnedResistBaseline then
+        local bl = sfui.highest.GetOwnedResistBaseline(schoolKey, state.resistAnyArmor == true)
+        local bySlot = bl and bl.bySlot
+        if bySlot then
+            for _, slotDef in ipairs(SLOT_DEFS) do
+                if slotDef.slotIDs then
+                    local minR = nil
+                    local hasMissing = false
+                    for _, sID in ipairs(slotDef.slotIDs) do
+                        local entry = bySlot[sID]
+                        local rv = entry and entry.resistVal or 0
+                        if not entry or rv <= 0 then
+                            hasMissing = true
+                            break
+                        end
+                        if minR == nil or rv < minR then
+                            minR = rv
+                        end
+                    end
+                    out[slotDef.key] = hasMissing and 0 or (minR or 0)
+                end
+            end
+            return out
+        end
+    end
     for sKey, links in pairs(ctx.equippedLinksBySlot or {}) do
         local slotDef = SLOT_KEY_TO_DEF[sKey]
         local expectedCount = (slotDef and slotDef.slotIDs and #slotDef.slotIDs) or 1
@@ -1005,7 +897,14 @@ function R.UpdateEquippedLabel(db)
         return
     end
     local eqVal = R.GetPlayerEquippedResist(schoolKey) or 0
-    lbl:SetText("equipped: " .. tostring(eqVal) .. " " .. def.label)
+    local ownedBl = sfui.highest and sfui.highest.GetOwnedResistBaseline
+        and sfui.highest.GetOwnedResistBaseline(schoolKey, state.resistAnyArmor == true)
+    local ownedTotal = (ownedBl and ownedBl.totalResist) or 0
+    if ownedTotal > eqVal then
+        lbl:SetText(string.format("owned: %d (worn: %d)", ownedTotal, eqVal))
+    else
+        lbl:SetText("equipped: " .. tostring(eqVal) .. " " .. def.label)
+    end
     lbl:SetTextColor(def.color[1], def.color[2], def.color[3], 1)
     lbl:Show()
 end
@@ -1703,8 +1602,13 @@ local function BuildUpgradeEntry(itemID, ctx, minLvl, maxLvl, equipOnly)
         return nil, false
     end
 
-    local specArg = (ctx.activeSpecID and ctx.activeSpecID ~= 0) and ctx.activeSpecID or nil
-    local res = sfui.gear.EvaluateItemUpgrade(itemID, specArg, true)
+    local res
+    if ctx.isNonActiveRole and sfui.gear.EvaluateItemUpgradeForRole then
+        res = sfui.gear.EvaluateItemUpgradeForRole(itemID, ctx.roleLabel, true, true)
+    else
+        local specArg = (ctx.activeSpecID and ctx.activeSpecID ~= 0) and ctx.activeSpecID or nil
+        res = sfui.gear.EvaluateItemUpgrade(itemID, specArg, true)
+    end
     if not res or not res.isUpgrade or (res.pctGain or 0) <= 0 or not res.slotID then
         return nil, false
     end
@@ -2180,50 +2084,66 @@ local function PromoteSlotLoads(targetSlot)
 end
 
 -- ─── Coroutine Driver for Time-Sliced Scan & Pipelined Loads ──────────────────
-local function EnsureDriverFrame()
-    if ui.driver then return ui.driver end
-    local drv = CreateFrame("Frame", nil, UIParent)
-    drv:Hide()
-    drv:SetScript("OnUpdate", function(self)
-        local co = state.coroutine
-        if not co then
-            self:Hide()
-            return
+local driverActive = false
+local function StopScanDriver()
+    if not driverActive then return end
+    driverActive = false
+    if sfui.events and sfui.events.UnregisterUpdate then
+        sfui.events.UnregisterUpdate("SfuiUpgradesScan")
+    elseif ui.driver then
+        ui.driver:Hide()
+    end
+end
+
+local function OnDriverTick()
+    local co = state.coroutine
+    if not co or not IsPanelVisible() then
+        StopScanDriver()
+        return
+    end
+    if InCombatLockdown and InCombatLockdown() then
+        return
+    end
+    local ok, err = coroutine.resume(co)
+    if not ok then
+        state.coroutine = nil
+        state.isScanning = false
+        state.scanPhase = "error"
+        StopScanDriver()
+        if common and common.print and err then
+            common.print("upgrades scan error: " .. LowerText(err))
         end
-        if not IsPanelVisible() then
-            self:Hide()
-            return
+        return
+    end
+    if coroutine.status(co) == "dead" then
+        state.coroutine = nil
+        state.isScanning = false
+        state.scanPhase = (state.pendingLoadCount > 0) and "loading" or "done"
+        StopScanDriver()
+        RebuildGroupedResults()
+        if state.pendingLoadCount > 0 then
+            PumpPendingItemLoads(state.scanSerial)
         end
-        if InCombatLockdown and InCombatLockdown() then
-            return
+        if RefreshUI and IsPanelVisible() then
+            RefreshUI()
         end
-        local ok, err = coroutine.resume(co)
-        if not ok then
-            state.coroutine = nil
-            state.isScanning = false
-            state.scanPhase = "error"
-            self:Hide()
-            if common and common.print and err then
-                common.print("upgrades scan error: " .. LowerText(err))
-            end
-            return
-        end
-        if coroutine.status(co) == "dead" then
-            state.coroutine = nil
-            state.isScanning = false
-            state.scanPhase = (state.pendingLoadCount > 0) and "loading" or "done"
-            self:Hide()
-            RebuildGroupedResults()
-            if state.pendingLoadCount > 0 then
-                PumpPendingItemLoads(state.scanSerial)
-            end
-            if RefreshUI and IsPanelVisible() then
-                RefreshUI()
-            end
-        end
-    end)
-    ui.driver = drv
-    return drv
+    end
+end
+
+local function StartScanDriver()
+    if driverActive then return end
+    driverActive = true
+    if sfui.events and sfui.events.RegisterUpdate then
+        sfui.events.RegisterUpdate("SfuiUpgradesScan", 0, OnDriverTick)
+        return
+    end
+    if not ui.driver then
+        local drv = CreateFrame("Frame", nil, UIParent)
+        drv:Hide()
+        drv:SetScript("OnUpdate", OnDriverTick)
+        ui.driver = drv
+    end
+    ui.driver:Show()
 end
 
 local function ProcessQuestieCandidate(
@@ -2679,7 +2599,7 @@ local function StartScan(force)
             end
         end)
         if visible then
-            EnsureDriverFrame():Show()
+            StartScanDriver()
         end
     else
         state.isScanning = false
@@ -2833,6 +2753,123 @@ end
 -- ─── Theme & Visual Styling ───────────────────────────────────────────────────
 local GetFontPath = sfui.common.get_font_file
 
+local function GetClassRoleListAndID()
+    local specID = (common and common.get_current_spec_id and common.get_current_spec_id()) or 0
+    local numID = tonumber(specID) or 0
+    local classID = (sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(numID)) or numID
+    local roles = sfui.gear and sfui.gear.CLASSIC_ROLES_BY_SPEC
+        and (sfui.gear.CLASSIC_ROLES_BY_SPEC[numID] or (classID and sfui.gear.CLASSIC_ROLES_BY_SPEC[classID]))
+    return roles, classID, specID
+end
+
+local function IsValidClassRole(roleKey)
+    if type(roleKey) ~= "string" or roleKey == "" then return false end
+    local rLow = LowerText(roleKey)
+    local roles = GetClassRoleListAndID()
+    if roles then
+        for _, r in ipairs(roles) do
+            if LowerText(r) == rLow then
+                return true
+            end
+        end
+    end
+    return (sfui.gear and sfui.gear.ROLE_COLORS and sfui.gear.ROLE_COLORS[rLow] ~= nil) or false
+end
+
+local function EnsureRoleBarButtons()
+    local bar = ui.roleBar
+    if not bar then return end
+    local roles, classID = GetClassRoleListAndID()
+    ui.roleBtns = ui.roleBtns or {}
+    if not roles or #roles == 0 then
+        for _, btn in pairs(ui.roleBtns) do btn:Hide() end
+        return
+    end
+
+    local count = #roles
+    local gap = (count >= 4) and 2 or 3
+    local btnW = math.floor((CONST.RAIL_W - (count - 1) * gap) / count)
+    local roleColors = (sfui.gear and sfui.gear.ROLE_COLORS) or {}
+    local curX = 0
+    local activeMap = {}
+
+    for i, rKey in ipairs(roles) do
+        local rLow = LowerText(rKey)
+        activeMap[rLow] = true
+        local btn = ui.roleBtns[rLow]
+        if not btn then
+            btn = common.create_flat_button(bar, rLow, btnW, 20)
+            btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+            local ico = btn:CreateTexture(nil, "ARTWORK")
+            ico:SetSize(12, 12)
+            ico:SetPoint("LEFT", btn, "LEFT", 4, 0)
+            SetSquareIconCoords(ico)
+            btn.ico = ico
+
+            local pip = btn:CreateTexture(nil, "OVERLAY")
+            pip:SetSize(4, 4)
+            pip:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
+            pip:Hide()
+            btn.trackPip = pip
+
+            local fs = btn.GetFontString and btn:GetFontString()
+            if fs and fs.ClearAllPoints and fs.SetPoint then
+                fs:ClearAllPoints()
+                fs:SetPoint("LEFT", ico, "RIGHT", 3, 0)
+                fs:SetPoint("RIGHT", btn, "RIGHT", -2, 0)
+                if fs.SetJustifyH then fs:SetJustifyH("LEFT") end
+                if fs.SetFont then fs:SetFont(GetFontPath(), 10, "") end
+            end
+
+            local capturedRole = rLow
+            btn:SetScript("OnClick", function(_, button)
+                if button == "RightButton" or (IsShiftKeyDown and IsShiftKeyDown()) then
+                    if sfui.gear and sfui.gear.ToggleTrackedRole then
+                        sfui.gear.ToggleTrackedRole(capturedRole)
+                    end
+                    return
+                end
+                if U.SetTargetRole then
+                    U.SetTargetRole(capturedRole)
+                end
+            end)
+            btn:SetScript("OnEnter", function(self)
+                local tip = GetTooltip()
+                if not tip then return end
+                local isTracked = sfui.gear and sfui.gear.IsRoleTracked and sfui.gear.IsRoleTracked(capturedRole)
+                tip:SetOwner(self, "ANCHOR_TOP")
+                tip:AddLine(capturedRole .. (isTracked and " [tracked]" or ""), self.roleColor[1], self.roleColor[2], self.roleColor[3])
+                tip:AddLine("left-click: browse " .. capturedRole .. " upgrades (vs best owned)", 0.8, 0.8, 0.8)
+                tip:AddLine("shift-click or right-click: track / untrack", 0.65, 0.65, 0.70)
+                tip:Show()
+            end)
+            btn:SetScript("OnLeave", function()
+                HideTooltip()
+            end)
+            ui.roleBtns[rLow] = btn
+        end
+
+        btn.roleColor = roleColors[rLow] or { 0.85, 0.85, 0.90 }
+        local actualW = (i == count) and (CONST.RAIL_W - curX) or btnW
+        btn:SetSize(actualW, 20)
+        btn:ClearAllPoints()
+        btn:SetPoint("LEFT", bar, "LEFT", curX, 0)
+        btn:SetText(rLow)
+        if btn.ico and sfui.gear and sfui.gear.GetClassicRoleIcon then
+            btn.ico:SetTexture(sfui.gear.GetClassicRoleIcon(classID, rLow))
+        end
+        btn:Show()
+        curX = curX + actualW + gap
+    end
+
+    for k, btn in pairs(ui.roleBtns) do
+        if not activeMap[k] then
+            btn:Hide()
+        end
+    end
+end
+
 local function UpdateFilterVisuals()
     local db = DB()
     local hasQDB = HasQuestieDB()
@@ -2882,6 +2919,43 @@ local function UpdateFilterVisuals()
                 theme.SetButtonSelected(btn, on and available)
             end
             btn:SetAlpha(available and 1.0 or 0.45)
+        end
+    end
+
+    if ui.roleBar then
+        EnsureRoleBarButtons()
+        local ctx = state.lastContext or GetPlayerContext()
+        local effRole = ctx and LowerText(ctx.roleLabel or "") or ""
+        local inResist = (state.resistFilter ~= nil)
+        local useAH = theme and theme.IsAuctionHouseButtonActive and theme.IsAuctionHouseButtonActive()
+        for rLow, btn in pairs(ui.roleBtns or {}) do
+            if btn:IsShown() then
+                local isActive = (not inResist) and (rLow == effRole)
+                local isTracked = sfui.gear and sfui.gear.IsRoleTracked and sfui.gear.IsRoleTracked(rLow)
+                local c = btn.roleColor or { 0.85, 0.85, 0.90 }
+                if theme and theme.SetButtonSelected then
+                    theme.SetButtonSelected(btn, isActive)
+                end
+                if btn.trackPip then
+                    if isTracked then
+                        btn.trackPip:SetColorTexture(c[1], c[2], c[3], 1.0)
+                        btn.trackPip:Show()
+                    else
+                        btn.trackPip:Hide()
+                    end
+                end
+                local fs = btn.GetFontString and btn:GetFontString()
+                if isActive then
+                    if not useAH and btn.SetBackdropBorderColor then
+                        btn:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+                    end
+                    if fs and fs.SetTextColor then fs:SetTextColor(c[1], c[2], c[3], 1) end
+                    btn:SetAlpha(1.0)
+                else
+                    if fs and fs.SetTextColor then fs:SetTextColor(0.82, 0.82, 0.86, 1) end
+                    btn:SetAlpha(inResist and 0.65 or (isTracked and 0.92 or 0.80))
+                end
+            end
         end
     end
 
@@ -3725,9 +3799,17 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
     statusLabel:SetTextColor(0.68, 0.68, 0.72, 1)
     ui.statusLabel = statusLabel
 
+    -- ── Role Target Switcher Bar (above Left Slot Rail) ──
+    local roleBar = CreateFrame("Frame", nil, container)
+    roleBar:SetPoint("TOPLEFT", container, "TOPLEFT", insetX, topY - 48)
+    roleBar:SetSize(CONST.RAIL_W, 24)
+    roleBar:SetFrameLevel(baseLevel + 4)
+    ui.roleBar = roleBar
+    EnsureRoleBarButtons()
+
     -- ── Left Slot Rail ──
     local leftRail = CreateFrame("Frame", nil, container, "BackdropTemplate")
-    leftRail:SetPoint("TOPLEFT", container, "TOPLEFT", insetX, topY - 48)
+    leftRail:SetPoint("TOPLEFT", roleBar, "BOTTOMLEFT", 0, -4)
     leftRail:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", insetX, bottomInset)
     leftRail:SetWidth(CONST.RAIL_W)
     leftRail:SetFrameLevel(baseLevel + 2)
@@ -3812,7 +3894,22 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
                 tip:AddLine("shows highest % upgrades across every slot", 0.8, 0.8, 0.8)
             else
                 local shownItem = false
-                if tip.SetInventoryItem then
+                local ctx = state.lastContext
+                local baselineLinks = ctx and ctx.isNonActiveRole and ctx.equippedLinksBySlot and ctx.equippedLinksBySlot[def.key]
+                if baselineLinks then
+                    for _, link in ipairs(baselineLinks) do
+                        if not shownItem and tip.SetHyperlink then
+                            tip:SetHyperlink(link)
+                            shownItem = true
+                        else
+                            local n2 = SafeGetItemInfo(link)
+                            tip:AddLine("second slot: " .. LowerText(n2 or link), 0.78, 0.78, 0.82)
+                        end
+                    end
+                    if not shownItem then
+                        tip:AddLine(def.label .. ": empty (" .. tostring(ctx.roleLabel or "role") .. " owned)", 0.8, 0.8, 0.8)
+                    end
+                elseif tip.SetInventoryItem then
                     for _, sID in ipairs(def.slotIDs) do
                         local link = GetInventoryItemLink and GetInventoryItemLink("player", sID)
                         if link then
@@ -3825,9 +3922,9 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
                             end
                         end
                     end
-                end
-                if not shownItem then
-                    tip:AddLine(def.label .. ": empty", 0.8, 0.8, 0.8)
+                    if not shownItem then
+                        tip:AddLine(def.label .. ": empty", 0.8, 0.8, 0.8)
+                    end
                 end
             end
             tip:Show()
@@ -3842,7 +3939,7 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
 
     -- ── Resistance Filter Bar (above Right Pane only so Left Rail never clips) ──
     local resistBar = CreateFrame("Frame", nil, container)
-    resistBar:SetPoint("TOPLEFT", leftRail, "TOPRIGHT", 8, 0)
+    resistBar:SetPoint("TOPLEFT", roleBar, "TOPRIGHT", 8, 0)
     resistBar:SetPoint("TOPRIGHT", container, "TOPRIGHT", -insetX, topY - 48)
     resistBar:SetHeight(24)
     resistBar:SetFrameLevel(baseLevel + 4)
@@ -3926,7 +4023,10 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
     local resistEquippedLabel = resistBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     resistEquippedLabel:SetFont(fontPath, 10, "")
     resistEquippedLabel:SetShadowOffset(0, 0)
-    resistEquippedLabel:SetPoint("RIGHT", anyArmorBtn, "LEFT", -8, 0)
+    if prevRBtn then
+        resistEquippedLabel:SetPoint("LEFT", prevRBtn, "RIGHT", 6, 0)
+    end
+    resistEquippedLabel:SetPoint("RIGHT", anyArmorBtn, "LEFT", -6, 0)
     resistEquippedLabel:SetJustifyH("RIGHT")
     resistEquippedLabel:SetWordWrap(false)
     resistEquippedLabel:Hide()
@@ -3976,6 +4076,8 @@ end
 
 local sessionEvictionTimer = nil
 
+local SyncItemDataListener
+
 local function CancelSessionEviction()
     if sessionEvictionTimer then
         if sessionEvictionTimer.Cancel then
@@ -3987,11 +4089,15 @@ end
 
 local function OnSessionEvict()
     sessionEvictionTimer = nil
+    if SyncItemDataListener then SyncItemDataListener(false) end
     ClearSessionIndex()
 end
 
 local function ScheduleSessionEviction()
     CancelSessionEviction()
+    if SyncItemDataListener and state.pendingLoadCount == 0 then
+        SyncItemDataListener(false)
+    end
     if C_Timer and C_Timer.NewTimer then
         sessionEvictionTimer = C_Timer.NewTimer(60, OnSessionEvict)
     end
@@ -4082,9 +4188,10 @@ end
 
 function U.OnPanelShown()
     CancelSessionEviction()
+    if SyncItemDataListener then SyncItemDataListener(true) end
     StartScan(false)
     if state.coroutine and coroutine.status(state.coroutine) ~= "dead" then
-        EnsureDriverFrame():Show()
+        StartScanDriver()
     end
 end
 
@@ -4130,6 +4237,30 @@ function U.Refresh()
     StartScan(true)
 end
 
+function U.SetTargetRole(roleKey)
+    local clean = (type(roleKey) == "string" and roleKey ~= "") and LowerText(roleKey):gsub("^%s*(.-)%s*$", "%1") or nil
+    if clean ~= nil and not IsValidClassRole(clean) then
+        clean = nil
+    end
+    if state.targetRole == clean and state.resistFilter == nil then
+        return
+    end
+    state.targetRole = clean
+    state.resistFilter = nil
+    state.isDirty = true
+    QueueCombatDirtyScan()
+    if ui.scroll and ui.scroll.SetVerticalScroll then
+        ui.scroll:SetVerticalScroll(0)
+    end
+    if IsPanelVisible() then
+        StartScan(true)
+    end
+end
+
+function U.GetTargetRole()
+    return state.targetRole
+end
+
 function U.SetResistFilter(schoolKey)
     local clean = (type(schoolKey) == "string") and LowerText(schoolKey):gsub("^%s*(.-)%s*$", "%1") or nil
     if clean ~= nil and not R.SCHOOL_BY_KEY[clean] then
@@ -4159,6 +4290,16 @@ function U.Open(slotArg)
         if R.SCHOOL_BY_KEY[clean] then
             if state.resistFilter ~= clean then
                 state.resistFilter = clean
+                state.isDirty = true
+                QueueCombatDirtyScan()
+            end
+            if ui.scroll and ui.scroll.SetVerticalScroll then
+                ui.scroll:SetVerticalScroll(0)
+            end
+        elseif IsValidClassRole(clean) then
+            if state.targetRole ~= clean or state.resistFilter ~= nil then
+                state.targetRole = clean
+                state.resistFilter = nil
                 state.isDirty = true
                 QueueCombatDirtyScan()
             end
@@ -4248,6 +4389,9 @@ local function OnGameEvent(event, arg1, arg2)
             state.pendingLoadCount = math.max(0, state.pendingLoadCount - 1)
             if state.pendingLoadCount == 0 and state.loadDrainCompleted and not state.isScanning then
                 state.scanPhase = "done"
+                if not IsPanelVisible() and SyncItemDataListener then
+                    SyncItemDataListener(false)
+                end
             end
         end
         if wasDeferred then
@@ -4276,6 +4420,22 @@ local function OnGameEvent(event, arg1, arg2)
     end
 end
 
+local _itemDataListenerActive = false
+SyncItemDataListener = function(active)
+    local want = active == true
+    if want == _itemDataListenerActive then return end
+    _itemDataListenerActive = want
+    if want then
+        if sfui.events and sfui.events.RegisterEvent then
+            sfui.events.RegisterEvent("ITEM_DATA_LOAD_RESULT", OnGameEvent)
+        end
+    else
+        if sfui.events and sfui.events.UnregisterEvent then
+            sfui.events.UnregisterEvent("ITEM_DATA_LOAD_RESULT", OnGameEvent)
+        end
+    end
+end
+
 if sfui.events then
     if sfui.events.RegisterEvent then
         sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", OnGameEvent)
@@ -4283,7 +4443,6 @@ if sfui.events then
         sfui.events.RegisterEvent("QUEST_TURNED_IN", OnGameEvent)
         sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", OnGameEvent)
         sfui.events.RegisterEvent("SKILL_LINES_CHANGED", OnGameEvent)
-        sfui.events.RegisterEvent("ITEM_DATA_LOAD_RESULT", OnGameEvent)
     end
     if sfui.events.RegisterUnitEvent then
         sfui.events.RegisterUnitEvent("UNIT_RESISTANCES", "player", OnGameEvent)
@@ -4293,6 +4452,27 @@ if sfui.events then
     if sfui.events.RegisterMessage then
         sfui.events.RegisterMessage("SFUI_GEAR_ROLE_CHANGED", function() U.MarkDirty() end)
         sfui.events.RegisterMessage("SFUI_SPEC_CHANGED", function() U.MarkDirty() end)
+        sfui.events.RegisterMessage("SFUI_GEAR_TRACKED_CHANGED", function()
+            state.ownedRev = (state.ownedRev or 0) + 1
+            if IsPanelVisible() then
+                UpdateFilterVisuals()
+                if state.resistFilter ~= nil or state.targetRole ~= nil then
+                    U.MarkDirty()
+                end
+            else
+                state.isDirty = true
+            end
+        end)
+        sfui.events.RegisterMessage("SFUI_BANK_GEAR_UPDATED", function()
+            state.ownedRev = (state.ownedRev or 0) + 1
+            U.MarkDirty()
+        end)
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", function()
+            if state.targetRole ~= nil or state.resistFilter ~= nil then
+                state.ownedRev = (state.ownedRev or 0) + 1
+                U.MarkDirty()
+            end
+        end)
         sfui.events.RegisterMessage("SFUI_DJ_WISHLIST_UPDATED", function()
             state.renderDirtyRev = (state.renderDirtyRev or 0) + 1
             if IsPanelVisible() then
@@ -4342,6 +4522,8 @@ U._internals = {
     CompareResistItems       = R.CompareItems,
     TryAddCraftedCandidate   = R.TryAddCrafted,
     SetResistFilter          = U.SetResistFilter,
+    SetTargetRole            = U.SetTargetRole,
+    GetTargetRole            = U.GetTargetRole,
     rowPoolCount             = function() return #ui.rowPool end,
     sessionIndex             = sessionIndex,
     SLOT_DEFS                = SLOT_DEFS,

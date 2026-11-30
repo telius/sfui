@@ -212,6 +212,9 @@ local function ScheduleBuffsTabRefresh(layoutChanged)
     end
 end
 
+local SyncBuffsTicker
+local _buffsTickerActive = false
+
 local function FlushBuffsSync()
     _pendingBuffsSync = false
     _buffsDirty = false
@@ -1287,6 +1290,7 @@ SyncWithBlizzard = function()
             end
         end
     end
+    if SyncBuffsTicker then SyncBuffsTicker() end
 end
 sfui.trackedbuffs.Sync = SyncWithBlizzard
 
@@ -1693,14 +1697,17 @@ HookItemFrame = function(blizzFrame)
     end
 end
 
--- lightweight 10Hz pandemic & expiration check (instant O(1) early-exit when no buffs are active)
+-- lightweight 10Hz pandemic & expiration check (unregisters automatically when 0 buffs active)
 local function OnTrackedBuffsTick()
     if _buffsDirty then
         FlushBuffsSync()
         return
     end
     local numActive = #activeFrames
-    if numActive == 0 then return end
+    if numActive == 0 then
+        if SyncBuffsTicker then SyncBuffsTicker() end
+        return
+    end
 
     local db = SfuiDB and SfuiDB.trackedBuffs or (cfg and cfg.trackedBuffs) or {}
     local allowGlow = (db.glow ~= false)
@@ -1715,6 +1722,21 @@ local function OnTrackedBuffsTick()
         if slot and slot:IsShown() then
             SyncSlotFallbackIcon(slot, blizzFrame)
             SyncSlotPandemicGlow(slot, blizzFrame, allowGlow)
+        end
+    end
+end
+
+SyncBuffsTicker = function()
+    local want = (#activeFrames > 0) or _buffsDirty
+    if want == _buffsTickerActive then return end
+    _buffsTickerActive = want
+    if want then
+        if sfui.events and sfui.events.RegisterUpdate then
+            sfui.events.RegisterUpdate("TrackedBuffs", 0.10, OnTrackedBuffsTick)
+        end
+    else
+        if sfui.events and sfui.events.UnregisterUpdate then
+            sfui.events.UnregisterUpdate("TrackedBuffs")
         end
     end
 end
@@ -1814,9 +1836,7 @@ local function RegisterEvents()
             onLayoutEvent()
         end
     end)
-    if sfui.events.RegisterUpdate then
-        sfui.events.RegisterUpdate("TrackedBuffs", 0.10, OnTrackedBuffsTick)
-    end
+    if SyncBuffsTicker then SyncBuffsTicker() end
 end
 
 -- lifecycle hooks

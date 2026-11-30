@@ -813,6 +813,25 @@ function movers.Register(frame, opts)
         label:SetTextColor(1, 1, 1, 1)
         mover.label = label
 
+        local function OnMoverDragUpdate(m)
+            if InCombatLockdown() then
+                m:SetScript("OnUpdate", nil)
+                m._isDragging = false
+                HideSnapGuides()
+                ApplyMoverBackdropStyle(m, m._moverKey)
+                return
+            end
+            local s = UIParent:GetEffectiveScale() or 1
+            local curX, curY = GetCursorPosition()
+            local dx = (curX / s) - (m._dragStartCursorX or 0)
+            local dy = (curY / s) - (m._dragStartCursorY or 0)
+            local rawLeft = (m._dragStartLeft or 0) + dx
+            local rawBottom = (m._dragStartBottom or 0) + dy
+            movers.ApplyLivePosition(m, m._moverKey, rawLeft, rawBottom, false)
+        end
+
+        mover._moverKey = key
+
         -- Live Cursor-Delta Drag Controller
         mover:SetScript("OnDragStart", function(self)
             if InCombatLockdown() then return end
@@ -833,22 +852,7 @@ function movers.Register(frame, opts)
                 sfui.common.hide_tooltip()
             end
 
-            self:SetScript("OnUpdate", function(m)
-                if InCombatLockdown() then
-                    m:SetScript("OnUpdate", nil)
-                    m._isDragging = false
-                    HideSnapGuides()
-                    ApplyMoverBackdropStyle(m, key)
-                    return
-                end
-                local s = UIParent:GetEffectiveScale() or 1
-                local curX, curY = GetCursorPosition()
-                local dx = (curX / s) - (m._dragStartCursorX or 0)
-                local dy = (curY / s) - (m._dragStartCursorY or 0)
-                local rawLeft = (m._dragStartLeft or 0) + dx
-                local rawBottom = (m._dragStartBottom or 0) + dy
-                movers.ApplyLivePosition(m, key, rawLeft, rawBottom, false)
-            end)
+            self:SetScript("OnUpdate", OnMoverDragUpdate)
         end)
 
         mover:SetScript("OnDragStop", function(self)

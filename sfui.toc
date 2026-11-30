@@ -63,34 +63,8 @@ frames/sync/quests.lua
 frames/sync/trade.lua
 frames/sync/hud.lua
 
-# Options System
-frames/options/options.lua
-frames/options/tabs/tab_main.lua
-frames/themes/tab_theme.lua
-frames/options/tabs/tab_automation.lua
-frames/options/tabs/tab_bars.lua
-frames/options/tabs/tab_actionbars.lua
-frames/options/tabs/tab_classutility.lua [AllowLoadGameType camelot, classic]
-frames/options/tabs/tab_portals.lua
-frames/options/tabs/tab_ring.lua
-frames/options/tabs/tab_buffs.lua [AllowLoadGameType camelot, classic]
-frames/options/tabs/tab_castbars.lua
-frames/options/tabs/tab_chat.lua
-frames/options/tabs/tab_combattext.lua
-frames/options/tabs/tab_currency.lua
-frames/options/tabs/tab_fishing.lua
-frames/options/tabs/tab_gear.lua
-frames/options/tabs/tab_lootfeed.lua
-frames/options/tabs/tab_experience.lua
-frames/options/tabs/tab_merchant.lua
-frames/options/tabs/tab_minimap.lua
-frames/options/tabs/tab_objectives.lua
-frames/options/tabs/tab_pets.lua
-frames/options/tabs/tab_recipes.lua
-frames/options/tabs/tab_research.lua [AllowLoadGameType standard]
-frames/options/tabs/tab_sync.lua
-frames/options/tabs/tab_hide.lua
-frames/options/tabs/tab_debug.lua
+# Options System (LoadOnDemand companion: sfui_options)
+frames/options/options_loader.lua
 
 frames/cursor.lua
 frames/hide.lua
@@ -186,6 +160,7 @@ frames/gear/highest/executor.lua
 frames/gear/highest.lua
 frames/gear/lootspec.lua [AllowLoadGameType standard]
 frames/gear/lootviewer.lua [AllowLoadGameType standard]
+frames/gear/upgrades_data.lua [AllowLoadGameType camelot]
 frames/gear/upgrades.lua [AllowLoadGameType camelot]
 frames/gear/bonusroll.lua [AllowLoadGameType standard]
 frames/gear/hammer.lua [AllowLoadGameType standard]

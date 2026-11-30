@@ -1713,12 +1713,15 @@ do
     local pClassBars = (common.get_player_class and common.get_player_class()) or
         (UnitClass and select(2, UnitClass("player")))
     if isClassicOrCamelot and pClassBars == "HUNTER" then
-        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", function()
+        local function on_hunter_bags()
             update_hunter_ammo_text()
-        end)
-        sfui.events.RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player", function()
-            update_hunter_ammo_text()
-        end)
+        end
+        if sfui.events.RegisterMessage then
+            sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_hunter_bags)
+        else
+            sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_hunter_bags)
+        end
+        sfui.events.RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player", on_hunter_bags)
     end
     sfui.events.RegisterEvent("PLAYER_CAN_GLIDE_CHANGED", on_event)
     sfui.events.RegisterEvent("PLAYER_IS_GLIDING_CHANGED", on_event)

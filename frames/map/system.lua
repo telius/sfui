@@ -263,11 +263,19 @@ function sfui.minimap.init_system_button(parent)
         GameTooltip:Hide()
     end)
 
-    sfui.events.RegisterUpdate("SfuiMinimapSystemButton", 1.0, function()
+    local sysElapsed = 0
+    sfui.events.RegisterUpdate("SfuiMinimapSystemButton", 1.0, function(dt)
         if not btn:IsShown() then return end
-        sfui.minimap.update_system_button()
         if btn.isHovered then
+            sysElapsed = 0
+            sfui.minimap.update_system_button()
             update_tooltip(btn)
+        else
+            sysElapsed = sysElapsed + (dt or 1.0)
+            if sysElapsed >= 3.0 then
+                sysElapsed = 0
+                sfui.minimap.update_system_button()
+            end
         end
     end)
 

@@ -24,6 +24,10 @@ local pairs = _G.pairs
 local table = _G.table
 local math = _G.math
 local tonumber = _G.tonumber
+local tostring = _G.tostring
+local type = _G.type
+local string = _G.string
+local IsShiftKeyDown = _G.IsShiftKeyDown
 local wipe = (sfui.common and sfui.common.wipe) or _G.wipe or table.wipe
 
 local show_tooltip = sfui.gear.show_tooltip -- defined in engine.lua
@@ -622,6 +626,7 @@ local ROLE_COLORS = {
     ["mm"]     = { 0.55, 0.78, 0.40 },
     ["surv"]   = { 0.80, 0.80, 0.50 },
 }
+sfui.gear.ROLE_COLORS = ROLE_COLORS
 
 local ROLE_LABELS = {
     ["tank"]   = "tank",
@@ -708,18 +713,32 @@ local function createDockDivider(parent, w, h)
     return div
 end
 
-local function styleRoleButton(btn, isSelected, modeDimmed)
+local function styleRoleButton(btn, isSelected, modeDimmed, isTracked)
     if not btn then return end
     btn.isSelected = isSelected
     btn.modeDimmed = modeDimmed == true
+    btn.isTracked = isTracked == true
+    local c = btn.roleColor or { 0.95, 0.85, 0.55 }
+    if btn.trackPip then
+        if btn.isTracked then
+            btn.trackPip:SetColorTexture(c[1], c[2], c[3], 1.0)
+            btn.trackPip:Show()
+        else
+            btn.trackPip:Hide()
+        end
+    end
     if btn.tex then
-        btn.tex:SetDesaturated(not isSelected)
-        btn:SetAlpha(isSelected and (btn.modeDimmed and 0.65 or 1.0) or 0.40)
+        btn.tex:SetDesaturated(not isSelected and not btn.isTracked)
         if isSelected then
-            local c = btn.roleColor or { 0.95, 0.85, 0.55 }
+            btn:SetAlpha(btn.modeDimmed and 0.65 or 1.0)
             btn:SetBackdropBorderColor(c[1], c[2], c[3], 1.0)
             btn:SetBackdropColor(c[1] * 0.25, c[2] * 0.25, c[3] * 0.25, 0.9)
+        elseif btn.isTracked then
+            btn:SetAlpha(0.68)
+            btn:SetBackdropBorderColor(c[1], c[2], c[3], 0.55)
+            btn:SetBackdropColor(c[1] * 0.10, c[2] * 0.10, c[3] * 0.10, 0.8)
         else
+            btn:SetAlpha(0.40)
             applyInactiveDockButtonBorder(btn, 0.7)
         end
     end
@@ -740,18 +759,31 @@ local function styleNakedButton(btn, isNaked)
     end
 end
 
-local function styleResistButton(btn, isActive, maxResist)
+local function styleResistButton(btn, isActive, maxResist, isTracked)
     if not btn then return end
     btn.isSelected = isActive == true
     btn.maxResist = maxResist or 0
+    btn.isTracked = isTracked == true
+    local c = btn.schoolColor or { 0.95, 0.85, 0.55 }
+    if btn.trackPip then
+        if btn.isTracked then
+            btn.trackPip:SetColorTexture(c[1], c[2], c[3], 1.0)
+            btn.trackPip:Show()
+        else
+            btn.trackPip:Hide()
+        end
+    end
     if btn.tex then
-        btn.tex:SetDesaturated(not isActive and btn.maxResist <= 0)
+        btn.tex:SetDesaturated(not isActive and not btn.isTracked and btn.maxResist <= 0)
     end
     if isActive then
-        local c = btn.schoolColor or { 0.95, 0.85, 0.55 }
         btn:SetAlpha(1.0)
         btn:SetBackdropBorderColor(c[1], c[2], c[3], 1.0)
         btn:SetBackdropColor(c[1] * 0.28, c[2] * 0.28, c[3] * 0.28, 0.95)
+    elseif btn.isTracked then
+        btn:SetAlpha(math.max(0.78, (btn.maxResist > 0) and 0.85 or 0.78))
+        btn:SetBackdropBorderColor(c[1], c[2], c[3], 0.6)
+        btn:SetBackdropColor(c[1] * 0.10, c[2] * 0.10, c[3] * 0.10, 0.82)
     elseif btn.maxResist > 0 then
         btn:SetAlpha(0.78)
         applyInactiveDockButtonBorder(btn, 0.7)
@@ -859,8 +891,289 @@ function sfui.gear.ToggleResistSchool(schoolKey)
 end
 
 -- -------------------------------------------------------------------------
+-- PER-ROLE CONFIG ISOLATION & TRACKED TARGETS
+-- -------------------------------------------------------------------------
+local function copyArray(src)
+    if type(src) ~= "table" then return nil end
+    local out = {}
+    for i = 1, #src do
+        out[i] = src[i]
+    end
+    return out
+end
+
+local function copyBoolMap(src)
+    if type(src) ~= "table" then return {} end
+    local out = {}
+    for k, v in pairs(src) do
+        if v then out[k] = v end
+    end
+    return out
+end
+
+local function applyRoleFlagsToTable(tbl, rLower)
+    local isTankRole = (rLower == "tank" or rLower == "bear" or rLower == "prot")
+    local isHealRole = (rLower == "heal" or rLower == "resto" or rLower == "holy" or rLower == "disc")
+    tbl.user_selected_role = true
+    tbl.classic_role = rLower
+    tbl.role = isTankRole and "TANK" or (isHealRole and "HEALER" or "DAMAGER")
+    tbl.is_tank = isTankRole
+    tbl.armor_ilvl_prio = isTankRole
+    tbl.is_healer = isHealRole
+    return isTankRole, isHealRole
+end
+
+local function resolveActiveSpecTable()
+    local specID = common and common.get_current_spec_id and common.get_current_spec_id()
+    if not specID or not SfuiDB or not SfuiDB.gear then return specID, nil end
+    local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
+    local sdb = SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID])
+    return specID, sdb
+end
+
+local function resolveRoleStorageKey(rLower, specID)
+    local id = specID or (common and common.get_current_spec_id and common.get_current_spec_id())
+    local numID = tonumber(id) or 0
+    local classKey = (sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(numID))
+        or ((numID >= 1482 and numID <= 1491) and numID)
+        or ((numID >= 14821 and numID <= 14919) and math.floor(numID / 10))
+        or nil
+    if not classKey or classKey == 0 then
+        local eng = (_G.UnitClassBase and _G.UnitClassBase("player"))
+            or (sfui.talents and sfui.talents.get_player_class and sfui.talents.get_player_class())
+        classKey = eng or "default"
+    end
+    return tostring(classKey) .. ":" .. rLower
+end
+
+local function copySpecPayloadToRoleConfig(src, dst, rLower)
+    applyRoleFlagsToTable(dst, rLower)
+    dst.stat_order = copyArray(src.stat_order)
+    dst.stat_equals = copyBoolMap(src.stat_equals)
+    if type(src.pawn_weights) == "table" then
+        local pw = {}
+        for k, v in pairs(src.pawn_weights) do pw[k] = v end
+        dst.pawn_weights = pw
+    else
+        dst.pawn_weights = nil
+    end
+    dst.pawn_string = src.pawn_string
+    dst.force_ilvl = src.force_ilvl
+    dst.locked_items_pve = copyBoolMap(src.locked_items_pve)
+    dst.locked_items_pvp = copyBoolMap(src.locked_items_pvp)
+end
+
+function sfui.gear.GetRoleConfig(roleKey, create, specID)
+    if type(roleKey) ~= "string" or roleKey == "" then return nil end
+    local rLower = roleKey:lower()
+    local storeKey = resolveRoleStorageKey(rLower, specID)
+    if not SfuiDB or not SfuiDB.gear then
+        if not create then return nil end
+        SfuiDB = SfuiDB or {}
+        SfuiDB.gear = SfuiDB.gear or {}
+    end
+    local roles = SfuiDB.gear.roles
+    if not roles then
+        if not create then
+            -- Fallback: if active spec already uses this role, return it read-only
+            local curSpec, sdb = resolveActiveSpecTable()
+            local curRole = sdb and ((sdb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)))
+            if curRole and curRole:lower() == rLower then
+                return sdb
+            end
+            return nil
+        end
+        roles = {}
+        SfuiDB.gear.roles = roles
+    end
+
+    local cfg = roles[storeKey]
+    if not cfg then
+        local curSpec, sdb = resolveActiveSpecTable()
+        local curRole = sdb and ((sdb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)))
+        local matchesActive = curRole and curRole:lower() == rLower
+        if not create then
+            return matchesActive and sdb or nil
+        end
+        cfg = {}
+        if matchesActive and sdb then
+            copySpecPayloadToRoleConfig(sdb, cfg, rLower)
+        else
+            applyRoleFlagsToTable(cfg, rLower)
+            cfg.locked_items_pve = {}
+            cfg.locked_items_pvp = {}
+        end
+        roles[storeKey] = cfg
+    end
+    return cfg
+end
+
+function sfui.gear.SyncActiveSpecToRoleConfig(specID)
+    if not SfuiDB or not SfuiDB.gear then return end
+    local id = specID or (common and common.get_current_spec_id and common.get_current_spec_id())
+    local b = id and sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[id]
+    local sdb = id and (SfuiDB.gear[id] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+    if not sdb then return end
+    local rKey = sdb.classic_role or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(id, sdb))
+    if type(rKey) ~= "string" or rKey == "" then return end
+    local rLower = rKey:lower()
+    local storeKey = resolveRoleStorageKey(rLower, id)
+    SfuiDB.gear.roles = SfuiDB.gear.roles or {}
+    SfuiDB.gear.roles[storeKey] = SfuiDB.gear.roles[storeKey] or {}
+    copySpecPayloadToRoleConfig(sdb, SfuiDB.gear.roles[storeKey], rLower)
+end
+
+local function notifyTrackingChanged()
+    if sfui.highest then
+        if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
+        if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
+    end
+    if sfui.events and sfui.events.SendMessage then
+        sfui.events.SendMessage("SFUI_GEAR_TRACKED_CHANGED")
+    end
+    if sfui.gear.UpdateStatUI then
+        sfui.gear.UpdateStatUI()
+    end
+    if sfui.upgrades and sfui.upgrades.MarkDirty then
+        sfui.upgrades.MarkDirty()
+    end
+end
+
+function sfui.gear.IsRoleTracked(roleKey, specID)
+    if type(roleKey) ~= "string" or roleKey == "" then return false end
+    local storeKey = resolveRoleStorageKey(roleKey:lower(), specID)
+    local tracked = SfuiDB and SfuiDB.gear and SfuiDB.gear.tracked_roles
+    return (type(tracked) == "table" and tracked[storeKey] == true) or false
+end
+
+function sfui.gear.ToggleTrackedRole(roleKey, specID)
+    if type(roleKey) ~= "string" or roleKey == "" then return false end
+    local rLower = roleKey:lower()
+    local storeKey = resolveRoleStorageKey(rLower, specID)
+    SfuiDB = SfuiDB or {}
+    SfuiDB.gear = SfuiDB.gear or {}
+    SfuiDB.gear.tracked_roles = SfuiDB.gear.tracked_roles or {}
+    local nowTracked = (SfuiDB.gear.tracked_roles[storeKey] ~= true)
+    if nowTracked then
+        SfuiDB.gear.tracked_roles[storeKey] = true
+        sfui.gear.GetRoleConfig(rLower, true, specID)
+        sfui.common.print("tracking " .. rLower .. " gear")
+    else
+        SfuiDB.gear.tracked_roles[storeKey] = nil
+        sfui.common.print("untracked " .. rLower .. " gear")
+    end
+    notifyTrackingChanged()
+    return nowTracked
+end
+
+function sfui.gear.GetTrackedRoles(includeActive)
+    local out = {}
+    local tracked = SfuiDB and SfuiDB.gear and SfuiDB.gear.tracked_roles
+    if type(tracked) ~= "table" then return out end
+
+    local curSpec, sdb = resolveActiveSpecTable()
+    local activeRole = curSpec and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)
+    local activeLower = activeRole and activeRole:lower() or nil
+
+    local numID = tonumber(curSpec) or 0
+    local classID = (sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(numID)) or numID
+    local roleList = sfui.gear.CLASSIC_ROLES_BY_SPEC
+        and (sfui.gear.CLASSIC_ROLES_BY_SPEC[numID] or (classID and sfui.gear.CLASSIC_ROLES_BY_SPEC[classID]))
+
+    if roleList then
+        for _, rKey in ipairs(roleList) do
+            local rLower = rKey:lower()
+            local storeKey = resolveRoleStorageKey(rLower, curSpec)
+            if tracked[storeKey] and (includeActive or rLower ~= activeLower) then
+                out[#out + 1] = rLower
+            end
+        end
+    else
+        local prefix = resolveRoleStorageKey("", curSpec)
+        for storeKey, on in pairs(tracked) do
+            if on and storeKey:sub(1, #prefix) == prefix then
+                local rLower = storeKey:sub(#prefix + 1)
+                if includeActive or rLower ~= activeLower then
+                    out[#out + 1] = rLower
+                end
+            end
+        end
+        table.sort(out)
+    end
+    return out
+end
+
+function sfui.gear.IsResistTracked(schoolKey)
+    if type(schoolKey) ~= "string" or schoolKey == "" then return false end
+    local tracked = SfuiDB and SfuiDB.gear and SfuiDB.gear.tracked_resists
+    return (type(tracked) == "table" and tracked[schoolKey:lower()] == true) or false
+end
+
+function sfui.gear.ToggleTrackedResist(schoolKey)
+    if type(schoolKey) ~= "string" or schoolKey == "" then return false end
+    local kLower = schoolKey:lower()
+    if not getResistSchoolByKey(kLower) then return false end
+    SfuiDB = SfuiDB or {}
+    SfuiDB.gear = SfuiDB.gear or {}
+    SfuiDB.gear.tracked_resists = SfuiDB.gear.tracked_resists or {}
+    local nowTracked = (SfuiDB.gear.tracked_resists[kLower] ~= true)
+    if nowTracked then
+        SfuiDB.gear.tracked_resists[kLower] = true
+        sfui.common.print("tracking " .. kLower .. " resist gear")
+    else
+        SfuiDB.gear.tracked_resists[kLower] = nil
+        sfui.common.print("untracked " .. kLower .. " resist gear")
+    end
+    notifyTrackingChanged()
+    return nowTracked
+end
+
+function sfui.gear.GetTrackedResists()
+    local out = {}
+    local tracked = SfuiDB and SfuiDB.gear and SfuiDB.gear.tracked_resists
+    if type(tracked) ~= "table" then return out end
+    local schools = getResistSchools()
+    for _, def in ipairs(schools) do
+        if tracked[def.key] then
+            out[#out + 1] = def.key
+        end
+    end
+    return out
+end
+
+-- -------------------------------------------------------------------------
 -- CENTRALIZED ROLE SELECTION ACTION
 -- -------------------------------------------------------------------------
+local function applyRoleConfigToSpecTable(dst, roleCfg, rKey, defOrder)
+    applyRoleFlagsToTable(dst, rKey:lower())
+    dst.classic_role = rKey
+    if roleCfg and (type(roleCfg.stat_order) == "table" or type(roleCfg.pawn_weights) == "table") then
+        dst.stat_order = copyArray(roleCfg.stat_order)
+        dst.stat_equals = copyBoolMap(roleCfg.stat_equals)
+        if type(roleCfg.pawn_weights) == "table" then
+            local pw = {}
+            for k, v in pairs(roleCfg.pawn_weights) do pw[k] = v end
+            dst.pawn_weights = pw
+        else
+            dst.pawn_weights = nil
+        end
+        dst.pawn_string = roleCfg.pawn_string
+    elseif defOrder then
+        dst.stat_order = copyArray(defOrder)
+        dst.stat_equals = nil
+        dst.pawn_weights = nil
+        dst.pawn_string = nil
+    end
+    if roleCfg then
+        dst.force_ilvl = roleCfg.force_ilvl
+        dst.locked_items_pve = copyBoolMap(roleCfg.locked_items_pve)
+        dst.locked_items_pvp = copyBoolMap(roleCfg.locked_items_pvp)
+    else
+        dst.locked_items_pve = {}
+        dst.locked_items_pvp = {}
+    end
+end
+
 function sfui.gear.SelectClassicRole(specID, rKey)
     local numID = tonumber(specID) or 0
     if sfui.gear.SetNakedPaused then sfui.gear.SetNakedPaused(false, true) end
@@ -870,55 +1183,34 @@ function sfui.gear.SelectClassicRole(specID, rKey)
     SfuiDB.gear = SfuiDB.gear or {}
     SfuiDB.gear[specID] = SfuiDB.gear[specID] or {}
     local sdb = SfuiDB.gear[specID]
-    sdb.user_selected_role = true
-    sdb.classic_role = rKey
+
     local rLower = rKey:lower()
-    local isTankRole = (rLower == "tank" or rLower == "bear" or rLower == "prot")
-    local isHealRole = (rLower == "heal" or rLower == "resto" or rLower == "holy" or rLower == "disc")
-    sdb.role = isTankRole and "TANK" or (isHealRole and "HEALER" or "DAMAGER")
-    sdb.is_tank = isTankRole
-    sdb.armor_ilvl_prio = isTankRole
-    sdb.is_healer = isHealRole
+    local prevRole = sdb.classic_role or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, sdb))
+    if prevRole and prevRole:lower() ~= rLower then
+        sfui.gear.SyncActiveSpecToRoleConfig(specID)
+    end
+
+    local roleCfg = sfui.gear.GetRoleConfig(rLower, true, specID)
+    local needsDefault = not (roleCfg and (type(roleCfg.stat_order) == "table" or type(roleCfg.pawn_weights) == "table"))
+    local defOrder = needsDefault and sfui.gear.GetDefaultStats and sfui.gear.GetDefaultStats(numID, rKey) or nil
+
+    applyRoleConfigToSpecTable(sdb, roleCfg, rKey, defOrder)
+    sfui.gear.SyncActiveSpecToRoleConfig(specID)
 
     local bridge = sfui.talents and sfui.talents.SPEC_BRIDGE and (sfui.talents.SPEC_BRIDGE[specID] or sfui.talents.SPEC_BRIDGE[numID])
     if bridge then
         if bridge.camelotID and bridge.camelotID ~= specID then
             SfuiDB.gear[bridge.camelotID] = SfuiDB.gear[bridge.camelotID] or {}
-            local cb = SfuiDB.gear[bridge.camelotID]
-            cb.user_selected_role = true
-            cb.classic_role = rKey
-            cb.role = sdb.role
-            cb.is_tank = sdb.is_tank
-            cb.armor_ilvl_prio = sdb.armor_ilvl_prio
-            cb.is_healer = sdb.is_healer
+            applyRoleConfigToSpecTable(SfuiDB.gear[bridge.camelotID], roleCfg, rKey, defOrder)
         end
         if bridge.classID and bridge.classID ~= specID then
             SfuiDB.gear[bridge.classID] = SfuiDB.gear[bridge.classID] or {}
-            local clb = SfuiDB.gear[bridge.classID]
-            clb.user_selected_role = true
-            clb.classic_role = rKey
-            clb.role = sdb.role
-            clb.is_tank = sdb.is_tank
-            clb.armor_ilvl_prio = sdb.armor_ilvl_prio
-            clb.is_healer = sdb.is_healer
+            applyRoleConfigToSpecTable(SfuiDB.gear[bridge.classID], roleCfg, rKey, defOrder)
         end
         if bridge.retailID and bridge.retailID ~= specID and SfuiDB.gear[bridge.retailID] then
-            local rb = SfuiDB.gear[bridge.retailID]
-            rb.user_selected_role = true
-            rb.classic_role = rKey
-            rb.role = sdb.role
-            rb.is_tank = sdb.is_tank
-            rb.armor_ilvl_prio = sdb.armor_ilvl_prio
-            rb.is_healer = sdb.is_healer
+            applyRoleFlagsToTable(SfuiDB.gear[bridge.retailID], rLower)
+            SfuiDB.gear[bridge.retailID].classic_role = rKey
         end
-    end
-
-    local defOrder = sfui.gear.GetDefaultStats and sfui.gear.GetDefaultStats(numID, rKey)
-    if defOrder then
-        sdb.stat_order = {}
-        for sIdx, st in ipairs(defOrder) do sdb.stat_order[sIdx] = st end
-        sdb.stat_equals = nil
-        sdb.pawn_weights = nil
     end
 
     local _, allSpecIDs = common.get_player_specs()
@@ -926,19 +1218,7 @@ function sfui.gear.SelectClassicRole(specID, rKey)
         for _, sID in ipairs(allSpecIDs) do
             if sID ~= specID then
                 SfuiDB.gear[sID] = SfuiDB.gear[sID] or {}
-                local sb = SfuiDB.gear[sID]
-                sb.user_selected_role = true
-                sb.classic_role = rKey
-                sb.role = sdb.role
-                sb.is_tank = sdb.is_tank
-                sb.armor_ilvl_prio = sdb.armor_ilvl_prio
-                sb.is_healer = sdb.is_healer
-                if defOrder then
-                    sb.stat_order = {}
-                    for sIdx, st in ipairs(defOrder) do sb.stat_order[sIdx] = st end
-                    sb.stat_equals = nil
-                    sb.pawn_weights = nil
-                end
+                applyRoleConfigToSpecTable(SfuiDB.gear[sID], roleCfg, rKey, defOrder)
             end
         end
     end
@@ -978,35 +1258,53 @@ end
 -- -------------------------------------------------------------------------
 -- PERSISTENT QUICK-ACTION DOCK (Roles + 5 Element Resists + Naked + Modes)
 -- -------------------------------------------------------------------------
+local function createDockTrackPip(btn)
+    local pip = btn:CreateTexture(nil, "OVERLAY")
+    pip:SetSize(5, 5)
+    pip:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
+    pip:Hide()
+    return pip
+end
+
 local function createDockRoleButton(dock, gearFrame, classID, rKey)
     local rLabel = ROLE_LABELS[rKey] or rKey:lower()
     local rBtn = CreateFrame("Button", nil, dock, "BackdropTemplate")
     rBtn:SetSize(DOCK_ICON_SIZE, DOCK_ICON_SIZE)
     rBtn:SetFrameLevel(dock:GetFrameLevel() + 2)
+    rBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     local t = rBtn:CreateTexture(nil, "ARTWORK")
     t:SetAllPoints()
     t:SetTexture(sfui.gear.GetClassicRoleIcon(classID, rKey))
     set_square_icon_coords(t)
     rBtn.tex = t
+    rBtn.trackPip = createDockTrackPip(rBtn)
     rBtn:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     applyInactiveDockButtonBorder(rBtn, 0.7)
     rBtn:SetAlpha(0.40)
     rBtn.roleKey = rKey
     rBtn.roleColor = ROLE_COLORS[rKey] or { 0.6, 0.6, 0.6 }
     local capturedRole = rKey
-    rBtn:SetScript("OnClick", function()
+    rBtn:SetScript("OnClick", function(_, button)
+        if button == "RightButton" or (IsShiftKeyDown and IsShiftKeyDown()) then
+            sfui.gear.ToggleTrackedRole(capturedRole)
+            return
+        end
         local activeSpec = gearFrame.activeSpecID or common.get_current_spec_id()
         sfui.gear.SelectClassicRole(activeSpec, capturedRole)
     end)
     rBtn:SetScript("OnEnter", function(b)
         b:SetAlpha(1.0)
         local desc = getRoleDescription(capturedRole:lower())
-        show_tooltip(b, "ANCHOR_TOP", rLabel, {
+        local tracked = sfui.gear.IsRoleTracked and sfui.gear.IsRoleTracked(capturedRole)
+        local title = rLabel .. (tracked and " [tracked]" or "")
+        show_tooltip(b, "ANCHOR_TOP", title, {
             { desc, 0.8, 0.8, 0.8, true },
+            { "left-click: equip role", 0.4, 0.8, 1.0, true },
+            { "shift-click or right-click: track for tooltips & upgrades", 0.7, 0.7, 0.75, true },
         })
     end)
     rBtn:SetScript("OnLeave", function(b)
-        styleRoleButton(b, b.isSelected, b.modeDimmed)
+        styleRoleButton(b, b.isSelected, b.modeDimmed, b.isTracked)
         hide_tooltip()
     end)
     return rBtn
@@ -1030,6 +1328,7 @@ local function createDockResistButton(dock, gearFrame, def)
         rBtn._usesAtlas = false
     end
     rBtn.tex = t
+    rBtn.trackPip = createDockTrackPip(rBtn)
 
     local countFS = rBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     if countFS.SetFont then
@@ -1046,7 +1345,7 @@ local function createDockResistButton(dock, gearFrame, def)
     rBtn:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     rBtn.schoolKey = def.key
     rBtn.schoolColor = def.color or { 0.95, 0.85, 0.55 }
-    styleResistButton(rBtn, false, 0)
+    styleResistButton(rBtn, false, 0, false)
 
     local capturedDef = def
     rBtn:SetScript("OnClick", function(_, button)
@@ -1054,6 +1353,8 @@ local function createDockResistButton(dock, gearFrame, def)
             if sfui.upgrades and sfui.upgrades.Open then
                 sfui.upgrades.Open(capturedDef.key)
             end
+        elseif IsShiftKeyDown and IsShiftKeyDown() then
+            sfui.gear.ToggleTrackedResist(capturedDef.key)
         else
             sfui.gear.ToggleResistSchool(capturedDef.key)
         end
@@ -1066,12 +1367,15 @@ local function createDockResistButton(dock, gearFrame, def)
 
         local activeSchool = sfui.gear.GetActiveResistSchool and sfui.gear.GetActiveResistSchool()
         local isActive = (activeSchool == capturedDef.key)
+        local isTracked = sfui.gear.IsResistTracked and sfui.gear.IsResistTracked(capturedDef.key)
         local summary = sfui.highest and sfui.highest.GetResistSummary and sfui.highest.GetResistSummary(capturedDef.key)
         local curR = summary and summary.currentResist or 0
         local maxR = summary and summary.targetResist or 0
         local delta = summary and summary.delta or 0
 
-        local title = capturedDef.label .. " resistance" .. (isActive and " [locked]" or "")
+        local title = capturedDef.label .. " resistance"
+        if isActive then title = title .. " [locked]" end
+        if isTracked then title = title .. " [tracked]" end
         local lines = {}
         if maxR > 0 then
             local sumLine = (delta > 0)
@@ -1109,13 +1413,14 @@ local function createDockResistButton(dock, gearFrame, def)
             isActive and "left-click: unlock & restore normal gear" or ("left-click: equip max " .. capturedDef.label .. " resist & lock"),
             0.4, 0.8, 1.0, true,
         }
+        lines[#lines + 1] = { "shift-click: track / untrack for tooltips & upgrades", 0.7, 0.7, 0.75, true }
         lines[#lines + 1] = { "right-click: browse " .. capturedDef.label .. " resist upgrades", 0.7, 0.7, 0.75, true }
         show_tooltip(b, "ANCHOR_TOP", title, lines)
     end)
 
     rBtn:SetScript("OnLeave", function(b)
         gearFrame._hoveredResistSchool = nil
-        styleResistButton(b, b.isSelected, b.maxResist)
+        styleResistButton(b, b.isSelected, b.maxResist, b.isTracked)
         sfui.gear.UpdateResistSummaryUI(gearFrame)
         hide_tooltip()
     end)
@@ -1221,7 +1526,8 @@ function sfui.gear.UpdateQuickDock(gearFrame)
             rBtn:SetPoint("LEFT", dock, "LEFT", curX, 0)
             rBtn:Show()
             local isSelected = (curRoleLower == (rKey and rKey:lower()))
-            styleRoleButton(rBtn, isSelected, modeDimmed)
+            local isTracked = sfui.gear.IsRoleTracked and sfui.gear.IsRoleTracked(rKey)
+            styleRoleButton(rBtn, isSelected, modeDimmed, isTracked)
             curX = curX + DOCK_ICON_SIZE + DOCK_ICON_SPACING
         end
         dock.div1:ClearAllPoints()
@@ -1242,10 +1548,11 @@ function sfui.gear.UpdateQuickDock(gearFrame)
         if rBtn then
             local summary = sfui.highest and sfui.highest.GetResistSummary and sfui.highest.GetResistSummary(def.key)
             local maxR = summary and summary.targetResist or 0
+            local isTracked = sfui.gear.IsResistTracked and sfui.gear.IsResistTracked(def.key)
             rBtn:ClearAllPoints()
             rBtn:SetPoint("LEFT", dock, "LEFT", curX, 0)
             rBtn:Show()
-            styleResistButton(rBtn, activeSchool == def.key, maxR)
+            styleResistButton(rBtn, activeSchool == def.key, maxR, isTracked)
             curX = curX + DOCK_ICON_SIZE + DOCK_ICON_SPACING
         end
     end

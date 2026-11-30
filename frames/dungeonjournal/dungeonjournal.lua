@@ -1099,28 +1099,29 @@ end
 
 -- ─── Shared Context Menu Helper ───────────────────────────────────────────────
 local sharedContextMenu = nil
+local _ctxTitle, _ctxItems
+
+local function PopulateContextMenu(_, rootDescription)
+    rootDescription:SetTag("MENU_SFUI_DJ")
+    if _ctxTitle then
+        rootDescription:CreateTitle(_ctxTitle)
+    end
+    for _, it in ipairs(_ctxItems or {}) do
+        if it.isDivider then
+            rootDescription:CreateDivider()
+        else
+            rootDescription:CreateButton(it.text, it.func)
+        end
+    end
+end
 
 function sfui.dungeonjournal.ShowContextMenu(owner, title, items)
     if not items or #items == 0 then return end
 
     if MenuUtil and MenuUtil.CreateContextMenu then
-        local ok = pcall(function()
-            MenuUtil.CreateContextMenu(owner, function(ownerFrame, rootDescription)
-                rootDescription:SetTag("MENU_SFUI_DJ")
-                if title then
-                    rootDescription:CreateTitle(title)
-                end
-                for _, it in ipairs(items) do
-                    if it.isDivider then
-                        rootDescription:CreateDivider()
-                    else
-                        rootDescription:CreateButton(it.text, function()
-                            if it.func then it.func() end
-                        end)
-                    end
-                end
-            end)
-        end)
+        _ctxTitle = title
+        _ctxItems = items
+        local ok = pcall(MenuUtil.CreateContextMenu, owner, PopulateContextMenu)
         if ok then return end
     end
 

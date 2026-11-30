@@ -972,14 +972,47 @@ local function RenderLootRowAt(slotIdx, rowIdx)
         end
         typeLabel = typeLabel .. badge
     end
-    local upgEval = sfui.gear and sfui.gear.EvaluateItemUpgrade and sfui.gear.EvaluateItemUpgrade(link or itemID, nil, true)
-    if upgEval and upgEval.isUpgrade then
-        local pctTag = (upgEval.pctGain >= 99.5) and "+upgrade" or string.format("+%.0f%%", upgEval.pctGain)
-        local clr = upgEval.isOffSpec and "|cff66ccff" or "|cff33ff88"
-        local sep = (typeLabel ~= "") and "  ·  " or ""
-        typeLabel = typeLabel .. sep .. clr .. "[" .. pctTag .. "]|r"
-        if not isWish then
-            btn:SetBackdropBorderColor(0.20, 0.75, 0.45, 0.65)
+    if not sfui.isRetail and sfui.gear and sfui.gear.EvaluateItemUpgradeMulti then
+        local multi = sfui.gear.EvaluateItemUpgradeMulti(link or itemID, true)
+        if multi then
+            local tags = {}
+            local prim = multi.primary
+            if prim and prim.isUpgrade then
+                local pctTag = (prim.pctGain >= 99.5) and "+upgrade" or string.format("+%.0f%%", prim.pctGain)
+                local clr = prim.isOffSpec and "|cff66ccff" or "|cff33ff88"
+                tags[#tags + 1] = clr .. "[" .. pctTag .. "]|r"
+            end
+            if multi.offRoles and multi.offRoles[1] then
+                local offEv = multi.offRoles[1]
+                local pctTag = (offEv.pctGain >= 99.5) and "+upg" or string.format("+%.0f%%", offEv.pctGain)
+                tags[#tags + 1] = "|cff66ccff[" .. pctTag .. " " .. tostring(offEv.roleLabel or "") .. "]|r"
+            elseif multi.resists and multi.resists[1] then
+                local rEv = multi.resists[1]
+                local hex = sfui.highest and sfui.highest.GetSchoolColorHex and sfui.highest.GetSchoolColorHex(rEv.schoolKey) or "66ccff"
+                tags[#tags + 1] = string.format("|cff%s[+%d %s]|r", hex, rEv.resistVal or 0, tostring(rEv.schoolKey or ""))
+            end
+            if #tags > 0 then
+                local sep = (typeLabel ~= "") and "  ·  " or ""
+                typeLabel = typeLabel .. sep .. table.concat(tags, " ")
+                if not isWish then
+                    if prim and prim.isUpgrade and not prim.isOffSpec then
+                        btn:SetBackdropBorderColor(0.20, 0.75, 0.45, 0.65)
+                    else
+                        btn:SetBackdropBorderColor(0.35, 0.72, 0.95, 0.60)
+                    end
+                end
+            end
+        end
+    else
+        local upgEval = sfui.gear and sfui.gear.EvaluateItemUpgrade and sfui.gear.EvaluateItemUpgrade(link or itemID, nil, true)
+        if upgEval and upgEval.isUpgrade then
+            local pctTag = (upgEval.pctGain >= 99.5) and "+upgrade" or string.format("+%.0f%%", upgEval.pctGain)
+            local clr = upgEval.isOffSpec and "|cff66ccff" or "|cff33ff88"
+            local sep = (typeLabel ~= "") and "  ·  " or ""
+            typeLabel = typeLabel .. sep .. clr .. "[" .. pctTag .. "]|r"
+            if not isWish then
+                btn:SetBackdropBorderColor(0.20, 0.75, 0.45, 0.65)
+            end
         end
     end
     if isWish and sfui.dungeonjournal and sfui.dungeonjournal.GetWishlistCharacters then
@@ -1570,8 +1603,22 @@ local function OnFrameCreated(arg1, arg2)
                         uncached = uncached + 1
                         if common.request_item_load then common.request_item_load(id) end
                     else
-                        local eval = sfui.gear.EvaluateItemUpgrade(link or id, nil, true)
-                        if eval and eval.isUpgrade and not eval.isOffSpec then
+                        local addIt = false
+                        if not sfui.isRetail and sfui.gear.EvaluateItemUpgradeMulti then
+                            local multi = sfui.gear.EvaluateItemUpgradeMulti(link or id, true)
+                            if multi and ((multi.primary and multi.primary.isUpgrade and not multi.primary.isOffSpec)
+                                or (multi.offRoles and #multi.offRoles > 0)
+                                or (multi.resists and #multi.resists > 0))
+                            then
+                                addIt = true
+                            end
+                        else
+                            local eval = sfui.gear.EvaluateItemUpgrade(link or id, nil, true)
+                            if eval and eval.isUpgrade and not eval.isOffSpec then
+                                addIt = true
+                            end
+                        end
+                        if addIt then
                             toAdd[#toAdd + 1] = id
                         end
                     end

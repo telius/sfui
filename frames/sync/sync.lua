@@ -4270,10 +4270,13 @@ if sfui.events and sfui.events.RegisterEvent then
     sfui.events.RegisterEvent("QUEST_CRITERIA_UPDATE", on_local_quests_updated)
     sfui.events.RegisterEvent("UNIT_QUEST_LOG_CHANGED", on_local_quests_updated)
     sfui.events.RegisterEvent("QUEST_LOG_UPDATE", on_local_quests_updated)
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_local_bags_updated)
+    if not sfui.events.RegisterMessage then
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_local_bags_updated)
+    end
 end
 
 if sfui.events and sfui.events.RegisterMessage then
+    sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_local_bags_updated)
     sfui.events.RegisterMessage("SFUI_ALT_SYNCED", on_local_alt_synced)
     sfui.events.RegisterMessage("SFUI_RECIPE_KNOWN_UPDATED", on_local_recipe_updated)
     sfui.events.RegisterMessage("SFUI_RECIPE_BATCH_UPDATED", on_local_recipe_batch_updated)

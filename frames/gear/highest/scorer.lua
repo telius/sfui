@@ -38,7 +38,7 @@ sfui.highest.ARMOR_SLOTS = ARMOR_SLOTS
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Stat Weights Resolution
 -- ══════════════════════════════════════════════════════════════════════════════
-function sfui.highest.ResolveStatWeights(specID, rule, specDB)
+function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
     local hd = nil
     if specDB and C_ClassTalents and C_ClassTalents.GetActiveHeroTalentSpec then
         local activeHero = C_ClassTalents.GetActiveHeroTalentSpec()
@@ -57,9 +57,14 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB)
             if w > maxW then maxW = w end
         end
         if maxW > 0 then
-            local activePWeights = sfui.highest.activePWeights or {}
-            sfui.highest.activePWeights = activePWeights
-            for k in pairs(activePWeights) do activePWeights[k] = nil end
+            local activePWeights
+            if freshTables then
+                activePWeights = {}
+            else
+                activePWeights = sfui.highest.activePWeights or {}
+                sfui.highest.activePWeights = activePWeights
+                for k in pairs(activePWeights) do activePWeights[k] = nil end
+            end
             for k, v in pairs(pweights) do activePWeights[k] = v end
 
             activePWeights["Intellect"] = activePWeights["Intellect"] or (maxW * 2.0)
@@ -91,9 +96,13 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB)
         local statKeys = sfui.highest.statKeys or sfui.stat_keys or (sfui.data and sfui.data.STAT_KEYS)
         sfui.highest.statKeys = statKeys
 
-        statWeights = sfui.highest.statWeights or {}
-        sfui.highest.statWeights = statWeights
-        for k in pairs(statWeights) do statWeights[k] = nil end
+        if freshTables then
+            statWeights = {}
+        else
+            statWeights = sfui.highest.statWeights or {}
+            sfui.highest.statWeights = statWeights
+            for k in pairs(statWeights) do statWeights[k] = nil end
+        end
 
         local isCamelot = sfui.isCamelot or (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_camelot))
             or (sfui.version and sfui.version.camelot)
@@ -254,7 +263,7 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
     local isAccessory = (equipLoc == "INVTYPE_CLOAK" or equipLoc == "INVTYPE_NECK" or equipLoc == "INVTYPE_FINGER")
     local isCombatCore = isWeapon or equipLoc == "INVTYPE_SHIELD" or equipLoc == "INVTYPE_TRINKET" or equipLoc == "INVTYPE_RELIC" or equipLoc == "INVTYPE_AMMO"
     local isClassicCaster = sfui.highest.IsClassicCasterContext(rule, context)
-    local isClassicCasterStatSlot = isClassicCaster and (slotID == 16 or slotID == 17) and equipLoc ~= "INVTYPE_SHIELD"
+    local isClassicCasterStatSlot = isClassicCaster and (slotID == 16 or slotID == 17)
 
     local baseMultiplier
     if isClassicSpec then
@@ -289,14 +298,18 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
                 elseif isHunterSpec then
                     if slotID == 18 then
                         dpsWeight = 35 -- Main damage weapon for Hunter
+                    elseif slotID == 17 and equipLoc ~= "INVTYPE_SHIELD" and equipLoc ~= "INVTYPE_HOLDABLE" then
+                        dpsWeight = isClassicSpec and 12.5 or 5 -- Off-hand deals 50% base weapon damage in Classic
                     else
                         dpsWeight = isClassicSpec and 25 or 10 -- Melee weapon (Classic: melee combat / Raptor Strike / stat stick)
                     end
                 elseif isPhysical then
                     if slotID == 18 then
                         dpsWeight = 5 -- Ranged stat stick for Warrior/Rogue
+                    elseif slotID == 17 and equipLoc ~= "INVTYPE_SHIELD" and equipLoc ~= "INVTYPE_HOLDABLE" then
+                        dpsWeight = isClassicSpec and 30 or 15 -- Off-hand deals 50% base weapon damage in Classic
                     else
-                        dpsWeight = isClassicSpec and 60 or 30 -- Main/Off/2H weapon for melee physical (Classic: 1 DPS = 14 AP = 7 Str)
+                        dpsWeight = isClassicSpec and 60 or 30 -- Main/2H weapon for melee physical (Classic: 1 DPS = 14 AP = 7 Str)
                     end
                 elseif isCaster then
                     if slotID == 18 then
@@ -356,35 +369,35 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
             end
         end
 
-        -- Shield Evaluation (Armor and Block Value for all shield wearers):
+        -- Shield Evaluation (Armor and Block Value strictly for tanks; tiny armor tiebreaker for healers/casters):
         if itm.itemEquipLoc == "INVTYPE_SHIELD" then
             local sArmor, sBlock = common.get_shield_stats(itm.link)
             local itemStats = common.get_item_stats(itm.link)
             if (not sArmor or sArmor == 0) and itemStats then sArmor = itemStats["ITEM_MOD_ARMOR_SHORT"] or 0 end
             if (not sBlock or sBlock == 0) and itemStats then sBlock = itemStats["ITEM_MOD_BLOCK_VALUE_SHORT"] or 0 end
 
-            if isClassicSpec then
-                -- Armor on shields: In Classic, base armor on shields is a primary defensive attribute
+            if isTank then
+                if isClassicSpec then
+                    -- Armor on shields: In Classic, base armor on shields is a primary defensive attribute
+                    if sArmor and sArmor > 0 then
+                        score = score + (sArmor * 3.0)
+                    end
+                    -- Block on shields: 1 Block absorbs 1 physical damage per blocked attack
+                    if sBlock and sBlock > 0 then
+                        score = score + (sBlock * 25.0)
+                    end
+                else
+                    if sArmor and sArmor > 0 then
+                        score = score + sArmor
+                    end
+                    if sBlock and sBlock > 0 then
+                        score = score + (sBlock * 10.0)
+                    end
+                end
+                score = score + 500
+            elseif isHeal or isClassicCaster then
                 if sArmor and sArmor > 0 then
-                    score = score + (sArmor * 3.0)
-                end
-                -- Block on shields: 1 Block absorbs 1 physical damage per blocked attack
-                if sBlock and sBlock > 0 then
-                    score = score + (sBlock * 25.0)
-                end
-                -- Shield baseline bonus: Value shields for tanks and healers
-                if isTank or isHeal then
-                    score = score + 500
-                end
-            else
-                if sArmor and sArmor > 0 then
-                    score = score + sArmor
-                end
-                if sBlock and sBlock > 0 then
-                    score = score + (sBlock * 10.0)
-                end
-                if isTank or isHeal then
-                    score = score + 500
+                    score = score + math.min(sArmor * 0.002, 5.0)
                 end
             end
         end
@@ -589,4 +602,57 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
     end
     itm.statScore = statScore
     itm.score = score
+end
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- Shared Weapon Pair Scoring Helpers (Solvers / Owned Baselines / Upgrade Eval)
+-- ══════════════════════════════════════════════════════════════════════════════
+function sfui.highest.GetTwoHandPairBonus(itm, isClassicSpec, isPvP, isClassicCaster)
+    if isClassicCaster then
+        return (itm.ilvl or 1) * 0.05
+    end
+    local mult = isClassicSpec and 10 or (isPvP and 100 or 1000)
+    local bonus = (itm.ilvl or 1) * mult
+    if isClassicSpec then
+        bonus = bonus + sfui.highest.GetClassicQualityBonus(itm.quality or 1)
+    end
+    return bonus
+end
+
+function sfui.highest.IsDualWieldOffhand(oh, rule)
+    return oh ~= nil and (
+        oh.itemEquipLoc == "INVTYPE_WEAPON"
+        or oh.itemEquipLoc == "INVTYPE_WEAPONOFFHAND"
+        or (oh.itemEquipLoc == "INVTYPE_2HWEAPON" and rule and rule.weaps and rule.weaps["2H_Dual"] == true)
+    )
+end
+
+function sfui.highest.GetOffhandPairScore(oh, rule, context)
+    if not oh then return 0 end
+    local isClassicSpec = context and context.isClassicSpec
+    local isTank = context and context.isTank
+    local isHeal = context and context.isHeal
+    local isClassicCaster = sfui.highest.IsClassicCasterContext(rule, context)
+    local isDualWield = sfui.highest.IsDualWieldOffhand(oh, rule)
+    if isClassicSpec and not isTank and not isHeal and not isClassicCaster and not isDualWield then
+        return oh.statScore or 0
+    end
+    return oh.score or 0
+end
+
+function sfui.highest.ComputeWeaponPairComparison(best2H, best1H, bestOH, rule, context)
+    local isClassicSpec = context and context.isClassicSpec
+    local isPvP = context and context.isPvP
+    local isTank = context and context.isTank
+    local isHeal = context and context.isHeal
+    local isClassicCaster = sfui.highest.IsClassicCasterContext(rule, context)
+    local isDualWield = sfui.highest.IsDualWieldOffhand(bestOH, rule)
+    local score2H = best2H and best2H.score or 0
+    local ohEff = sfui.highest.GetOffhandPairScore(bestOH, rule, context)
+    local scoreDual = (best1H and best1H.score or 0) + ohEff
+    local isNonDWPhysicalOH = isClassicSpec and not isTank and not isHeal and not isClassicCaster and not isDualWield
+    if best2H and bestOH and not isNonDWPhysicalOH then
+        score2H = score2H + sfui.highest.GetTwoHandPairBonus(best2H, isClassicSpec, isPvP, isClassicCaster)
+    end
+    return score2H, scoreDual
 end

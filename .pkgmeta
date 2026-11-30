@@ -11,6 +11,7 @@ externals:
 package-as: sfui
 move-folders:
   sfui/sfuibug: sfuibug
+  sfui/sfui_options: sfui_options
   sfui/sfui_overlay_maps: sfui_overlay_maps
   sfui/sfui_dungeon_maps: sfui_dungeon_maps
 enable-nolib-creation: no

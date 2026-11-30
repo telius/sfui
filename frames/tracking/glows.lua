@@ -62,31 +62,25 @@ function sfui.glows.resolve_config(entrySettings, panelConfig, targetTable)
     return cfg
 end
 
--- Alpha hook system (prevents LCG from overriding our alpha)
-local function HookGlowAlpha(glowFrame, parentIcon)
-    if not glowFrame or glowFrame._sfuiAlphaHooked then return end
-
-    -- Safely hook — LibCustomGlow internals may change between versions
-    local ok = pcall(function()
-        glowFrame._sfuiAlphaHooked = true
-
-        local origSetAlpha = glowFrame.SetAlpha
-        if not origSetAlpha then return end
-
-        glowFrame.SetAlpha = function(self, alpha)
-            local parent = self:GetParent()
-            if parent and parent._sfuiForcedGlowAlpha then
-                origSetAlpha(self, parent._sfuiForcedGlowAlpha)
-            else
-                origSetAlpha(self, alpha)
-            end
+local function GlowForcedSetAlpha(self, alpha)
+    local parent = self:GetParent()
+    if self._sfuiOrigSetAlpha then
+        if parent and parent._sfuiForcedGlowAlpha then
+            self._sfuiOrigSetAlpha(self, parent._sfuiForcedGlowAlpha)
+        else
+            self._sfuiOrigSetAlpha(self, alpha)
         end
-    end)
-
-    if not ok then
-        -- Silently fail — glow will work, just without alpha control
-        glowFrame._sfuiAlphaHooked = false
     end
+end
+
+-- Alpha hook system (prevents LCG from overriding our alpha)
+local function HookGlowAlpha(glowFrame)
+    if not glowFrame or glowFrame._sfuiAlphaHooked then return end
+    if type(glowFrame.SetAlpha) ~= "function" then return end
+
+    glowFrame._sfuiAlphaHooked = true
+    glowFrame._sfuiOrigSetAlpha = glowFrame.SetAlpha
+    glowFrame.SetAlpha = GlowForcedSetAlpha
 end
 
 -- Start glow with specified configuration

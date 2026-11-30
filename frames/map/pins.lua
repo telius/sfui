@@ -1362,7 +1362,11 @@ local function InitPinEngine()
         sfui.events.RegisterEvent("ZONE_CHANGED", OnStateChanged)
         sfui.events.RegisterEvent("ZONE_CHANGED_NEW_AREA", OnStateChanged)
         sfui.events.RegisterEvent("PLAYER_ENTERING_WORLD", OnStateChanged)
-        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", OnStateChanged)
+        if sfui.events.RegisterMessage then
+            sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", OnStateChanged)
+        else
+            sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", OnStateChanged)
+        end
         if sfui.events.RegisterMessage and sfui.queststate then
             sfui.events.RegisterMessage("SFUI_QUEST_STATE_UPDATED", OnQuestStateChanged)
         else

@@ -64,6 +64,14 @@ function sfui.options.RegisterTab(tabDef)
     table_insert(registered_tabs, tabDef)
 end
 
+if sfui.options._pendingTabs then
+    for i = 1, #sfui.options._pendingTabs do
+        sfui.options.RegisterTab(sfui.options._pendingTabs[i])
+    end
+    sfui.options._pendingTabs = nil
+end
+sfui.options._realLoaded = true
+
 function sfui.options.GetRegisteredTabs()
     return registered_tabs
 end
@@ -89,7 +97,7 @@ local function _options_err_handler(err)
     if _G.sfuibug and _G.sfuibug.RecordError then
         _G.sfuibug.RecordError({
             module = "options",
-            file = "frames/options/options.lua",
+            file = "sfui_options/options.lua",
             label = _activeOptErrLabel .. ":" .. tostring(_activeOptErrTab),
         }, err, stack)
     elseif _G.geterrorhandler then
@@ -726,40 +734,6 @@ function sfui.open_options_panel(tabName)
     end
 end
 
--- ─────────────────────────────────────────────────────────────────────────────
---  Blizzard Modern Settings Panel Category Registration
--- ─────────────────────────────────────────────────────────────────────────────
-local function register_blizzard_settings()
-    if _G.Settings and _G.Settings.RegisterCanvasLayoutCategory and _G.Settings.RegisterAddOnCategory then
-        local canvas = CreateFrame("Frame", "SFUIOptionsBlizzardCanvas", UIParent)
-        canvas:Hide()
-
-        local title = canvas:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-        title:SetPoint("TOPLEFT", 16, -16)
-        title:SetText("|cff6600ffsf|rui")
-
-        local desc = canvas:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
-        desc:SetText("modular and dynamic ui for world of warcraft.")
-
-        local openBtn = CreateFrame("Button", nil, canvas, "UIPanelButtonTemplate")
-        openBtn:SetSize(180, 26)
-        openBtn:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -20)
-        openBtn:SetText("open sfui options")
-        openBtn:SetScript("OnClick", function()
-            if _G.SettingsPanel and _G.SettingsPanel:IsShown() then
-                _G.SettingsPanel:Hide()
-            end
-            sfui.open_options_panel()
-        end)
-
-        local category = Settings.RegisterCanvasLayoutCategory(canvas, "SFUI")
-        Settings.RegisterAddOnCategory(category)
-    end
-end
-
-sfui.events.RegisterEvent("PLAYER_LOGIN", register_blizzard_settings)
-
 function sfui.toggle_options_panel(tabName)
     if not frame then sfui.create_options_panel() end
 
@@ -788,6 +762,8 @@ function sfui.toggle_options_panel(tabName)
     end
 end
 
+sfui.options._realOpen   = sfui.open_options_panel
+sfui.options._realToggle = sfui.toggle_options_panel
 sfui.options.Toggle  = sfui.toggle_options_panel
 sfui.options.Open    = sfui.open_options_panel
 sfui.options.OpenTab = function(tabName)

@@ -964,7 +964,11 @@ local function InitScanEvents()
     sfui.events.RegisterEvent("WEAPON_ENCHANT_CHANGED", on_player_unit_change)
     sfui.events.RegisterEvent("WEAPON_SLOT_CHANGED", on_player_unit_change)
     sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", on_player_unit_change)
-    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_player_unit_change)
+    if sfui.events.RegisterMessage then
+        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", on_player_unit_change)
+    else
+        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_player_unit_change)
+    end
 
     -- Global state events
     sfui.events.RegisterEvent("PLAYER_ENTERING_WORLD", on_player_unit_change)

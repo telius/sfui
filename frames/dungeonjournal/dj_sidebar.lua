@@ -447,9 +447,19 @@ local function ComputeDungeonUpgradeCount(dungeon)
                 seen[id] = true
                 local name, link = common.get_item_info(id)
                 if name then
-                    local eval = sfui.gear.EvaluateItemUpgrade(link or id, activeSpecID, true)
-                    if eval and eval.isUpgrade and not eval.isOffSpec then
-                        count = count + 1
+                    if not sfui.isRetail and sfui.gear.EvaluateItemUpgradeMulti then
+                        local multi = sfui.gear.EvaluateItemUpgradeMulti(link or id, true)
+                        if multi and ((multi.primary and multi.primary.isUpgrade and not multi.primary.isOffSpec)
+                            or (multi.offRoles and #multi.offRoles > 0)
+                            or (multi.resists and #multi.resists > 0))
+                        then
+                            count = count + 1
+                        end
+                    else
+                        local eval = sfui.gear.EvaluateItemUpgrade(link or id, activeSpecID, true)
+                        if eval and eval.isUpgrade and not eval.isOffSpec then
+                            count = count + 1
+                        end
                     end
                 else
                     hasUnloaded = true
@@ -1175,22 +1185,18 @@ if sfui.events and sfui.events.RegisterMessage then
             dirtyRefresh = true
         end
     end)
-    sfui.events.RegisterMessage("SFUI_EQUIPMENT_DELTA", function()
+    local function onSidebarUpgradeContextChanged()
         InvalidateUpgradeCache()
         if IsSidebarVisible() then
             common.debounce("dj_sidebar_upgrades", 0.15, DebouncedSidebarRefresh)
         else
             dirtyRefresh = true
         end
-    end)
-    sfui.events.RegisterMessage("SFUI_ROLE_CONTEXT_CHANGED", function()
-        InvalidateUpgradeCache()
-        if IsSidebarVisible() then
-            common.debounce("dj_sidebar_upgrades", 0.15, DebouncedSidebarRefresh)
-        else
-            dirtyRefresh = true
-        end
-    end)
+    end
+    sfui.events.RegisterMessage("SFUI_EQUIPMENT_DELTA", onSidebarUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_ROLE_CONTEXT_CHANGED", onSidebarUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_GEAR_TRACKED_CHANGED", onSidebarUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_BANK_GEAR_UPDATED", onSidebarUpgradeContextChanged)
     sfui.events.RegisterMessage("SFUI_DJ_SETTING_CHANGED", function(_, key)
         if key == "showAllDungeons" or key == "showHiddenInSidebar" or key == "hiddenDungeons" or key == "restoreAll" then
             if IsSidebarVisible() then

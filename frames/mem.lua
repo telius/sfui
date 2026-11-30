@@ -65,14 +65,16 @@ local function GetDebug(globalName, modName)
             return res
         end
     end
-    if modName and sfui.modules and sfui.modules[modName] and sfui.modules[modName].GetDebugInfo then
-        local ok, res = pcall(function() return sfui.modules[modName]:GetDebugInfo() end)
+    if modName and sfui.modules and sfui.modules[modName] and type(sfui.modules[modName].GetDebugInfo) == "function" then
+        local m = sfui.modules[modName]
+        local ok, res = pcall(m.GetDebugInfo, m)
         if ok and type(res) == "table" then
             return res
         end
     end
     if modName and sfui[modName] and type(sfui[modName].GetDebugInfo) == "function" then
-        local ok, res = pcall(function() return sfui[modName]:GetDebugInfo() end)
+        local m = sfui[modName]
+        local ok, res = pcall(m.GetDebugInfo, m)
         if ok and type(res) == "table" then
             return res
         end
