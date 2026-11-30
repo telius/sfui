@@ -689,6 +689,24 @@ sfui.options.RegisterTab({
         end, "automatically snapshots slots per spec and diffs/restores missing slots on spec swaps without touching shared bars.")
         auto_swap_cb:SetPoint("TOPLEFT", presetsSummary, "BOTTOMLEFT", 0, -8)
 
+        local disable_autopush_cb
+        if not sfui.isRetail then
+            disable_autopush_cb = create_checkbox(panel, "disable blizzard auto-add spells to bars", function()
+                local cfg = get_mod_cfg()
+                return cfg.disableAutoPush ~= false
+            end, function(val)
+                local cfg = get_mod_cfg()
+                cfg.disableAutoPush = val
+                if sfui.db and sfui.db.Set then
+                    sfui.db.Set("actionbars", "disableAutoPush", val)
+                end
+                if sfui.actionbars and sfui.actionbars.ApplyAutoPushSetting then
+                    sfui.actionbars.ApplyAutoPushSetting()
+                end
+            end, "prevents blizzard from auto-placing newly learned or dual-spec spells onto your actionbars (disables autopushspelltoactionbar and the fly-in intro animation).")
+            disable_autopush_cb:SetPoint("TOPLEFT", auto_swap_cb, "BOTTOMLEFT", 0, -6)
+        end
+
         local function getSpecBindingOptions()
             local opts = {
                 { value = "auto", text = "auto (remember spec)" },
@@ -707,8 +725,8 @@ sfui.options.RegisterTab({
             { index = 2, label = "spec 2" },
         }
 
-        local firstColAnchor = auto_swap_cb
-        local lastCol1Anchor = auto_swap_cb
+        local firstColAnchor = disable_autopush_cb or auto_swap_cb
+        local lastCol1Anchor = disable_autopush_cb or auto_swap_cb
         for idx, specInfo in ipairs(specList) do
             local col = (idx - 1) % 2
             local rowIdx = math.floor((idx - 1) / 2)
@@ -987,6 +1005,10 @@ sfui.options.RegisterTab({
             if lowrank_cb and lowrank_cb.SetChecked then
                 local cfg = get_mod_cfg()
                 lowrank_cb:SetChecked(cfg.showLowRankBadge ~= false)
+            end
+            if disable_autopush_cb and disable_autopush_cb.SetChecked then
+                local cfg = get_mod_cfg()
+                disable_autopush_cb:SetChecked(cfg.disableAutoPush ~= false)
             end
             if mover_btn and mover_btn.RefreshMoversText then
                 mover_btn:RefreshMoversText()

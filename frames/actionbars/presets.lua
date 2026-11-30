@@ -1055,6 +1055,10 @@ local function on_spec_changed()
     end
     lastSeenSpec = newSpec
 
+    if sfui.actionbars and sfui.actionbars.ApplyAutoPushSetting then
+        sfui.actionbars.ApplyAutoPushSetting()
+    end
+
     local charDB = presets.GetCharDB()
     if not charDB.enabled then return end
 
@@ -1135,4 +1139,6 @@ if sfui.events and sfui.events.RegisterEvent then
     sfui.events.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", on_spec_changed)
     sfui.events.RegisterEvent("PLAYER_SPECIALIZATION_CHANGED", on_spec_changed)
     sfui.events.RegisterEvent("SPELLS_CHANGED", on_spells_changed)
+    sfui.events.RegisterEvent("SPELL_PUSHED_TO_ACTIONBAR", on_spells_changed)
+    sfui.events.RegisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR", on_spells_changed)
 end

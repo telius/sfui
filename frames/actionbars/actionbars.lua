@@ -26,6 +26,134 @@ if not hiddenParent then
 end
 
 local _editModeCallbacksRegistered = false
+local settingAutoPushCVar = false
+
+local function is_secret(v)
+    if sfui.safety and sfui.safety.issecretvalue then
+        return sfui.safety.issecretvalue(v)
+    end
+    if sfui.common and sfui.common.issecretvalue then
+        return sfui.common.issecretvalue(v)
+    end
+    if _G.issecretvalue then
+        return _G.issecretvalue(v)
+    end
+    return false
+end
+
+local function is_auto_push_disabled()
+    if sfui.isRetail then return false end
+    local dbCfg = sfui.db and sfui.db.Get and sfui.db.Get("actionbars")
+    if type(dbCfg) == "table" and dbCfg.disableAutoPush ~= nil then
+        return dbCfg.disableAutoPush ~= false
+    end
+    if _G.SfuiDB and type(_G.SfuiDB.actionbars) == "table" and _G.SfuiDB.actionbars.disableAutoPush ~= nil then
+        return _G.SfuiDB.actionbars.disableAutoPush ~= false
+    end
+    local defCfg = sfui.config and sfui.config.actionbars
+    if type(defCfg) == "table" and defCfg.disableAutoPush ~= nil then
+        return defCfg.disableAutoPush ~= false
+    end
+    return true
+end
+
+local function stop_anim_group(group)
+    if group and group.Stop then
+        group:Stop()
+    end
+end
+
+local function abort_intro_tracker(tracker)
+    if not tracker then return end
+    if tracker.UnregisterEvent then
+        tracker:UnregisterEvent("SPELL_PUSHED_TO_ACTIONBAR")
+        tracker:UnregisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR")
+    end
+    if type(tracker.iconList) ~= "table" then return end
+
+    local abortIntro = _G.C_SpellBook and _G.C_SpellBook.AbortSpellIntro
+    local clearHighlight = _G.ClearNewActionHighlight
+    for _, iconIntro in pairs(tracker.iconList) do
+        if type(iconIntro) == "table" and not iconIntro.isFree then
+            if iconIntro.trail1 then stop_anim_group(iconIntro.trail1.flyin) end
+            if iconIntro.trail2 then stop_anim_group(iconIntro.trail2.flyin) end
+            if iconIntro.trail3 then stop_anim_group(iconIntro.trail3.flyin) end
+            if iconIntro.icon then
+                stop_anim_group(iconIntro.icon.flyin)
+                stop_anim_group(iconIntro.icon.glow)
+                local spellID = iconIntro.icon.spellID
+                if abortIntro and spellID ~= nil and not is_secret(spellID) and type(spellID) == "number" and spellID > 0 then
+                    abortIntro(spellID)
+                end
+                local slot = iconIntro.icon.slot
+                if clearHighlight and slot ~= nil and not is_secret(slot) and type(slot) == "number" and slot > 0 then
+                    clearHighlight(slot, true)
+                end
+            end
+            iconIntro.isFree = true
+            if iconIntro.Hide then
+                iconIntro:Hide()
+            end
+        end
+    end
+end
+
+local function restore_intro_tracker(tracker)
+    if not tracker or not tracker.RegisterEvent then return end
+    local disabledByRule = false
+    local cgr = _G.C_GameRules
+    local enumRule = _G.Enum and _G.Enum.GameRule and _G.Enum.GameRule.ActionbarIconIntroDisabled
+    if cgr and cgr.IsGameRuleActive and enumRule then
+        disabledByRule = cgr.IsGameRuleActive(enumRule) == true
+    end
+    if not disabledByRule then
+        tracker:RegisterEvent("SPELL_PUSHED_TO_ACTIONBAR")
+        tracker:RegisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR")
+    end
+end
+
+local function set_auto_push_cvar(targetVal)
+    if InCombatLockdown and InCombatLockdown() then
+        if sfui.safety and sfui.safety.DeferOutOfCombat then
+            sfui.safety.DeferOutOfCombat("actionbars_autopush_cvar", sfui.safety.OOC_P1, function()
+                if sfui.actionbars and sfui.actionbars.ApplyAutoPushSetting then
+                    sfui.actionbars.ApplyAutoPushSetting()
+                end
+            end)
+        elseif sfui.common and sfui.common.run_after_combat then
+            sfui.common.run_after_combat(function()
+                if sfui.actionbars and sfui.actionbars.ApplyAutoPushSetting then
+                    sfui.actionbars.ApplyAutoPushSetting()
+                end
+            end)
+        end
+        return
+    end
+
+    local getCVar = (_G.C_CVar and _G.C_CVar.GetCVar) or _G.GetCVar
+    local setCVar = (_G.C_CVar and _G.C_CVar.SetCVar) or _G.SetCVar
+    if not getCVar or not setCVar then return end
+
+    local cur = getCVar("AutoPushSpellToActionBar")
+    if cur ~= nil and not is_secret(cur) and _G.tostring(cur) ~= targetVal then
+        settingAutoPushCVar = true
+        setCVar("AutoPushSpellToActionBar", targetVal)
+        settingAutoPushCVar = false
+    end
+end
+
+function sfui.actionbars.ApplyAutoPushSetting()
+    if sfui.isRetail then return end
+    if is_auto_push_disabled() then
+        set_auto_push_cvar("0")
+        abort_intro_tracker(_G.IconIntroTracker)
+        abort_intro_tracker(_G.GamepadIconIntroTracker)
+    else
+        set_auto_push_cvar("1")
+        restore_intro_tracker(_G.IconIntroTracker)
+        restore_intro_tracker(_G.GamepadIconIntroTracker)
+    end
+end
 
 local function SilenceSelection(selection)
     if not selection then return end
@@ -273,19 +401,53 @@ if sfui.events and sfui.events.RegisterEvent then
     end)
     sfui.events.RegisterEvent("PLAYER_ENTERING_WORLD", function()
         C_Timer.After(0, suppress_blizzard_actionbars)
+        sfui.actionbars.ApplyAutoPushSetting()
     end)
     sfui.events.RegisterEvent("UPDATE_BINDINGS", function()
         C_Timer.After(0, suppress_blizzard_actionbars)
     end)
     sfui.events.RegisterEvent("PLAYER_REGEN_ENABLED", function()
         suppress_blizzard_actionbars()
+        sfui.actionbars.ApplyAutoPushSetting()
     end)
     sfui.events.RegisterEvent("ADDON_LOADED", function(event, addonLoaded)
         if addonLoaded == "Blizzard_ActionBar" or addonLoaded == "Blizzard_EditMode" then
             HookEditModeActionBars()
             C_Timer.After(0, suppress_blizzard_actionbars)
+            sfui.actionbars.ApplyAutoPushSetting()
+        elseif addonLoaded == "Blizzard_GamepadActionBars" or addonLoaded == "Blizzard_NewPlayerExperience" then
+            sfui.actionbars.ApplyAutoPushSetting()
         end
     end)
+    if not sfui.isRetail then
+        local function on_spell_pushed(_, spellID, slotIndex)
+            if not is_auto_push_disabled() then return end
+            abort_intro_tracker(_G.IconIntroTracker)
+            abort_intro_tracker(_G.GamepadIconIntroTracker)
+            local abortIntro = _G.C_SpellBook and _G.C_SpellBook.AbortSpellIntro
+            if abortIntro and spellID ~= nil and not is_secret(spellID) and _G.type(spellID) == "number" and spellID > 0 then
+                abortIntro(spellID)
+            end
+            local clearHighlight = _G.ClearNewActionHighlight
+            if clearHighlight and slotIndex ~= nil and not is_secret(slotIndex) and _G.type(slotIndex) == "number" and slotIndex > 0 then
+                clearHighlight(slotIndex, true)
+            end
+        end
+        sfui.events.RegisterEvent("SPELL_PUSHED_TO_ACTIONBAR", on_spell_pushed)
+        sfui.events.RegisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR", on_spell_pushed)
+        sfui.events.RegisterEvent("CVAR_UPDATE", function(_, cvarName, value)
+            if settingAutoPushCVar or not is_auto_push_disabled() then return end
+            if _G.type(cvarName) == "string" and not is_secret(cvarName)
+                and string.lower(cvarName) == "autopushspelltoactionbar"
+                and _G.tostring(value) ~= "0" then
+                if _G.C_Timer and _G.C_Timer.After then
+                    _G.C_Timer.After(0, sfui.actionbars.ApplyAutoPushSetting)
+                else
+                    sfui.actionbars.ApplyAutoPushSetting()
+                end
+            end
+        end)
+    end
 end
 
 
@@ -353,6 +515,7 @@ sfui.RegisterModule("actionbars", {
         if modCfg.enabled == false then return end
 
         suppress_blizzard_actionbars()
+        sfui.actionbars.ApplyAutoPushSetting()
         sfui.actionbars.CreateBars()
     end,
 
@@ -370,6 +533,10 @@ sfui.RegisterModule("actionbars", {
             if sfui.actionbars and sfui.actionbars.SetButtonsLocked then
                 sfui.actionbars.SetButtonsLocked(value)
             end
+            return
+        end
+        if key == "disableAutoPush" then
+            sfui.actionbars.ApplyAutoPushSetting()
             return
         end
 

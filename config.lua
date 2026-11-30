@@ -1186,6 +1186,7 @@ sfui.config = {
         showCounts         = true,
         showMacroNames     = false,
         showLowRankBadge   = true,
+        disableAutoPush    = true,
         outOfRangeColoring = "button", -- "button", "hotkey", "none"
         restingAlpha       = 0,
         activeAlpha        = 1,
