@@ -192,10 +192,17 @@ local function OnRewardEnter(self)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("|cff888888<shift-click to link · ctrl-click to view>|r", 0.6, 0.6, 0.6)
     GameTooltip:Show()
+    if sfui.dungeonjournal and sfui.dungeonjournal.ShowCompareTooltip then
+        sfui.dungeonjournal.ShowCompareTooltip(GameTooltip, false)
+    end
 end
 
 local function OnRewardLeave()
-    GameTooltip:Hide()
+    if sfui.dungeonjournal and sfui.dungeonjournal.HideCompareTooltip then
+        sfui.dungeonjournal.HideCompareTooltip(GameTooltip)
+    else
+        GameTooltip:Hide()
+    end
 end
 
 local function OnRewardClick(self, mouseBtn)

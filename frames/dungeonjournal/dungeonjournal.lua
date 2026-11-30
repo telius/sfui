@@ -643,6 +643,31 @@ local function HandleItemClick(btn, mouseBtn, itemID)
 end
 sfui.dungeonjournal.HandleItemClick = HandleItemClick
 
+local function ShowCompareTooltip(tip, skipCompare)
+    if not tip then return end
+    if _G.GameTooltip_HideShoppingTooltips then
+        _G.GameTooltip_HideShoppingTooltips(tip)
+    end
+    if skipCompare then return end
+    local primaryInfo = tip.GetPrimaryTooltipInfo and tip:GetPrimaryTooltipInfo()
+    if primaryInfo then
+        primaryInfo.compareItem = true
+    end
+    if _G.GameTooltip_ShowCompareItem then
+        _G.GameTooltip_ShowCompareItem(tip)
+    end
+end
+sfui.dungeonjournal.ShowCompareTooltip = ShowCompareTooltip
+
+local function HideCompareTooltip(tip)
+    if not tip then return end
+    if _G.GameTooltip_HideShoppingTooltips then
+        _G.GameTooltip_HideShoppingTooltips(tip)
+    end
+    tip:Hide()
+end
+sfui.dungeonjournal.HideCompareTooltip = HideCompareTooltip
+
 local function IsQuestCompleted(questID)
     if not questID then return false end
     local qs = sfui.queststate
