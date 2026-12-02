@@ -3364,9 +3364,9 @@ end
 local function is_objective_text_finished(txt, isFinFlag)
     if isFinFlag == 1 or isFinFlag == true then return true end
     if type(txt) ~= "string" then return false end
-    local cur, max = string_match(txt, "(%d+)%s*/%s*(%d+)")
+    local cur, max = string_match(txt, "(%d[%d,]*)%s*/%s*(%d[%d,]*)")
     if cur and max then
-        local nCur, nMax = tonumber(cur), tonumber(max)
+        local nCur, nMax = tonumber((cur:gsub(",", ""))), tonumber((max:gsub(",", "")))
         if nCur and nMax and nMax > 0 and nCur >= nMax then
             return true
         end
@@ -3377,8 +3377,8 @@ end
 local function has_objective_text_progress(txt, isFinFlag)
     if is_objective_text_finished(txt, isFinFlag) then return true end
     if type(txt) ~= "string" then return false end
-    local cur = string_match(txt, "(%d+)%s*/%s*%d+")
-    if cur and (tonumber(cur) or 0) > 0 then
+    local cur = string_match(txt, "(%d[%d,]*)%s*/%s*%d[%d,]*")
+    if cur and (tonumber((cur:gsub(",", ""))) or 0) > 0 then
         return true
     end
     local pct = string_match(txt, "(%d+)%%")

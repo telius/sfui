@@ -451,9 +451,9 @@ local function IsObjectiveFinished(txt, finFlag)
     end
     if finFlag == 1 or finFlag == true then return true end
     if type(txt) ~= "string" then return false end
-    local cur, max = string_match(txt, "(%d+)%s*/%s*(%d+)")
+    local cur, max = string_match(txt, "(%d[%d,]*)%s*/%s*(%d[%d,]*)")
     if cur and max then
-        local nCur, nMax = tonumber(cur), tonumber(max)
+        local nCur, nMax = tonumber((cur:gsub(",", ""))), tonumber((max:gsub(",", "")))
         if nCur and nMax and nMax > 0 and nCur >= nMax then
             return true
         end
@@ -464,8 +464,8 @@ end
 local function HasObjectiveProgress(txt, finFlag)
     if IsObjectiveFinished(txt, finFlag) then return true end
     if type(txt) ~= "string" then return false end
-    local cur = string_match(txt, "(%d+)%s*/%s*%d+")
-    if cur and (tonumber(cur) or 0) > 0 then return true end
+    local cur = string_match(txt, "(%d[%d,]*)%s*/%s*%d[%d,]*")
+    if cur and (tonumber((cur:gsub(",", ""))) or 0) > 0 then return true end
     local pct = string_match(txt, "(%d+)%%")
     if pct and (tonumber(pct) or 0) > 0 then return true end
     return false
@@ -475,14 +475,15 @@ local function MakeParsedFraction(label, cur, max)
     local cleanLabel = string_gsub(label or "", "[:%s]+$", "")
     if cleanLabel == "" then return nil end
     local low = string_lower(cleanLabel)
+    local nCur = tonumber((cur:gsub(",", "")))
     return {
         key       = low,
         label     = low,
         kind      = "fraction",
-        cur       = tonumber(cur),
-        max       = tonumber(max),
+        cur       = nCur,
+        max       = tonumber((max:gsub(",", ""))),
         valueText = cur .. "/" .. max,
-        shortVal  = tostring(tonumber(cur) or cur),
+        shortVal  = tostring(nCur or cur),
     }
 end
 
@@ -506,11 +507,11 @@ local function ParseObjectiveProgress(rawText)
     clean = string_gsub(clean, "^[%-•*]%s*", "")
     clean = string_gsub(clean, "%s+$", "")
 
-    local sLabel, sCur, sMax = string_match(clean, "^(.-)%s*:?%s*(%d+)%s*/%s*(%d+)%s*$")
+    local sLabel, sCur, sMax = string_match(clean, "^(.-)%s*:?%s*(%d[%d,]*)%s*/%s*(%d[%d,]*)%s*$")
     local parsed = sLabel and MakeParsedFraction(sLabel, sCur, sMax)
     if parsed then return parsed end
 
-    local pCur, pMax, pRest = string_match(clean, "^(%d+)%s*/%s*(%d+)%s+(.+)$")
+    local pCur, pMax, pRest = string_match(clean, "^(%d[%d,]*)%s*/%s*(%d[%d,]*)%s+(.+)$")
     parsed = pCur and MakeParsedFraction(pRest, pCur, pMax)
     if parsed then return parsed end
 

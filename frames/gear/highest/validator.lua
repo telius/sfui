@@ -462,7 +462,8 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
             for _, line in ipairs(tooltipData.lines) do
                 local text = line.leftText
                 if text and type(text) == "string" then
-                    local tVal = tonumber(text:match("Item Level (%d+)"))
+                    local tMatch = text:match("Item Level (%d[%d,]*)")
+                    local tVal = tMatch and tonumber((tMatch:gsub(",", ""))) or nil
                     if tVal and tVal > itemLevel then
                         itemLevel = tVal
                     end

@@ -1602,13 +1602,13 @@ local function SyncActivePanel(forcedFloor)
     if bossPanel then bossPanel:SetShown(effMode == "bosses") end
     if questPanel then questPanel:SetShown(effMode == "quests") end
 
+    UpdateTabHighlights()
+
     if effMode == "bosses" and EnsureBossesInitialized then
         EnsureBossesInitialized()
     elseif effMode == "quests" and EnsureQuestsInitialized then
         EnsureQuestsInitialized()
     end
-
-    UpdateTabHighlights()
 
     if effMode == "map" then
         RefreshMapView(forcedFloor)
@@ -1760,18 +1760,18 @@ end
 
 EnsureBossesInitialized = function()
     if bossesInitialized or not frame then return end
-    bossesInitialized = true
     if sfui.dungeonjournal._initBosses and initPayload then
         sfui.dungeonjournal._initBosses(initPayload)
     end
+    bossesInitialized = true
 end
 
 EnsureQuestsInitialized = function()
     if questsInitialized or not frame then return end
-    questsInitialized = true
     if sfui.dungeonjournal._initQuests and initPayload then
         sfui.dungeonjournal._initQuests(initPayload)
     end
+    questsInitialized = true
 end
 
 local function GetCurrentInstanceDungeon()

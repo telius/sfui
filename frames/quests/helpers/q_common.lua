@@ -371,9 +371,9 @@ local tostring = tostring
 function QuestCommon.IsObjectiveTextFinished(txt, isFinFlag)
     if isFinFlag == 1 or isFinFlag == true then return true end
     if type(txt) ~= "string" then return false end
-    local cur, max = txt:match("(%d+)%s*/%s*(%d+)")
+    local cur, max = txt:match("(%d[%d,]*)%s*/%s*(%d[%d,]*)")
     if cur and max then
-        local nCur, nMax = tonumber(cur), tonumber(max)
+        local nCur, nMax = tonumber((cur:gsub(",", ""))), tonumber((max:gsub(",", "")))
         if nCur and nMax and nMax > 0 and nCur >= nMax then
             return true
         end

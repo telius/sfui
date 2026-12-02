@@ -453,6 +453,46 @@ local function parse_resist_tooltip_line(clean, baseOut, equipOut, isGreenLine)
     end
 end
 
+local function parse_grouped_int(s)
+    if not s then return nil end
+    return tonumber((s:gsub("[,%.]", "")))
+end
+
+local function parse_grouped_float(s)
+    if not s then return nil end
+    s = s:gsub("[,%.]+$", "")
+    if s:find(",") and s:find("%.") then
+        if s:find(",") < s:find("%.") then
+            return tonumber((s:gsub(",", "")))
+        end
+        return tonumber((s:gsub("%.", ""):gsub(",", ".")))
+    elseif s:find(",") then
+        if s:match("^%d+(,%d%d%d)+$") then
+            return tonumber((s:gsub(",", "")))
+        end
+        return tonumber((s:gsub(",", ".")))
+    end
+    return tonumber(s)
+end
+
+local function parse_shield_line(clean, armor, block)
+    if armor == 0 and not clean:find("[Pp]enetration") then
+        local a = clean:match("^(%d[%d,%.]*)%s+[Aa]rmor")
+            or clean:match("%+(%d[%d,%.]*)%s+[Aa]rmor")
+            or clean:match("[Ee]quip:%s*[Ii]ncreases armor by (%d[%d,%.]*)")
+        local av = parse_grouped_int(a)
+        if av and av > 0 then armor = av end
+    end
+    if block == 0 then
+        local b = clean:match("^(%d[%d,%.]*)%s+[Bb]lock")
+            or clean:match("[Ii]ncreases the block value of your shield by (%d[%d,%.]*)")
+            or clean:match("%+(%d[%d,%.]*)%s+[Bb]lock%s+[Vv]alue")
+        local bv = parse_grouped_int(b)
+        if bv and bv > 0 then block = bv end
+    end
+    return armor, block
+end
+
 function sfui.items.parse_tooltip_stat_line(lineText, stats)
     if not lineText or type(lineText) ~= "string" or not stats then return false end
     local clean = strip_colors(lineText, true)
@@ -465,13 +505,13 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
     end
 
     -- 1. Classic Spell Power / Spell Damage and Healing (e.g. Scepter of the Abandoned)
-    local sp = clean:match("[Ii]ncreases damage and healing .-by up to (%d+)")
-        or clean:match("[Ii]ncreases damage and healing .-by (%d+)")
-        or clean:match("%+(%d+)%s+[Ss]pell%s+[Dd]amage%s+and%s+[Hh]ealing")
-        or clean:match("%+(%d+)%s+[Dd]amage%s+and%s+[Hh]ealing%s+[Ss]pells")
-        or clean:match("%+(%d+)%s+[Ss]pell%s+[Pp]ower")
+    local sp = clean:match("[Ii]ncreases damage and healing .-by up to (%d[%d,%.]*)")
+        or clean:match("[Ii]ncreases damage and healing .-by (%d[%d,%.]*)")
+        or clean:match("%+(%d[%d,%.]*)%s+[Ss]pell%s+[Dd]amage%s+and%s+[Hh]ealing")
+        or clean:match("%+(%d[%d,%.]*)%s+[Dd]amage%s+and%s+[Hh]ealing%s+[Ss]pells")
+        or clean:match("%+(%d[%d,%.]*)%s+[Ss]pell%s+[Pp]ower")
     if sp then
-        local v = tonumber(sp)
+        local v = parse_grouped_int(sp)
         if v and v > 0 then
             stats["ITEM_MOD_SPELL_POWER_SHORT"] = math.max(stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0, v)
         end
@@ -479,12 +519,12 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
 
     -- 2. Pure healing done
     if not sp then
-        local heal = clean:match("[Ii]ncreases healing .-by up to (%d+)")
-            or clean:match("[Ii]ncreases healing .-by (%d+)")
-            or clean:match("%+(%d+)%s+[Hh]ealing%s+[Ss]pells")
-            or clean:match("%+(%d+)%s+[Hh]ealing$")
+        local heal = clean:match("[Ii]ncreases healing .-by up to (%d[%d,%.]*)")
+            or clean:match("[Ii]ncreases healing .-by (%d[%d,%.]*)")
+            or clean:match("%+(%d[%d,%.]*)%s+[Hh]ealing%s+[Ss]pells")
+            or clean:match("%+(%d[%d,%.]*)%s+[Hh]ealing$")
         if heal then
-            local v = tonumber(heal)
+            local v = parse_grouped_int(heal)
             if v and v > 0 then
                 stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0, v)
             end
@@ -492,10 +532,10 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
     end
 
     -- 3. TBC hybrid style (healing X and damage Y)
-    local tbcHeal, tbcDmg = clean:match("[Ii]ncreases healing .-by up to (%d+).-and damage .-by up to (%d+)")
+    local tbcHeal, tbcDmg = clean:match("[Ii]ncreases healing .-by up to (%d[%d,%.]*).-and damage .-by up to (%d[%d,%.]*)")
     if tbcHeal and tbcDmg then
-        local vH = tonumber(tbcHeal)
-        local vD = tonumber(tbcDmg)
+        local vH = parse_grouped_int(tbcHeal)
+        local vD = parse_grouped_int(tbcDmg)
         if vH and vH > 0 then
             stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0, vH)
         end
@@ -505,22 +545,22 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
     end
 
     -- 4. MP5 (Restores X mana per 5 sec)
-    local mp5 = clean:match("[Rr]estores (%d+) mana")
-        or clean:match("%+(%d+)%s+[Mm]ana%s+[Pp]er%s+5")
-        or clean:match("%+(%d+)%s+[Mm]ana%s+[Ee]very%s+5")
+    local mp5 = clean:match("[Rr]estores (%d[%d,%.]*) mana")
+        or clean:match("%+(%d[%d,%.]*)%s+[Mm]ana%s+[Pp]er%s+5")
+        or clean:match("%+(%d[%d,%.]*)%s+[Mm]ana%s+[Ee]very%s+5")
     if mp5 then
-        local v = tonumber(mp5)
+        local v = parse_grouped_int(mp5)
         if v and v > 0 then
             stats["ITEM_MOD_MANA_REGENERATION_SHORT"] = math.max(stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0, v)
         end
     end
 
     -- 5. School-specific spell damage (Shadow, Fire, Frost, Holy, Nature, Arcane)
-    local schoolDmg = clean:match("[Ii]ncreases damage done by %a+ spells .-by up to (%d+)")
-        or clean:match("[Ii]ncreases damage done by %a+ spells .-by (%d+)")
-        or clean:match("%+(%d+)%s+%a+%s+[Ss]pell%s+[Dd]amage")
+    local schoolDmg = clean:match("[Ii]ncreases damage done by %a+ spells .-by up to (%d[%d,%.]*)")
+        or clean:match("[Ii]ncreases damage done by %a+ spells .-by (%d[%d,%.]*)")
+        or clean:match("%+(%d[%d,%.]*)%s+%a+%s+[Ss]pell%s+[Dd]amage")
     if schoolDmg then
-        local v = tonumber(schoolDmg)
+        local v = parse_grouped_int(schoolDmg)
         if v and v > 0 then
             stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0, v)
         end
@@ -547,11 +587,11 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
     end
 
     -- 8. Armor Penetration
-    local arp = clean:match("[Yy]our attacks ignore (%d+) of your opponent's armor")
-        or clean:match("[Ii]ncreases armor penetration by (%d+)")
-        or clean:match("%+(%d+)%s+[Aa]rmor%s+[Pp]enetration")
+    local arp = clean:match("[Yy]our attacks ignore (%d[%d,%.]*) of your opponent's armor")
+        or clean:match("[Ii]ncreases armor penetration by (%d[%d,%.]*)")
+        or clean:match("%+(%d[%d,%.]*)%s+[Aa]rmor%s+[Pp]enetration")
     if arp then
-        local v = tonumber(arp)
+        local v = parse_grouped_int(arp)
         if v and v > 0 then
             stats["ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT"] = math.max(stats["ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT"] or 0, v)
         end
@@ -595,24 +635,26 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
     end
 
     -- 12. Shield Block Value
-    local bval = clean:match("^(%d+)%s+[Bb]lock")
-        or clean:match("[Ii]ncreases the block value of your shield by (%d+)")
-        or clean:match("%+(%d+)%s+[Bb]lock%s+[Vv]alue")
+    local bval = clean:match("^(%d[%d,%.]*)%s+[Bb]lock")
+        or clean:match("[Ii]ncreases the block value of your shield by (%d[%d,%.]*)")
+        or clean:match("%+(%d[%d,%.]*)%s+[Bb]lock%s+[Vv]alue")
     if bval then
-        local v = tonumber(bval)
+        local v = parse_grouped_int(bval)
         if v and v > 0 then
             stats["ITEM_MOD_BLOCK_VALUE_SHORT"] = math.max(stats["ITEM_MOD_BLOCK_VALUE_SHORT"] or 0, v)
         end
     end
 
     -- 12b. Armor (Base Armor & Bonus Armor)
-    local arm = clean:match("^(%d+)%s+[Aa]rmor")
-        or clean:match("%+(%d+)%s+[Aa]rmor")
-        or clean:match("[Ee]quip:%s*Increases armor by (%d+)")
-    if arm then
-        local v = tonumber(arm)
-        if v and v > 0 then
-            stats["ITEM_MOD_ARMOR_SHORT"] = math.max(stats["ITEM_MOD_ARMOR_SHORT"] or 0, v)
+    if not clean:find("[Pp]enetration") then
+        local arm = clean:match("^(%d[%d,%.]*)%s+[Aa]rmor")
+            or clean:match("%+(%d[%d,%.]*)%s+[Aa]rmor")
+            or clean:match("[Ee]quip:%s*Increases armor by (%d[%d,%.]*)")
+        if arm then
+            local v = parse_grouped_int(arm)
+            if v and v > 0 then
+                stats["ITEM_MOD_ARMOR_SHORT"] = math.max(stats["ITEM_MOD_ARMOR_SHORT"] or 0, v)
+            end
         end
     end
 
@@ -664,18 +706,18 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
     end
 
     -- 16. Attack Power / Ranged Attack Power
-    local rap = clean:match("%+(%d+)%s+[Rr]anged%s+[Aa]ttack%s+[Pp]ower")
-        or clean:match("[Ii]ncreases ranged attack power by (%d+)")
+    local rap = clean:match("%+(%d[%d,%.]*)%s+[Rr]anged%s+[Aa]ttack%s+[Pp]ower")
+        or clean:match("[Ii]ncreases ranged attack power by (%d[%d,%.]*)")
     if rap then
-        local v = tonumber(rap)
+        local v = parse_grouped_int(rap)
         if v and v > 0 then
             stats["ITEM_MOD_RANGED_ATTACK_POWER_SHORT"] = math.max(stats["ITEM_MOD_RANGED_ATTACK_POWER_SHORT"] or 0, v)
         end
     else
-        local ap = clean:match("%+(%d+)%s+[Aa]ttack%s+[Pp]ower")
-            or clean:match("[Ii]ncreases attack power by (%d+)")
+        local ap = clean:match("%+(%d[%d,%.]*)%s+[Aa]ttack%s+[Pp]ower")
+            or clean:match("[Ii]ncreases attack power by (%d[%d,%.]*)")
         if ap then
-            local v = tonumber(ap)
+            local v = parse_grouped_int(ap)
             if v and v > 0 then
                 stats["ITEM_MOD_ATTACK_POWER_SHORT"] = math.max(stats["ITEM_MOD_ATTACK_POWER_SHORT"] or 0, v)
             end
@@ -992,27 +1034,16 @@ function sfui.items.get_weapon_stats(itemLink)
                                 or cleanLeft:match("([%d%.,]+)%s+[Dd][Pp][Ss]")
                         end
                         if m then
-                            local val
-                            if m:find(",") and m:find("%.") then
-                                if m:find(",") < m:find("%.") then
-                                    val = tonumber((m:gsub(",", ""))) or 0
-                                else
-                                    val = tonumber((m:gsub("%.", ""):gsub(",", "."))) or 0
-                                end
-                            elseif m:find(",") then
-                                val = tonumber((m:gsub(",", "."))) or 0
-                            else
-                                val = tonumber(m) or 0
-                            end
+                            local val = parse_grouped_float(m)
                             if val and val > 0 then dps = val end
                         end
                     end
                     if minDmg == 0 then
-                        local minVal, maxVal = cleanLeft:match("(%d+)%s*%-?%s*(%d+)")
+                        local minVal, maxVal = cleanLeft:match("(%d[%d,%.]*)%s*%-%s*(%d[%d,%.]*)")
                         if minVal and maxVal then
                             if cleanLeft:lower():find("damage") or (right and tostring(right):lower():find("speed")) then
-                                minDmg = tonumber(minVal) or 0
-                                maxDmg = tonumber(maxVal) or 0
+                                minDmg = parse_grouped_int(minVal) or 0
+                                maxDmg = parse_grouped_int(maxVal) or 0
                             end
                         end
                     end
@@ -1055,16 +1086,16 @@ function sfui.items.get_weapon_stats(itemLink)
                                 or cleanLeft:match("([%d%.,]+)%s+[Dd][Pp][Ss]")
                         end
                         if m then
-                            local val = tonumber((m:gsub(",", ".")))
+                            local val = parse_grouped_float(m)
                             if val and val > 0 then dps = val end
                         end
                     end
                     if minDmg == 0 then
-                        local minVal, maxVal = cleanLeft:match("(%d+)%s*%-?%s*(%d+)")
+                        local minVal, maxVal = cleanLeft:match("(%d[%d,%.]*)%s*%-%s*(%d[%d,%.]*)")
                         if minVal and maxVal then
                             if cleanLeft:lower():find("damage") or (right and tostring(right):lower():find("speed")) then
-                                minDmg = tonumber(minVal) or 0
-                                maxDmg = tonumber(maxVal) or 0
+                                minDmg = parse_grouped_int(minVal) or 0
+                                maxDmg = parse_grouped_int(maxVal) or 0
                             end
                         end
                     end
@@ -1112,17 +1143,7 @@ function sfui.items.get_shield_stats(itemLink)
                 if left and type(left) == "string" then
                     local clean = strip_colors(left, true)
                     if clean ~= "" then
-                        if armor == 0 then
-                            local a = clean:match("^(%d+)%s+[Aa]rmor")
-                                or clean:match("%+(%d+)%s+[Aa]rmor")
-                            if a then armor = tonumber(a) or 0 end
-                        end
-                        if block == 0 then
-                            local b = clean:match("^(%d+)%s+[Bb]lock")
-                                or clean:match("[Ii]ncreases the block value of your shield by (%d+)")
-                                or clean:match("%+(%d+)%s+[Bb]lock%s+[Vv]alue")
-                            if b then block = tonumber(b) or 0 end
-                        end
+                        armor, block = parse_shield_line(clean, armor, block)
                     end
                 end
             end
@@ -1146,17 +1167,7 @@ function sfui.items.get_shield_stats(itemLink)
                     if txt and type(txt) == "string" then
                         local clean = strip_colors(txt, true)
                         if clean ~= "" then
-                            if armor == 0 then
-                                local a = clean:match("^(%d+)%s+[Aa]rmor")
-                                    or clean:match("%+(%d+)%s+[Aa]rmor")
-                                if a then armor = tonumber(a) or 0 end
-                            end
-                            if block == 0 then
-                                local b = clean:match("^(%d+)%s+[Bb]lock")
-                                    or clean:match("[Ii]ncreases the block value of your shield by (%d+)")
-                                    or clean:match("%+(%d+)%s+[Bb]lock%s+[Vv]alue")
-                                if b then block = tonumber(b) or 0 end
-                            end
+                            armor, block = parse_shield_line(clean, armor, block)
                         end
                     end
                 end

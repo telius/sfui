@@ -353,7 +353,7 @@ local function UpdateBossButtonWishlist(btn)
     end
 end
 
-UpdateAllBossButtonsWishlistState = function()
+local function UpdateAllBossButtonsWishlistState()
     if not bossButtons then return end
     for _, btn in ipairs(bossButtons) do
         UpdateBossButtonWishlist(btn)

@@ -1206,13 +1206,13 @@ local function OnFactionCombatMsg(msg)
     if not cfg.trackReputation or not msg or IsSecret(msg) then return end
 
     -- Extract faction name and reputation increase
-    local faction, amount = string_match(msg, "Reputation with (.+) increased by (%d+)")
+    local faction, amount = string_match(msg, "Reputation with (.+) increased by (%d[%d,%.]*)")
     if not faction then
-        faction, amount = string_match(msg, "(.+) reputation increased by (%d+)")
+        faction, amount = string_match(msg, "(.+) reputation increased by (%d[%d,%.]*)")
     end
 
     if faction and amount and not IsSecret(faction) and not IsSecret(amount) then
-        local delta = tonumber(amount) or 0
+        local delta = tonumber((amount:gsub("[,%.]", ""))) or 0
         local key = "REP_" .. faction
         local titleStr = string_format("+%d %s", delta, faction)
 

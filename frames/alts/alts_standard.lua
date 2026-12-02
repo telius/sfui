@@ -732,10 +732,10 @@ local function GetQuestStatus(def)
 
         local text = (itInfo and itInfo.text) or (twInfo and twInfo.text)
         if text then
-            local curStr, totStr = string.match(text, "(%d+)%s*/%s*(%d+)")
+            local curStr, totStr = string.match(text, "(%d[%d,]*)%s*/%s*(%d[%d,]*)")
             if curStr then
-                doneCount = tonumber(curStr) or 0
-                targetCap = tonumber(totStr) or targetCap
+                doneCount = tonumber((curStr:gsub(",", ""))) or 0
+                targetCap = tonumber((totStr:gsub(",", ""))) or targetCap
             end
         elseif sbInfo and sbInfo.barValue then
             doneCount = sbInfo.barValue or 0
@@ -768,7 +768,7 @@ local function GetQuestStatus(def)
                         pNum = tonumber(pVal)
                         progressText = pVal .. "%"
                     else
-                        local cur, req = string.match(text, "(%d+)/(%d+)")
+                        local cur, req = string.match(text, "(%d[%d,]*)/(%d[%d,]*)")
                         if cur and req then
                             progressText = cur .. "/" .. req
                         else
@@ -829,7 +829,7 @@ local function GetQuestStatus(def)
                         pNum = tonumber(pVal)
                         progressText = pVal .. "%"
                     else
-                        local cur, req = string.match(text, "(%d+)/(%d+)")
+                        local cur, req = string.match(text, "(%d[%d,]*)/(%d[%d,]*)")
                         if cur and req then
                             progressText = cur .. "/" .. req
                         else

@@ -25,6 +25,7 @@ local QUEST_LIST_W       = 200
 local _G                 = _G
 local CreateFrame        = _G.CreateFrame
 local UnitLevel          = _G.UnitLevel
+local pairs              = _G.pairs
 local ipairs             = _G.ipairs
 local pcall              = _G.pcall
 local tostring           = _G.tostring
@@ -338,6 +339,101 @@ end
 
 local ReleaseAll = dj.ReleaseAll
 
+local function NormalizeCoordPair(x, y)
+    if x and x > 1 then x = x / 100 end
+    if y and y > 1 then y = y / 100 end
+    return x, y
+end
+
+-- Helper to resolve mapID and coordinates for any quest
+local function ResolveQuestMapCoords(q)
+    if not q or not q.id then return nil end
+    local db = sfui.dj_camelot or (sfui.data and sfui.data.dj_camelot)
+
+    -- 0. Prerequisite chain step: point to the current step the player is on
+    if sfui.dungeonjournal and sfui.dungeonjournal.GetQuestChainInfo then
+        local steps, currentStep = sfui.dungeonjournal.GetQuestChainInfo(q)
+        if steps and currentStep then
+            if currentStep.pickedUpInDungeon then
+                local ec = currentStep.entranceCoords
+                if ec and ec.mapID then
+                    local x, y = NormalizeCoordPair(ec.x, ec.y)
+                    return ec.mapID, x, y, "entrance", currentStep, ec.detail
+                end
+                local curDungeon = GetCurrentDungeon()
+                if curDungeon and curDungeon.entrance and curDungeon.entrance.mapID then
+                    local ent = curDungeon.entrance
+                    local x, y = NormalizeCoordPair(ent.x, ent.y)
+                    return ent.mapID, x, y, "entrance", currentStep
+                end
+                return nil
+            end
+            local c = currentStep.coords or
+                (db and ((db.GetQuestCoords and db.GetQuestCoords(currentStep.id)) or (db.questCoords and db.questCoords[currentStep.id])))
+            if c and c.mapID then
+                local x, y = NormalizeCoordPair(c.x, c.y)
+                return c.mapID, x, y, "chain_step", currentStep, c.detail
+            end
+        end
+    end
+
+    -- 1. Explicit quest coordinates from database (skip outdoor coords if quest starts inside dungeon)
+    local c = (not q.pickedUpInDungeon) and db and
+        ((db.GetQuestCoords and db.GetQuestCoords(q.id)) or (db.questCoords and db.questCoords[q.id])) or nil
+    if c and c.mapID then
+        local x, y = NormalizeCoordPair(c.x, c.y)
+        return c.mapID, x, y, "quest", nil, c.detail
+    end
+
+    -- 2. Quest log API map (if quest is in log)
+    if C_QuestLog and C_QuestLog.GetQuestUiMapID then
+        local qMap = C_QuestLog.GetQuestUiMapID(q.id)
+        if not issecretvalue(qMap) and type(qMap) == "number" and qMap > 0 then
+            return qMap, nil, nil, "questlog"
+        end
+    end
+
+    -- 3. Dungeon entrance coordinates
+    local curDungeon = GetCurrentDungeon()
+    if curDungeon and curDungeon.entrance and curDungeon.entrance.mapID then
+        local ent = curDungeon.entrance
+        local x, y = NormalizeCoordPair(ent.x, ent.y)
+        return ent.mapID, x, y, "entrance"
+    end
+
+    -- 4. Dungeon zoneMapID or mapID
+    if curDungeon and (curDungeon.zoneMapID or curDungeon.mapID) then
+        return curDungeon.zoneMapID or curDungeon.mapID, nil, nil, "dungeon"
+    end
+
+    return nil
+end
+
+local function FindTurninSpot(q)
+    if not q then return nil end
+    local spots = sfui.dj_camelot and sfui.dj_camelot.turninSpots
+    if not spots then return nil end
+    if q.id and spots[q.id] then return spots[q.id] end
+    local turninLower = q.turnin and q.turnin:lower() or ""
+    if turninLower ~= "" then
+        for _, sp in pairs(spots) do
+            if sp.targetName and turninLower:find(sp.targetName:lower(), 1, true) then
+                return sp
+            end
+            if sp.label then
+                local npcPrefix = sp.label:lower():match("^([^—]+)")
+                if npcPrefix then
+                    npcPrefix = npcPrefix:gsub("%s+$", "")
+                    if npcPrefix ~= "" and turninLower:find(npcPrefix, 1, true) then
+                        return sp
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
 -- ─── Render Quest Detail ──────────────────────────────────────────────────────
 RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     if not detailScroll or not detailContent then return end
@@ -531,101 +627,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
             end
         end)
 
-        local function NormalizeCoordPair(x, y)
-            if x and x > 1 then x = x / 100 end
-            if y and y > 1 then y = y / 100 end
-            return x, y
-        end
-
-        -- Helper to resolve mapID and coordinates for any quest
-        local function ResolveQuestMapCoords(q)
-            if not q or not q.id then return nil end
-            local db = sfui.dj_camelot or (sfui.data and sfui.data.dj_camelot)
-
-            -- 0. Prerequisite chain step: point to the current step the player is on
-            if sfui.dungeonjournal and sfui.dungeonjournal.GetQuestChainInfo then
-                local steps, currentStep = sfui.dungeonjournal.GetQuestChainInfo(q)
-                if steps and currentStep then
-                    if currentStep.pickedUpInDungeon then
-                        local ec = currentStep.entranceCoords
-                        if ec and ec.mapID then
-                            local x, y = NormalizeCoordPair(ec.x, ec.y)
-                            return ec.mapID, x, y, "entrance", currentStep, ec.detail
-                        end
-                        local curDungeon = GetCurrentDungeon()
-                        if curDungeon and curDungeon.entrance and curDungeon.entrance.mapID then
-                            local ent = curDungeon.entrance
-                            local x, y = NormalizeCoordPair(ent.x, ent.y)
-                            return ent.mapID, x, y, "entrance", currentStep
-                        end
-                        return nil
-                    end
-                    local c = currentStep.coords or
-                    (db and ((db.GetQuestCoords and db.GetQuestCoords(currentStep.id)) or (db.questCoords and db.questCoords[currentStep.id])))
-                    if c and c.mapID then
-                        local x, y = NormalizeCoordPair(c.x, c.y)
-                        return c.mapID, x, y, "chain_step", currentStep, c.detail
-                    end
-                end
-            end
-
-            -- 1. Explicit quest coordinates from database (skip outdoor coords if quest starts inside dungeon)
-            local c = (not q.pickedUpInDungeon) and db and
-            ((db.GetQuestCoords and db.GetQuestCoords(q.id)) or (db.questCoords and db.questCoords[q.id])) or nil
-            if c and c.mapID then
-                local x, y = NormalizeCoordPair(c.x, c.y)
-                return c.mapID, x, y, "quest", nil, c.detail
-            end
-
-            -- 2. Quest log API map (if quest is in log)
-            if C_QuestLog and C_QuestLog.GetQuestUiMapID then
-                local qMap = C_QuestLog.GetQuestUiMapID(q.id)
-                if not issecretvalue(qMap) and type(qMap) == "number" and qMap > 0 then
-                    return qMap, nil, nil, "questlog"
-                end
-            end
-
-            -- 3. Dungeon entrance coordinates
-            local curDungeon = GetCurrentDungeon()
-            if curDungeon and curDungeon.entrance and curDungeon.entrance.mapID then
-                local ent = curDungeon.entrance
-                local x, y = NormalizeCoordPair(ent.x, ent.y)
-                return ent.mapID, x, y, "entrance"
-            end
-
-            -- 4. Dungeon zoneMapID or mapID
-            if curDungeon and (curDungeon.zoneMapID or curDungeon.mapID) then
-                return curDungeon.zoneMapID or curDungeon.mapID, nil, nil, "dungeon"
-            end
-
-            return nil
-        end
         info.ResolveQuestMapCoords = ResolveQuestMapCoords
-
-        local function FindTurninSpot(q)
-            if not q then return nil end
-            local spots = sfui.dj_camelot and sfui.dj_camelot.turninSpots
-            if not spots then return nil end
-            if q.id and spots[q.id] then return spots[q.id] end
-            local turninLower = q.turnin and q.turnin:lower() or ""
-            if turninLower ~= "" then
-                for _, sp in ipairs(spots) do
-                    if sp.targetName and turninLower:find(sp.targetName:lower(), 1, true) then
-                        return sp
-                    end
-                    if sp.label then
-                        local npcPrefix = sp.label:lower():match("^([^—]+)")
-                        if npcPrefix then
-                            npcPrefix = npcPrefix:gsub("%s+$", "")
-                            if npcPrefix ~= "" and turninLower:find(npcPrefix, 1, true) then
-                                return sp
-                            end
-                        end
-                    end
-                end
-            end
-            return nil
-        end
 
         -- Show on Map button
         local mapBtn = CreateFrame("Button", nil, info, "BackdropTemplate")
