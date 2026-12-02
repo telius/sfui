@@ -1,21 +1,23 @@
 # changelog
 
-## v1.159 (2026-11-30)
+## v1.160 (2026-12-02)
 
 ### new features & improvements
 
-- **multi-set gear tracking & best-owned baselines (forever / camelot)** (`frames/gear/gear_camelot.lua`, `frames/gear/highest.lua`, `frames/gear/upgrades.lua`, `frames/alts/alts.lua`, `frames/automation/triage.lua`, `frames/gear/lootfeed.lua`, `frames/dungeonjournal/dj_bosses.lua`, `frames/dungeonjournal/dj_sidebar.lua`):
-  - added class-prefixed per-role config isolation, quick-dock multi-set role and resistance tracking, bank-scanned owned gear baselines, multi-set and `best owned:` upgrade tooltips, triage protection for tracked off-sets/resists, and decoupled role filtering in the upgrades finder.
-- **forever dungeon tracker vendor/ah split & layout** (`frames/quests/modules/q_camelot_dungeon.lua`):
-  - split dungeon loot valuation into vendor vs auction house estimates (skipping soulbound/quest items from ah totals) and reorganized the summary block into a cleaner 3-row layout.
-- **warlock demonic sacrifice reminder & camelot trait caching** (`core/talents_camelot.lua`, `frames/reminders/buffs_data.lua`, `frames/reminders/buffs_scan.lua`):
-  - added `demonic sacrifice` (`18788`) reminder tracking all four sacrifice buffs (`18789`–`18792`), suppressed conflicting `pet` and `soul link` reminders while active, and added cached `C_Traits` talent fallback for forever.
-- **disable blizzard auto-add spells to actionbars** (`config.lua`, `frames/actionbars/actionbars.lua`, `frames/actionbars/presets.lua`, `sfui_options/tabs/tab_actionbars.lua`):
-  - added an action bars option to stop blizzard from automatically adding newly learned spells to action bars.
-- **load-on-demand options & memory/cpu optimizations** (`sfui_options/sfui_options.toc`, `frames/options/options_loader.lua`, `data/dj_camelot.lua`, `data/recipes_camelot.lua`, `frames/gear/upgrades_data.lua`, `.pkgmeta`):
-  - split the options panel into a standalone load-on-demand `sfui_options` addon, packed camelot dungeon journal and recipe datasets with lazy decoding, split static upgrades metadata, and reduced idle ticker and table allocation overhead.
+- **forever / camelot dungeon maps, patrols, loot & quest data** (`sfui_dungeon_maps/data/dungeon_maps_camelot.lua`, `data/dj_camelot.lua`, `data/dj_maps_camelot.lua`, `frames/dungeonjournal/dj_map.lua`, `frames/dungeonjournal/dj_bosses.lua`, `frames/dungeonjournal/dj_tooltips.lua`, `frames/quests/modules/q_camelot_dungeon.lua`):
+  - imported updated map patches (`dire maul: north`, `maraudon`, `stratholme: living`, `stratholme: undead`), locked gate icons, boss patrol paths with hover highlights, `shapers_terrace` boss/quest pins, boss summon tooltips, faction-only tags, trash drop tables, and container/box loot tooltips.
+- **live in-instance player position** (`frames/dungeonjournal/dj_position.lua`, `sfui_dungeon_maps/data/dungeon_position_camelot.lua`, `frames/dungeonjournal/dj_map.lua`, `frames/dungeonjournal/dungeonjournal.lua`):
+  - added trilateration-based live player position tracking inside classic/forever dungeon maps with a class-colored player dot and toggle option.
+- **quest chain guides & walkthrough enrichments** (`frames/dungeonjournal/dj_chains.lua`, `frames/dungeonjournal/dj_quests.lua`, `frames/gear/sets.lua`):
+  - added dungeon quest chain guides (`tier 0.5`, `sleeping bag`, `mallet of zul'farrak`, `onyxia` shortcut), walkthrough callouts, quest xp tags, breadcrumb checklists, inline uldaman minimap previews, and turn-in map links.
+- **walknet travel routing & npc raid-marking** (`frames/dungeonjournal/dj_travel.lua`, `sfui_dungeon_maps/data/walknet_camelot.lua`, `frames/map/providers/pins_dungeonjournal.lua`, `frames/dungeonjournal/dj_map.lua`, `frames/dungeonjournal/dj_quests.lua`):
+  - added walknet world travel routing with automatic waypoint clearing, alt-click/menu dungeon pin routing, and combat-safe target & raid-mark buttons.
+- **tooltip item comparison & camelot database updates** (`core/items.lua`, `frames/dungeonjournal/dungeonjournal.lua`, `data/recipes_camelot.lua`, `data/fishing_camelot.lua`, `frames/reminders/buffs_data.lua`, `frames/reminders/buffs_providers.lua`):
+  - enabled native shopping tooltip item comparison on `sfui.tooltip` and dungeon journal tooltips, updated camelot recipe and fishing datasets, and expanded warlock `demonic sacrifice` provider matching.
+- **core caching, aura scanning & sync performance** (`common.lua`, `core/items.lua`, `core/pool.lua`, `core/widgets.lua`, `sfui_options/options.lua`, `frames/reminders/buffs_scan.lua`, `frames/sync/codec.lua`, `frames/sync/merge.lua`, `frames/sync/sync.lua`, `frames/map/pins.lua`, `frames/map/overlay.lua`):
+  - added bounded cache eviction primitives, consolidated item caching and common widget/api helpers, reduced aura scan and map polling overhead, and filtered redundant sync updates.
 
 ### bug fixes
 
-- **classic 1h/2h, shield, off-hand & dual-wield scoring** (`data/rules.lua`, `frames/gear/highest/validator.lua`, `frames/gear/highest/scorer.lua`, `frames/gear/highest/solvers.lua`, `frames/gear/highest.lua`):
-  - gated shield armor/block scoring strictly to tanks and required caster/healer stats on shields for intellect specs, tightened classic role weapon rules (`ret`, `arms`, `fury`, `enh`, `prot`), scaled classic off-hand melee dps to 50%, unified 2h vs 1h+oh pair evaluation across solver/baseline/upgrades, and fixed per-slot pooled weapon aliasing in `GetBestItems`.
+- **secret-value validation & api hardening** (`compat.lua`, `core/safety.lua`, `frames/tracking/cdm.lua`, `frames/sync/merge.lua`):
+  - added secret-safe wrappers (`safe_lower`, `safe_num`, `safe_str`, `are_auras_secret`, `format_number_short`, `split_copper`), guarded spell/item/cooldown compatibility apis against secret values, fixed multi-return `GetItemInfo` handling in cooldown manager drops, and isolated peer quest delta scratch storage in sync merge.

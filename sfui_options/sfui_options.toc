@@ -1,7 +1,7 @@
 ## Interface: 120105, 16001, 11509
 ## Title: |cff6600ffsf|rui options
 ## Author: teli
-## Version: v1.159
+## Version: v1.160
 ## Notes: on-demand options panel and settings tabs for sfui.
 ## Dependencies: sfui
 ## Group: sfui
