@@ -236,6 +236,36 @@ function sfui.items.get_item_equip_loc(item)
 end
 sfui.common.get_item_equip_loc = sfui.items.get_item_equip_loc
 
+function sfui.items.get_item_icon(item)
+    item = normalize_item_arg(item)
+    if not item then return nil end
+    if C_Item and C_Item.GetItemIconByID then
+        local icon = C_Item.GetItemIconByID(item)
+        if icon and not issecretvalue(icon) then return icon end
+    end
+    if _G.GetItemIcon then
+        local icon = _G.GetItemIcon(item)
+        if icon and not issecretvalue(icon) then return icon end
+    end
+    if C_Item_GetItemInfoInstant then
+        local _, _, _, _, icon = C_Item_GetItemInfoInstant(item)
+        if icon and not issecretvalue(icon) then return icon end
+    end
+    if C_Item_GetItemInfo then
+        local icon = select(10, C_Item_GetItemInfo(item))
+        if icon and not issecretvalue(icon) then return icon end
+    end
+    return nil
+end
+sfui.common.get_item_icon = sfui.items.get_item_icon
+
+if sfui.api then
+    sfui.api.GetItemInfo      = sfui.items.get_item_info
+    sfui.api.GetItemCount     = sfui.items.get_item_count
+    sfui.api.GetItemIconByID  = sfui.items.get_item_icon
+    sfui.api.GetItemIcon      = sfui.items.get_item_icon
+end
+
 function sfui.items.get_inventory_item_link(unit, slotID)
     if not slotID then return nil end
     unit = unit or "player"
@@ -319,37 +349,34 @@ local function safe_wipe(t)
     return t
 end
 
-local itemStatsCache = {}
-local itemStatsCacheCount = 0
 local ITEM_STATS_CACHE_MAX = 2500
 local randomEnchantCache = {}
+local itemStatsBoundedCache = sfui.pool.create_bounded_cache(ITEM_STATS_CACHE_MAX, function()
+    safe_wipe(randomEnchantCache)
+end)
+local itemStatsCache = itemStatsBoundedCache.data
 
-local resistCache = {}
-local resistCacheCount = 0
 local RESIST_CACHE_MAX = 4000
+local resistBoundedCache = sfui.pool.create_bounded_cache(RESIST_CACHE_MAX)
+local resistCache = resistBoundedCache.data
 local resistBaseScratch = {}
 local resistEquipScratch = {}
 local resistLineBaseScratch = {}
 local resistLineEquipScratch = {}
 
-local shieldStatsCache = {}
-local shieldStatsCacheCount = 0
 local SHIELD_STATS_CACHE_MAX = 600
+local shieldStatsBoundedCache = sfui.pool.create_bounded_cache(SHIELD_STATS_CACHE_MAX)
+local shieldStatsCache = shieldStatsBoundedCache.data
 
-local weaponStatsCache = {}
-local weaponStatsCacheCount = 0
 local WEAPON_STATS_CACHE_MAX = 1000
+local weaponStatsBoundedCache = sfui.pool.create_bounded_cache(WEAPON_STATS_CACHE_MAX)
+local weaponStatsCache = weaponStatsBoundedCache.data
 
 function sfui.items.clear_item_stats_cache()
-    safe_wipe(itemStatsCache)
-    safe_wipe(randomEnchantCache)
-    itemStatsCacheCount = 0
-    safe_wipe(resistCache)
-    resistCacheCount = 0
-    safe_wipe(shieldStatsCache)
-    shieldStatsCacheCount = 0
-    safe_wipe(weaponStatsCache)
-    weaponStatsCacheCount = 0
+    itemStatsBoundedCache:Wipe()
+    resistBoundedCache:Wipe()
+    shieldStatsBoundedCache:Wipe()
+    weaponStatsBoundedCache:Wipe()
 end
 sfui.common.clear_item_stats_cache = sfui.items.clear_item_stats_cache
 
@@ -727,12 +754,13 @@ function sfui.items.get_item_stats(itemLink)
     end
 
     if sfui.isRetail then
-        itemStatsCache[itemLink] = raw or {}
+        local out = raw or {}
+        itemStatsBoundedCache:Set(itemLink, out)
         randomEnchantCache[itemLink] = false
-        return raw or {}
+        return out
     end
 
-    local isClassic = sfui.isClassic or sfui.isCamelot
+    local isClassic = sfui.isClassicClient
         or (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
         or (sfui.version and not sfui.version.retail)
 
@@ -780,13 +808,7 @@ function sfui.items.get_item_stats(itemLink)
         end
     end
 
-    if itemStatsCacheCount >= ITEM_STATS_CACHE_MAX then
-        _G.wipe(itemStatsCache)
-        _G.wipe(randomEnchantCache)
-        itemStatsCacheCount = 0
-    end
-    itemStatsCacheCount = itemStatsCacheCount + 1
-    itemStatsCache[itemLink] = stats
+    itemStatsBoundedCache:Set(itemLink, stats)
     randomEnchantCache[itemLink] = isRandomEnchant
 
     return stats
@@ -931,12 +953,7 @@ function sfui.items.get_item_resistances(itemID, itemLink)
         end
     end
 
-    if resistCacheCount >= RESIST_CACHE_MAX then
-        safe_wipe(resistCache)
-        resistCacheCount = 0
-    end
-    resistCacheCount = resistCacheCount + 1
-    resistCache[cacheKey] = result or false
+    resistBoundedCache:Set(cacheKey, result or false)
 
     return result
 end
@@ -1076,12 +1093,7 @@ function sfui.items.get_weapon_stats(itemLink)
         dps = math.floor(dps * 10 + 0.5) / 10
     end
 
-    if weaponStatsCacheCount >= WEAPON_STATS_CACHE_MAX then
-        _G.wipe(weaponStatsCache)
-        weaponStatsCacheCount = 0
-    end
-    weaponStatsCacheCount = weaponStatsCacheCount + 1
-    weaponStatsCache[itemLink] = { dps, speed, minDmg, maxDmg }
+    weaponStatsBoundedCache:Set(itemLink, { dps, speed, minDmg, maxDmg })
 
     return dps, speed, minDmg, maxDmg
 end
@@ -1159,12 +1171,7 @@ function sfui.items.get_shield_stats(itemLink)
         end
     end
 
-    if shieldStatsCacheCount >= SHIELD_STATS_CACHE_MAX then
-        _G.wipe(shieldStatsCache)
-        shieldStatsCacheCount = 0
-    end
-    shieldStatsCacheCount = shieldStatsCacheCount + 1
-    shieldStatsCache[itemLink] = { armor, block }
+    shieldStatsBoundedCache:Set(itemLink, { armor, block })
 
     return armor, block
 end
@@ -1673,3 +1680,177 @@ function sfui.items.is_buff_food(bag, slot, itemID, itemLink)
 end
 sfui.common.is_buff_food = sfui.items.is_buff_food
 sfui.items.has_well_fed = sfui.items.is_buff_food
+
+-- ─── Player Class / Spec Restriction Check (consolidated from lootviewer & dj_bosses) ───
+local itemClassBoundedCache = sfui.pool.create_bounded_cache(2000)
+local cachedLocClassLower   = nil
+local cachedClassPattern    = nil
+local cachedClassPrefix     = nil
+local classRestrictInited   = false
+
+local function ensure_class_restrict_locals()
+    if classRestrictInited and cachedLocClassLower ~= "" then return end
+    local locClass = _G.UnitClass and _G.UnitClass("player")
+    cachedLocClassLower = (type(locClass) == "string" and not issecretvalue(locClass)) and locClass:lower() or ""
+    if not classRestrictInited then
+        local patStr = _G.ITEM_CLASSES_ALLOWED
+        cachedClassPattern = patStr and patStr:gsub("%%s", ".*") or nil
+        local rawPrefix = patStr and patStr:match("^([^:%%]+)")
+        cachedClassPrefix = rawPrefix and rawPrefix:trim():lower() or "classes"
+        classRestrictInited = true
+    end
+end
+
+local function match_class_restriction_line(txt, lineType, clrR, clrG, clrB, redThreshold)
+    if issecretvalue(txt) or type(txt) ~= "string" or txt == "" then
+        return nil
+    end
+    local txtLower = txt:lower()
+    local isRestrictedClassType = (lineType ~= nil and _G.Enum and _G.Enum.TooltipDataLineType
+        and lineType == _G.Enum.TooltipDataLineType.RestrictedRaceClass)
+    local isClassLine = isRestrictedClassType
+        or (cachedClassPattern and txt:match(cachedClassPattern))
+        or (cachedClassPrefix and txtLower:find(cachedClassPrefix, 1, true))
+        or (txtLower:find("classes:", 1, true) or txtLower:find("klassen:", 1, true))
+    if not isClassLine then
+        return nil
+    end
+    local isRed = (clrR and clrG and clrB and clrR > redThreshold and clrG < 0.25 and clrB < 0.25) and true or false
+    local matchesMyClass = (cachedLocClassLower ~= "" and txtLower:find(cachedLocClassLower, 1, true) ~= nil)
+    if isRed or not matchesMyClass then
+        return false
+    end
+    return true
+end
+
+function sfui.items.invalidate_player_class_cache()
+    itemClassBoundedCache:Wipe()
+end
+sfui.common.invalidate_player_class_cache = sfui.items.invalidate_player_class_cache
+
+--- Checks whether an item is usable/intended for the player's class (spec list + tooltip class line).
+--- @param itemID number|nil
+--- @param itemLink string|nil
+--- @param opts table|nil { isToken = bool, checkTrinketRoles = bool, fallbackOnlyWhenNoData = bool }
+--- @return boolean
+function sfui.items.is_item_for_player_class(itemID, itemLink, opts)
+    local id = tonumber(itemID)
+    if not id or id <= 0 then return true end
+    local cached = itemClassBoundedCache:Get(id)
+    if cached ~= nil then
+        return cached
+    end
+
+    local link = itemLink or ("item:" .. id)
+    local isToken = opts and opts.isToken == true
+    local checkTrinketRoles = not opts or opts.checkTrinketRoles ~= false
+    local fallbackOnlyWhenNoData = opts and opts.fallbackOnlyWhenNoData == true
+
+    sfui.items.get_item_instant_info(link or id)
+
+    local specList = sfui.items.get_item_spec_info(link or id)
+    if specList and #specList > 0 then
+        local playerSpecs = sfui.talents and sfui.talents.get_player_specs and sfui.talents.get_player_specs()
+        if playerSpecs and next(playerSpecs) ~= nil then
+            local foundMySpec = false
+            for _, sID in ipairs(specList) do
+                if playerSpecs[sID] then
+                    foundMySpec = true
+                    break
+                end
+            end
+            if not foundMySpec and checkTrinketRoles then
+                local _, _, _, equipLoc = sfui.items.get_item_instant_info(link or id)
+                if equipLoc == "INVTYPE_TRINKET" and sfui.items.is_trinket_valid_for_spec then
+                    for sID in pairs(playerSpecs) do
+                        if sfui.items.is_trinket_valid_for_spec(link or id, sID) then
+                            foundMySpec = true
+                            break
+                        end
+                    end
+                end
+            end
+            if not foundMySpec then
+                itemClassBoundedCache:Set(id, false)
+                return false
+            end
+        end
+    end
+
+    ensure_class_restrict_locals()
+    local foundRestriction = nil
+    local dataReady = false
+
+    local cTipInfo = _G.C_TooltipInfo
+    if cTipInfo then
+        local tData = (link and cTipInfo.GetHyperlink and cTipInfo.GetHyperlink(link))
+            or (cTipInfo.GetItemByID and cTipInfo.GetItemByID(id))
+        if tData and tData.lines and #tData.lines > 1 then
+            dataReady = true
+            if _G.TooltipUtil and _G.TooltipUtil.SurfaceArgs then
+                _G.TooltipUtil.SurfaceArgs(tData)
+            end
+            for _, line in ipairs(tData.lines) do
+                local clr = line.leftColor
+                local res = match_class_restriction_line(
+                    line.leftText, line.type,
+                    clr and clr.r, clr and clr.g, clr and clr.b,
+                    0.85
+                )
+                if res == false then
+                    foundRestriction = false
+                    break
+                elseif res == true then
+                    foundRestriction = true
+                end
+            end
+        end
+    end
+
+    if foundRestriction == nil and (not fallbackOnlyWhenNoData or not dataReady) then
+        local tip, tipName = nil, "SfuiGameTooltip"
+        if sfui.common and sfui.common.get_scan_tooltip then
+            tip, tipName = sfui.common.get_scan_tooltip()
+        end
+        if tip and tip.SetHyperlink then
+            tip:SetHyperlink(link)
+            local numLines = (tip.NumLines and tip:NumLines()) or 0
+            if numLines > 1 then
+                dataReady = true
+                for i = 1, numLines do
+                    local fs = _G[tipName .. "TextLeft" .. i]
+                    if fs then
+                        local r, g, b = fs:GetTextColor()
+                        local res = match_class_restriction_line(fs:GetText(), nil, r, g, b, 0.85)
+                        if res == false then
+                            foundRestriction = false
+                            break
+                        elseif res == true then
+                            foundRestriction = true
+                        end
+                    end
+                end
+            end
+            if tip.Hide then tip:Hide() end
+        end
+    end
+
+    if foundRestriction ~= nil then
+        itemClassBoundedCache:Set(id, foundRestriction)
+        return foundRestriction
+    end
+
+    if isToken and not dataReady then
+        sfui.items.request_item_load(id)
+        return false
+    end
+
+    if dataReady or (C_Item and C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(id)) then
+        itemClassBoundedCache:Set(id, true)
+        return true
+    end
+
+    sfui.items.request_item_load(id)
+    return true
+end
+sfui.common.is_item_for_player_class = sfui.items.is_item_for_player_class

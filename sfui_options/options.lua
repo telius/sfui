@@ -769,3 +769,80 @@ sfui.options.Open    = sfui.open_options_panel
 sfui.options.OpenTab = function(tabName)
     sfui.open_options_panel(tabName)
 end
+
+-- ─────────────────────────────────────────────────────────────────────────────
+--  Shared Tab Layout & Control Registration Builder
+-- ─────────────────────────────────────────────────────────────────────────────
+function sfui.options.create_tab_builder(panel, startY, leftX)
+    local b = {
+        panel      = panel,
+        y          = startY or -15,
+        leftX      = leftX or 15,
+        controls   = {},
+        checkboxes = {},
+        sliders    = {},
+        dropdowns  = {},
+        lastCtrl   = nil,
+    }
+
+    function b:register_control(ctrl, kind)
+        self.controls[#self.controls + 1] = ctrl
+        if kind == "checkbox" then
+            self.checkboxes[#self.checkboxes + 1] = ctrl
+        elseif kind == "slider" then
+            self.sliders[#self.sliders + 1] = ctrl
+        elseif kind == "dropdown" then
+            self.dropdowns[#self.dropdowns + 1] = ctrl
+        end
+        self.lastCtrl = ctrl
+        return ctrl
+    end
+
+    function b:add_header(text, gapBefore, gapAfter)
+        if gapBefore then self.y = self.y - gapBefore end
+        local header = self.panel:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "GameFontNormal")
+        header:SetPoint("TOPLEFT", self.panel, "TOPLEFT", self.leftX, self.y)
+        local white = (sfui.config and sfui.config.colors and sfui.config.colors.white)
+        if white then
+            header:SetTextColor(white[1], white[2], white[3])
+        end
+        header:SetText(text)
+        self.lastCtrl = header
+        self.y = self.y - (gapAfter or 22)
+        return header
+    end
+
+    function b:add_divider(offsetY, gapAfter)
+        local sep = sfui.widgets and sfui.widgets.create_section_divider
+            and sfui.widgets.create_section_divider(self.panel, self.lastCtrl, offsetY or -8, -(self.leftX))
+        self.y = self.y - (gapAfter or 18)
+        return sep
+    end
+
+    function b:add_checkbox(label, getter, setter, tooltip, indentX, stepY)
+        local cb = sfui.common.create_checkbox(self.panel, label, getter, setter, tooltip)
+        cb:SetPoint("TOPLEFT", self.panel, "TOPLEFT", self.leftX + (indentX or 0), self.y)
+        self.y = self.y - (stepY or 26)
+        return self:register_control(cb, "checkbox")
+    end
+
+    function b:add_slider(label, minVal, maxVal, step, getter, setter, tooltip, width, indentX, stepY)
+        local sl = sfui.common.create_slider_input(self.panel, label, minVal, maxVal, step, getter, setter, tooltip, width)
+        sl:SetPoint("TOPLEFT", self.panel, "TOPLEFT", self.leftX + (indentX or 0), self.y)
+        self.y = self.y - (stepY or 44)
+        return self:register_control(sl, "slider")
+    end
+
+    function b:refresh_all()
+        for i = 1, #self.controls do
+            local c = self.controls[i]
+            if c.Refresh then
+                c:Refresh()
+            elseif c.Update then
+                c:Update()
+            end
+        end
+    end
+
+    return b
+end

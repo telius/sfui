@@ -71,6 +71,11 @@ function sfui.common.get_font_file()
     return _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 end
 
+--- Returns font path, size, and flags tuple for FontString:SetFont().
+function sfui.common.get_font(size, flags)
+    return sfui.common.get_font_file(), size or 12, flags or ""
+end
+
 --- Rounds a number to the specified number of decimal places (default 0)
 --- @param num number|nil
 --- @param decimals number|nil
@@ -171,9 +176,11 @@ function sfui.common.get_spell_info(spellID)
     if C_Spell_GetSpellInfo then
         local info = C_Spell_GetSpellInfo(spellID)
         if info and not issecretvalue(info) and not issecretvalue(info.name) then
+            local tex = info.iconID or info.originalIconID
             return {
                 name     = info.name,
-                icon     = info.iconID or info.originalIconID,
+                icon     = tex,
+                iconID   = tex,
                 castTime = info.castTime,
                 minRange = info.minRange,
                 maxRange = info.maxRange,
@@ -187,6 +194,7 @@ function sfui.common.get_spell_info(spellID)
             return {
                 name     = name,
                 icon     = icon,
+                iconID   = icon,
                 castTime = castTime,
                 minRange = minRange,
                 maxRange = maxRange,
@@ -243,7 +251,10 @@ function sfui.common.get_spell_icon(spellID)
     return nil
 end
 
-local _spellIdToNameCache = {}
+local _spellIdToNameCache = (sfui.pool and sfui.pool.create_bounded_cache)
+    and sfui.pool.create_bounded_cache(2000)
+    or nil
+local _spellIdToNameFallback = _spellIdToNameCache and _spellIdToNameCache.data or {}
 
 --- Cross-client safe spell range check (supports Retail C_Spell, Classic/Camelot _G, and protects secret values)
 --- @param spell number|string
@@ -259,10 +270,14 @@ function sfui.common.is_spell_in_range(spell, unit)
     elseif _G.IsSpellInRange then
         local spellName = spell
         if type(spell) == "number" then
-            spellName = _spellIdToNameCache[spell]
+            spellName = _spellIdToNameFallback[spell]
             if not spellName then
                 spellName = sfui.common.get_spell_name(spell) or spell
-                _spellIdToNameCache[spell] = spellName
+                if _spellIdToNameCache then
+                    _spellIdToNameCache:Set(spell, spellName)
+                else
+                    _spellIdToNameFallback[spell] = spellName
+                end
             end
         end
         local inRange = _G.IsSpellInRange(spellName, unit)
@@ -324,6 +339,13 @@ function sfui.common.request_spell_load(spellID)
     if spellID and C_Spell_RequestLoadSpellData then
         C_Spell_RequestLoadSpellData(spellID)
     end
+end
+
+if sfui.api then
+    sfui.api.GetSpellInfo     = sfui.common.get_spell_info
+    sfui.api.GetSpellName     = sfui.common.get_spell_name
+    sfui.api.GetSpellTexture  = sfui.common.get_spell_icon
+    sfui.api.GetSpellCooldown = sfui.common.get_spell_cooldown
 end
 
 -- Returns normalized item cooldown info: startTime, duration, isEnabled
@@ -637,6 +659,18 @@ function sfui.common.debounce(key, delay, fn)
     end
 end
 
+--- Cancel a pending trailing-edge debounce scheduled by `sfui.common.debounce(key, ...)`.
+function sfui.common.cancel_debounce(key)
+    local slot = _debounceSlots[key]
+    if not slot then return end
+    slot.fn = nil
+    slot.active = false
+    if slot.timer and slot.timer.Cancel then
+        slot.timer:Cancel()
+    end
+    slot.timer = nil
+end
+
 --- Enqueue a callback via the unified priority-budgeted OOC queue in `core/safety.lua`.
 --- Supports both legacy `run_after_combat(fn)` and keyed `run_after_combat(key, fn, ...)`.
 function sfui.common.run_after_combat(keyOrFn, maybeFn, ...)
@@ -793,16 +827,26 @@ end
 
 function sfui.common.is_dragonflying()
     if _dragonflyingCache ~= nil then return _dragonflyingCache end
-    if not (C_PlayerInfo and C_PlayerInfo.GetGlidingInfo) then
-        _dragonflyingCache = false
-        return false
+    local cur = sfui.state and sfui.state.current
+    if cur and cur.revision > 0 and cur.isDragonriding then
+        _dragonflyingCache = true
+        return true
     end
-    local isFlying, canGlide = C_PlayerInfo.GetGlidingInfo()
+    local isFlying, canGlide = false, false
+    if C_PlayerInfo and C_PlayerInfo.GetGlidingInfo then
+        isFlying, canGlide = C_PlayerInfo.GetGlidingInfo()
+    end
     local hasSkyridingBar = _getBonusIdx and _getBonusOff and
         (_getBonusIdx() == 11 and _getBonusOff() == 5) or false
-    _dragonflyingCache = (isFlying or (canGlide and hasSkyridingBar)) and true or false
+    local hasVigor = (_G.UnitPowerMax and (_G.UnitPowerMax("player", 29) or 0) > 0) and
+        (sfui.safety and sfui.safety.is_mounted_or_travel_form and sfui.safety.is_mounted_or_travel_form()) or false
+    _dragonflyingCache = (isFlying or hasVigor or (canGlide and hasSkyridingBar)) and true or false
     return _dragonflyingCache
 end
+if sfui.safety then
+    sfui.safety.IsDragonriding = sfui.common.is_dragonflying
+end
+sfui.common.IsDragonriding = sfui.common.is_dragonflying
 
 function sfui.common.is_in_vehicle()
     if sfui.common.is_dragonflying() then return false end
@@ -1004,6 +1048,60 @@ function sfui.common.get_scan_tooltip()
         end
     end
     return sharedScanTooltip, "SfuiScanTooltip"
+end
+
+--- Iterate tooltip left/right lines for either a link/itemID or a custom tip setup function.
+--- Automatically filters secret values and stops early if `visitorFn(leftText, rightText, lineIdx, leftFS, rightFS)` returns truthy.
+function sfui.common.scan_tooltip_lines(setupOrLink, visitorFn)
+    if type(visitorFn) ~= "function" or not setupOrLink then return false end
+    if type(setupOrLink) ~= "function" and C_TooltipInfo and C_TooltipInfo.GetHyperlink then
+        local arg = type(setupOrLink) == "number" and ("item:" .. setupOrLink) or setupOrLink
+        local data = C_TooltipInfo.GetHyperlink(arg)
+        if data and data.lines then
+            for idx, line in ipairs(data.lines) do
+                local lTxt = (not issecretvalue(line.leftText) and type(line.leftText) == "string") and line.leftText or nil
+                local rTxt = (not issecretvalue(line.rightText) and type(line.rightText) == "string") and line.rightText or nil
+                if lTxt or rTxt then
+                    if visitorFn(lTxt or "", rTxt, idx, nil, nil, line) then
+                        return true
+                    end
+                end
+            end
+            return false
+        end
+    end
+
+    local tip, tipName = sfui.common.get_scan_tooltip()
+    if not tip then return false end
+    if type(setupOrLink) == "function" then
+        setupOrLink(tip)
+    elseif type(setupOrLink) == "number" then
+        if tip.SetItemByID then
+            tip:SetItemByID(setupOrLink)
+        elseif tip.SetHyperlink then
+            tip:SetHyperlink("item:" .. setupOrLink)
+        end
+    elseif type(setupOrLink) == "string" and tip.SetHyperlink then
+        tip:SetHyperlink(setupOrLink)
+    end
+
+    local numLines = (tip.NumLines and tip:NumLines()) or 0
+    for i = 1, numLines do
+        local fsL = _G[tipName .. "TextLeft" .. i]
+        local fsR = _G[tipName .. "TextRight" .. i]
+        local rawL = fsL and fsL.GetText and fsL:GetText()
+        local rawR = fsR and fsR.GetText and fsR:GetText()
+        local lTxt = (not issecretvalue(rawL) and type(rawL) == "string") and rawL or nil
+        local rTxt = (not issecretvalue(rawR) and type(rawR) == "string") and rawR or nil
+        if lTxt or rTxt then
+            if visitorFn(lTxt or "", rTxt, i, fsL, fsR, nil) then
+                if tip.Hide then tip:Hide() end
+                return true
+            end
+        end
+    end
+    if tip.Hide then tip:Hide() end
+    return false
 end
 
 function sfui.common.is_item_known(itemLink)

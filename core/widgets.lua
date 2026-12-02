@@ -2685,3 +2685,101 @@ function sfui.widgets.create_keybind_input(parent, labelText, getFunc, setFunc, 
     return container
 end
 sfui.common.create_keybind_input = sfui.widgets.create_keybind_input
+
+--- Create a 1px horizontal section divider anchored below `anchorFrame` (or optional parent fallback).
+function sfui.widgets.create_section_divider(parent, anchorFrame, offsetY, rightPad)
+    if not parent or not parent.CreateTexture then return nil end
+    local sep = parent:CreateTexture(nil, "ARTWORK")
+    sep:SetHeight(1)
+    if anchorFrame then
+        sep:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, offsetY or -12)
+    else
+        sep:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, offsetY or -12)
+    end
+    sep:SetPoint("RIGHT", parent, "RIGHT", rightPad or -15, 0)
+    sep:SetColorTexture(0.2, 0.2, 0.28, 0.9)
+    return sep
+end
+sfui.common.create_section_divider = sfui.widgets.create_section_divider
+
+local function resolve_item_ref(getItem, frame)
+    if type(getItem) == "function" then
+        return getItem(frame)
+    end
+    return getItem
+end
+
+local function item_tooltip_on_enter(self)
+    local itemRef = resolve_item_ref(self._sfuiItemTipSource, self)
+    if not itemRef or not GameTooltip then return end
+    local opts = self._sfuiItemTipOpts
+    GameTooltip:SetOwner(self, (opts and opts.anchor) or "ANCHOR_RIGHT", (opts and opts.x) or 0, (opts and opts.y) or 0)
+    if type(itemRef) == "number" and GameTooltip.SetItemByID then
+        GameTooltip:SetItemByID(itemRef)
+    elseif GameTooltip.SetHyperlink then
+        local link = type(itemRef) == "number" and ("item:" .. itemRef) or itemRef
+        GameTooltip:SetHyperlink(link)
+    end
+    if opts and opts.postShow then
+        opts.postShow(self, GameTooltip, itemRef)
+    end
+    GameTooltip:Show()
+    if opts and opts.compare and _G.GameTooltip_ShowCompareItem then
+        local shouldCompare = (_G.IsModifiedClick and _G.IsModifiedClick("COMPAREITEMS"))
+            or (_G.GetCVarBool and _G.GetCVarBool("alwaysCompareItems"))
+        if shouldCompare then
+            _G.GameTooltip_ShowCompareItem(GameTooltip)
+        elseif _G.GameTooltip_HideShoppingTooltips then
+            _G.GameTooltip_HideShoppingTooltips(GameTooltip)
+        end
+    end
+end
+
+local function item_tooltip_on_leave()
+    sfui.common.hide_tooltip()
+end
+
+--- Attach standardized item hover tooltip (+ optional compare item) to a frame.
+function sfui.widgets.attach_item_tooltip(frame, getItemFn, opts)
+    if not frame or not frame.SetScript then return frame end
+    frame._sfuiItemTipSource = getItemFn
+    frame._sfuiItemTipOpts   = opts
+    if frame._sfuiItemTipAttached then return frame end
+    frame._sfuiItemTipAttached = true
+    if frame:GetScript("OnEnter") then
+        frame:HookScript("OnEnter", item_tooltip_on_enter)
+    else
+        frame:SetScript("OnEnter", item_tooltip_on_enter)
+    end
+    if frame:GetScript("OnLeave") then
+        frame:HookScript("OnLeave", item_tooltip_on_leave)
+    else
+        frame:SetScript("OnLeave", item_tooltip_on_leave)
+    end
+    return frame
+end
+sfui.common.attach_item_tooltip = sfui.widgets.attach_item_tooltip
+
+--- Handle standardized Shift-link and Ctrl-navigate/dressup clicks on an item button.
+function sfui.widgets.attach_item_click(frame, getItemFn)
+    if not frame or not frame.SetScript then return frame end
+    frame._sfuiItemClickSource = getItemFn
+    frame:HookScript("OnClick", function(self, button)
+        if button ~= "LeftButton" then return end
+        local ref = resolve_item_ref(self._sfuiItemClickSource, self)
+        if not ref then return end
+        local link = type(ref) == "number" and select(2, sfui.items.get_item_info(ref)) or ref
+        if _G.IsShiftKeyDown and _G.IsShiftKeyDown() and link and _G.HandleModifiedItemClick then
+            _G.HandleModifiedItemClick(link)
+        elseif _G.IsControlKeyDown and _G.IsControlKeyDown() then
+            if sfui.nav and sfui.nav.OpenItemSource and sfui.nav.OpenItemSource(ref) then
+                return
+            end
+            if link and _G.DressUpItemLink then
+                _G.DressUpItemLink(link)
+            end
+        end
+    end)
+    return frame
+end
+sfui.common.attach_item_click = sfui.widgets.attach_item_click
