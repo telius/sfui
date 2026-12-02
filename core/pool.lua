@@ -8,7 +8,7 @@ local _G = _G
 local CreateFrame = _G.CreateFrame
 local type = _G.type
 local pairs = _G.pairs
-local wipe = _G.wipe or table.wipe
+local wipe = (sfui.safety and sfui.safety.wipe) or _G.wipe or table.wipe
 local table_insert = table.insert
 local math_max = math.max
 
@@ -264,6 +264,63 @@ function pool.create_object_pool(factory, reset)
 end
 pool.create_pool = pool.create_object_pool
 
+-- ─────────────────────────────────────────────────────────────────────────────
+-- 4. Bounded Cache Eviction Primitive
+-- ─────────────────────────────────────────────────────────────────────────────
+local boundedCacheMethods = {}
+boundedCacheMethods.__index = boundedCacheMethods
+
+function boundedCacheMethods:Get(key)
+    if key == nil then return nil end
+    return self.data[key]
+end
+
+function boundedCacheMethods:Set(key, value)
+    if key == nil then return end
+    local data = self.data
+    if data[key] == nil then
+        if self._count >= self._maxSize then
+            wipe(data)
+            self._count = 0
+            if self._onEvict then
+                self._onEvict()
+            end
+        end
+        self._count = self._count + 1
+    end
+    data[key] = value
+end
+
+function boundedCacheMethods:Delete(key)
+    if key == nil then return end
+    if self.data[key] ~= nil then
+        self.data[key] = nil
+        self._count = math_max(0, self._count - 1)
+    end
+end
+
+function boundedCacheMethods:Wipe()
+    wipe(self.data)
+    self._count = 0
+    if self._onEvict then
+        self._onEvict()
+    end
+end
+
+function boundedCacheMethods:Count()
+    return self._count
+end
+
+--- Create a bounded map cache that wipes cleanly when reaching `maxSize` entries.
+function pool.create_bounded_cache(maxSize, onEvict)
+    return setmetatable({
+        data     = {},
+        _maxSize = (type(maxSize) == "number" and maxSize > 0) and maxSize or 1000,
+        _count   = 0,
+        _onEvict = onEvict,
+    }, boundedCacheMethods)
+end
+
 -- Export common aliases
 sfui.common = sfui.common or {}
 sfui.common.acquire_table = pool.acquire_table
@@ -273,3 +330,4 @@ sfui.common.create_frame_pool = pool.create_frame_pool
 sfui.common.create_table_pool = pool.create_table_pool
 sfui.common.create_object_pool = pool.create_object_pool
 sfui.common.create_pool = pool.create_object_pool
+sfui.common.create_bounded_cache = pool.create_bounded_cache

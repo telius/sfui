@@ -1077,6 +1077,78 @@ function sfui.safety.is_server_realm_name(name)
 end
 sfui.common.is_server_realm_name = sfui.safety.is_server_realm_name
 
+--- Secret-safe lowercase string coercer.
+function sfui.safety.safe_lower(val, fallback)
+    if val == nil or issecretvalue(val) or type(val) ~= "string" then
+        return fallback or ""
+    end
+    return string.lower(val)
+end
+sfui.common.safe_lower = sfui.safety.safe_lower
+
+--- Secret-safe plain number coercer.
+function sfui.safety.safe_num(val, fallback)
+    if val == nil or issecretvalue(val) then return fallback end
+    local tv = type(val)
+    if tv == "number" then
+        if val ~= val then return fallback end
+        return val
+    elseif tv == "string" then
+        local n = tonumber(val)
+        if n and n == n then return n end
+    end
+    return fallback
+end
+sfui.common.safe_num = sfui.safety.safe_num
+
+--- Secret-safe non-empty string coercer.
+function sfui.safety.safe_str(val, fallback)
+    if val == nil or issecretvalue(val) or type(val) ~= "string" or val == "" then
+        return fallback
+    end
+    return val
+end
+sfui.common.safe_str = sfui.safety.safe_str
+
+--- Returns true when player aura inspection is restricted by Blizzard secret rules.
+function sfui.safety.are_auras_secret()
+    local cSec = _G.C_Secrets
+    if cSec and cSec.ShouldAurasBeSecret and cSec.ShouldAurasBeSecret() then
+        return true
+    end
+    return false
+end
+sfui.common.are_auras_secret = sfui.safety.are_auras_secret
+
+--- Abbreviate large integers/counts (e.g. 1.5M / 12.3K) with secret-value safety.
+function sfui.safety.format_number_short(n, decimals)
+    if n == nil or issecretvalue(n) or type(n) ~= "number" then
+        return "0"
+    end
+    local dec = decimals or 1
+    local absN = n < 0 and -n or n
+    if absN >= 1000000 then
+        return string.format("%." .. dec .. "fM", n / 1000000)
+    elseif absN >= 1000 then
+        return string.format("%." .. dec .. "fK", n / 1000)
+    end
+    return tostring(math.floor(n + 0.5))
+end
+sfui.common.format_number_short = sfui.safety.format_number_short
+
+--- Split total copper into (gold, silver, copper) integer components safely.
+function sfui.safety.split_copper(copper)
+    if copper == nil or issecretvalue(copper) or type(copper) ~= "number" or copper <= 0 then
+        return 0, 0, 0
+    end
+    local total = math.floor(copper + 0.5)
+    local g = math.floor(total / 10000)
+    local s = math.floor((total % 10000) / 100)
+    local c = total % 100
+    return g, s, c
+end
+sfui.common.split_copper = sfui.safety.split_copper
+
 
 
 

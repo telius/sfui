@@ -2106,11 +2106,10 @@ HandleExternalDrop = function(zoneFrame, panelData, isTrackedBars)
         local link = getLink and getLink(incomingId)
         common.print("imported spell: " .. (link or incomingId) .. " (id: " .. incomingId .. ")")
     elseif entry.type == "item" then
-        local itemInfo = sfui.api.GetItemInfo and sfui.api.GetItemInfo(incomingId)
-        local link = (itemInfo and itemInfo.itemLink) or
-            (select(2, sfui.common.get_item_info(incomingId))) or
-            (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(incomingId)) or
-            incomingId
+        local _, link = sfui.items.get_item_info(incomingId)
+        link = link
+            or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(incomingId))
+            or incomingId
         common.print("imported item: " .. tostring(link) .. " (id: " .. incomingId .. ")")
     elseif entry.type == "cooldown" then
         local link = GetCooldownName(incomingId, "spell") or incomingId

@@ -1616,6 +1616,7 @@ end
 
 local deltaAllActiveScratch = {}
 local deltaCompletedSeenScratch = {}
+local deltaPeerCompletedScratch = {}
 
 function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
     local myGUID = (sfui.alts and sfui.alts.GetCurrentCharacterGUID and sfui.alts.GetCurrentCharacterGUID())
@@ -1757,24 +1758,18 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
         end
     end
 
-    local peerCompleted = nil
-    local tmpCompletedCountBefore = completed and #completed or 0
-    if sync_completed_for_peer_quests(alt, myGUID, activeQuests, completed or deltaAllActiveScratch) then
+    table_wipe_safe(deltaPeerCompletedScratch)
+    if sync_completed_for_peer_quests(alt, myGUID, activeQuests, completed or deltaPeerCompletedScratch) then
         metaChanged = true
-        if not completed and #deltaAllActiveScratch > #activeQuests then
-            peerCompleted = {}
-            for i = #activeQuests + 1, #deltaAllActiveScratch do
-                peerCompleted[#peerCompleted + 1] = deltaAllActiveScratch[i]
-                deltaAllActiveScratch[i] = nil
+        if not completed and #deltaPeerCompletedScratch > 0 then
+            local peerCompleted = {}
+            for i = 1, #deltaPeerCompletedScratch do
+                peerCompleted[i] = deltaPeerCompletedScratch[i]
             end
             completed = peerCompleted
         end
-    elseif not completed and #deltaAllActiveScratch > #activeQuests then
-        for i = #activeQuests + 1, #deltaAllActiveScratch do
-            deltaAllActiveScratch[i] = nil
-        end
     end
-    local _ = tmpCompletedCountBefore
+    table_wipe_safe(deltaPeerCompletedScratch)
     if completed and #completed > 0 then
         metaChanged = true
     end

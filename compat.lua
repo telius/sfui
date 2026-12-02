@@ -39,10 +39,16 @@ local IS_RETAIL      = (PROJECT_ID == (_G.WOW_PROJECT_MAINLINE or 1)) and not IS
 
 -- Expose on sfui.version and top-level sfui canonical booleans so any module
 -- can read client context cleanly (e.g. `if sfui.isClassic then ... end`).
-sfui.isRetail   = IS_RETAIL
-sfui.isClassic  = not IS_RETAIL
-sfui.isEra      = IS_CLASSIC_ERA
-sfui.isCamelot  = IS_CAMELOT
+sfui.isRetail        = IS_RETAIL
+sfui.isClassic       = not IS_RETAIL
+sfui.isEra           = IS_CLASSIC_ERA
+sfui.isCamelot       = IS_CAMELOT
+sfui.isClassicClient = (not IS_RETAIL) == true
+
+local function is_secret_val(v)
+    local fn = _G.issecretvalue
+    return fn ~= nil and fn(v) == true
+end
 
 sfui.version = {
     retail      = IS_RETAIL,
@@ -391,18 +397,30 @@ end
 
 --- Returns a normalised spell info table.
 --- Cascades C_Spell.GetSpellInfo -> legacy GetSpellInfo.
---- @return table|nil { name, iconID, castTime, minRange, maxRange, spellID }
+--- @return table|nil { name, icon, iconID, castTime, minRange, maxRange, spellID }
 function sfui.api.GetSpellInfo(spellID)
-    if not spellID then return nil end
+    if not spellID or is_secret_val(spellID) then return nil end
     if _G.C_Spell and _G.C_Spell.GetSpellInfo then
         local info = _G.C_Spell.GetSpellInfo(spellID)
-        if info then return info end
+        if info and not is_secret_val(info) and not is_secret_val(info.name) then
+            local tex = info.iconID or info.originalIconID
+            return {
+                name     = info.name,
+                icon     = tex,
+                iconID   = tex,
+                castTime = info.castTime,
+                minRange = info.minRange,
+                maxRange = info.maxRange,
+                spellID  = info.spellID or spellID,
+            }
+        end
     end
     if _G.GetSpellInfo then
         local name, _, icon, castTime, minRange, maxRange, id = _G.GetSpellInfo(spellID)
-        if name then
+        if name and not is_secret_val(name) then
             return {
                 name     = name,
+                icon     = icon,
                 iconID   = icon,
                 castTime = castTime,
                 minRange = minRange,
@@ -540,42 +558,50 @@ end
 
 -- ── Item queries ──────────────────────────────────────────────────────────────
 
---- Returns item info table.
---- @return table|nil { itemID, itemName, itemLink, itemQuality, itemLevel, itemTexture, sellPrice }
+--- Returns full GetItemInfo multi-return values (itemName, itemLink, itemQuality, ...).
 function sfui.api.GetItemInfo(itemID)
-    if not itemID then return nil end
+    if not itemID or is_secret_val(itemID) then return end
     if _G.C_Item and _G.C_Item.GetItemInfo then
-        return _G.C_Item.GetItemInfo(itemID) or nil
+        return _G.C_Item.GetItemInfo(itemID)
+    elseif _G.GetItemInfo then
+        return _G.GetItemInfo(itemID)
     end
-    return nil
 end
 
 --- Returns item cooldown: startTime, duration, enable.
 --- Cascades C_Container.GetItemCooldown -> C_Item.GetItemCooldown -> C_Spell.GetItemCooldown -> legacy GetItemCooldown.
 --- @return number, number, number
 function sfui.api.GetItemCooldown(itemID)
-    if not itemID then return 0, 0, 0 end
+    if not itemID or is_secret_val(itemID) then return 0, 0, 0 end
 
     if _G.C_Container and _G.C_Container.GetItemCooldown then
         local s, d, e = _G.C_Container.GetItemCooldown(itemID)
-        if s and d and (s > 0 or d > 0) then return s, d, e or 1 end
+        if s and d and not is_secret_val(s) and not is_secret_val(d) and (s > 0 or d > 0) then
+            return s, d, e or 1
+        end
     end
 
     if _G.C_Item and _G.C_Item.GetItemCooldown then
         local s, d, e = _G.C_Item.GetItemCooldown(itemID)
-        if s and d and (s > 0 or d > 0) then return s, d, (e == false and 0 or 1) end
+        if s and d and not is_secret_val(s) and not is_secret_val(d) and (s > 0 or d > 0) then
+            return s, d, (e == false and 0 or 1)
+        end
     end
 
     if _G.C_Spell and _G.C_Spell.GetItemCooldown then
         local cd = _G.C_Spell.GetItemCooldown(itemID)
-        if cd and cd.startTime and cd.duration and (cd.startTime > 0 or cd.duration > 0) then
+        if cd and not is_secret_val(cd) and cd.startTime and cd.duration
+            and not is_secret_val(cd.startTime) and not is_secret_val(cd.duration)
+            and (cd.startTime > 0 or cd.duration > 0) then
             return cd.startTime, cd.duration, (cd.isEnabled == false and 0 or 1)
         end
     end
 
     if _G.GetItemCooldown then
         local s, d, e = _G.GetItemCooldown(itemID)
-        if s and d and (s > 0 or d > 0) then return s, d, e or 1 end
+        if s and d and not is_secret_val(s) and not is_secret_val(d) and (s > 0 or d > 0) then
+            return s, d, e or 1
+        end
     end
 
     return 0, 0, 1
