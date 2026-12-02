@@ -40,35 +40,35 @@ local string_format           = _G.string.format
 local string_lower            = _G.string.lower
 local wipe                    = (sfui.common and sfui.common.wipe) or _G.wipe
 
-local DEFAULT_SPEED    = 30.4
-local PREVIEW_SECONDS  = 20
-local PREVIEW_HOLD     = 2
-local LOOKAHEAD        = 60
-local PIN_SIZE         = 13
-local EXIT_SIZE        = 22
-local WHITE            = "Interface\\Buttons\\WHITE8x8"
-local STOP_ICON        = "Interface\\Minimap\\Tracking\\FlightMaster"
-local EXIT_ICON        = "Interface\\Icons\\Spell_Magic_FeatherFall"
+local DEFAULT_SPEED           = 30.4
+local PREVIEW_SECONDS         = 20
+local PREVIEW_HOLD            = 2
+local LOOKAHEAD               = 60
+local PIN_SIZE                = 13
+local EXIT_SIZE               = 22
+local WHITE                   = "Interface\\Buttons\\WHITE8x8"
+local STOP_ICON               = "Interface\\Minimap\\Tracking\\FlightMaster"
+local EXIT_ICON               = "Interface\\Icons\\Spell_Magic_FeatherFall"
 
-local PREVIEW_ROUTES = {
+local PREVIEW_ROUTES          = {
     Horde    = { 80, "ratchet", 25, "crossroads", 30, "freewind post", 40, "gadgetzan" },
     Alliance = { 6, "ironforge", 74, "thorium point", 71, "morgan's vigil", 5, "lakeshire" },
 }
 
 local bar
-local tickerActive = false
-local hooked = false
-local eventsRegistered = false
-local durationObj = nil
-local pending = nil
-local flight = nil
-local previewActive = false
-local previewHoldUntil = 0
-local lastBarTexture = nil
-local idBySlot = {}
-local previewPoints = {}
-local activeFlight = {}
-local _ftDebug = {}
+local tickerActive            = false
+local hooked                  = false
+local eventsRegistered        = false
+local durationObj             = nil
+local pending                 = nil
+local flight                  = nil
+local previewActive           = false
+local previewHoldUntil        = 0
+local lastBarTexture          = nil
+local idBySlot                = {}
+local previewPoints           = {}
+local activeFlight            = {}
+local _ftDebug                = {}
 
 local function Cfg()
     return (sfui.config and sfui.config.flighttimer) or {}
@@ -106,10 +106,7 @@ local function SupportsDurationBar(track)
         and Enum and Enum.StatusBarInterpolation and Enum.StatusBarTimerDirection) and true or false
 end
 
-local function LowerName(raw)
-    if not raw or raw == "" then return "" end
-    return string_lower(raw)
-end
+local LowerName = sfui.safety.safe_lower
 
 local function RouteInfo(slot)
     local routes = sfui.flight_routes or {}
@@ -162,7 +159,8 @@ end
 
 local function ApplyBarPosition()
     if not bar then return end
-    local p = (_G.SfuiDB and _G.SfuiDB.flightTimerPos) or Cfg().pos or { point = "TOP", relPoint = "TOP", x = 0, y = -140 }
+    local p = (_G.SfuiDB and _G.SfuiDB.flightTimerPos) or Cfg().pos or
+    { point = "TOP", relPoint = "TOP", x = 0, y = -140 }
     bar:ClearAllPoints()
     bar:SetPoint(p.point or "TOP", UIParent, p.relPoint or p.point or "TOP", p.x or 0, p.y or -140)
 end
@@ -293,7 +291,8 @@ local function ArmTimer(fl)
             durationObj = C_DurationUtil.CreateDuration()
         end
         durationObj:SetTimeFromStart(fl.start, fl.eta)
-        track:SetTimerDuration(durationObj, Enum.StatusBarInterpolation.Immediate, Enum.StatusBarTimerDirection.ElapsedTime)
+        track:SetTimerDuration(durationObj, Enum.StatusBarInterpolation.Immediate,
+            Enum.StatusBarTimerDirection.ElapsedTime)
     else
         track:SetMinMaxValues(0, fl.eta)
         track:SetValue(math_max(0, math_min(GetTime() - fl.start, fl.eta)))
@@ -812,4 +811,3 @@ end
 if sfui.RegisterModule then
     sfui.RegisterModule("flighttimer", sfui.flighttimer)
 end
-

@@ -7,43 +7,43 @@ if not sfui.isRetail then
     return
 end
 
-sfui.bonusroll = {}
+sfui.bonusroll            = {}
 
-local UnitGUID      = UnitGUID
-local UnitFullName  = UnitFullName
-local UnitName      = UnitName
-local GetRealmName  = GetRealmName
-local C_TooltipInfo = C_TooltipInfo
-local C_Timer       = C_Timer
-local C_Item        = C_Item
-local Item          = Item
-local tonumber      = tonumber
-local pairs         = pairs
-local ipairs        = ipairs
-local next          = next
-local select        = select
-local type          = type
-local pcall         = pcall
-local string        = string
-local table         = table
-local PlaySound     = PlaySound
-local SOUNDKIT      = SOUNDKIT
+local UnitGUID            = UnitGUID
+local UnitFullName        = UnitFullName
+local UnitName            = UnitName
+local GetRealmName        = GetRealmName
+local C_TooltipInfo       = C_TooltipInfo
+local C_Timer             = C_Timer
+local C_Item              = C_Item
+local Item                = Item
+local tonumber            = tonumber
+local pairs               = pairs
+local ipairs              = ipairs
+local next                = next
+local select              = select
+local type                = type
+local pcall               = pcall
+local string              = string
+local table               = table
+local PlaySound           = PlaySound
+local SOUNDKIT            = SOUNDKIT
 
 -- ─── Constants & Configuration ────────────────────────────────────────────────
-local POLL_INTERVAL  = 0.3
-local EMPTY_ATTEMPTS = 5
-local STABLE_NEEDED  = 3
-local MAX_ATTEMPTS   = 10
+local POLL_INTERVAL       = 0.3
+local EMPTY_ATTEMPTS      = 5
+local STABLE_NEEDED       = 3
+local MAX_ATTEMPTS        = 10
 
 -- ─── Reward Chest Item Database (KeystoneLoot / Voidcore / YetRolled Mappings) ─
-local CHEST_DATABASE = {
+local CHEST_DATABASE      = {
     -- Dungeons (challengeModeId & instanceID)
     [268465] = { challengeModeId = 402, instanceID = 1201 }, -- Algeth'ar Academy
     [268466] = { challengeModeId = 558, instanceID = 1300 }, -- Magisters' Terrace
     [268467] = { challengeModeId = 559, instanceID = 1316 }, -- Nexus-Point Xenas
-    [268468] = { challengeModeId = 556, instanceID = 278 }, -- Pit of Saron
-    [268469] = { challengeModeId = 239, instanceID = 945 }, -- Seat of the Triumvirate
-    [268470] = { challengeModeId = 161, instanceID = 476 }, -- Skyreach
+    [268468] = { challengeModeId = 556, instanceID = 278 },  -- Pit of Saron
+    [268469] = { challengeModeId = 239, instanceID = 945 },  -- Seat of the Triumvirate
+    [268470] = { challengeModeId = 161, instanceID = 476 },  -- Skyreach
     [268471] = { challengeModeId = 557, instanceID = 1299 }, -- Windrunner Spire
     [268473] = { challengeModeId = 560, instanceID = 1315 }, -- Maisara Caverns
     [279618] = { challengeModeId = 588, instanceID = 1322 }, -- Altar of Fangs
@@ -78,12 +78,12 @@ local CHEST_DATABASE = {
     [286019] = { bossId = 2896, instanceID = 1324 }, -- Kith'ix
 }
 
-local MIRROR_ITEMS = {
+local MIRROR_ITEMS        = {
     [249806] = 260235, -- Radiant Feather -> Umbral Feather
     [260235] = 249806,
 }
 
-local EXCLUDED_ITEMS = {
+local EXCLUDED_ITEMS      = {
     [151299] = true, -- Not in the bonus roll chest (Blizzard item pool quirk)
     [260235] = true, -- Umbral Feather
     [258045] = true, -- Duskblade Glaives
@@ -93,17 +93,16 @@ local EXCLUDED_ITEMS = {
     [275938] = true, -- Gaze of the Hexlord
 }
 
-local GetPlayerKey = sfui.common.get_player_unique_key
-local SCAN_VERSION = 4
+local GetPlayerKey        = sfui.common.get_player_unique_key
+local SCAN_VERSION        = 4
 
 local sessionScannedSpecs = {}
-local isScanningAll = false
-local pendingScanTimer = nil
-local activePrompts = {}
-local recentPrompts = {}
-local pendingRoll = nil
+local isScanningAll       = false
+local activePrompts       = {}
+local recentPrompts       = {}
+local pendingRoll         = nil
 
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue       = sfui.common.issecretvalue
 
 local function IsPublicValue(val)
     return not issecretvalue(val)
@@ -195,15 +194,15 @@ local function EnsureCharDB(db)
         end
     end
 
-    db.used          = db.used or {}
-    db.usedBySpec    = db.usedBySpec or {}
-    db.rolledItems   = db.rolledItems or {}
-    db.rolledBySpec  = db.rolledBySpec or {}
-    db.manual        = db.manual or {}
-    db.history       = db.history or {}
-    db.poolContexts  = db.poolContexts or {}
-    db.learnedChests = db.learnedChests or {}
-    db.targets       = db.targets or {}
+    db.used             = db.used or {}
+    db.usedBySpec       = db.usedBySpec or {}
+    db.rolledItems      = db.rolledItems or {}
+    db.rolledBySpec     = db.rolledBySpec or {}
+    db.manual           = db.manual or {}
+    db.history          = db.history or {}
+    db.poolContexts     = db.poolContexts or {}
+    db.learnedChests    = db.learnedChests or {}
+    db.targets          = db.targets or {}
     db.targets.dungeons = db.targets.dungeons or {}
     db.targets.bosses   = db.targets.bosses or {}
     db.targets.items    = db.targets.items or {}
@@ -228,17 +227,17 @@ local function DB()
     local key = GetPlayerKey()
     if not SfuiDB.bonusroll[key] then
         SfuiDB.bonusroll[key] = {
-            used            = {},
-            usedBySpec      = {},
-            rolledItems     = {},
-            rolledBySpec    = {},
-            manual          = {},
-            history         = {},
-            poolContexts    = {},
-            learnedChests   = {},
-            checked         = false,
-            scanVersion     = SCAN_VERSION,
-            targets         = {
+            used          = {},
+            usedBySpec    = {},
+            rolledItems   = {},
+            rolledBySpec  = {},
+            manual        = {},
+            history       = {},
+            poolContexts  = {},
+            learnedChests = {},
+            checked       = false,
+            scanVersion   = SCAN_VERSION,
+            targets       = {
                 dungeons = {},
                 bosses   = {},
                 items    = {},
@@ -459,9 +458,11 @@ function sfui.bonusroll.NotifyTarget(keyID, isBoss, defaultName)
 
     if #itemLinks > 0 then
         if isBoss then
-            sfui.common.print(string.format("%s%s — target: %s! use your bonus roll item!", prefix, name, table.concat(itemLinks, ", ")))
+            sfui.common.print(string.format("%s%s — target: %s! use your bonus roll item!", prefix, name,
+                table.concat(itemLinks, ", ")))
         else
-            sfui.common.print(string.format("%suse a |cffffcc00nebulous voidcore|r on %s for %s!", prefix, name, table.concat(itemLinks, ", ")))
+            sfui.common.print(string.format("%suse a |cffffcc00nebulous voidcore|r on %s for %s!", prefix, name,
+                table.concat(itemLinks, ", ")))
         end
     else
         if isBoss then
@@ -958,8 +959,12 @@ local rawEntriesCache = {}
 local failedNameLookups = {}
 
 local SOURCE_STOPWORDS = {
-    ["the"] = true, ["of"] = true, ["and"] = true,
-    ["in"] = true, ["on"] = true, ["at"] = true,
+    ["the"] = true,
+    ["of"] = true,
+    ["and"] = true,
+    ["in"] = true,
+    ["on"] = true,
+    ["at"] = true,
 }
 
 local function NormalizeSourceName(s)
@@ -1368,7 +1373,8 @@ local function CountMatchesForSpec(entries, resolvedNames, remainingNames, remai
     return matched, totalForSpec
 end
 
-function sfui.bonusroll.ApplyResults(candidatesOrEntries, remainingNames, onApplied, explicitSpecID, remainingIDs, isLivePrompt)
+function sfui.bonusroll.ApplyResults(candidatesOrEntries, remainingNames, onApplied, explicitSpecID, remainingIDs,
+                                     isLivePrompt)
     if not isLivePrompt then
         -- Never accept generic/offline uncontextualized tooltips as personal remaining pools
         if onApplied then onApplied(0) end
@@ -1524,12 +1530,12 @@ function sfui.bonusroll.CheckSupply(chestItemId, onDone, itemContext, level, isL
         return
     end
 
-    local entries = GetRawChestEntries(chestItemId)
+    local entries      = GetRawChestEntries(chestItemId)
 
     local activeSpecID = GetActiveLootSpecID()
-    local attempts   = 0
-    local prevCount  = -1
-    local stableHits = 0
+    local attempts     = 0
+    local prevCount    = -1
+    local stableHits   = 0
 
     local function Poll()
         attempts = attempts + 1
@@ -1642,17 +1648,14 @@ local function ConsumePrompt()
 end
 
 local function OnBonusRollPrompt(spellID, duration, cacheID, itemContext, level, difficultyID)
-    local function SafeNum(v)
-        if IsPublicValue(v) and type(v) == "number" then return v end
-        return nil
-    end
+    local SafeNum = sfui.safety.safe_num
 
-    spellID      = SafeNum(spellID)
-    duration     = SafeNum(duration)
-    cacheID      = SafeNum(cacheID)
-    itemContext  = SafeNum(itemContext)
-    level        = SafeNum(level) or 0
-    difficultyID = SafeNum(difficultyID)
+    spellID       = SafeNum(spellID)
+    duration      = SafeNum(duration)
+    cacheID       = SafeNum(cacheID)
+    itemContext   = SafeNum(itemContext)
+    level         = SafeNum(level) or 0
+    difficultyID  = SafeNum(difficultyID)
 
     local instanceID, encounterID
     if spellID and _G.GetJournalInfoForSpellConfirmation then
@@ -1837,12 +1840,7 @@ function sfui.bonusroll.EnsureCurrentSpecScanned()
 end
 
 local function ScheduleSpecScan(delay)
-    if pendingScanTimer then
-        pendingScanTimer:Cancel()
-        pendingScanTimer = nil
-    end
-    pendingScanTimer = C_Timer.NewTimer(delay or 1.5, function()
-        pendingScanTimer = nil
+    sfui.common.debounce("bonusroll_spec_scan", delay or 1.5, function()
         sfui.bonusroll.EnsureCurrentSpecScanned()
     end)
 end
@@ -1922,9 +1920,10 @@ sfui.events.RegisterEvent("ADDON_LOADED", function()
     HookNativePrompt()
 end)
 
-sfui.events.RegisterEvent("SPELL_CONFIRMATION_PROMPT", function(_, spellID, _, _, duration, _, _, difficultyID, cacheID, itemContext, level)
-    OnBonusRollPrompt(spellID, duration, cacheID, itemContext, level, difficultyID)
-end)
+sfui.events.RegisterEvent("SPELL_CONFIRMATION_PROMPT",
+    function(_, spellID, _, _, duration, _, _, difficultyID, cacheID, itemContext, level)
+        OnBonusRollPrompt(spellID, duration, cacheID, itemContext, level, difficultyID)
+    end)
 
 sfui.events.RegisterEvent("SPELL_CONFIRMATION_TIMEOUT", function(_, spellID)
     local id = IsPublicValue(spellID) and tonumber(spellID)

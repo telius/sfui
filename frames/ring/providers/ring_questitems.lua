@@ -1,30 +1,30 @@
-local addonName, addon = ...
-sfui = sfui or {}
-sfui.ring = sfui.ring or {}
+local addonName, addon           = ...
+sfui                             = sfui or {}
+sfui.ring                        = sfui.ring or {}
 
-local C_Container             = _G.C_Container
-local C_Item                  = _G.C_Item
-local C_QuestLog              = _G.C_QuestLog
-local C_ToyBox                = _G.C_ToyBox
-local C_MountJournal          = _G.C_MountJournal
-local C_PetJournal            = _G.C_PetJournal
-local C_TooltipInfo           = _G.C_TooltipInfo
+local C_Container                = _G.C_Container
+local C_Item                     = _G.C_Item
+local C_QuestLog                 = _G.C_QuestLog
+local C_ToyBox                   = _G.C_ToyBox
+local C_MountJournal             = _G.C_MountJournal
+local C_PetJournal               = _G.C_PetJournal
+local C_TooltipInfo              = _G.C_TooltipInfo
 local GetQuestLogSpecialItemInfo = _G.GetQuestLogSpecialItemInfo
-local GetNumQuestLogEntries   = _G.GetNumQuestLogEntries
-local InCombatLockdown        = _G.InCombatLockdown
-local PlayerHasToy            = _G.PlayerHasToy
-local GetTime                 = _G.GetTime
-local tonumber                = _G.tonumber
-local tostring                = _G.tostring
-local select                  = _G.select
-local pcall                   = _G.pcall
-local table_sort              = table.sort
-local table_wipe              = sfui.common.wipe
+local GetNumQuestLogEntries      = _G.GetNumQuestLogEntries
+local InCombatLockdown           = _G.InCombatLockdown
+local PlayerHasToy               = _G.PlayerHasToy
+local GetTime                    = _G.GetTime
+local tonumber                   = _G.tonumber
+local tostring                   = _G.tostring
+local select                     = _G.select
+local pcall                      = _G.pcall
+local table_sort                 = table.sort
+local table_wipe                 = sfui.common.wipe
 
 -- ── 1. Static Reference Tables & Whitelists ───────────────────────────────────
 
 -- weekly inscription treatises (mapped to their hidden weekly completion quest id)
-local TREATISE_QUESTS = {
+local TREATISE_QUESTS            = {
     -- the war within
     [222546] = 83725, -- alchemy
     [222547] = 83735, -- blacksmithing
@@ -53,16 +53,36 @@ local TREATISE_QUESTS = {
 }
 
 -- dragon shards of knowledge, slumbering draconic, titan matrices, knowledge tomes
-local KNOWLEDGE_ITEMS = {
-    [198798] = true, [198800] = true, [201359] = true, [198675] = true, [198694] = true,
-    [198689] = true, [198799] = true, [201358] = true, [201356] = true, [201357] = true,
-    [201360] = true, [204990] = true, [205001] = true, [204999] = true, [200939] = true,
-    [200940] = true, [200941] = true, [200942] = true, [200943] = true, [200945] = true,
-    [200946] = true, [200947] = true, [210231] = true, [210228] = true, [210234] = true,
+local KNOWLEDGE_ITEMS            = {
+    [198798] = true,
+    [198800] = true,
+    [201359] = true,
+    [198675] = true,
+    [198694] = true,
+    [198689] = true,
+    [198799] = true,
+    [201358] = true,
+    [201356] = true,
+    [201357] = true,
+    [201360] = true,
+    [204990] = true,
+    [205001] = true,
+    [204999] = true,
+    [200939] = true,
+    [200940] = true,
+    [200941] = true,
+    [200942] = true,
+    [200943] = true,
+    [200945] = true,
+    [200946] = true,
+    [200947] = true,
+    [210231] = true,
+    [210228] = true,
+    [210234] = true,
 }
 
 -- knowledge grant spell ids
-local KNOWLEDGE_SPELLS = {
+local KNOWLEDGE_SPELLS           = {
     [375806] = true,
     [411602] = true,
     [409074] = true,
@@ -71,7 +91,7 @@ local KNOWLEDGE_SPELLS = {
 }
 
 -- threshold combination items (only include when bag count reaches minimum required)
-local THRESHOLD_ITEMS = {
+local THRESHOLD_ITEMS            = {
     [229899] = 100, -- coffer key shard (tww season 1)
     [236096] = 100, -- coffer key shard (tww season 2)
     [245653] = 100, -- coffer key shard (tww season 3)
@@ -81,87 +101,156 @@ local THRESHOLD_ITEMS = {
 }
 
 -- curated expansion caches, lockboxes, satchels, and paragon reward chests
-local KNOWN_CACHES = {
+local KNOWN_CACHES               = {
     -- tww pinnacle & weekly event caches
-    [224784] = true, [239118] = true, [244865] = true, -- pinnacle cache [seasonal]
-    [226263] = true, [239128] = true, [250763] = true, -- theater troupe's trove [seasonal]
-    [226264] = true, [239126] = true, [250766] = true, -- radiant cache [seasonal]
-    [226273] = true, [239121] = true, [250765] = true, -- awakened mechanical cache [seasonal]
-    [229129] = true, [229130] = true,                   -- delver's spoils [seasonal]
-    [228741] = true,                                     -- lamplighter supply satchel
-    [228361] = true, [239120] = true, [235610] = true, [235639] = true, -- seasoned adventurer's cache
-    [245280] = true, [244883] = true,                   -- seasoned adventurer's cache s3
-    [229354] = true,                                     -- algari adventurer's cache
+    [224784] = true,
+    [239118] = true,
+    [244865] = true,                                                    -- pinnacle cache [seasonal]
+    [226263] = true,
+    [239128] = true,
+    [250763] = true,                                                    -- theater troupe's trove [seasonal]
+    [226264] = true,
+    [239126] = true,
+    [250766] = true,                                                    -- radiant cache [seasonal]
+    [226273] = true,
+    [239121] = true,
+    [250765] = true,                                                    -- awakened mechanical cache [seasonal]
+    [229129] = true,
+    [229130] = true,                                                    -- delver's spoils [seasonal]
+    [228741] = true,                                                    -- lamplighter supply satchel
+    [228361] = true,
+    [239120] = true,
+    [235610] = true,
+    [235639] = true,                                                    -- seasoned adventurer's cache
+    [245280] = true,
+    [244883] = true,                                                    -- seasoned adventurer's cache s3
+    [229354] = true,                                                    -- algari adventurer's cache
 
     -- severed threads pact weeklies
-    [225571] = true, [239125] = true, [250769] = true, -- weaver weekly
-    [225572] = true, [239122] = true, [250767] = true, -- general weekly
-    [225573] = true, [239124] = true, [250768] = true, -- vizier weekly
-    [238207] = true, [238208] = true, [250764] = true, -- surge dividends
+    [225571] = true,
+    [239125] = true,
+    [250769] = true,                                   -- weaver weekly
+    [225572] = true,
+    [239122] = true,
+    [250767] = true,                                   -- general weekly
+    [225573] = true,
+    [239124] = true,
+    [250768] = true,                                   -- vizier weekly
+    [238207] = true,
+    [238208] = true,
+    [250764] = true,                                   -- surge dividends
 
     -- tww actor / daily / consortium
-    [217011] = true, [217012] = true, [217013] = true, -- actor's chest
-    [235151] = true,                                     -- distinguished actor's chest
-    [227792] = true,                                     -- everyday cache
-    [227713] = true,                                     -- art consortium payout
-    [225249] = true,                                     -- bag o' gold
-    [220152] = true,                                     -- cursed ghoulfish
+    [217011] = true,
+    [217012] = true,
+    [217013] = true,                                   -- actor's chest
+    [235151] = true,                                   -- distinguished actor's chest
+    [227792] = true,                                   -- everyday cache
+    [227713] = true,                                   -- art consortium payout
+    [225249] = true,                                   -- bag o' gold
+    [220152] = true,                                   -- cursed ghoulfish
 
     -- renown & reputation overflow paragon caches
-    [226103] = true, [226045] = true, [226100] = true,
-    [225247] = true, [225246] = true, [225239] = true, [225245] = true, [232463] = true,
-    [239489] = true, [230032] = true,
-    [152102] = true, [152103] = true, [152104] = true, [152105] = true,
-    [152106] = true, [152107] = true, [152108] = true, -- legion paragon boxes
+    [226103] = true,
+    [226045] = true,
+    [226100] = true,
+    [225247] = true,
+    [225246] = true,
+    [225239] = true,
+    [225245] = true,
+    [232463] = true,
+    [239489] = true,
+    [230032] = true,
+    [152102] = true,
+    [152103] = true,
+    [152104] = true,
+    [152105] = true,
+    [152106] = true,
+    [152107] = true,
+    [152108] = true,                                   -- legion paragon boxes
 
     -- siren isle / undermine / nightfall
-    [235548] = true, [232372] = true, [234816] = true, -- siren isle cache, bygone riches, bag of iron
-    [236756] = true, [236757] = true, [236758] = true, -- undermine tip chests
-    [237743] = true, [237759] = true, [237760] = true, -- nightfall participation coffers
-    [239004] = true, [239546] = true,                   -- nightfall quest/scenario completion
-    [244696] = true,                                     -- overcharged chest
-    [245589] = true,                                     -- hellcaller chest
-    [244842] = true,                                     -- fabled veteran's cache
-    [245611] = true,                                     -- wriggling pinnacle cache [11.2]
-    [255676] = true,                                     -- phase diver's cache [11.2]
-    [247820] = true,                                     -- cache of k'areshi treasures
+    [235548] = true,
+    [232372] = true,
+    [234816] = true,                                   -- siren isle cache, bygone riches, bag of iron
+    [236756] = true,
+    [236757] = true,
+    [236758] = true,                                   -- undermine tip chests
+    [237743] = true,
+    [237759] = true,
+    [237760] = true,                                   -- nightfall participation coffers
+    [239004] = true,
+    [239546] = true,                                   -- nightfall quest/scenario completion
+    [244696] = true,                                   -- overcharged chest
+    [245589] = true,                                   -- hellcaller chest
+    [244842] = true,                                   -- fabled veteran's cache
+    [245611] = true,                                   -- wriggling pinnacle cache [11.2]
+    [255676] = true,                                   -- phase diver's cache [11.2]
+    [247820] = true,                                   -- cache of k'areshi treasures
 
     -- legion remix
-    [242617] = true,                                     -- curious simulacrum
-    [237812] = true, [239303] = true, [245553] = true, [256763] = true, -- cache of infinite treasure
-    [248247] = true, [251821] = true,                   -- cache of infinite power
-    [246812] = true, [246815] = true, [246814] = true, [246813] = true, -- bronze caches
-    [245925] = true, [249891] = true,                   -- artifactium sand
-    [246936] = true, [246937] = true,                   -- epoch memento
+    [242617] = true,                                                    -- curious simulacrum
+    [237812] = true,
+    [239303] = true,
+    [245553] = true,
+    [256763] = true,                                                    -- cache of infinite treasure
+    [248247] = true,
+    [251821] = true,                                                    -- cache of infinite power
+    [246812] = true,
+    [246815] = true,
+    [246814] = true,
+    [246813] = true,                                                    -- bronze caches
+    [245925] = true,
+    [249891] = true,                                                    -- artifactium sand
+    [246936] = true,
+    [246937] = true,                                                    -- epoch memento
 
     -- midnight caches
-    [268297] = true,                                     -- bag o' gold
-    [264274] = true,                                     -- fabled adventurer's
-    [268545] = true, [257023] = true, [257026] = true, [262346] = true, -- preyseeker's
-    [265995] = true,                                     -- quel'thalas adventurer's
-    [246585] = true,                                     -- consortium payout
-    [250116] = true,                                     -- quel'thalas treasures
-    [269701] = true, [269702] = true, [269703] = true, -- party favors, abundant, avid learner's
-    [270244] = true, [270247] = true,                   -- field pouch / satchel
-    [264914] = true,                                     -- ranger's cache
-    [254677] = true, [279527] = true,                   -- apex cache
-    [263465] = true, [279522] = true,                   -- saltheril's soiree
-    [260940] = true, [279526] = true,                   -- stormarion pinnacle
-    [263466] = true, [279523] = true,                   -- abundant
-    [263467] = true, [279525] = true,                   -- avid learner's
-    [260193] = true, [279520] = true,                   -- fabled veteran's
-    [282183] = true,                                     -- coiled isle
-    [275690] = true, [275691] = true,                   -- riftstalker's cache
-    [276389] = true, [276390] = true,                   -- riftstalker's prize
+    [268297] = true,                                                    -- bag o' gold
+    [264274] = true,                                                    -- fabled adventurer's
+    [268545] = true,
+    [257023] = true,
+    [257026] = true,
+    [262346] = true,                                                    -- preyseeker's
+    [265995] = true,                                                    -- quel'thalas adventurer's
+    [246585] = true,                                                    -- consortium payout
+    [250116] = true,                                                    -- quel'thalas treasures
+    [269701] = true,
+    [269702] = true,
+    [269703] = true,                                                    -- party favors, abundant, avid learner's
+    [270244] = true,
+    [270247] = true,                                                    -- field pouch / satchel
+    [264914] = true,                                                    -- ranger's cache
+    [254677] = true,
+    [279527] = true,                                                    -- apex cache
+    [263465] = true,
+    [279522] = true,                                                    -- saltheril's soiree
+    [260940] = true,
+    [279526] = true,                                                    -- stormarion pinnacle
+    [263466] = true,
+    [279523] = true,                                                    -- abundant
+    [263467] = true,
+    [279525] = true,                                                    -- avid learner's
+    [260193] = true,
+    [279520] = true,                                                    -- fabled veteran's
+    [282183] = true,                                                    -- coiled isle
+    [275690] = true,
+    [275691] = true,                                                    -- riftstalker's cache
+    [276389] = true,
+    [276390] = true,                                                    -- riftstalker's prize
 
     -- world events & holiday items
-    [21746]  = true,                                     -- lucky red envelope
-    [37586]  = true,                                     -- handful of treats
-    [169219] = true,                                     -- brewfest sampler
-    [199192] = true, [204359] = true, [205226] = true, [210549] = true, [227450] = true, -- racer's purses
+    [21746] = true,                                                                      -- lucky red envelope
+    [37586] = true,                                                                      -- handful of treats
+    [169219] = true,                                                                     -- brewfest sampler
+    [199192] = true,
+    [204359] = true,
+    [205226] = true,
+    [210549] = true,
+    [227450] = true,                                                                     -- racer's purses
 }
 
-local EXCLUDED_ITEMS = {
+local EXCLUDED_ITEMS             = {
     [204561] = true,
     [232466] = true, -- leave the storm, siren isle
     [246808] = true, -- heroic tier instructions, legion remix
@@ -169,8 +258,8 @@ local EXCLUDED_ITEMS = {
 
 -- ── 2. Inspection & Detection Helpers ─────────────────────────────────────────
 
-local openableCache = {}
-local knowledgeCache = {}
+local openableCache              = {}
+local knowledgeCache             = {}
 
 local function get_container_quest_info(bag, slot)
     if C_Container and C_Container.GetContainerItemQuestInfo then
@@ -185,12 +274,9 @@ end
 local function is_quest_completed(questID)
     if not questID then return false end
     if sfui.queststate and sfui.queststate.IsCompleted then
-        return sfui.queststate.IsCompleted(questID)
+        return sfui.queststate.IsCompleted(questID) == true
     end
-    if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
-        return C_QuestLog.IsQuestFlaggedCompleted(questID)
-    end
-    return false
+    return (sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)) == true
 end
 
 local function get_quest_distance(questID)
@@ -240,9 +326,9 @@ local function is_usable_knowledge(bag, slot, itemID)
                 if lt then
                     local lower = lt:lower()
                     if lower:find("specialization point")
-                       or lower:find("profession knowledge")
-                       or lower:find("study to increase")
-                       or lower:find("knowledge point") then
+                        or lower:find("profession knowledge")
+                        or lower:find("study to increase")
+                        or lower:find("knowledge point") then
                         knowledgeCache[itemID] = true
                         return true
                     end
@@ -315,8 +401,8 @@ local function is_openable_container(bag, slot, itemID, itemName)
                 local lt = line and line.leftText
                 if lt then
                     if (_G.ITEM_OPENABLE and lt == _G.ITEM_OPENABLE)
-                       or lt:find("<.*[Oo]pen.*>")
-                       or lt:find("<.*[kK]lick.*>") then
+                        or lt:find("<.*[Oo]pen.*>")
+                        or lt:find("<.*[kK]lick.*>") then
                         openableCache[itemID] = true
                         return true
                     end
@@ -384,11 +470,13 @@ sfui.events.RegisterMessage("SFUI_QUEST_STATE_UPDATED", function()
     end
 end)
 
-local function evaluate_bag_item(itemID, bag, slot, count, iconHint, includeChests, includeKnowledge, includeCollectibles, seen, items)
+local function evaluate_bag_item(itemID, bag, slot, count, iconHint, includeChests, includeKnowledge, includeCollectibles,
+                                 seen, items)
     if not itemID or seen[itemID] or EXCLUDED_ITEMS[itemID] then return end
     local itemName = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)) or ("item " .. itemID)
     local isKeyOrCharm = is_key_or_charm(itemID, itemName)
-    count = count or (sfui.inventory and sfui.inventory.GetCount and sfui.inventory.GetCount(itemID)) or (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(itemID)) or 1
+    count = count or (sfui.inventory and sfui.inventory.GetCount and sfui.inventory.GetCount(itemID)) or
+    (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(itemID)) or 1
 
     local cat = nil
     local dist = 900000000
@@ -408,12 +496,12 @@ local function evaluate_bag_item(itemID, bag, slot, count, iconHint, includeChes
             cat = 1
             dist = get_quest_distance(itemQuestID)
 
-        -- category 2: quest starters
+            -- category 2: quest starters
         elseif startsQuest then
             cat = 2
             dist = get_quest_distance(itemQuestID)
 
-        -- category 3: weekly treatises and profession knowledge
+            -- category 3: weekly treatises and profession knowledge
         elseif includeKnowledge and TREATISE_QUESTS[itemID] then
             if is_treatise_available(itemID) then
                 cat = 3
@@ -421,11 +509,11 @@ local function evaluate_bag_item(itemID, bag, slot, count, iconHint, includeChes
         elseif includeKnowledge and is_usable_knowledge(bag, slot, itemID) then
             cat = 3
 
-        -- category 4: openable caches/chests
+            -- category 4: openable caches/chests
         elseif includeChests and is_openable_container(bag, slot, itemID, itemName) then
             cat = 4
 
-        -- category 5: uncollected toys, mounts, and battle pets
+            -- category 5: uncollected toys, mounts, and battle pets
         elseif includeCollectibles and (is_uncollected_toy(itemID) or is_uncollected_mount(itemID) or is_uncollected_pet(itemID)) then
             cat = 5
         end
@@ -486,24 +574,29 @@ sfui.ring.register_provider("questitems", {
             end
             return
         end
-        lastScanTime = now
+        lastScanTime              = now
 
-        local includeChests       = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_include_chests", true)) ~= false
-        local includeKnowledge    = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_include_knowledge", true)) ~= false
-        local includeCollectibles = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_include_collectibles", true)) ~= false
+        local includeChests       = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_include_chests", true)) ~=
+        false
+        local includeKnowledge    = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_include_knowledge", true)) ~=
+        false
+        local includeCollectibles = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_include_collectibles", true)) ~=
+        false
         local maxSlices           = (sfui.db and sfui.db.Get and sfui.db.Get("ring", "quest_max_slices", 14)) or 14
 
-        local seen = {}
-        local items = {}
+        local seen                = {}
+        local items               = {}
 
         -- 1. scan unique bag items via incremental core/inventory index (fallback to container scan if not ready)
-        local bagCounts = sfui.inventory and sfui.inventory.GetAllBagCounts and sfui.inventory.GetAllBagCounts()
+        local bagCounts           = sfui.inventory and sfui.inventory.GetAllBagCounts and
+        sfui.inventory.GetAllBagCounts()
         if bagCounts and next(bagCounts) ~= nil then
             for itemID, count in pairs(bagCounts) do
                 if count and count > 0 and not seen[itemID] and not EXCLUDED_ITEMS[itemID] then
                     local slotInfo = sfui.inventory.GetFirstSlot(itemID)
                     if slotInfo then
-                        evaluate_bag_item(itemID, slotInfo.bag, slotInfo.slot, count, slotInfo.icon, includeChests, includeKnowledge, includeCollectibles, seen, items)
+                        evaluate_bag_item(itemID, slotInfo.bag, slotInfo.slot, count, slotInfo.icon, includeChests,
+                            includeKnowledge, includeCollectibles, seen, items)
                     end
                 end
             end
@@ -515,7 +608,8 @@ sfui.ring.register_provider("questitems", {
                     for slot = 1, numSlots do
                         local itemID = C_Container.GetContainerItemID(bag, slot)
                         if itemID and not seen[itemID] and not EXCLUDED_ITEMS[itemID] then
-                            evaluate_bag_item(itemID, bag, slot, nil, nil, includeChests, includeKnowledge, includeCollectibles, seen, items)
+                            evaluate_bag_item(itemID, bag, slot, nil, nil, includeChests, includeKnowledge,
+                                includeCollectibles, seen, items)
                         end
                     end
                 end

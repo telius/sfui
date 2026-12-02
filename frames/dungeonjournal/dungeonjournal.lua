@@ -31,51 +31,50 @@ if sfui.isRetail then
 end
 
 -- ─── Constants ────────────────────────────────────────────────────────────────
-local FRAME_W                       = 860
-local FRAME_H                       = 600
-local SIDEBAR_W                     = 200
-local HEADER_H                      = 46
-local TAB_H                         = 28
+local FRAME_W                         = 860
+local FRAME_H                         = 600
+local SIDEBAR_W                       = 200
+local HEADER_H                        = 46
+local TAB_H                           = 28
 
 -- ─── Locals ───────────────────────────────────────────────────────────────────
-local CreateFrame                   = _G.CreateFrame
-local UIParent                      = _G.UIParent
-local GetTime                       = _G.GetTime
-local InCombatLockdown              = _G.InCombatLockdown
-local pairs, ipairs, next           = _G.pairs, _G.ipairs, _G.next
-local set_square_icon_coords        = (sfui.common and sfui.common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local CreateFrame                     = _G.CreateFrame
+local UIParent                        = _G.UIParent
+local GetTime                         = _G.GetTime
+local InCombatLockdown                = _G.InCombatLockdown
+local pairs, ipairs, next             = _G.pairs, _G.ipairs, _G.next
+local set_square_icon_coords          = sfui.widgets.set_square_icon_coords
 local pcall, type, tostring, tonumber = _G.pcall, _G.type, _G.tostring, _G.tonumber
-local math_floor, math_max          = math.floor, math.max
-local string_format                 = string.format
+local math_floor, math_max            = math.floor, math.max
+local string_format                   = string.format
 
-local common                        = sfui.common
-local theme                         = sfui.theme
+local common                          = sfui.common
+local theme                           = sfui.theme
 
-local frame                         = nil -- main window (lazy-created)
-local sidebarFrame                  = nil
-local mapPanel                      = nil
-local bossPanel                     = nil
-local questPanel                    = nil
-local externalPanels                = {}
-local externalMounted               = {}
-local externalThemeDirty            = {}
-local bossesInitialized             = false
-local questsInitialized             = false
-local initPayload                   = nil
-local journalThemeDirty             = false
+local frame                           = nil -- main window (lazy-created)
+local sidebarFrame                    = nil
+local mapPanel                        = nil
+local bossPanel                       = nil
+local questPanel                      = nil
+local externalPanels                  = {}
+local externalMounted                 = {}
+local externalThemeDirty              = {}
+local bossesInitialized               = false
+local questsInitialized               = false
+local initPayload                     = nil
+local journalThemeDirty               = false
 
-local lastSfuiDBRef                 = nil
-local cachedDJDB                    = nil
-local cachedCharHidden              = nil
-local cachedCharKey                 = nil
-local syncedWishlistUnion           = false
-local cachedDataRef                 = nil
-local dungeonByID                   = nil
-local dungeonTabByID                = nil
+local lastSfuiDBRef                   = nil
+local cachedDJDB                      = nil
+local cachedCharHidden                = nil
+local cachedCharKey                   = nil
+local syncedWishlistUnion             = false
+local cachedDataRef                   = nil
+local dungeonByID                     = nil
+local dungeonTabByID                  = nil
 
-local EXTERNAL_TAB_ORDER = { "upgrades", "sets", "recipes", "radar", "fishing" }
-local EXTERNAL_TAB_DEFS = {
+local EXTERNAL_TAB_ORDER              = { "upgrades", "sets", "recipes", "radar", "fishing" }
+local EXTERNAL_TAB_DEFS               = {
     upgrades = {
         label      = "upgrades",
         width      = 84,
@@ -128,10 +127,10 @@ local EXTERNAL_TAB_DEFS = {
     },
 }
 
-local selectedDungeonID             = nil -- dungeon id string
-local selectedMode                  = "map" -- "map" | "bosses" | "quests"
-local selectedTab                   = "dungeons" -- "dungeons" | "raids" | "upgrades" | "recipes" | "fishing"
-local lastJournalTab                = "dungeons" -- last active "dungeons" | "raids"
+local selectedDungeonID               = nil      -- dungeon id string
+local selectedMode                    = "map"    -- "map" | "bosses" | "quests"
+local selectedTab                     = "dungeons" -- "dungeons" | "raids" | "upgrades" | "recipes" | "fishing"
+local lastJournalTab                  = "dungeons" -- last active "dungeons" | "raids"
 
 local function HasExternalTab(tabKey)
     local def = EXTERNAL_TAB_DEFS[tabKey]
@@ -305,19 +304,17 @@ function sfui.dungeonjournal.GetWishlistCharacters(itemID)
         for guid, charMap in pairs(db.charWishlist) do
             if type(charMap) == "table" and charMap[id] == true then
                 local alt = SfuiDB and SfuiDB.alts and SfuiDB.alts[guid]
-                local sameRuleset = (guid == myGUID) or not alt or not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
-                local rawName = sameRuleset and ((alt and alt.name) or (guid == myGUID and (_G.UnitName and _G.UnitName("player")))) or nil
+                local sameRuleset = (guid == myGUID) or not alt or not (sfui.alts and sfui.alts.IsSameRuleset) or
+                sfui.alts.IsSameRuleset(alt, guid)
+                local rawName = sameRuleset and
+                ((alt and alt.name) or (guid == myGUID and (_G.UnitName and _G.UnitName("player")))) or nil
                 if rawName and rawName ~= "" then
                     local clean = (rawName:match("^([^%-]+)") or rawName):lower()
                     if not seen[clean] then
                         seen[clean] = true
                         local classToken = (alt and alt.class) or (guid == myGUID and select(2, _G.UnitClass("player")))
-                        local cTbl = classToken and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[classToken]
-                        if cTbl then
-                            local rgbHex = (sfui.colors and sfui.colors.rgb_to_hex) and sfui.colors.rgb_to_hex(cTbl.r, cTbl.g, cTbl.b)
-                                or string.format("%02x%02x%02x", math.floor((cTbl.r or 1) * 255), math.floor((cTbl.g or 1) * 255), math.floor((cTbl.b or 1) * 255))
-                            local hex = cTbl.colorStr or ("ff" .. rgbHex)
-                            clean = "|c" .. hex .. clean .. "|r"
+                        if classToken and sfui.colors and sfui.colors.class_color_name then
+                            clean = sfui.colors.class_color_name(clean, classToken)
                         end
                         names = names or {}
                         names[#names + 1] = clean
@@ -374,9 +371,11 @@ function sfui.dungeonjournal.ToggleWishlist(itemID)
         local _, link = common.get_item_info(id)
         local name = link or ("item #" .. id)
         if newState then
-            sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cffcc44ffwishlist added:|r " .. name)
+            sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cffcc44ffwishlist added:|r " ..
+            name)
         else
-            sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cff888888wishlist removed:|r " .. name)
+            sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cff888888wishlist removed:|r " ..
+            name)
         end
     end
     return newState
@@ -412,7 +411,8 @@ function sfui.dungeonjournal.AddWishlistItem(itemID, silent, deferBroadcast)
     end
     if not silent and sfui.print then
         local _, link = common.get_item_info(id)
-        sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cffcc44ffwishlist added:|r " .. (link or ("item #" .. id)))
+        sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cffcc44ffwishlist added:|r " ..
+        (link or ("item #" .. id)))
     end
     return true
 end
@@ -458,7 +458,9 @@ function sfui.dungeonjournal.AddWishlistItemsBatch(itemIDs, silent)
             sfui.events.SendMessage("SFUI_DJ_WISHLIST_UPDATED", lastAddedID, true)
         end
         if not silent and sfui.print then
-            sfui.print(string_format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cffcc44ffadded %d items to wishlist.|r", added))
+            sfui.print(string_format(
+            "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cffcc44ffadded %d items to wishlist.|r",
+                added))
         end
     end
     return added
@@ -490,7 +492,8 @@ function sfui.dungeonjournal.FulfillWishlistItem(itemID)
     end
     if sfui.print then
         local _, link = common.get_item_info(id)
-        sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cff33ff88wishlist fulfilled:|r " .. (link or ("item #" .. id)))
+        sfui.print("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cff33ff88wishlist fulfilled:|r " ..
+        (link or ("item #" .. id)))
     end
     return true
 end
@@ -562,20 +565,8 @@ local function GetItemQuality(itemID)
 end
 
 local function GetQualityColor(quality)
-    if common and common.get_item_quality_color then
-        local r, g, b = common.get_item_quality_color(quality)
-        return r, g, b
-    end
-    local q = quality or 1
-    if _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q] then
-        local c = _G.ITEM_QUALITY_COLORS[q]
-        return c.r, c.g, c.b
-    end
-    if _G.GetItemQualityColor then
-        local r, g, b = _G.GetItemQualityColor(q)
-        if r then return r, g, b end
-    end
-    return 0.8, 0.8, 0.8
+    local r, g, b = common.get_item_quality_color(quality)
+    return r, g, b
 end
 sfui.dungeonjournal.GetQualityColor = GetQualityColor
 
@@ -597,7 +588,8 @@ local function ResolveItemLink(btn, fallbackItemID)
     end
 
     if not (itemLink and type(itemLink) == "string" and itemLink:find("|Hitem:")) and itemID then
-        local rawName = (btn and btn.nameText and btn.nameText.GetText and btn.nameText:GetText()) or ("item #" .. itemID)
+        local rawName = (btn and btn.nameText and btn.nameText.GetText and btn.nameText:GetText()) or
+        ("item #" .. itemID)
         local cleanName = sfui.common.strip_colors(rawName)
         local quality = common.get_item_quality(itemID) or 1
         local r, g, b = GetQualityColor(quality)
@@ -728,8 +720,8 @@ local function GetPlayerFaction()
 end
 sfui.dungeonjournal.GetPlayerFaction = GetPlayerFaction
 
-local cachedPlayerClass = nil
-local cachedPlayerRace  = nil
+local cachedPlayerClass              = nil
+local cachedPlayerRace               = nil
 
 local function GetCachedPlayerClass()
     if cachedPlayerClass then return cachedPlayerClass end
@@ -1825,9 +1817,9 @@ function sfui.dungeonjournal.SelectDungeon(dungeonID, mode, forceShowAll)
     end
 
     selectedDungeonID = dungeonID
-    db.lastDungeon = dungeonID
-    db.lastBoss    = 1
-    db.lastQuest   = 1
+    db.lastDungeon    = dungeonID
+    db.lastBoss       = 1
+    db.lastQuest      = 1
 
     if forceShowAll and entry and sfui.dungeonjournal.IsDungeonInLevelRange and not sfui.dungeonjournal.IsDungeonInLevelRange(entry) then
         sfui.dungeonjournal.SetOption("showAllDungeons", true)
@@ -1909,11 +1901,11 @@ function sfui.dungeonjournal.GetSelectedDungeonID()
 end
 
 function sfui.dungeonjournal.SetSelectedDungeonID(dungeonID)
-    local db = DJ_DB()
+    local db          = DJ_DB()
     selectedDungeonID = dungeonID
-    db.lastDungeon = dungeonID
-    db.lastBoss    = 1
-    db.lastQuest   = 1
+    db.lastDungeon    = dungeonID
+    db.lastBoss       = 1
+    db.lastQuest      = 1
     SyncActivePanel()
 end
 
@@ -1989,7 +1981,7 @@ function sfui.dungeonjournal.CreateFrame()
     end
 
     -- ── Main window ───────────────────────────────────────────────────────────
-    frame             = CreateFrame("Frame", "SfuiDungeonJournalFrame", UIParent, "BackdropTemplate")
+    frame = CreateFrame("Frame", "SfuiDungeonJournalFrame", UIParent, "BackdropTemplate")
     frame:SetSize(FRAME_W, FRAME_H)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
     frame:SetFrameStrata("DIALOG")
@@ -2136,6 +2128,10 @@ function sfui.dungeonjournal.CreateFrame()
     if sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.AttachHeaderButton then
         sfui.dungeonjournal.onyxia.AttachHeaderButton(frame, showMapBtn)
     end
+    if sfui.dj_chains and sfui.dj_chains.AttachHeaderButton then
+        sfui.dj_chains.AttachHeaderButton(frame, showMapBtn)
+    end
+    frame.showMapBtn = showMapBtn
 
     local mapMenu = CreateFrame("Frame", nil, frame, "BackdropTemplate")
     frame.mapMenu = mapMenu
@@ -2215,27 +2211,30 @@ function sfui.dungeonjournal.CreateFrame()
         return row
     end
 
-    local rowEnt  = MakeMenuCheckbox("dungeon entrances", "showEntrancePins",
+    local rowEnt     = MakeMenuCheckbox("dungeon entrances", "showEntrancePins",
         "show dungeon and raid entrance icons on the world map.", -28)
-    local rowQ    = MakeMenuCheckbox("dungeon quests", "showQuestPins", "show quest pickup icons on the world map.", -50)
-    local rowLvl  = MakeMenuCheckbox("filter quests by level", "questPinsRequireLevel",
+    local rowQ       = MakeMenuCheckbox("dungeon quests", "showQuestPins", "show quest pickup icons on the world map.",
+        -50)
+    local rowLvl     = MakeMenuCheckbox("filter quests by level", "questPinsRequireLevel",
         "when enabled (default), shows all quests with a lower or equal level requirement (including gray/trivial quests), hiding only quests that require a higher level than your character. uncheck to show higher-level locked quests as well.",
         -72)
-    local rowTriv = MakeMenuCheckbox("hide outleveled entrances", "autoHideTrivialPins",
+    local rowTriv    = MakeMenuCheckbox("hide outleveled entrances", "autoHideTrivialPins",
         "automatically hides map pins for dungeon entrances whose recommended level is gray/trivial for your character. (quest pins are never hidden by this setting; all quests of lower level requirement remain visible).",
         -94)
+    local rowLivePos = MakeMenuCheckbox("live in-dungeon position", "djShowLivePos",
+        "show your live class-colored player dot inside calibrated classic & forever dungeon maps.", -116)
 
-    mapMenu:SetSize(230, 180)
+    mapMenu:SetSize(230, 202)
 
     local mDiv = mapMenu:CreateTexture(nil, "ARTWORK")
     mDiv:SetHeight(1)
-    mDiv:SetPoint("TOPLEFT", mapMenu, "TOPLEFT", 10, -118)
-    mDiv:SetPoint("TOPRIGHT", mapMenu, "TOPRIGHT", -10, -118)
+    mDiv:SetPoint("TOPLEFT", mapMenu, "TOPLEFT", 10, -140)
+    mDiv:SetPoint("TOPRIGHT", mapMenu, "TOPRIGHT", -10, -140)
     mDiv:SetColorTexture(0.24, 0.24, 0.28, 1)
 
     local manageBtn = CreateFrame("Button", nil, mapMenu, "BackdropTemplate")
     manageBtn:SetSize(210, 22)
-    manageBtn:SetPoint("TOPLEFT", mapMenu, "TOPLEFT", 10, -124)
+    manageBtn:SetPoint("TOPLEFT", mapMenu, "TOPLEFT", 10, -146)
     common.apply_flat_backdrop(manageBtn, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
 
     local manageText = manageBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -2275,7 +2274,7 @@ function sfui.dungeonjournal.CreateFrame()
 
     local restoreBtn = CreateFrame("Button", nil, mapMenu, "BackdropTemplate")
     restoreBtn:SetSize(210, 22)
-    restoreBtn:SetPoint("TOPLEFT", mapMenu, "TOPLEFT", 10, -150)
+    restoreBtn:SetPoint("TOPLEFT", mapMenu, "TOPLEFT", 10, -172)
     common.apply_flat_backdrop(restoreBtn, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
 
     local rText = restoreBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -2313,6 +2312,7 @@ function sfui.dungeonjournal.CreateFrame()
             rowQ:RefreshState()
             rowLvl:RefreshState()
             rowTriv:RefreshState()
+            rowLivePos:RefreshState()
             manageBtn:RefreshState()
             restoreBtn:RefreshState()
             mapMenu:Show()
@@ -2407,6 +2407,9 @@ function sfui.dungeonjournal.CreateFrame()
     frame:HookScript("OnShow", function()
         if sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.RefreshHeaderButton then
             sfui.dungeonjournal.onyxia.RefreshHeaderButton()
+        end
+        if sfui.dj_chains and sfui.dj_chains.RefreshHeaderAnchor then
+            sfui.dj_chains.RefreshHeaderAnchor(frame, frame.showMapBtn)
         end
         if journalThemeDirty then
             journalThemeDirty = false
@@ -2600,6 +2603,8 @@ function sfui.dungeonjournal.GetOption(key)
         return saved.showHiddenInSidebar == true
     elseif key == "autoHideTrivialPins" then
         return saved.autoHideTrivialPins == true
+    elseif key == "djShowLivePos" then
+        return saved.djShowLivePos ~= false
     elseif key == "showAllDungeons" then
         return saved.showAllDungeons == true
     end
@@ -2658,7 +2663,7 @@ function sfui.dungeonjournal_debug_info()
     _djDebug.selectedTab     = selectedTab
     _djDebug.selectedDungeon = selectedDungeonID
     if sfui.dungeonjournal.onyxia and sfui.dungeonjournal.onyxia.GetDebugInfo then
-        local oi = sfui.dungeonjournal.onyxia.GetDebugInfo()
+        local oi                = sfui.dungeonjournal.onyxia.GetDebugInfo()
         _djDebug.onyxiaEligible = oi.eligible
         _djDebug.onyxiaAttuned  = oi.attuned
     end

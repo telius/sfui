@@ -34,9 +34,7 @@ local ICON_CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t "
 local ICON_DONE = "|TInterface\\RaidFrame\\ReadyCheck-Ready:11:11:0:0|t"
 local ICON_BULLET = "|cff888888-|r "
 
-local function IsSafeVal(v)
-    return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local IsSafeVal = sfui.safety.is_public_value
 
 local function PickAnchor(owner)
     if not owner then return "ANCHOR_LEFT" end
@@ -310,7 +308,8 @@ local function GetQuestRewardItems(questID, questLogIndex)
     end
 
     local qIndex = ResolveQuestLogIndex(questID, questLogIndex)
-    local hasModernQuestLog = (_G.C_QuestLog and _G.C_QuestLog.SetSelectedQuest and _G.C_QuestLog.GetSelectedQuest) ~= nil
+    local hasModernQuestLog = (_G.C_QuestLog and _G.C_QuestLog.SetSelectedQuest and _G.C_QuestLog.GetSelectedQuest) ~=
+    nil
 
     local prevSelectedQuestID = nil
     local prevSelectedIndex = nil
@@ -416,7 +415,8 @@ local function check_and_append_alt_id(tip, idType, id)
         if sfui.automation and sfui.automation.append_tooltip_id then
             sfui.automation.append_tooltip_id(tip, idType, id)
         else
-            local prefix = (idType == "item") and "item id:" or ((idType == "quest") and "quest id:" or ((idType == "achievement") and "achievement id:" or "spell id:"))
+            local prefix = (idType == "item") and "item id:" or
+            ((idType == "quest") and "quest id:" or ((idType == "achievement") and "achievement id:" or "spell id:"))
             if tip.AddDoubleLine then
                 tip:AddDoubleLine("|cff00ffff" .. prefix .. "|r", "|cffffffff" .. tostring(id) .. "|r", 0, 1, 1, 1, 1, 1)
             elseif tip.AddLine then
@@ -626,7 +626,8 @@ local function BuildSyncedPeerSummary(peerStatuses, reqClass, isRemotePeerQuest,
                     peerHasProgress = (peer.hasProgress == true)
                 else
                     peerHasProgress = false
-                    local scanList = (type(peer.objs) == "table" and #peer.objs > 0 and peer.objs) or peer.unfinishedObjs
+                    local scanList = (type(peer.objs) == "table" and #peer.objs > 0 and peer.objs) or peer
+                    .unfinishedObjs
                     if type(scanList) == "table" then
                         for idx, oTxt in ipairs(scanList) do
                             local finFlag = type(peer.objFinished) == "table" and peer.objFinished[idx] or nil
@@ -1359,7 +1360,8 @@ local function ParseUnitQuestLines(lines, partyCache)
                                             for oIdx, oTxt in ipairs(peer.objs) do
                                                 local parsedPeer = ParseObjectiveProgress(oTxt)
                                                 if parsedPeer and parsedPeer.key == g.key then
-                                                    local finFlag = type(peer.objFinished) == "table" and peer.objFinished[oIdx] or nil
+                                                    local finFlag = type(peer.objFinished) == "table" and
+                                                    peer.objFinished[oIdx] or nil
                                                     if IsObjectiveFinished(oTxt, finFlag) then
                                                         isPeerDone = true
                                                         matchedParsed = parsedPeer
@@ -1382,7 +1384,8 @@ local function ParseUnitQuestLines(lines, partyCache)
                             local localDone, localParsed = CheckLocalQuestObjectiveDone(questID, g.key)
                             if localDone then
                                 ensurePlayer(localRaw, nil)
-                                addObjEntry(localPKey, localParsed or MakeSyntheticFinishedParsed(g), true, qRec.seq, qRec)
+                                addObjEntry(localPKey, localParsed or MakeSyntheticFinishedParsed(g), true, qRec.seq,
+                                    qRec)
                                 hasQuestPlayer = true
                             end
                         end
@@ -1545,7 +1548,8 @@ function Tooltip.ShowBlockTooltip(owner, bData)
                 if line.text and line.text ~= "" and not issecretvalue(line.text) then
                     local r, g, b = 0.75, 0.75, 0.75
                     if line.completed then r, g, b = 0.30, 0.80, 0.30 end
-                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b, true)
+                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b,
+                        true)
                 end
             end
         end
@@ -1570,7 +1574,8 @@ function Tooltip.ShowBlockTooltip(owner, bData)
                 if line.text and line.text ~= "" and not issecretvalue(line.text) then
                     local r, g, b = 0.75, 0.75, 0.75
                     if line.completed then r, g, b = 0.30, 0.80, 0.30 end
-                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b, true)
+                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b,
+                        true)
                 end
             end
         end
@@ -1592,7 +1597,8 @@ function Tooltip.ShowBlockTooltip(owner, bData)
                 if line.text and line.text ~= "" and not issecretvalue(line.text) then
                     local r, g, b = 0.75, 0.75, 0.75
                     if line.completed then r, g, b = 0.30, 0.80, 0.30 end
-                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b, true)
+                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b,
+                        true)
                 end
             end
         end
@@ -1614,7 +1620,8 @@ function Tooltip.ShowBlockTooltip(owner, bData)
                 if line.text and line.text ~= "" and not issecretvalue(line.text) then
                     local r, g, b = 0.75, 0.75, 0.75
                     if line.completed then r, g, b = 0.30, 0.80, 0.30 end
-                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b, true)
+                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), r, g, b,
+                        true)
                 end
             end
         end
@@ -1670,7 +1677,8 @@ function Tooltip.ShowBlockTooltip(owner, bData)
                 if line.text and line.text ~= "" and not issecretvalue(line.text) then
                     local lr, lg, lb = 0.75, 0.75, 0.75
                     if line.completed then lr, lg, lb = 0.30, 0.80, 0.30 end
-                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), lr, lg, lb, true)
+                    tip:AddLine("  " .. (line.completed and ICON_CHECK or ICON_BULLET) .. tostring(line.text), lr, lg, lb,
+                        true)
                 end
             end
         end
@@ -1704,7 +1712,9 @@ function Tooltip.ShowBlockTooltip(owner, bData)
             end
         end
 
-        local titleText = bData.rawTitle or bData.title or (_G.C_QuestLog and _G.C_QuestLog.GetTitleForQuestID and _G.C_QuestLog.GetTitleForQuestID(bData.questID)) or "Quest"
+        local titleText = bData.rawTitle or bData.title or
+        (_G.C_QuestLog and _G.C_QuestLog.GetTitleForQuestID and _G.C_QuestLog.GetTitleForQuestID(bData.questID)) or
+        "Quest"
         if isComplete then
             tip:AddLine(titleText, 0.2, 1.0, 0.2)
             tip:AddLine("|cff33ff33ready for turn-in|r", 0.2, 1.0, 0.2)
@@ -1834,7 +1844,8 @@ function Tooltip.ShowBlockTooltip(owner, bData)
         if bData.questID and sfui.sync and sfui.sync.GetQuestPeerStatuses then
             local peerStatuses = sfui.sync.GetQuestPeerStatuses(bData.questID, false)
             local reqClass = bData.isClassQuest and bData.classToken or nil
-            syncSummary = BuildSyncedPeerSummary(peerStatuses, reqClass, bData.isRemotePeerQuest == true, isComplete == true)
+            syncSummary = BuildSyncedPeerSummary(peerStatuses, reqClass, bData.isRemotePeerQuest == true,
+                isComplete == true)
         end
 
         local skipBlizzPartyProgress = false

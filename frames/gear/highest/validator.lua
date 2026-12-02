@@ -41,9 +41,12 @@ if sfui.highest.rules then
             if isClassicOrVanilla() then
                 local b = sfui.talents.SPEC_BRIDGE[k]
                 if b and sfui.highest.classic_rules then
-                    if b.camelotID and sfui.highest.classic_rules[b.camelotID] then return sfui.highest.classic_rules[b.camelotID] end
-                    if b.retailID and sfui.highest.classic_rules[b.retailID] then return sfui.highest.classic_rules[b.retailID] end
-                    if b.classID and sfui.highest.classic_rules[b.classID] then return sfui.highest.classic_rules[b.classID] end
+                    if b.camelotID and sfui.highest.classic_rules[b.camelotID] then return sfui.highest.classic_rules
+                        [b.camelotID] end
+                    if b.retailID and sfui.highest.classic_rules[b.retailID] then return sfui.highest.classic_rules
+                        [b.retailID] end
+                    if b.classID and sfui.highest.classic_rules[b.classID] then return sfui.highest.classic_rules
+                        [b.classID] end
                 end
             end
             local nk = tonumber(k)
@@ -84,8 +87,10 @@ local function resolveClassicRoleState(specID, roleOverride)
         return cRole, isTank, isHeal
     end
     local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
-    local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
-    local rawRole = (specDB and specDB.classic_role) or (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
+    local specDB = SfuiDB and SfuiDB.gear and
+    (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+    local rawRole = (specDB and specDB.classic_role) or
+    (sfui.gear and sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, specDB))
     local cRole = rawRole and rawRole:lower() or nil
     local isTank = (specDB and (specDB.is_tank or specDB.armor_ilvl_prio))
         or (cRole == "tank" or cRole == "bear" or cRole == "prot")
@@ -126,18 +131,21 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
     -- If Intellect is the primary stat, items with Spell Power, Healing, or MP5 satisfy the primary stat check
     if isClassic and primaryStatName == "ITEM_MOD_INTELLECT_SHORT" and stats then
         if (stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0) > 0 or
-           (stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0 or
-           (stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0) > 0 or
-           (stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0 then
+            (stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0 or
+            (stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0) > 0 or
+            (stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0 then
             return true
         end
     end
 
-    local classID = isClassic and ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or nil
+    local classID = isClassic and
+    ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or
+    nil
     if isClassic and (specID == nil or specID == 0) then
         local curSpecID = sfui.common.get_current_spec_id()
         if curSpecID then
-            local curClassID = (sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(curSpecID)) or (curSpecID >= 1482 and curSpecID <= 1491 and curSpecID)
+            local curClassID = (sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(curSpecID)) or
+            (curSpecID >= 1482 and curSpecID <= 1491 and curSpecID)
             if curClassID then
                 specID = curSpecID
                 classID = curClassID
@@ -148,31 +156,31 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
     if isClassic and classID then
         if stats then
             local cRole, isTank, isHeal = resolveClassicRoleState(specID, roleOverride)
-            local isCasterDps = (cRole == "moon" or cRole == "ele")
+            local isCasterDps           = (cRole == "moon" or cRole == "ele")
 
-            local strVal  = stats["ITEM_MOD_STRENGTH_SHORT"] or 0
-            local agiVal  = stats["ITEM_MOD_AGILITY_SHORT"] or 0
-            local apVal   = stats["ITEM_MOD_ATTACK_POWER_SHORT"] or 0
-            local rapVal  = stats["ITEM_MOD_RANGED_ATTACK_POWER_SHORT"] or 0
-            local intVal  = stats["ITEM_MOD_INTELLECT_SHORT"] or 0
-            local spVal   = stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0
-            local sdVal   = stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0
-            local healVal = stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0
-            local mp5Val  = stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0
-            local spiVal  = stats["ITEM_MOD_SPIRIT_SHORT"] or 0
+            local strVal                = stats["ITEM_MOD_STRENGTH_SHORT"] or 0
+            local agiVal                = stats["ITEM_MOD_AGILITY_SHORT"] or 0
+            local apVal                 = stats["ITEM_MOD_ATTACK_POWER_SHORT"] or 0
+            local rapVal                = stats["ITEM_MOD_RANGED_ATTACK_POWER_SHORT"] or 0
+            local intVal                = stats["ITEM_MOD_INTELLECT_SHORT"] or 0
+            local spVal                 = stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0
+            local sdVal                 = stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0
+            local healVal               = stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0
+            local mp5Val                = stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0
+            local spiVal                = stats["ITEM_MOD_SPIRIT_SHORT"] or 0
 
-            local hasPhys = (strVal > 0 or agiVal > 0 or apVal > 0 or rapVal > 0)
-            local hasPhysCombat = hasPhys
+            local hasPhys               = (strVal > 0 or agiVal > 0 or apVal > 0 or rapVal > 0)
+            local hasPhysCombat         = hasPhys
                 or (stats["ITEM_MOD_HIT_RATING_SHORT"] or 0) > 0
                 or (stats["ITEM_MOD_CRIT_RATING_SHORT"] or 0) > 0
                 or (stats["ITEM_MOD_DEFENSE_SKILL_RATING_SHORT"] or 0) > 0
                 or (stats["ITEM_MOD_DODGE_RATING_SHORT"] or 0) > 0
                 or (stats["ITEM_MOD_PARRY_RATING_SHORT"] or 0) > 0
                 or (stats["ITEM_MOD_BLOCK_RATING_SHORT"] or 0) > 0
-            local hasSpell = (intVal > 0 or spVal > 0 or sdVal > 0 or healVal > 0 or mp5Val > 0
+            local hasSpell              = (intVal > 0 or spVal > 0 or sdVal > 0 or healVal > 0 or mp5Val > 0
                 or (stats["ITEM_MOD_CRIT_SPELL_RATING_SHORT"] or 0) > 0
                 or (stats["ITEM_MOD_HIT_SPELL_RATING_SHORT"] or 0) > 0)
-            local hasPureSpellOrSpi = hasSpell or spiVal > 0
+            local hasPureSpellOrSpi     = hasSpell or spiVal > 0
 
             if classID == 1488 or classID == 1491 or classID == 1485 then -- Rogue, Warrior, Hunter
                 if hasPureSpellOrSpi and not hasPhysCombat then
@@ -227,7 +235,8 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
     -- If there's literally NO primary stats on the item, we allow it for genuine statless slots (generic trinkets/rings/necks/cloaks)
     -- and for starting area / low-level items (where items have no stats yet)
     local isStatlessSlot = (equipLoc == "INVTYPE_FINGER" or equipLoc == "INVTYPE_NECK" or equipLoc == "INVTYPE_CLOAK" or equipLoc == "INVTYPE_TRINKET")
-    local hasAnyPrimary = stats and ((stats["ITEM_MOD_STRENGTH_SHORT"] or 0) > 0 or (stats["ITEM_MOD_AGILITY_SHORT"] or 0) > 0 or (stats["ITEM_MOD_INTELLECT_SHORT"] or 0) > 0)
+    local hasAnyPrimary = stats and
+    ((stats["ITEM_MOD_STRENGTH_SHORT"] or 0) > 0 or (stats["ITEM_MOD_AGILITY_SHORT"] or 0) > 0 or (stats["ITEM_MOD_INTELLECT_SHORT"] or 0) > 0)
     if not hasAnyPrimary then
         if isStatlessSlot or isClassic or (UnitLevel and UnitLevel("player") and UnitLevel("player") <= 15) then
             return true
@@ -248,10 +257,16 @@ sfui.highest.GetPrimaryStatValue = GetPrimaryStatValue
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Item Validation Engine
 -- ══════════════════════════════════════════════════════════════════════════════
-sfui.highest.validationCache = sfui.highest.validationCache or {}
-local validationCache = sfui.highest.validationCache
-sfui.highest.validationCacheCount = sfui.highest.validationCacheCount or 0
 local VALIDATION_CACHE_MAX = 3000
+local validationBoundedCache = sfui.pool.create_bounded_cache(VALIDATION_CACHE_MAX)
+sfui.highest.validationCache = validationBoundedCache.data
+local validationCache = validationBoundedCache.data
+sfui.highest.validationCacheCount = 0
+
+function sfui.highest.ClearValidationCache()
+    validationBoundedCache:Wipe()
+    sfui.highest.validationCacheCount = 0
+end
 
 local function resolveClassFlags(specID, playerClass, classID)
     return {
@@ -396,7 +411,9 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
 
     local isClassic = isClassicOrVanilla()
     local playerClass, pClassID = sfui.talents.get_player_class()
-    local playerClassID = isClassic and ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or pClassID
+    local playerClassID = isClassic and
+    ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or
+    pClassID
 
     local cf = resolveClassFlags(specID, playerClass, playerClassID)
     local isPaladin = cf.isPaladin
@@ -404,7 +421,8 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
     -- Dynamic Frost DK Talent Overrides (ignored for general loot eligibility)
     if not ignoreTalents and specID == 251 and not isClassic then
         if common.is_talent_known(FROSTBANE_TALENT_ID) or common.is_talent_known(BREATH_OF_SINDRAGOSA_ID_1) or common.is_talent_known(BREATH_OF_SINDRAGOSA_ID_2) then
-            rule = { armor = rule.armor, stat = rule.stat, weaps = { ["1H_Dual"] = true, ["2H"] = false }, allowedWeapons = rule.allowedWeapons }
+            rule = { armor = rule.armor, stat = rule.stat, weaps = { ["1H_Dual"] = true, ["2H"] = false }, allowedWeapons =
+            rule.allowedWeapons }
         end
     end
 
@@ -550,7 +568,8 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
         if subclassID ~= 2 and subclassID ~= 3 then return false end
     end
 
-    local isNonDynamicStatPiece = isClassic or (itemClassID == 2 or itemEquipLoc == "INVTYPE_TRINKET" or itemEquipLoc == "INVTYPE_CLOAK" or itemEquipLoc == "INVTYPE_NECK" or itemEquipLoc == "INVTYPE_FINGER" or itemEquipLoc == "INVTYPE_HOLDABLE" or itemEquipLoc == "INVTYPE_SHIELD" or itemEquipLoc == "INVTYPE_RELIC" or itemEquipLoc == "INVTYPE_AMMO")
+    local isNonDynamicStatPiece = isClassic or
+    (itemClassID == 2 or itemEquipLoc == "INVTYPE_TRINKET" or itemEquipLoc == "INVTYPE_CLOAK" or itemEquipLoc == "INVTYPE_NECK" or itemEquipLoc == "INVTYPE_FINGER" or itemEquipLoc == "INVTYPE_HOLDABLE" or itemEquipLoc == "INVTYPE_SHIELD" or itemEquipLoc == "INVTYPE_RELIC" or itemEquipLoc == "INVTYPE_AMMO")
 
     if isNonDynamicStatPiece then
         if not HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride) then return false end
@@ -581,22 +600,21 @@ function sfui.highest.IsItemValidForSpec(itemLink, specID, ignorePlayerLevel, ig
             roleKey = roleOverride:lower()
         else
             local b = sfui.talents.SPEC_BRIDGE[specID]
-            local specDB = SfuiDB and SfuiDB.gear and (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+            local specDB = SfuiDB and SfuiDB.gear and
+            (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
             roleKey = (specDB and (specDB.classic_role or specDB.role)) or ""
         end
     end
-    local cacheKey = itemLink .. ":" .. tostring(specID) .. ":" .. playerLvlKey .. ":" .. roleKey .. (ignoreTalents and ":igntal" or "")
+    local cacheKey = itemLink ..
+    ":" .. tostring(specID) .. ":" .. playerLvlKey .. ":" .. roleKey .. (ignoreTalents and ":igntal" or "")
     if validationCache[cacheKey] ~= nil then
         local c = validationCache[cacheKey]
         return c[1], c[2], c[3], c[4], c[5]
     end
-    local isValid, itemLevel, statVal, itemEquipLoc, itemQuality = IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, ignoreTalents, roleOverride)
-    if (sfui.highest.validationCacheCount or 0) >= VALIDATION_CACHE_MAX then
-        wipe(validationCache)
-        sfui.highest.validationCacheCount = 0
-    end
-    sfui.highest.validationCacheCount = (sfui.highest.validationCacheCount or 0) + 1
-    validationCache[cacheKey] = { isValid, itemLevel, statVal, itemEquipLoc, itemQuality }
+    local isValid, itemLevel, statVal, itemEquipLoc, itemQuality = IsItemValidForSpec_Internal(itemLink, specID,
+        ignorePlayerLevel, ignoreTalents, roleOverride)
+    validationBoundedCache:Set(cacheKey, { isValid, itemLevel, statVal, itemEquipLoc, itemQuality })
+    sfui.highest.validationCacheCount = validationBoundedCache:Count()
     return isValid, itemLevel, statVal, itemEquipLoc, itemQuality
 end
 

@@ -16,12 +16,11 @@ sfui.recipes.browser = sfui.recipes.browser or {}
 
 if sfui.isRetail then return end
 
-local B = sfui.recipes.browser
-local common = sfui.common
-local theme  = sfui.theme
-local GameTooltip = sfui.common.get_tooltip()
-local set_square_icon_coords = (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local B                      = sfui.recipes.browser
+local common                 = sfui.common
+local theme                  = sfui.theme
+local GameTooltip            = sfui.common.get_tooltip()
+local set_square_icon_coords = sfui.widgets.set_square_icon_coords
 
 --- Dynamically refresh profession tabs based only on character's learned professions
 function B.UpdateProfessionTabs()
@@ -100,7 +99,8 @@ function B.UpdateProfessionTabs()
     local maxAvailW = (ui.profRow:GetWidth() and ui.profRow:GetWidth() > 300 and (ui.profRow:GetWidth() - 240)) or 560
     local totalEstimatedW = 0
     for _, p in ipairs(B.playerProfessions) do
-        local txt = ((p.maxRank or 0) > 0) and string.format("%s (%d/%d)", p.name:lower(), p.rank or 0, p.maxRank or 0) or p.name:lower()
+        local txt = ((p.maxRank or 0) > 0) and string.format("%s (%d/%d)", p.name:lower(), p.rank or 0, p.maxRank or 0) or
+        p.name:lower()
         totalEstimatedW = totalEstimatedW + (#txt * 7 + 18) + 6
     end
     local useCompact = (totalEstimatedW > maxAvailW)
@@ -134,7 +134,7 @@ function B.UpdateProfessionTabs()
             theme.ApplyTabStyle(btn, isSelected)
         else
             common.apply_flat_backdrop(btn, isSelected and { 0.25, 0.20, 0.06, 0.85 } or { 0.08, 0.08, 0.10, 0.50 },
-                                            isSelected and { 1, 0.82, 0, 0.85 } or { 0.20, 0.20, 0.24, 0.50 })
+                isSelected and { 1, 0.82, 0, 0.85 } or { 0.20, 0.20, 0.24, 0.50 })
             btn.fs:SetTextColor(isSelected and 1 or 0.66, isSelected and 0.82 or 0.66, isSelected and 0 or 0.66, 1)
         end
 
@@ -155,7 +155,8 @@ function B.UpdateProfessionTabs()
                 GameTooltip:ClearLines()
                 GameTooltip:AddLine(self.profData.name:lower(), 1, 0.82, 0)
                 if (self.profData.maxRank or 0) > 0 then
-                    GameTooltip:AddLine(string.format("rank: %d / %d", self.profData.rank or 0, self.profData.maxRank or 0), 1, 1, 1)
+                    GameTooltip:AddLine(
+                    string.format("rank: %d / %d", self.profData.rank or 0, self.profData.maxRank or 0), 1, 1, 1)
                 end
                 GameTooltip:Show()
             end
@@ -333,7 +334,8 @@ function B.UpdateSpecButtons()
                 else
                     btn:SetBackdropColor(0.08, 0.08, 0.10, 0.60)
                     btn:SetBackdropBorderColor(0.20, 0.20, 0.24, 0.60)
-                    btn.fs:SetTextColor(def.isKnown and 0.90 or 0.66, def.isKnown and 0.80 or 0.66, def.isKnown and 0.40 or 0.66, 1)
+                    btn.fs:SetTextColor(def.isKnown and 0.90 or 0.66, def.isKnown and 0.80 or 0.66,
+                        def.isKnown and 0.40 or 0.66, 1)
                 end
             end
 
@@ -366,10 +368,12 @@ function B.UpdateSpecButtons()
                     GameTooltip:SetOwner(self, "ANCHOR_TOP")
                     if def.isAll then
                         GameTooltip:AddLine("all specializations", 1, 0.82, 0)
-                        GameTooltip:AddLine("show all recipes regardless of specialization requirement.", 0.9, 0.9, 0.9, true)
+                        GameTooltip:AddLine("show all recipes regardless of specialization requirement.", 0.9, 0.9, 0.9,
+                            true)
                     elseif def.key == "general" then
                         GameTooltip:AddLine("general recipes", 1, 0.82, 0)
-                        GameTooltip:AddLine("show only base recipes that do not require any specialization.", 0.9, 0.9, 0.9, true)
+                        GameTooltip:AddLine("show only base recipes that do not require any specialization.", 0.9, 0.9,
+                            0.9, true)
                     else
                         local title = def.rawLabel or def.key
                         if def.isKnown then
@@ -378,7 +382,8 @@ function B.UpdateSpecButtons()
                         else
                             GameTooltip:AddLine(title, 1, 0.82, 0)
                         end
-                        GameTooltip:AddLine("filter recipes requiring the " .. title .. " specialization.", 0.9, 0.9, 0.9, true)
+                        GameTooltip:AddLine("filter recipes requiring the " .. title .. " specialization.", 0.9, 0.9, 0.9,
+                            true)
                         GameTooltip:AddLine("click to toggle filter.", 0.6, 0.8, 1, true)
                     end
                     GameTooltip:Show()
@@ -505,6 +510,7 @@ function B.IsPanelVisible()
     end
     return f:IsShown() == true
 end
+
 sfui.recipes.IsPanelVisible = B.IsPanelVisible
 
 local function RegisterItemInfoListener()
@@ -694,11 +700,15 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine("seasonal event recipes", 1, 0.82, 0)
-            GameTooltip:AddLine("toggle display of seasonal and holiday event recipes (e.g. feast of winter veil, lunar festival).", 0.9, 0.9, 0.9, true)
+            GameTooltip:AddLine(
+            "toggle display of seasonal and holiday event recipes (e.g. feast of winter veil, lunar festival).", 0.9, 0.9,
+                0.9, true)
             if B.showEventRecipes then
                 GameTooltip:AddLine("currently showing all seasonal event recipes.", 0.6, 0.8, 1, true)
             else
-                GameTooltip:AddLine("currently hiding unlearned seasonal recipes (unless their holiday is currently active).", 0.6, 0.8, 1, true)
+                GameTooltip:AddLine(
+                "currently hiding unlearned seasonal recipes (unless their holiday is currently active).", 0.6, 0.8, 1,
+                    true)
             end
             GameTooltip:Show()
         end
@@ -732,7 +742,8 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             local zName = (GetZoneText and GetZoneText():lower()) or "current zone"
             GameTooltip:AddLine("current zone filter", 1, 0.82, 0)
-            GameTooltip:AddLine("show only recipes obtainable in your current zone (" .. zName .. ").", 0.9, 0.9, 0.9, true)
+            GameTooltip:AddLine("show only recipes obtainable in your current zone (" .. zName .. ").", 0.9, 0.9, 0.9,
+                true)
             if B.showCurrentZoneOnly then
                 GameTooltip:AddLine("currently filtering by current zone.", 0.6, 0.8, 1, true)
             else
@@ -929,6 +940,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
             theme.ApplyButtonStyle(profSortBtn, B.sortByProfit and true or false)
         end
     end
+
     B.UpdateProfitButtons()
 
     ui.statusText = container:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -971,6 +983,7 @@ function B.MountPanel(parentContainer, hostWindow)
     B.ApplyTheme(theme and theme.GetPalette and theme.GetPalette())
     return ui.frame
 end
+
 sfui.recipes.MountPanel = B.MountPanel
 
 --- Create the standalone recipe browser frame
@@ -1275,7 +1288,8 @@ function sfui.recipes_debug_info()
             pinnedCount = pinnedCount + 1
         end
     end
-    local mapPins = (sfui.recipes.pins and sfui.recipes.pins.GetActiveCount and sfui.recipes.pins.GetActiveCount()) or 0
+    local mapPins               = (sfui.recipes.pins and sfui.recipes.pins.GetActiveCount and sfui.recipes.pins.GetActiveCount()) or
+    0
 
     debugCache.isOpen           = isShown
     debugCache.isBrowserOpen    = isShown

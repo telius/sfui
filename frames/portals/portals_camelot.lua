@@ -41,7 +41,7 @@ local MAGE_DESTINATIONS = {
 }
 
 -- Other class travel spells (Druid Moonglade, Shaman Astral Recall)
-local CLASS_TRAVEL = {
+local CLASS_TRAVEL      = {
     { spell = 18960, name = "Moonglade (Druid)", class = "DRUID" },
     { spell = 556,   name = "Astral Recall",     class = "SHAMAN" },
 }
@@ -203,12 +203,9 @@ local function build_camelot_portals_frame()
     local hasHearth = (sfui.api.GetItemCount(6948) or 0) > 0
     if hasHearth then
         local bindLocation = GetBindLocation and GetBindLocation()
-        local hsLabel = (bindLocation and bindLocation ~= "") and ("Hearthstone (" .. bindLocation .. ")") or "Hearthstone"
-        local hsIcon = (sfui.api.GetItemIcon and sfui.api.GetItemIcon(6948))
-            or (sfui.api.GetItemIconByID and sfui.api.GetItemIconByID(6948))
-            or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(6948))
-            or (GetItemIcon and GetItemIcon(6948))
-            or 134414
+        local hsLabel = (bindLocation and bindLocation ~= "") and ("Hearthstone (" .. bindLocation .. ")") or
+        "Hearthstone"
+        local hsIcon = sfui.items.get_item_icon(6948) or 134414
 
         local hsOpts = {
             tooltipLines = function()
@@ -258,11 +255,7 @@ local function build_camelot_portals_frame()
         p.make_section_header(frame, "engineering", curY)
         curY = curY - 18
         for _, eng in ipairs(knownEngItems) do
-            local icon = (sfui.api.GetItemIcon and sfui.api.GetItemIcon(eng.item))
-                or (sfui.api.GetItemIconByID and sfui.api.GetItemIconByID(eng.item))
-                or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(eng.item))
-                or (GetItemIcon and GetItemIcon(eng.item))
-                or 134400
+            local icon = sfui.items.get_item_icon(eng.item) or 134400
             local row = p.make_action_row(
                 frame,
                 nil,

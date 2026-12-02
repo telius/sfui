@@ -12,12 +12,7 @@ local C_ToyBox = _G.C_ToyBox
 local GetItemCount = function(itemID)
     local id = tonumber(itemID) or itemID
     if not id then return 0 end
-    if C_Item and C_Item.GetItemCount then
-        return C_Item.GetItemCount(id) or 0
-    elseif _G.GetItemCount then
-        return _G.GetItemCount(id) or 0
-    end
-    return 0
+    return sfui.items.get_item_count(id)
 end
 local pcall = _G.pcall
 local tostring = _G.tostring
@@ -36,22 +31,9 @@ end
 u.get_spell_details = get_spell_details
 
 local function get_item_details(itemID)
-    local name, icon
-    if C_Item and C_Item.GetItemInfo then
-        local ok, n, _, _, _, _, _, _, _, _, i = pcall(C_Item.GetItemInfo, itemID)
-        if ok then
-            name = n
-            icon = i
-        end
-    end
-    if not icon and C_Item and C_Item.GetItemIconByID then
-        local ok, i = pcall(C_Item.GetItemIconByID, itemID)
-        if ok then icon = i end
-    end
-    if not name and _G.GetItemInfo then
-        local n, _, _, _, _, _, _, _, _, i = _G.GetItemInfo(itemID)
-        name = n
-        icon = icon or i
+    local name, _, _, _, _, _, _, _, _, icon = sfui.items.get_item_info(itemID)
+    if not icon then
+        icon = sfui.items.get_item_icon(itemID)
     end
     return name, icon
 end
@@ -67,9 +49,8 @@ local function get_toy_details(toyID)
             icon = tIcon
         end
     end
-    if not icon and id and C_Item and C_Item.GetItemIconByID then
-        local ok, i = pcall(C_Item.GetItemIconByID, id)
-        if ok and i then icon = i end
+    if not icon and id then
+        icon = sfui.items.get_item_icon(id)
     end
     if not name or not icon then
         local iName, iIcon = get_item_details(id or toyID)
@@ -246,12 +227,12 @@ local CLASS_DEFAULT_SPELLS = {
         370665, -- Rescue
     },
     WARRIOR = {
-        6673,   -- Battle Shout
-        97462,  -- Rallying Cry
-        18499,  -- Berserker Rage
-        6544,   -- Heroic Leap
-        100,    -- Charge
-        3411,   -- Intervene
+        6673,  -- Battle Shout
+        97462, -- Rallying Cry
+        18499, -- Berserker Rage
+        6544,  -- Heroic Leap
+        100,   -- Charge
+        3411,  -- Intervene
     },
 }
 
@@ -411,7 +392,8 @@ sfui.ring.register_provider("utility", {
                         local sName = (name or item.name or tostring(spellID)):lower()
                         local key = "spell:" .. tostring(spellID)
                         local nameKey = (sfui.isCamelot or sfui.isClassic) and sName ~= "" and sName or nil
-                        local isHighest = sfui.common and sfui.common.is_highest_spell_rank and sfui.common.is_highest_spell_rank(spellID)
+                        local isHighest = sfui.common and sfui.common.is_highest_spell_rank and
+                        sfui.common.is_highest_spell_rank(spellID)
                         local existingIdx = nameKey and seenNameSlot[nameKey]
                         local sliceData = {
                             id      = "util_spell_" .. tostring(spellID),
@@ -528,7 +510,8 @@ sfui.ring.register_provider("utility", {
                 }
             end
 
-            local records = sfui.buffs and sfui.buffs.scan and sfui.buffs.scan.GetResults and sfui.buffs.scan.GetResults()
+            local records = sfui.buffs and sfui.buffs.scan and sfui.buffs.scan.GetResults and
+            sfui.buffs.scan.GetResults()
             if records and #records > 0 then
                 local addedReminders = 0
                 local buffsData = sfui.buffs.data
@@ -553,7 +536,8 @@ sfui.ring.register_provider("utility", {
                                         id             = "util_rem_food_" .. tostring(food.itemID),
                                         itemID         = food.itemID,
                                         label          = prefix .. tostring(food.name or "food"):lower(),
-                                        icon           = food.icon or entry.fallbackIcon or "Interface\\Icons\\INV_Misc_Food_15",
+                                        icon           = food.icon or entry.fallbackIcon or
+                                        "Interface\\Icons\\INV_Misc_Food_15",
                                         count          = food.count,
                                         color          = tint,
                                         selectionColor = selCol,
@@ -575,7 +559,8 @@ sfui.ring.register_provider("utility", {
                                         id             = "util_rem_flask_" .. tostring(flask.itemID),
                                         itemID         = flask.itemID,
                                         label          = prefix .. tostring(flask.name or "flask"):lower(),
-                                        icon           = flask.icon or entry.fallbackIcon or "Interface\\Icons\\INV_Potion_97",
+                                        icon           = flask.icon or entry.fallbackIcon or
+                                        "Interface\\Icons\\INV_Potion_97",
                                         count          = flask.count,
                                         color          = tint,
                                         selectionColor = selCol,
@@ -590,7 +575,9 @@ sfui.ring.register_provider("utility", {
                             local castSpell, castIcon, castSpellID = buffsData.GetBestCastSpell(entry, rec.activeEnchant)
                             local spellToCast = (entry.type == "pet" and castSpellID) or castSpell or castSpellID
                             if spellToCast then
-                                local spKey = "spell:" .. tostring(castSpellID or spellToCast) .. ":" .. tostring(entry.unit or rec.unit or "player")
+                                local spKey = "spell:" ..
+                                tostring(castSpellID or spellToCast) ..
+                                ":" .. tostring(entry.unit or rec.unit or "player")
                                 if not seen[spKey] and (entry.isPartyBuff or not seen["spell:" .. tostring(castSpellID or spellToCast)]) then
                                     seen[spKey] = true
                                     addedReminders = addedReminders + 1
@@ -603,12 +590,14 @@ sfui.ring.register_provider("utility", {
                                     elseif entry.type ~= "pet" and entry.type ~= "stance" and entry.type ~= "tracking" then
                                         attrs.unit = entry.unit or rec.unit or "player"
                                     end
-                                    local rawName = (entry.isPartyBuff and entry.name) or castSpell or entry.name or tostring(spellToCast)
+                                    local rawName = (entry.isPartyBuff and entry.name) or castSpell or entry.name or
+                                    tostring(spellToCast)
                                     out[#out + 1] = {
                                         id             = "util_rem_" .. tostring(entry.key or spellToCast),
                                         spellID        = tonumber(castSpellID or spellToCast),
                                         label          = prefix .. tostring(rawName):lower(),
-                                        icon           = castIcon or rec.icon or entry.fallbackIcon or "Interface\\Icons\\INV_Misc_QuestionMark",
+                                        icon           = castIcon or rec.icon or entry.fallbackIcon or
+                                        "Interface\\Icons\\INV_Misc_QuestionMark",
                                         color          = tint,
                                         selectionColor = selCol,
                                         attrs          = attrs,

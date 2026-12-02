@@ -15,8 +15,7 @@ local B = sfui.recipes.browser
 local common = sfui.common
 local GameTooltip = sfui.common.get_tooltip()
 local C_Item_GetItemInfoInstant = sfui.common.get_item_instant_info
-local set_square_icon_coords = (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local set_square_icon_coords = sfui.widgets.set_square_icon_coords
 
 local TAG_PINNED = " |cffffd100[pinned]|r"
 local TAG_ALT_SINGLE = " |cff80c0ff[alt]|r"
@@ -123,11 +122,7 @@ function B.GetRecipeDisplayLink(r)
         end
 
         local quality = (C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(iid)) or 1
-        local hex = "ffffffff"
-        if C_Item and C_Item.GetItemQualityColor then
-            local _, _, _, qHex = C_Item.GetItemQualityColor(quality)
-            if qHex then hex = qHex end
-        end
+        local _, _, _, hex = sfui.items.get_item_quality_color(quality)
         local dName = (r.name and ("recipe: " .. r.name)) or ("item #" .. tostring(iid))
         return string.format("|c%s|Hitem:%d:0:0:0:0:0:0:0:0|h[%s]|h|r", hex, iid, dName), iid
     end
@@ -144,17 +139,14 @@ function B.GetRecipeDisplayLink(r)
         end
 
         local quality = (C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(oid)) or 1
-        local hex = "ffffffff"
-        if C_Item and C_Item.GetItemQualityColor then
-            local _, _, _, qHex = C_Item.GetItemQualityColor(quality)
-            if qHex then hex = qHex end
-        end
+        local _, _, _, hex = sfui.items.get_item_quality_color(quality)
         return string.format("|c%s|Hitem:%d:0:0:0:0:0:0:0:0|h[%s]|h|r", hex, oid, r.name or "item"), oid
     end
 
     -- 3. Spell link fallback
     if r.id then
-        local sLink = (C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(r.id)) or (_G.GetSpellLink and _G.GetSpellLink(r.id))
+        local sLink = (C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(r.id)) or
+        (_G.GetSpellLink and _G.GetSpellLink(r.id))
         if sLink and sLink ~= "" then
             return sLink, nil
         end
@@ -348,8 +340,9 @@ function B.CreateRow(parent, index)
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine("|cffffd100reagents:|r", 1, 1, 1)
             for matID, count in pairs(r.reagents) do
-                local matName = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(matID)) or (common and common.get_item_info and select(1, common.get_item_info(matID))) or ("item #" .. matID)
-                local inBag = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(matID)) or (_G.GetItemCount and _G.GetItemCount(matID)) or 0
+                local matName = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(matID)) or
+                (common and common.get_item_info and select(1, common.get_item_info(matID))) or ("item #" .. matID)
+                local inBag = sfui.items.get_item_count(matID)
                 local countCol = (inBag >= count) and "|cff00ff88" or "|cffff5555"
                 local line = string.format("  |cffffffff%dx|r %s %s(%d in bags)|r", count, matName, countCol, inBag)
                 GameTooltip:AddLine(line, 0.85, 0.85, 0.85, true)
@@ -383,7 +376,8 @@ function B.CreateRow(parent, index)
                 local costStr = eco.costComplete and craft.FormatMoneyCompact(eco.cost) or "|cffff5555?|r"
                 local net, margin = craft.engine.PickNet(eco)
                 local netStr = craft.FormatProfitTag(net, margin, eco.isOutlier, "both")
-                local srcTag = eco.source and string.format(" |cff777788[%s %s]|r", eco.source, craft.FormatAge(eco.age)) or ""
+                local srcTag = eco.source and string.format(" |cff777788[%s %s]|r", eco.source, craft.FormatAge(eco.age)) or
+                ""
                 GameTooltip:AddDoubleLine(
                     string.format("|cffffd100craft cost:|r %s", costStr),
                     string.format("|cffffd100net:|r %s%s", netStr, srcTag),
@@ -395,7 +389,8 @@ function B.CreateRow(parent, index)
         -- Multi-vendor sources list (when more than 1 friendly source exists)
         if self.availableSources and #self.availableSources > 1 then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(string.format("|cffffd100available vendors / sources (%d):|r", #self.availableSources), 1, 1, 1)
+            GameTooltip:AddLine(string.format("|cffffd100available vendors / sources (%d):|r", #self.availableSources), 1,
+                1, 1)
             for sIdx, s in ipairs(self.availableSources) do
                 local sLoc = s.zone or ""
                 if s.x and s.y then
@@ -405,9 +400,12 @@ function B.CreateRow(parent, index)
                 local isCur = (sIdx == (self.activeSourceIndex or 1))
                 local prefix = isCur and "|cff00ff88>|r " or "  "
                 local activeTag = isCur and " |cff00ff88[active waypoint]|r" or ""
-                local costFormatted = (s and s.cost and sfui.recipes.FormatMoneyShort) and sfui.recipes.FormatMoneyShort(s.cost)
+                local costFormatted = (s and s.cost and sfui.recipes.FormatMoneyShort) and
+                sfui.recipes.FormatMoneyShort(s.cost)
                 local costStr = costFormatted and (" - " .. costFormatted) or ""
-                GameTooltip:AddLine(string.format("%s%d. %s, %s%s%s", prefix, sIdx, sName, sLoc ~= "" and sLoc or "world", costStr, activeTag),
+                GameTooltip:AddLine(
+                    string.format("%s%d. %s, %s%s%s", prefix, sIdx, sName, sLoc ~= "" and sLoc or "world", costStr,
+                        activeTag),
                     isCur and 1 or 0.7, isCur and 1 or 0.7, isCur and 1 or 0.7, true)
             end
         end
@@ -431,10 +429,14 @@ function B.CreateRow(parent, index)
             GameTooltip:AddLine("|cff80c0ffclick to set map waypoint with super-tracking|r", 0.7, 0.9, 1)
         end
         if self.availableSources and #self.availableSources > 1 then
-            GameTooltip:AddLine(string.format("|cffffd100alt-click to cycle to next vendor / waypoint (%d/%d)|r", self.activeSourceIndex or 1, #self.availableSources), 1, 0.85, 0.2)
+            GameTooltip:AddLine(
+            string.format("|cffffd100alt-click to cycle to next vendor / waypoint (%d/%d)|r", self.activeSourceIndex or 1,
+                #self.availableSources), 1, 0.85, 0.2)
         end
         local isPinned = sfui.recipes.IsRecipePinned and sfui.recipes.IsRecipePinned(r.id)
-        GameTooltip:AddLine(string.format("|cff00ff88ctrl-click to %s objective tracker|r", isPinned and "unpin from" or "track in"), 0.2, 1, 0.4)
+        GameTooltip:AddLine(
+        string.format("|cff00ff88ctrl-click to %s objective tracker|r", isPinned and "unpin from" or "track in"), 0.2, 1,
+            0.4)
         GameTooltip:AddLine("|cff888888shift-click to insert link into chat|r", 0.6, 0.6, 0.6)
 
         GameTooltip:Show()
@@ -501,7 +503,8 @@ function B.CreateRow(parent, index)
         -- Deep link to Dungeon Journal for dungeon/raid drops
         if src and src.type == "drop" and sfui.dungeonjournal and sfui.dungeonjournal.OpenToBoss then
             local targetBoss = src.name or src.desc
-            local itemSource = sfui.dj_camelot and sfui.dj_camelot.GetItemSource and sfui.dj_camelot.GetItemSource(r.recipeItemID or r.id)
+            local itemSource = sfui.dj_camelot and sfui.dj_camelot.GetItemSource and
+            sfui.dj_camelot.GetItemSource(r.recipeItemID or r.id)
             if itemSource and itemSource.bossName then
                 targetBoss = itemSource.bossName
             end
@@ -535,7 +538,8 @@ function B.UpdateList()
 
     if B.ui.emptyStateText then
         if #B.playerProfessions == 0 then
-            B.ui.emptyStateText:SetText("no crafting professions learned on this character\nvisit a trainer in any major city to learn a profession")
+            B.ui.emptyStateText:SetText(
+            "no crafting professions learned on this character\nvisit a trainer in any major city to learn a profession")
             B.ui.emptyStateText:Show()
         elseif numItems == 0 then
             B.ui.emptyStateText:SetText("no matching recipes found")
@@ -573,8 +577,8 @@ function B.UpdateList()
                 quality = B.GetItemQuality(r.output)
             end
             if row.icoFrame and row.icoFrame.SetBackdropBorderColor then
-                if type(quality) == "number" and quality > 1 and _G.GetItemQualityColor then
-                    local qr, qg, qb = _G.GetItemQualityColor(quality)
+                if type(quality) == "number" and quality > 1 then
+                    local qr, qg, qb = sfui.items.get_item_quality_color(quality)
                     row.icoFrame:SetBackdropBorderColor(qr, qg, qb, 0.8)
                 else
                     row.icoFrame:SetBackdropBorderColor(0.20, 0.20, 0.25, 0.6)
@@ -619,7 +623,8 @@ function B.UpdateList()
                 local reqCol = meetsReq and "|cff40c040" or "|cffff5555"
                 if r.spec then
                     local specTag = B.SPEC_SHORT_TAGS[r.spec] or ("[" .. r.spec .. "]")
-                    row.reqText:SetText(string.format("%s%d|r |cffffa500%s|r%s%s", reqCol, minSkill, specTag, altTag, pinTag))
+                    row.reqText:SetText(string.format("%s%d|r |cffffa500%s|r%s%s", reqCol, minSkill, specTag, altTag,
+                        pinTag))
                 elseif altTag == "" and pinTag == "" then
                     row.reqText:SetFormattedText("%s%d|r", reqCol, minSkill)
                 else
@@ -642,7 +647,8 @@ function B.UpdateList()
             end
 
             -- Multi-vendor source resolution and cycling
-            local sources = sfui.recipes and sfui.recipes.GetAllNonHostileSources and sfui.recipes.GetAllNonHostileSources(r)
+            local sources = sfui.recipes and sfui.recipes.GetAllNonHostileSources and
+            sfui.recipes.GetAllNonHostileSources(r)
             row.availableSources = sources or {}
 
             if row.lastRecipeID ~= r.id or not row.activeSourceIndex or row.activeSourceIndex > #row.availableSources or row.activeSourceIndex < 1 then
@@ -657,19 +663,20 @@ function B.UpdateList()
                 firstSource = B.GetRecipeSource(r, preferredType)
             end
 
-            local multiTag = (#row.availableSources > 1) and string.format(" |cff80c0ff[%d/%d]|r", row.activeSourceIndex, #row.availableSources) or ""
+            local multiTag = (#row.availableSources > 1) and
+            string.format(" |cff80c0ff[%d/%d]|r", row.activeSourceIndex, #row.availableSources) or ""
             local eventHoliday = r.event or (B.EVENT_RECIPES and B.EVENT_RECIPES[r.id])
             local isEvent = (r.isEvent or eventHoliday ~= nil)
             local eventTag = ""
             if isEvent then
                 local hName = (eventHoliday == "winter_veil" and "winter veil")
-                           or (eventHoliday == "lunar_festival" and "lunar festival")
-                           or (eventHoliday == "midsummer" and "midsummer")
-                           or (eventHoliday == "darkmoon_faire" and "darkmoon faire")
-                           or (eventHoliday == "fishing_extravaganza" and "fishing contest")
-                           or (eventHoliday == "harvest_festival" and "harvest festival")
-                           or (eventHoliday and tostring(eventHoliday):gsub("_", " "))
-                           or "event"
+                    or (eventHoliday == "lunar_festival" and "lunar festival")
+                    or (eventHoliday == "midsummer" and "midsummer")
+                    or (eventHoliday == "darkmoon_faire" and "darkmoon faire")
+                    or (eventHoliday == "fishing_extravaganza" and "fishing contest")
+                    or (eventHoliday == "harvest_festival" and "harvest festival")
+                    or (eventHoliday and tostring(eventHoliday):gsub("_", " "))
+                    or "event"
                 eventTag = string.format("|cffff80df[%s]|r ", hName)
             end
 
@@ -677,7 +684,8 @@ function B.UpdateList()
                 if eventTag == "" then
                     row.sourceText:SetText(TEXT_STARTER_SOURCE)
                 else
-                    row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccfftrainer|r |cff666666-|r |cffcccccclearned with profession|r", eventTag))
+                    row.sourceText:SetText(string.format(
+                    "|cff666666-|r %s|cff00ccfftrainer|r |cff666666-|r |cffcccccclearned with profession|r", eventTag))
                 end
                 row.pinIcon:Hide()
                 row.bestSource = nil
@@ -687,32 +695,40 @@ function B.UpdateList()
                 local loc = firstSource.zone or (firstSource.mapID and ("map " .. firstSource.mapID)) or ""
                 local hasCoords = (firstSource.mapID and firstSource.x and firstSource.y)
                 if hasCoords then
-                    loc = string.format("%s (%.1f, %.1f)", loc ~= "" and loc or "map", firstSource.x * 100, firstSource.y * 100)
+                    loc = string.format("%s (%.1f, %.1f)", loc ~= "" and loc or "map", firstSource.x * 100,
+                        firstSource.y * 100)
                 end
 
                 local typeCol = (st == "vendor" and "|cff00ff88")
-                             or (st == "trainer" and "|cff00ccff")
-                             or (st == "quest" and "|cffffff00")
-                             or "|cffff8040"
+                    or (st == "trainer" and "|cff00ccff")
+                    or (st == "quest" and "|cffffff00")
+                    or "|cffff8040"
 
                 if st == "trainer" then
-                    local isGeneric = (not firstSource.name) or (firstSource.name:lower():find("trainer")) or (firstSource.desc and firstSource.desc:lower():find("trainer"))
+                    local isGeneric = (not firstSource.name) or (firstSource.name:lower():find("trainer")) or
+                    (firstSource.desc and firstSource.desc:lower():find("trainer"))
                     if isGeneric then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccfftrainer|r |cff666666-|r |cffccccccany major city|r%s", eventTag, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cff00ccfftrainer|r |cff666666-|r |cffccccccany major city|r%s", eventTag,
+                            multiTag))
                     else
                         local locStr = loc ~= "" and (" |cff666666-|r |cffcccccc" .. loc .. "|r") or ""
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccfftrainer:|r %s%s%s", eventTag, firstSource.name, locStr, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccfftrainer:|r %s%s%s", eventTag,
+                            firstSource.name, locStr, multiTag))
                     end
                 elseif st == "vendor" then
                     -- Limited stock detection
                     local isLim, limCount = false, nil
                     if firstSource.limited ~= nil and firstSource.limited ~= false and firstSource.limited ~= -1 then
                         isLim = true
-                        limCount = (type(firstSource.limited) == "number" and firstSource.limited > 0) and firstSource.limited or nil
+                        limCount = (type(firstSource.limited) == "number" and firstSource.limited > 0) and
+                        firstSource.limited or nil
                     elseif r.recipeItemID and sfui.recipes and sfui.recipes.IsLimitedStock then
                         isLim, limCount = sfui.recipes.IsLimitedStock(r.recipeItemID, firstSource.npcID)
                     end
-                    local limStr = isLim and (limCount and string.format(" |cffff8040(limited: %d)|r", limCount) or " |cffff8040(limited)|r") or ""
+                    local limStr = isLim and
+                    (limCount and string.format(" |cffff8040(limited: %d)|r", limCount) or " |cffff8040(limited)|r") or
+                    ""
 
                     local repStr = ""
                     local repFaction = firstSource.faction or r.faction
@@ -732,41 +748,56 @@ function B.UpdateList()
                     local vName = firstSource.name or firstSource.desc
                     local isGeneric = (not vName) or (vName:lower() == "vendor")
                     if isGeneric then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ff88vendor|r%s%s%s%s", eventTag, locStr, repStr, limStr, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ff88vendor|r%s%s%s%s", eventTag,
+                            locStr, repStr, limStr, multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ff88vendor:|r %s%s%s%s%s", eventTag, vName, locStr, repStr, limStr, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ff88vendor:|r %s%s%s%s%s", eventTag,
+                            vName, locStr, repStr, limStr, multiTag))
                     end
                 elseif st == "object" then
                     local objName = firstSource.name or "chest / container"
                     if loc ~= "" then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccffobject:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, objName, loc, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cff00ccffobject:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, objName, loc,
+                            multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccffobject:|r %s%s", eventTag, objName, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff00ccffobject:|r %s%s", eventTag,
+                            objName, multiTag))
                     end
                 elseif st == "pickpocket" then
                     local ppName = firstSource.name or "lockbox"
                     if loc ~= "" then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffffcc00pickpocket:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, ppName, loc, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cffffcc00pickpocket:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, ppName,
+                            loc, multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffffcc00pickpocket:|r %s%s", eventTag, ppName, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffffcc00pickpocket:|r %s%s", eventTag,
+                            ppName, multiTag))
                     end
                 elseif st == "container" then
                     local cName = firstSource.name or "container"
                     if loc ~= "" then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff33ff99container:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, cName, loc, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cff33ff99container:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, cName, loc,
+                            multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff33ff99container:|r %s%s", eventTag, cName, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cff33ff99container:|r %s%s", eventTag,
+                            cName, multiTag))
                     end
                 elseif st == "event" then
                     local evName = firstSource.name or firstSource.desc or "seasonal event"
                     if loc ~= "" then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffff80dfevent:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, evName, loc, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cffff80dfevent:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, evName, loc,
+                            multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffff80dfevent:|r %s%s", eventTag, evName, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffff80dfevent:|r %s%s", eventTag, evName,
+                            multiTag))
                     end
                 elseif st == "drop" then
                     local dropTarget = firstSource.name
-                    local isGeneric = (not dropTarget) or (dropTarget == "world / creature drop") or (dropTarget == "drop")
+                    local isGeneric = (not dropTarget) or (dropTarget == "world / creature drop") or
+                    (dropTarget == "drop")
                     if isGeneric and firstSource.desc and firstSource.desc ~= "world / creature drop" then
                         dropTarget = firstSource.desc
                         isGeneric = false
@@ -812,21 +843,30 @@ function B.UpdateList()
                     end
 
                     if loc ~= "" then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffff8040drop:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, dropTarget, loc, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cffff8040drop:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, dropTarget, loc,
+                            multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffff8040drop:|r %s%s", eventTag, dropTarget, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffff8040drop:|r %s%s", eventTag,
+                            dropTarget, multiTag))
                     end
                 elseif st == "quest" then
-                    local qName = firstSource.name or (firstSource.questID and ("quest #" .. firstSource.questID)) or "quest"
+                    local qName = firstSource.name or (firstSource.questID and ("quest #" .. firstSource.questID)) or
+                    "quest"
                     if loc ~= "" then
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffffff00quest:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, qName, loc, multiTag))
+                        row.sourceText:SetText(string.format(
+                        "|cff666666-|r %s|cffffff00quest:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, qName, loc,
+                            multiTag))
                     else
-                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffffff00quest:|r %s%s", eventTag, qName, multiTag))
+                        row.sourceText:SetText(string.format("|cff666666-|r %s|cffffff00quest:|r %s%s", eventTag, qName,
+                            multiTag))
                     end
                 elseif loc ~= "" then
-                    row.sourceText:SetText(string.format("|cff666666-|r %s%s%s:|r %s |cff666666-|r |cffcccccc%s|r%s", eventTag, typeCol, st, sName, loc, multiTag))
+                    row.sourceText:SetText(string.format("|cff666666-|r %s%s%s:|r %s |cff666666-|r |cffcccccc%s|r%s",
+                        eventTag, typeCol, st, sName, loc, multiTag))
                 else
-                    row.sourceText:SetText(string.format("|cff666666-|r %s%s%s:|r %s%s", eventTag, typeCol, st, sName, multiTag))
+                    row.sourceText:SetText(string.format("|cff666666-|r %s%s%s:|r %s%s", eventTag, typeCol, st, sName,
+                        multiTag))
                 end
 
                 row.pinIcon:SetShown(hasCoords and not isLearned)
@@ -848,7 +888,8 @@ function B.UpdateList()
                     row.profitText:Hide()
                     row.sourceText:SetPoint("RIGHT", row, "RIGHT", -28, 0)
                 else
-                    row.profitText:SetText(craft.FormatProfitTag(net, margin, eco and eco.isOutlier, craft.GetSetting("tagMode") or "profit"))
+                    row.profitText:SetText(craft.FormatProfitTag(net, margin, eco and eco.isOutlier,
+                        craft.GetSetting("tagMode") or "profit"))
                     row.profitText:Show()
                     row.sourceText:SetPoint("RIGHT", row.profitText, "LEFT", -6, 0)
                 end

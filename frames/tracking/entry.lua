@@ -12,17 +12,17 @@ sfui.tracking.entry = sfui.tracking.entry or {}
 local E = sfui.tracking.entry
 
 local C_CooldownViewer = C_CooldownViewer
-local wipe = wipe or table.wipe
+local wipe = sfui.safety.wipe
 local tonumber = tonumber
 local type = type
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue = sfui.safety.issecretvalue
 local IsValidTexture = sfui.common.is_valid_texture or function(tex)
     if issecretvalue(tex) then return true end
     return tex ~= nil and tex ~= 0 and tex ~= ""
 end
 
-local _cdInfoCache = {}
-local _cdInfoCacheCount = 0
+local _cdInfoBounded = sfui.pool.create_bounded_cache(500)
+local _cdInfoCache = _cdInfoBounded.data
 local _configRev = 1
 local _hasAnyColdIcon = false
 
@@ -35,12 +35,11 @@ function E.ClearAnyColdIcon()
 end
 
 function E.InvalidateCooldownInfoCache()
-    wipe(_cdInfoCache)
-    _cdInfoCacheCount = 0
+    _cdInfoBounded:Wipe()
 end
 
 function E.GetCooldownInfoCacheCount()
-    return _cdInfoCacheCount
+    return _cdInfoBounded:Count()
 end
 
 function E.BumpConfigRevision()
@@ -59,14 +58,9 @@ function E.SafeGetCooldownInfo(id)
     if cid and cid >= -2147483648 and cid <= 2147483647 then
         local cached = _cdInfoCache[cid]
         if cached == nil then
-            _cdInfoCacheCount = _cdInfoCacheCount + 1
-            if _cdInfoCacheCount > 500 then
-                wipe(_cdInfoCache)
-                _cdInfoCacheCount = 1
-            end
             local info = C_CooldownViewer.GetCooldownViewerCooldownInfo(cid)
             cached = info or false
-            _cdInfoCache[cid] = cached
+            _cdInfoBounded:Set(cid, cached)
         end
         return cached or nil
     end

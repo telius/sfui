@@ -17,7 +17,7 @@ local Minimap = _G.Minimap
 -- Local Variables & State
 -- ========================
 local isInitialized = false
-local zoom_timer = nil
+local autoZoomActive = false
 local DEFAULT_ZOOM = (sfui.config and sfui.config.minimap and sfui.config.minimap.defaultZoom) or 0
 local isRepositioning = false
 local startup_scans = 0
@@ -31,25 +31,22 @@ sfui.minimap.Holder = MinimapHolder
 -- Minimap Zoom Management
 -- ------------------------------------------------------------------------------
 local function set_default_zoom()
-    if zoom_timer then
-        zoom_timer:Cancel()
-        zoom_timer = nil
-    end
+    autoZoomActive = false
+    sfui.common.cancel_debounce("minimap_auto_zoom")
     if Minimap and Minimap.SetZoom then
         Minimap:SetZoom(DEFAULT_ZOOM)
     end
 end
 
 function sfui.minimap.reset_zoom_timer()
-    if zoom_timer then
-        zoom_timer:Cancel()
-        zoom_timer = nil
-    end
+    autoZoomActive = false
+    sfui.common.cancel_debounce("minimap_auto_zoom")
     if sfui.map and sfui.map.overlay and sfui.map.overlay.IsActive and sfui.map.overlay:IsActive() then
         return
     end
     if SfuiDB and SfuiDB.minimap_auto_zoom and Minimap and Minimap.GetZoom and Minimap:GetZoom() ~= DEFAULT_ZOOM then
-        zoom_timer = C_Timer.NewTimer(SfuiDB.minimap_auto_zoom_delay or 5, set_default_zoom)
+        autoZoomActive = true
+        sfui.common.debounce("minimap_auto_zoom", SfuiDB.minimap_auto_zoom_delay or 5, set_default_zoom)
     end
 end
 
@@ -405,10 +402,8 @@ end)
 -- Autozoom on manual zoom changes
 sfui.events.RegisterEvent("MINIMAP_UPDATE_ZOOM", function()
     if SfuiDB and SfuiDB.minimap_auto_zoom and Minimap and Minimap.GetZoom and Minimap:GetZoom() ~= DEFAULT_ZOOM then
-        if zoom_timer then
-            zoom_timer:Cancel()
-        end
-        zoom_timer = C_Timer.NewTimer((SfuiDB and SfuiDB.minimap_auto_zoom_delay) or 5, set_default_zoom)
+        autoZoomActive = true
+        sfui.common.debounce("minimap_auto_zoom", (SfuiDB and SfuiDB.minimap_auto_zoom_delay) or 5, set_default_zoom)
     end
 end)
 
@@ -434,10 +429,10 @@ end)
 
 local _miniDebug = {}
 function sfui.minimap_debug_info()
-    local bm = sfui.minimap.ButtonManager
+    local bm                  = sfui.minimap.ButtonManager
     _miniDebug.isInitialized  = isInitialized
     _miniDebug.buttonCount    = (bm and bm.collectedButtons and #bm.collectedButtons) or 0
-    _miniDebug.autoZoomActive = zoom_timer ~= nil
+    _miniDebug.autoZoomActive = autoZoomActive
     return _miniDebug
 end
 
@@ -459,10 +454,13 @@ if sfui.movers and sfui.movers.Register then
             return w, h
         end,
         getPoint = function()
-            local p = (SfuiDB and SfuiDB.minimap_point) or (sfui.config and sfui.config.minimap and sfui.config.minimap.point) or "BOTTOMRIGHT"
+            local p = (SfuiDB and SfuiDB.minimap_point) or
+            (sfui.config and sfui.config.minimap and sfui.config.minimap.point) or "BOTTOMRIGHT"
             local rel = (SfuiDB and SfuiDB.minimap_relative_point) or p
-            local x = (SfuiDB and SfuiDB.minimap_x) or (sfui.config and sfui.config.minimap and sfui.config.minimap.x) or 0
-            local y = (SfuiDB and SfuiDB.minimap_y) or (sfui.config and sfui.config.minimap and sfui.config.minimap.y) or 35
+            local x = (SfuiDB and SfuiDB.minimap_x) or (sfui.config and sfui.config.minimap and sfui.config.minimap.x) or
+            0
+            local y = (SfuiDB and SfuiDB.minimap_y) or (sfui.config and sfui.config.minimap and sfui.config.minimap.y) or
+            35
             return p, UIParent, rel, x, y
         end,
         setPoint = function(point, relTo, relPoint, x, y)
@@ -481,4 +479,3 @@ end
 if sfui.minimap.hook_location_bar then sfui.minimap.hook_location_bar() end
 C_Timer.After(0, decouple_minimap)
 sfui.minimap.refresh()
-

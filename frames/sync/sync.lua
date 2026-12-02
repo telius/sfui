@@ -1,11 +1,11 @@
-local addonName, addon = ...
+local addonName, addon      = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.sync = sfui.sync or {}
+sfui                        = sfui or {}
+sfui.sync                   = sfui.sync or {}
 
-local sync  = sfui.sync
-local codec = sfui.sync.codec
-local merge = sfui.sync.merge
+local sync                  = sfui.sync
+local codec                 = sfui.sync.codec
+local merge                 = sfui.sync.merge
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/sync/sync.lua
@@ -16,43 +16,44 @@ local merge = sfui.sync.merge
 --  Strictly syncs content modules only (Alts, Recipes, Contacts, Fishing, Mail).
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local PREFIX = "SFUI_SYNC"
+local PREFIX                = "SFUI_SYNC"
 
-local type = _G.type
-local pairs = _G.pairs
-local ipairs = _G.ipairs
-local tonumber = _G.tonumber
-local tostring = _G.tostring
-local wipe = _G.wipe
-local table_insert = table.insert
-local string_lower = string.lower
-local string_match = string.match
-local string_format = string.format
-local math_random = math.random
-local UnitName = _G.UnitName
-local UnitGUID = _G.UnitGUID
-local UnitExists = _G.UnitExists
-local UnitIsPlayer = _G.UnitIsPlayer
-local UnitIsConnected = _G.UnitIsConnected
-local GetRealmName = _G.GetRealmName
-local GetServerTime = _G.GetServerTime
-local GetTime = _G.GetTime
-local time = _G.time
-local IsInGroup = _G.IsInGroup
-local IsInRaid = _G.IsInRaid
-local IsInGuild = _G.IsInGuild
-local GetNumGroupMembers = _G.GetNumGroupMembers
-local GetNumGuildMembers = _G.GetNumGuildMembers
-local GetGuildRosterInfo = _G.GetGuildRosterInfo
-local C_ChatInfo = _G.C_ChatInfo
-local C_Timer = _G.C_Timer
-local C_FriendList = _G.C_FriendList
-local BNGetNumFriends = _G.BNGetNumFriends
-local C_BattleNet = _G.C_BattleNet
-local AddMessageEventFilter = (_G.ChatFrameUtil and _G.ChatFrameUtil.AddMessageEventFilter) or _G.ChatFrame_AddMessageEventFilter
-local issecretvalue = sfui.common.issecretvalue
+local type                  = _G.type
+local pairs                 = _G.pairs
+local ipairs                = _G.ipairs
+local tonumber              = _G.tonumber
+local tostring              = _G.tostring
+local wipe                  = _G.wipe
+local table_insert          = table.insert
+local string_lower          = string.lower
+local string_match          = string.match
+local string_format         = string.format
+local math_random           = math.random
+local UnitName              = _G.UnitName
+local UnitGUID              = _G.UnitGUID
+local UnitExists            = _G.UnitExists
+local UnitIsPlayer          = _G.UnitIsPlayer
+local UnitIsConnected       = _G.UnitIsConnected
+local GetRealmName          = _G.GetRealmName
+local GetServerTime         = _G.GetServerTime
+local GetTime               = _G.GetTime
+local time                  = _G.time
+local IsInGroup             = _G.IsInGroup
+local IsInRaid              = _G.IsInRaid
+local IsInGuild             = _G.IsInGuild
+local GetNumGroupMembers    = _G.GetNumGroupMembers
+local GetNumGuildMembers    = _G.GetNumGuildMembers
+local GetGuildRosterInfo    = _G.GetGuildRosterInfo
+local C_ChatInfo            = _G.C_ChatInfo
+local C_Timer               = _G.C_Timer
+local C_FriendList          = _G.C_FriendList
+local BNGetNumFriends       = _G.BNGetNumFriends
+local C_BattleNet           = _G.C_BattleNet
+local AddMessageEventFilter = (_G.ChatFrameUtil and _G.ChatFrameUtil.AddMessageEventFilter) or
+_G.ChatFrame_AddMessageEventFilter
+local issecretvalue         = sfui.common.issecretvalue
 
-sync.stats = sync.stats or {
+sync.stats                  = sync.stats or {
     packetsSent     = 0,
     packetsReceived = 0,
     bytesSent       = 0,
@@ -62,20 +63,20 @@ sync.stats = sync.stats or {
 }
 
 -- Session-scoped online/offline state for peer characters (keyed by lowercase short name)
-local ONLINE_PEER_TTL     = 120 -- expire passive session online state if no packet or live social/group presence
-local OFFLINE_COOLDOWN    = 60  -- keep failed whisper targets suppressed even if BNet/Friends lags on logout
-local onlinePeers         = {}
-local offlinePeers        = {}
-local knownOfflineFriends = {}
-local bnetFriendCharByID  = {}
-local lastPartyPeerKeys   = {}
-local lastBroadcastAltSig = {}
-local contactsSyncState   = {
+local ONLINE_PEER_TTL       = 120 -- expire passive session online state if no packet or live social/group presence
+local OFFLINE_COOLDOWN      = 60 -- keep failed whisper targets suppressed even if BNet/Friends lags on logout
+local onlinePeers           = {}
+local offlinePeers          = {}
+local knownOfflineFriends   = {}
+local bnetFriendCharByID    = {}
+local lastPartyPeerKeys     = {}
+local lastBroadcastAltSig   = {}
+local contactsSyncState     = {
     pendingDeltas = {},
     deltaCount    = 0,
     needsFull     = false,
 }
-local rosterSyncState     = {
+local rosterSyncState       = {
     lastPartyGUIDs     = {},
     curPartyGUIDs      = {},
     lastGroupHelloTime = 0,
@@ -84,7 +85,7 @@ local rosterSyncState     = {
     pendingNewSynced   = false,
 }
 
-local DEFAULT_SETTINGS = {
+local DEFAULT_SETTINGS      = {
     enabled            = true,
     accountLabel       = "",
     passcode           = "",
@@ -174,7 +175,8 @@ function sync.GetSettings()
         for k, p in pairs(s.peers) do
             if type(p) == "table" then
                 if not p.accountID or p.accountID == "" then
-                    p.accountID = (p.accountLabel and p.accountLabel ~= "") and ("label:" .. string_lower(p.accountLabel)) or "peer-acct-default"
+                    p.accountID = (p.accountLabel and p.accountLabel ~= "") and
+                    ("label:" .. string_lower(p.accountLabel)) or "peer-acct-default"
                 end
                 local ls = tonumber(p.lastSync) or tonumber(p.lastSeen) or 0
                 if ls > maxSeenTime then
@@ -217,7 +219,7 @@ local function is_forever_realm_token(s)
     if sfui.alts and sfui.alts.IsServerRealmName and sfui.alts.IsServerRealmName(s) then
         return true
     end
-    local norm = s:gsub("[%s%-']", ""):lower()
+    local norm = sfui.safety.normalize_realm(s)
     if norm == "" then return false end
     if norm:find("^camwow") or norm:find("realm") or norm:find("%d") then
         return true
@@ -239,7 +241,8 @@ local function resolve_forever_name(rawName, rawSurname, guid)
         return trimmed
     end
 
-    local surname = (type(rawSurname) == "string" and rawSurname ~= "") and rawSurname:gsub("^%s+", ""):gsub("%s+$", "") or nil
+    local surname = (type(rawSurname) == "string" and rawSurname ~= "") and rawSurname:gsub("^%s+", ""):gsub("%s+$", "") or
+    nil
     if surname and surname:find("-", 1, true) then
         local sLeft, sRight = string_match(surname, "^([^%-]+)%-(.+)$")
         if sLeft and sLeft ~= "" and (not sRight or is_forever_realm_token(sRight)) then
@@ -409,7 +412,8 @@ sanitize_and_merge_peers_table = function(peersTbl)
                 for g, alt in pairs(SfuiDB.alts) do
                     local sameRuleset = not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, g)
                     if type(alt) == "table" and alt.name and sameRuleset then
-                        local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, g)) or alt.name
+                        local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, g)) or
+                        alt.name
                         local dLower = string_lower(disp)
                         local aFirst = string_lower(string_match(alt.name, "^([^%-]+)") or alt.name)
                         if dLower == pLower then
@@ -649,7 +653,8 @@ local function is_self_character(nameOrFull)
         for guid, alt in pairs(SfuiDB.alts) do
             local sameRuleset = not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
             if type(alt) == "table" and alt.name and sameRuleset then
-                local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt.name
+                local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt
+                .name
                 if string_lower(disp) == lowerShort or string_lower(alt.name) == lowerShort then
                     if UnitGUID and guid == UnitGUID("player") then
                         return true
@@ -873,7 +878,8 @@ end
 local function is_peer_marked_offline(nameOrFull, peer, target, now)
     local cur = now or (GetTime and GetTime()) or 0
     local _, shortName = normalize_peer_key(nameOrFull or "")
-    local lowerShort = shortName and string_lower(shortName) or (type(nameOrFull) == "string" and string_lower(nameOrFull)) or nil
+    local lowerShort = shortName and string_lower(shortName) or
+    (type(nameOrFull) == "string" and string_lower(nameOrFull)) or nil
     if lowerShort and (is_key_offline(lowerShort, cur) or is_key_offline(first_token_lower(lowerShort), cur)) then
         return true
     end
@@ -1078,7 +1084,8 @@ local function build_live_online_map()
         for i = 1, (numOnline or 0) do
             local acct = C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendAccountInfo(i)
             local bnetID = acct and acct.bnetAccountID
-            local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or 0
+            local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or
+            0
             for j = 1, numGameAccounts do
                 local gameInfo = C_BattleNet.GetFriendGameAccountInfo(i, j)
                 if is_same_wow_project(gameInfo) and is_bnet_friend_whisperable(gameInfo) then
@@ -1302,7 +1309,8 @@ function sync.ImportPeerRoster(roster, peerAccountLabel, peerAccountID, activeSe
             if not sfui.isRetail then
                 fullName = resolve_forever_name(entry.name, entry.surname, entry.guid) or entry.name
             else
-                fullName = entry.realm and entry.realm ~= "" and (entry.name .. "-" .. entry.realm:gsub("%s+", "")) or entry.name
+                fullName = entry.realm and entry.realm ~= "" and (entry.name .. "-" .. entry.realm:gsub("%s+", "")) or
+                entry.name
             end
             if not is_self_character(fullName) then
                 local existing = sync.FindPeer(fullName)
@@ -1318,7 +1326,8 @@ function sync.ImportPeerRoster(roster, peerAccountLabel, peerAccountID, activeSe
                     class        = entry.class,
                     level        = entry.level,
                     accountID    = (entry.accountID and entry.accountID ~= "") and entry.accountID or acctID,
-                    accountLabel = (entry.accountLabel and entry.accountLabel ~= "") and entry.accountLabel or peerAccountLabel,
+                    accountLabel = (entry.accountLabel and entry.accountLabel ~= "") and entry.accountLabel or
+                    peerAccountLabel,
                     -- Only stamp lastSeen = now on the active online sender; keep offline roster alts at 0!
                     lastSeen     = isSender and now or (existing and existing.lastSeen or 0),
                 })
@@ -1378,7 +1387,8 @@ local function send_to_peer(peerName, msgType, dataTable, replyChannel, bnetIDAc
         if is_peer_marked_offline(peerName, peer, target, now) then
             return false
         end
-        return codec.SendMessage(PREFIX, msgType, dataTable, "WHISPER", target, nil, nil, (peer and peer.name) or peerName)
+        return codec.SendMessage(PREFIX, msgType, dataTable, "WHISPER", target, nil, nil,
+            (peer and peer.name) or peerName)
     end
     return false
 end
@@ -1401,7 +1411,8 @@ function sync.Broadcast(msgType, dataTable, includeWhisperPeers, forceProbe)
         end
         local ok
         if encodedPayload and encodedPayload ~= "" and codec.SendEncoded then
-            ok = codec.SendEncoded(PREFIX, msgType, encodedPayload, encodedCompressed, channel, target, bnetIDAccount, nil,
+            ok = codec.SendEncoded(PREFIX, msgType, encodedPayload, encodedCompressed, channel, target, bnetIDAccount,
+                nil,
                 whisperAlias, coalesceSubKey)
         else
             ok = codec.SendMessage(PREFIX, msgType, dataTable, channel, target, bnetIDAccount, nil, whisperAlias)
@@ -1463,7 +1474,8 @@ function sync.Broadcast(msgType, dataTable, includeWhisperPeers, forceProbe)
         for i = 1, (numOnline or 0) do
             local acct = C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendAccountInfo(i)
             local bnetID = acct and acct.bnetAccountID
-            local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or 0
+            local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or
+            0
             for j = 1, numGameAccounts do
                 local gameInfo = C_BattleNet.GetFriendGameAccountInfo(i, j)
                 if is_same_wow_project(gameInfo) and gameInfo.gameAccountID
@@ -1626,7 +1638,8 @@ function sync.ApplySharedSettings(payload, sender, silent)
             sfui.events.SendMessage("SFUI_SYNC_STATUS_UPDATED")
         end
         if not silent and sfui.common and sfui.common.print and sender then
-            sfui.common.print("sync: applied shared sync settings from |cff00ffff" .. string_lower(tostring(sender)) .. "|r.")
+            sfui.common.print("sync: applied shared sync settings from |cff00ffff" ..
+            string_lower(tostring(sender)) .. "|r.")
         end
     end
     return changed
@@ -2196,8 +2209,8 @@ local function handle_manifest_from_peer(sender, peer, remoteManifest, replyChan
         if shouldPushMail then
             local mailPayload = merge.BuildMailPayload()
             if mailPayload and (next(mailPayload.routes or {}) ~= nil
-                or next(mailPayload.ignoredItems or {}) ~= nil
-                or mailPayload.disenchanterGUID) then
+                    or next(mailPayload.ignoredItems or {}) ~= nil
+                    or mailPayload.disenchanterGUID) then
                 send_to_peer(sender, "DATA_MAIL", mailPayload, replyChannel, bnetIDAccount)
             end
         end
@@ -2340,7 +2353,8 @@ end
 
 if _G.StaticPopupDialogs then
     _G.StaticPopupDialogs["SFUI_SYNC_PAIR_CONFIRM"] = {
-        text = "sfui sync: |cff00ffff%s|r%s wants to link accounts and sync character data with you.\n\ndo you want to accept this pairing request?",
+        text =
+        "sfui sync: |cff00ffff%s|r%s wants to link accounts and sync character data with you.\n\ndo you want to accept this pairing request?",
         button1 = "accept & link",
         button2 = "decline",
         OnAccept = function(self, reqData)
@@ -2352,7 +2366,8 @@ if _G.StaticPopupDialogs then
             local req = reqData or pendingIncomingPairReq
             pendingIncomingPairReq = nil
             if req and req.sender and sfui.common and sfui.common.print then
-                sfui.common.print("sync: declined pairing request from |cff00ffff" .. string_lower(tostring(req.sender)) .. "|r.")
+                sfui.common.print("sync: declined pairing request from |cff00ffff" ..
+                string_lower(tostring(req.sender)) .. "|r.")
             end
         end,
         timeout = 60,
@@ -2614,7 +2629,8 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
             local locRev = (type(locAlt) == "table" and tonumber(locAlt.questsRev)) or 0
             local rRev = tonumber(data.r) or 0
             local rHash = tonumber(data.h)
-            local locHash = (locAlt and merge.ComputeActiveQuestsDigest) and merge.ComputeActiveQuestsDigest(locAlt) or nil
+            local locHash = (locAlt and merge.ComputeActiveQuestsDigest) and merge.ComputeActiveQuestsDigest(locAlt) or
+            nil
             local locCC = (locAlt and merge.CountCompletedQuests) and merge.CountCompletedQuests(locAlt) or nil
             local rCC = tonumber(data.cc)
             local remoteSig = tostring(rRev) .. ":" .. tostring(rHash or 0) .. ":" .. tostring(rCC or 0)
@@ -2706,7 +2722,8 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
         sync_machine_store()
         if _G.InCombatLockdown and _G.InCombatLockdown() then
             if sfui.common and sfui.common.print then
-                sfui.common.print("sync: reload request from |cff00ffff" .. string_lower(tostring(sender)) .. "|r deferred until combat ends.")
+                sfui.common.print("sync: reload request from |cff00ffff" ..
+                string_lower(tostring(sender)) .. "|r deferred until combat ends.")
             end
             sync._pendingRemoteReload = tostring(sender or "peer")
             schedule_combat_flush(sfui.safety and sfui.safety.OOC_P1)
@@ -2743,7 +2760,8 @@ if AddMessageEventFilter then
         failedName = failedName:match("^%s*(.-)%s*$")
         if failedName == "" then return false end
         local recentTarget = codec and codec.WasRecentlyWhispered and codec.WasRecentlyWhispered(failedName, 15)
-        local recentPeer = sync.FindPeer(failedName) ~= nil and codec and codec.HadRecentWhisper and codec.HadRecentWhisper(15)
+        local recentPeer = sync.FindPeer(failedName) ~= nil and codec and codec.HadRecentWhisper and
+        codec.HadRecentWhisper(15)
         if recentTarget or recentPeer then
             sync.MarkPeerOffline(failedName)
             return true
@@ -3072,7 +3090,8 @@ on_local_quests_updated = function(event, arg1, arg2)
                             local lastRx = lastPeerQuestRx[rawGUID]
                             if not lastRx or lastRx < triggeredAt then
                                 local rawName = UnitName and UnitName(unitToken)
-                                local peerName = (not issecretvalue(rawName) and type(rawName) == "string") and rawName or nil
+                                local peerName = (not issecretvalue(rawName) and type(rawName) == "string") and rawName or
+                                nil
                                 local ch = get_active_group_channel(false)
                                 if ch or (peerName and sync.IsPeerOnline(peerName)) then
                                     request_peer_quests_throttled(peerName, rawGUID, ch, nil, hasAltRec)
@@ -3241,7 +3260,8 @@ notify_peer_quest_completed = function(sender, guid, completedEvents)
     local coloredPeer = format_colored_char_name(alt, sender, guid)
     local myGUID = (sfui.alts and sfui.alts.GetCurrentCharacterGUID and sfui.alts.GetCurrentCharacterGUID())
         or (UnitGUID and UnitGUID("player"))
-    local myAlt = (SfuiDB and type(SfuiDB.alts) == "table" and myGUID and not issecretvalue(myGUID)) and SfuiDB.alts[myGUID] or nil
+    local myAlt = (SfuiDB and type(SfuiDB.alts) == "table" and myGUID and not issecretvalue(myGUID)) and
+    SfuiDB.alts[myGUID] or nil
     local anyNotified = false
 
     for _, ev in ipairs(completedEvents) do
@@ -3298,7 +3318,8 @@ local function build_party_guid_and_name_maps()
     for i = 1, maxIdx do
         local u = prefix .. i
         local isSelf = (safeUnitIsUnit and safeUnitIsUnit(u, "player"))
-            or (not (_G.C_Secrets and _G.C_Secrets.ShouldUnitComparisonBeSecret and _G.C_Secrets.ShouldUnitComparisonBeSecret(u, "player")) and _G.UnitIsUnit and _G.UnitIsUnit(u, "player"))
+            or
+            (not (_G.C_Secrets and _G.C_Secrets.ShouldUnitComparisonBeSecret and _G.C_Secrets.ShouldUnitComparisonBeSecret(u, "player")) and _G.UnitIsUnit and _G.UnitIsUnit(u, "player"))
         if UnitExists and UnitExists(u) and not isSelf then
             local g = UnitGUID and UnitGUID(u)
             local full = sync.FullName(u)
@@ -3927,7 +3948,8 @@ local function scan_bnet_friend_info()
         local acct = C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendAccountInfo(i)
         local bnetID = acct and acct.bnetAccountID
         if bnetID then
-            local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or 0
+            local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or
+            0
             for j = 1, numGameAccounts do
                 local gameInfo = C_BattleNet.GetFriendGameAccountInfo(i, j)
                 if is_same_wow_project(gameInfo) and is_bnet_friend_whisperable(gameInfo) then
@@ -4293,7 +4315,8 @@ function sync.GetPeerWishlistOwners(itemID)
                             seen = seen or {}
                             if not seen[clean] then
                                 seen[clean] = true
-                                local colored = (common and common.class_color_name and p.class and common.class_color_name(clean, p.class)) or clean
+                                local colored = (common and common.class_color_name and p.class and common.class_color_name(clean, p.class)) or
+                                clean
                                 out = out or {}
                                 out[#out + 1] = colored
                             end
@@ -4321,9 +4344,11 @@ function sync.IsItemWishlistedByChar(itemID, targetGUID, targetName)
         for guid, charMap in pairs(cw) do
             if type(charMap) == "table" and charMap[id] == true then
                 local alt = SfuiDB.alts and SfuiDB.alts[guid]
-                local sameRuleset = not alt or not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
+                local sameRuleset = not alt or not (sfui.alts and sfui.alts.IsSameRuleset) or
+                sfui.alts.IsSameRuleset(alt, guid)
                 if sameRuleset then
-                    local aName = alt and alt.name and (tostring(alt.name):match("^([^%-]+)") or tostring(alt.name)):lower()
+                    local aName = alt and alt.name and
+                    (tostring(alt.name):match("^([^%-]+)") or tostring(alt.name)):lower()
                     if aName and aName == shortTarget then
                         return true
                     end

@@ -1,45 +1,45 @@
 local addonName, addon = ...
-sfui = sfui or {}
-sfui.ring = sfui.ring or {}
+sfui                   = sfui or {}
+sfui.ring              = sfui.ring or {}
 
-local ring = sfui.ring
+local ring             = sfui.ring
 
-local GetBindingKey           = _G.GetBindingKey
-local SetBinding              = _G.SetBinding
-local InCombatLockdown        = _G.InCombatLockdown
-local C_Timer                 = _G.C_Timer
-local pairs                   = _G.pairs
-local next                    = _G.next
-local wipe                    = _G.wipe
+local GetBindingKey    = _G.GetBindingKey
+local SetBinding       = _G.SetBinding
+local InCombatLockdown = _G.InCombatLockdown
+local C_Timer          = _G.C_Timer
+local pairs            = _G.pairs
+local next             = _G.next
+local wipe             = _G.wipe
 
-local providers = {}
-local cachedSlots = {}
+local providers        = {}
+local cachedSlots      = {}
 local registeredEvents = {}
 
 local function is_hunter_in_camelot()
     local isCam = (sfui.isCamelot or (sfui.compat and sfui.compat.is_camelot))
     local pClass = (sfui.common and sfui.common.get_player_class and sfui.common.get_player_class())
-                   or (_G.UnitClass and select(2, _G.UnitClass("player")))
+        or (_G.UnitClass and select(2, _G.UnitClass("player")))
     return not not (isCam and pClass == "HUNTER")
 end
 
 -- ── 1. Configuration & Module Registration ──────────────────────────────────
 local defaults = {
-    enabled     = true,
-    animations  = true,
-    radius      = 95,
-    deadzone    = 28,
-    slot_size   = 40,
-    show_labels = true,
-    show_cooldowns = true,
-    sound_cues     = true,
-    remember_last  = true,
+    enabled                    = true,
+    animations                 = true,
+    radius                     = 95,
+    deadzone                   = 28,
+    slot_size                  = 40,
+    show_labels                = true,
+    show_cooldowns             = true,
+    sound_cues                 = true,
+    remember_last              = true,
     quest_include_chests       = true,
     quest_include_knowledge    = true,
     quest_include_collectibles = true,
     quest_max_slices           = 14,
-    custom_slots = {},
-    bindings    = {
+    custom_slots               = {},
+    bindings                   = {
         specs         = "ALT-X",
         utility       = "ALT-C",
         tracking      = "ALT-F",
@@ -308,7 +308,6 @@ function ring.unbind(ringID)
 end
 
 local _lastBindingSig = nil
-local _bindingSyncTimer = nil
 
 local function collect_ring_key_map()
     local ringKeyMap = {}
@@ -368,12 +367,7 @@ sfui.events.RegisterEvent("UPDATE_BINDINGS", function()
     if ring.secure and ring.secure.is_applying_bindings and ring.secure.is_applying_bindings() then
         return
     end
-    if _bindingSyncTimer then
-        _bindingSyncTimer:Cancel()
-        _bindingSyncTimer = nil
-    end
-    _bindingSyncTimer = _G.C_Timer.NewTimer(0.1, function()
-        _bindingSyncTimer = nil
+    sfui.common.debounce("ring_binding_sync", 0.1, function()
         if ring.secure and ring.secure.get_modifier_sig then
             local sig = ring.secure.get_modifier_sig(collect_ring_key_map())
             if sig == _lastBindingSig then return end
@@ -432,4 +426,5 @@ function sfui.ring_debug_info()
     _ringDebug.boundCount       = boundCount
     return _ringDebug
 end
+
 sfui.ring.GetDebugInfo = sfui.ring_debug_info

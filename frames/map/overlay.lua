@@ -5,7 +5,7 @@ sfui.map.overlay = sfui.map.overlay or {}
 
 if sfui.isRetail then return end
 
-local overlay = sfui.map.overlay
+local overlay            = sfui.map.overlay
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/map/overlay.lua
@@ -18,58 +18,56 @@ local overlay = sfui.map.overlay
 --  UI-panel fading, `Alt+Scroll` live zoom/opacity, and `sfui.movers` support.
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local _G               = _G
-local CreateFrame      = _G.CreateFrame
-local CreateVector2D   = _G.CreateVector2D
-local UIParent         = _G.UIParent
-local Minimap          = _G.Minimap
-local C_Timer          = _G.C_Timer
-local InCombatLockdown = _G.InCombatLockdown
-local UnitPosition     = _G.UnitPosition
-local UnitFactionGroup = _G.UnitFactionGroup
-local UnitIsDeadOrGhost = _G.UnitIsDeadOrGhost
-local GetPlayerFacing  = _G.GetPlayerFacing
-local GetUnitSpeed     = _G.GetUnitSpeed
-local GetCVar          = _G.GetCVar
-local SetCVar          = _G.SetCVar
-local IsAltKeyDown     = _G.IsAltKeyDown
-local IsShiftKeyDown   = _G.IsShiftKeyDown
-local IsIndoors        = _G.IsIndoors
-local IsInInstance     = _G.IsInInstance
-local GetInstanceInfo  = _G.GetInstanceInfo
-local GetTime          = _G.GetTime
-local wipe             = _G.wipe or table.wipe
-local table_sort       = table.sort
+local _G                 = _G
+local CreateFrame        = _G.CreateFrame
+local CreateVector2D     = _G.CreateVector2D
+local UIParent           = _G.UIParent
+local Minimap            = _G.Minimap
+local C_Timer            = _G.C_Timer
+local InCombatLockdown   = _G.InCombatLockdown
+local UnitPosition       = _G.UnitPosition
+local UnitFactionGroup   = _G.UnitFactionGroup
+local UnitIsDeadOrGhost  = _G.UnitIsDeadOrGhost
+local GetPlayerFacing    = _G.GetPlayerFacing
+local GetUnitSpeed       = _G.GetUnitSpeed
+local GetCVar            = _G.GetCVar
+local SetCVar            = _G.SetCVar
+local IsAltKeyDown       = _G.IsAltKeyDown
+local IsShiftKeyDown     = _G.IsShiftKeyDown
+local IsIndoors          = _G.IsIndoors
+local IsInInstance       = _G.IsInInstance
+local GetInstanceInfo    = _G.GetInstanceInfo
+local GetTime            = _G.GetTime
+local wipe               = sfui.safety.wipe
+local table_sort         = table.sort
 
-local math_abs   = math.abs
-local math_sin   = math.sin
-local math_cos   = math.cos
-local math_sqrt  = math.sqrt
-local math_atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
-local math_pi    = math.pi
-local math_floor = math.floor
-local math_min   = math.min
-local math_max   = math.max
-local string_format = string.format
-local select     = select
-local ipairs     = ipairs
-local pairs      = pairs
-local next       = next
-local type       = type
-local tostring   = tostring
-local tonumber   = tonumber
-local pcall      = pcall
-local setmetatable = setmetatable
+local math_abs           = math.abs
+local math_sin           = math.sin
+local math_cos           = math.cos
+local math_sqrt          = math.sqrt
+local math_atan2         = math.atan2 or function(y, x) return math.atan(y, x) end
+local math_pi            = math.pi
+local math_floor         = math.floor
+local math_min           = math.min
+local math_max           = math.max
+local string_format      = string.format
+local select             = select
+local ipairs             = ipairs
+local pairs              = pairs
+local next               = next
+local type               = type
+local tostring           = tostring
+local tonumber           = tonumber
+local pcall              = pcall
+local setmetatable       = setmetatable
 
-local is_secret = (sfui.safety and sfui.safety.issecretvalue)
-    or (sfui.common and sfui.common.issecretvalue)
-    or _G.issecretvalue
+local is_secret          = sfui.safety.issecretvalue
     or function() return false end
 
 local ZOOM_RADII_OUTDOOR = { [0] = 233.33, [1] = 200.0, [2] = 166.67, [3] = 133.33, [4] = 100.0, [5] = 66.67 }
 local ZOOM_RADII_INDOOR  = { [0] = 116.67, [1] = 100.0, [2] = 83.33, [3] = 66.67, [4] = 50.0, [5] = 33.33 }
 
-local DEFAULTS = {
+local DEFAULTS           = {
     overlay_size            = 560,
     overlay_alpha           = 0.85,
     overlay_combat_alpha    = 0.22,
@@ -85,16 +83,16 @@ local DEFAULTS = {
     overlay_compass         = true,
 }
 
-local MAPS_ADDON_NAME  = "sfui_overlay_maps"
-local MASK_PATH        = "Interface\\AddOns\\sfui\\media\\overlay\\radial_mask.tga"
-local CHEVRON_PATH     = "Interface\\AddOns\\sfui\\media\\overlay\\chevron_arrow.tga"
-local ICON_QUEST_TURNIN = "Interface\\GossipFrame\\ActiveQuestIcon"
-local ICON_OBJECTIVE   = "Interface\\Cursor\\Attack"
-local ICON_BOSS        = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
-local ICON_PORTAL      = "Interface\\Icons\\Spell_Shadow_Teleport"
+local MAPS_ADDON_NAME    = "sfui_overlay_maps"
+local MASK_PATH          = "Interface\\AddOns\\sfui\\media\\overlay\\radial_mask.tga"
+local CHEVRON_PATH       = "Interface\\AddOns\\sfui\\media\\overlay\\chevron_arrow.tga"
+local ICON_QUEST_TURNIN  = "Interface\\GossipFrame\\ActiveQuestIcon"
+local ICON_OBJECTIVE     = "Interface\\Cursor\\Attack"
+local ICON_BOSS          = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+local ICON_PORTAL        = "Interface\\Icons\\Spell_Shadow_Teleport"
 
 -- Full UI panels that temporarily fade the overlay out; excludes SfuiOptionsFrame for live previewing.
-local AUTO_HIDE_PANELS = {
+local AUTO_HIDE_PANELS   = {
     "WorldMapFrame", "CharacterFrame", "SpellBookFrame",
     "PlayerTalentFrame", "TalentFrame", "MerchantFrame",
     "GossipFrame", "MailFrame", "AuctionFrame", "AuctionHouseFrame",
@@ -104,13 +102,13 @@ local AUTO_HIDE_PANELS = {
     "GameMenuFrame", "SettingsPanel", "InterfaceOptionsFrame",
 }
 
-local round_num = (sfui.common and sfui.common.round)
+local round_num          = (sfui.common and sfui.common.round)
     or function(val, dec)
         local mult = 10 ^ (dec or 0)
         return math_floor(val * mult + 0.5) / mult
     end
 
-local can_modify_region = (sfui.safety and sfui.safety.CanModifyRegion)
+local can_modify_region  = (sfui.safety and sfui.safety.CanModifyRegion)
     or function(f)
         if not f then return false end
         if not (InCombatLockdown and InCombatLockdown()) then
@@ -160,72 +158,72 @@ local lastUsingNativeGround    = false
 local panelHidden              = false
 local mapPackLoadReason        = nil
 
-local holderFrame  = nil
-local canvasFrame  = nil
-local pinFrame     = nil
-local wheelCatcher = nil
-local radialMask   = nil
+local holderFrame              = nil
+local canvasFrame              = nil
+local pinFrame                 = nil
+local wheelCatcher             = nil
+local radialMask               = nil
 
-local tilePool         = {}
-local activeTiles      = {}
-local pinPool          = {}
-local activePinButtons = {}
-local directPinCache   = {}
-local instPinCache     = {}
-local directPinsDirty  = true
-local lastPinCont      = nil
-local lastInstPinCont  = nil
+local tilePool                 = {}
+local activeTiles              = {}
+local pinPool                  = {}
+local activePinButtons         = {}
+local directPinCache           = {}
+local instPinCache             = {}
+local directPinsDirty          = true
+local lastPinCont              = nil
+local lastInstPinCont          = nil
 
-local SURROUND_GLOBAL_KEYS = {
+local SURROUND_GLOBAL_KEYS     = {
     "MinimapCompassTexture",
     "MinimapCompassTextureUnderlay",
     "sfui_SquareMinimapBackdrop",
     "sfui_SquareMinimapBronzeOverlay",
 }
 
-local perfState = {
-    cachedHbdPins       = nil,
-    rotateMinimap       = nil,
-    cachedInstID        = nil,
-    uiPanelsHooked      = false,
-    overlayTickReg      = false,
-    refreshingLayout    = false,
-    inTransition        = false,
-    lastAppliedActive   = nil,
-    lastAppliedInter    = nil,
-    lastAppliedWheel    = nil,
-    lastMaskApplied     = nil,
-    prevTileCount       = 0,
-    prevPinCount        = 0,
-    lastQuestMasks      = {},
-    lastQuestCount      = -1,
-    zdb                 = false,
-    areaToMapCache      = {},
-    texPathCache        = {},
-    texPathCacheBase    = nil,
-    scratchVec2         = nil,
-    hbdMouseApplied     = setmetatable({}, { __mode = "k" }),
-    hbdSweptOnce        = false,
-    lastPinPushFacing       = 0,
-    lastPinPushMap          = nil,
-    lastPinPushWX           = nil,
-    lastPinPushWY           = nil,
-    lastPinPushAt           = 0,
-    lastCompassPushFacing   = nil,
-    altDown                 = nil,
-    lastFallbackPosAt       = -1,
-    lastFallbackMapID       = nil,
-    lastFallbackWX          = nil,
-    lastFallbackWY          = nil,
-    lastFallbackCont        = nil,
-    lastPinPushRad      = nil,
-    lastPinPushRot      = nil,
-    genericChildrenN    = 0,
-    genericChildren     = {},
-    pendingHbdEnter     = false,
+local perfState                = {
+    cachedHbdPins         = nil,
+    rotateMinimap         = nil,
+    cachedInstID          = nil,
+    uiPanelsHooked        = false,
+    overlayTickReg        = false,
+    refreshingLayout      = false,
+    inTransition          = false,
+    lastAppliedActive     = nil,
+    lastAppliedInter      = nil,
+    lastAppliedWheel      = nil,
+    lastMaskApplied       = nil,
+    prevTileCount         = 0,
+    prevPinCount          = 0,
+    lastQuestMasks        = {},
+    lastQuestCount        = -1,
+    zdb                   = false,
+    areaToMapCache        = {},
+    texPathCache          = {},
+    texPathCacheBase      = nil,
+    scratchVec2           = nil,
+    hbdMouseApplied       = setmetatable({}, { __mode = "k" }),
+    hbdSweptOnce          = false,
+    lastPinPushFacing     = 0,
+    lastPinPushMap        = nil,
+    lastPinPushWX         = nil,
+    lastPinPushWY         = nil,
+    lastPinPushAt         = 0,
+    lastCompassPushFacing = nil,
+    altDown               = nil,
+    lastFallbackPosAt     = -1,
+    lastFallbackMapID     = nil,
+    lastFallbackWX        = nil,
+    lastFallbackWY        = nil,
+    lastFallbackCont      = nil,
+    lastPinPushRad        = nil,
+    lastPinPushRot        = nil,
+    genericChildrenN      = 0,
+    genericChildren       = {},
+    pendingHbdEnter       = false,
 }
 
-local tileScratch = {
+local tileScratch              = {
     wx           = 0,
     wy           = 0,
     cosF         = 1,
@@ -246,19 +244,25 @@ local tileScratch = {
     MAX_TILES    = 48,
 }
 
-local alphaState = {
-    curCanvas = 0, tgtCanvas = 0, appCanvas = nil,
-    curMini   = 1, tgtMini   = 1, appMini   = nil,
-    curPins   = 0, tgtPins   = 0, appPins   = nil,
+local alphaState               = {
+    curCanvas = 0,
+    tgtCanvas = 0,
+    appCanvas = nil,
+    curMini = 1,
+    tgtMini = 1,
+    appMini = nil,
+    curPins = 0,
+    tgtPins = 0,
+    appPins = nil,
 }
 
-local navTargets = {
+local navTargets               = {
     waypoint = nil,
     corpse   = nil,
     rev      = 0,
 }
 
-local viewCache = {
+local viewCache                = {
     dirty     = true,
     hasData   = false,
     wx        = nil,
@@ -279,7 +283,7 @@ local viewCache = {
     draws     = 0,
 }
 
-local _debugInfo        = {}
+local _debugInfo               = {}
 
 local update_view
 local update_effective_alphas
@@ -497,10 +501,10 @@ local function step_alphas(elapsed)
         and alphaState.curMini == alphaState.tgtMini then
         return
     end
-    local rate = math_min(1, (elapsed or 0.016) * 12)
+    local rate           = math_min(1, (elapsed or 0.016) * 12)
     alphaState.curCanvas = approach(alphaState.curCanvas, alphaState.tgtCanvas, rate)
-    alphaState.curPins   = approach(alphaState.curPins,   alphaState.tgtPins,   rate)
-    alphaState.curMini   = approach(alphaState.curMini,   alphaState.tgtMini,   rate)
+    alphaState.curPins   = approach(alphaState.curPins, alphaState.tgtPins, rate)
+    alphaState.curMini   = approach(alphaState.curMini, alphaState.tgtMini, rate)
     apply_alphas_to_widgets()
 end
 
@@ -930,7 +934,8 @@ apply_pin_mouse_state = function(force)
 
     local genericCount = 0
     if Minimap and Minimap.GetChildren then
-        local chBlocked, chCount = apply_generic_children_mouse(hbdMap, interactive, isActive and becameInteractive, select("#", Minimap:GetChildren()), Minimap:GetChildren())
+        local chBlocked, chCount = apply_generic_children_mouse(hbdMap, interactive, isActive and becameInteractive,
+            select("#", Minimap:GetChildren()), Minimap:GetChildren())
         if chBlocked then blocked = true end
         genericCount = chCount
     end
@@ -1381,7 +1386,8 @@ local function restore_corner_minimap_immediate()
             end
             if _G.sfui_SquareMinimapBronzeOverlay then
                 _G.sfui_SquareMinimapBronzeOverlay:SetAlpha(1)
-                _G.sfui_SquareMinimapBronzeOverlay:SetShown(_G.SfuiDB and _G.SfuiDB.minimap_square_bronze == true or false)
+                _G.sfui_SquareMinimapBronzeOverlay:SetShown(_G.SfuiDB and _G.SfuiDB.minimap_square_bronze == true or
+                false)
             end
             if _G.MinimapCompassTexture then _G.MinimapCompassTexture:SetAlpha(0) end
             if _G.MinimapCompassTextureUnderlay then _G.MinimapCompassTextureUnderlay:SetAlpha(0) end
@@ -1642,9 +1648,14 @@ local function refresh_nav_targets()
                         local twx, twy = wpos:GetXY()
                         if twx ~= nil and twy ~= nil and not is_secret(twx) and not is_secret(twy) then
                             newWP = {
-                                cont = c, wx = twx, wy = twy,
-                                kind = "waypoint", title = "user waypoint",
-                                r = 0.35, g = 0.85, b = 1.0,
+                                cont = c,
+                                wx = twx,
+                                wy = twy,
+                                kind = "waypoint",
+                                title = "user waypoint",
+                                r = 0.35,
+                                g = 0.85,
+                                b = 1.0,
                             }
                         end
                     end
@@ -1676,9 +1687,14 @@ local function refresh_nav_targets()
                             local cwx, cwy = wpos:GetXY()
                             if cwx ~= nil and cwy ~= nil and not is_secret(cwx) and not is_secret(cwy) then
                                 newCorpse = {
-                                    cont = c, wx = cwx, wy = cwy,
-                                    kind = "corpse", title = "corpse",
-                                    r = 1.0, g = 0.32, b = 0.32,
+                                    cont = c,
+                                    wx = cwx,
+                                    wy = cwy,
+                                    kind = "corpse",
+                                    title = "corpse",
+                                    r = 1.0,
+                                    g = 0.32,
+                                    b = 0.32,
                                 }
                                 break
                             end
@@ -1933,7 +1949,8 @@ local function rebuild_direct_pins(activeCont)
                         local base = #directPinCache + 1
                         local sp = NpcDB.spawns and NpcDB.spawns(nid)
                         local nm = (NpcDB.name and NpcDB.name(nid)) or "npc"
-                        add_clustered_spawns(sp, ICON_QUEST_TURNIN, qTitle, nm .. " (turn-in)", "turnin", 17, base, activeCont, subToUi)
+                        add_clustered_spawns(sp, ICON_QUEST_TURNIN, qTitle, nm .. " (turn-in)", "turnin", 17, base,
+                            activeCont, subToUi)
                     end
                 end
                 if type(fin[2]) == "table" then
@@ -1941,7 +1958,8 @@ local function rebuild_direct_pins(activeCont)
                         local base = #directPinCache + 1
                         local sp = ObjectDB.spawns and ObjectDB.spawns(oid)
                         local nm = (ObjectDB.name and ObjectDB.name(oid)) or "object"
-                        add_clustered_spawns(sp, ICON_QUEST_TURNIN, qTitle, nm .. " (turn-in)", "turnin", 17, base, activeCont, subToUi)
+                        add_clustered_spawns(sp, ICON_QUEST_TURNIN, qTitle, nm .. " (turn-in)", "turnin", 17, base,
+                            activeCont, subToUi)
                     end
                 end
             end
@@ -1975,8 +1993,10 @@ local function rebuild_direct_pins(activeCont)
                         if nid and not is_obj_done(byType, "monster", idx, total) then
                             local base = #directPinCache + 1
                             local sp = NpcDB.spawns and NpcDB.spawns(nid)
-                            local nName = (pair[2] and pair[2] ~= "" and pair[2]) or (NpcDB.name and NpcDB.name(nid)) or qTitle
-                            add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, nName, "objective", 14, base, activeCont, subToUi)
+                            local nName = (pair[2] and pair[2] ~= "" and pair[2]) or (NpcDB.name and NpcDB.name(nid)) or
+                            qTitle
+                            add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, nName, "objective", 14, base, activeCont,
+                                subToUi)
                         end
                     end
                 end
@@ -1987,8 +2007,10 @@ local function rebuild_direct_pins(activeCont)
                         if oid and not is_obj_done(byType, "object", idx, total) then
                             local base = #directPinCache + 1
                             local sp = ObjectDB.spawns and ObjectDB.spawns(oid)
-                            local oName = (pair[2] and pair[2] ~= "" and pair[2]) or (ObjectDB.name and ObjectDB.name(oid)) or qTitle
-                            add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, oName, "objective", 14, base, activeCont, subToUi)
+                            local oName = (pair[2] and pair[2] ~= "" and pair[2]) or
+                            (ObjectDB.name and ObjectDB.name(oid)) or qTitle
+                            add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, oName, "objective", 14, base, activeCont,
+                                subToUi)
                         end
                     end
                 end
@@ -1998,19 +2020,22 @@ local function rebuild_direct_pins(activeCont)
                         local itemId = type(pair) == "table" and pair[1]
                         if itemId and not is_obj_done(byType, "item", idx, total) then
                             local base = #directPinCache + 1
-                            local itemName = (pair[2] and pair[2] ~= "" and pair[2]) or (ItemDB.name and ItemDB.name(itemId)) or qTitle
+                            local itemName = (pair[2] and pair[2] ~= "" and pair[2]) or
+                            (ItemDB.name and ItemDB.name(itemId)) or qTitle
                             local npcs = ItemDB.npcDrops and ItemDB.npcDrops(itemId)
                             if type(npcs) == "table" then
                                 for i = 1, math_min(#npcs, 4) do
                                     local sp = NpcDB.spawns and NpcDB.spawns(npcs[i])
-                                    add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, itemName, "objective", 14, base, activeCont, subToUi)
+                                    add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, itemName, "objective", 14, base,
+                                        activeCont, subToUi)
                                 end
                             end
                             local objs = ItemDB.objectDrops and ItemDB.objectDrops(itemId)
                             if type(objs) == "table" then
                                 for i = 1, math_min(#objs, 4) do
                                     local sp = ObjectDB.spawns and ObjectDB.spawns(objs[i])
-                                    add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, itemName, "objective", 14, base, activeCont, subToUi)
+                                    add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, itemName, "objective", 14, base,
+                                        activeCont, subToUi)
                                 end
                             end
                         end
@@ -2027,7 +2052,8 @@ local function rebuild_direct_pins(activeCont)
                             local ids = tup[1]
                             for i = 1, math_min(#ids, 6) do
                                 local sp = NpcDB.spawns and NpcDB.spawns(ids[i])
-                                add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, kName, "objective", 14, base, activeCont, subToUi)
+                                add_clustered_spawns(sp, ICON_OBJECTIVE, qTitle, kName, "objective", 14, base, activeCont,
+                                    subToUi)
                             end
                         end
                     end
@@ -2037,7 +2063,8 @@ local function rebuild_direct_pins(activeCont)
             local trig = qRow and qRow[4]
             if type(trig) == "table" and type(trig[2]) == "table" and not is_obj_done(byType, "event", 1, 1) then
                 local base = #directPinCache + 1
-                add_clustered_spawns(trig[2], ICON_OBJECTIVE, qTitle, trig[1] or "explore", "objective", 14, base, activeCont, subToUi)
+                add_clustered_spawns(trig[2], ICON_OBJECTIVE, qTitle, trig[1] or "explore", "objective", 14, base,
+                    activeCont, subToUi)
             end
         end
     end
@@ -2221,7 +2248,8 @@ local function set_pin_geometry(btn, pSize, px, py, alpha)
     end
 end
 
-local function project_pin_list(pinList, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, viewRadius, defaultIcon, defaultSize)
+local function project_pin_list(pinList, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, viewRadius,
+                                defaultIcon, defaultSize)
     local maxR = 0.96 * viewRadius
     local maxRSq = maxR * maxR
     for i = 1, #pinList do
@@ -2258,7 +2286,8 @@ local function project_pin_list(pinList, pinIdx, interactive, wheelActive, pinSc
     return pinIdx
 end
 
-local function project_nav_marker(target, cont, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, halfSz, viewRadius)
+local function project_nav_marker(target, cont, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy,
+                                  halfSz, viewRadius)
     if not (target and cont ~= nil and target.cont == cont and target.wx and target.wy) then
         return pinIdx
     end
@@ -2470,7 +2499,8 @@ local function flush_collected_tiles()
     return count
 end
 
-local function is_view_unchanged(hasData, wx, wy, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode, pinScale, questRev, navRev)
+local function is_view_unchanged(hasData, wx, wy, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode,
+                                 pinScale, questRev, navRev)
     if viewCache.dirty or viewCache.hasData ~= hasData then
         return false
     end
@@ -2500,7 +2530,8 @@ local function is_view_unchanged(hasData, wx, wy, cont, bestMapID, facing, viewR
         and math_abs(viewRadius - viewCache.viewRad) < 0.01
 end
 
-local function record_view_snapshot(hasData, noWorld, wx, wy, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode, pinScale, questRev, navRev)
+local function record_view_snapshot(hasData, noWorld, wx, wy, cont, bestMapID, facing, viewRadius, rotate, sz,
+                                    interactive, mode, pinScale, questRev, navRev)
     viewCache.dirty    = false
     viewCache.hasData  = hasData
     viewCache.noWorld  = noWorld
@@ -2588,7 +2619,8 @@ update_view = function(elapsed)
             perfState.pinFrameShown = false
             pinFrame:Hide()
         end
-        record_view_snapshot(hasData, true, nil, nil, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode, pinScale, questRev, navRev)
+        record_view_snapshot(hasData, true, nil, nil, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode,
+            pinScale, questRev, navRev)
         return
     end
 
@@ -2737,22 +2769,27 @@ update_view = function(elapsed)
             rebuild_instance_pins(instData, cont)
             directPinsDirty = false
         end
-        pinIdx = project_pin_list(instPinCache, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, viewRadius, ICON_BOSS, 16)
+        pinIdx = project_pin_list(instPinCache, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy,
+            viewRadius, ICON_BOSS, 16)
     elseif useDirectQDB and cont ~= nil then
         if directPinsDirty or lastPinCont ~= cont then
             rebuild_direct_pins(cont)
         end
-        pinIdx = project_pin_list(directPinCache, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, viewRadius, ICON_OBJECTIVE, 14)
+        pinIdx = project_pin_list(directPinCache, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy,
+            viewRadius, ICON_OBJECTIVE, 14)
     end
 
     if nearVestibule then
-        pinIdx = project_pin_list(data.vestibulePins, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, viewRadius, ICON_PORTAL, 14)
+        pinIdx = project_pin_list(data.vestibulePins, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy,
+            viewRadius, ICON_PORTAL, 14)
     end
 
     -- Corpse and User Waypoint markers (critical navigation aids stay active even when pins mode == "blizzard")
     if mode ~= "off" then
-        pinIdx = project_nav_marker(navTargets.corpse, cont, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, halfSz, viewRadius)
-        pinIdx = project_nav_marker(navTargets.waypoint, cont, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF, sinF, ppy, halfSz, viewRadius)
+        pinIdx = project_nav_marker(navTargets.corpse, cont, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF,
+            sinF, ppy, halfSz, viewRadius)
+        pinIdx = project_nav_marker(navTargets.waypoint, cont, pinIdx, interactive, wheelActive, pinScale, wx, wy, cosF,
+            sinF, ppy, halfSz, viewRadius)
     end
 
     local wantPinFrameShown = (pinIdx > 0)
@@ -2775,7 +2812,8 @@ update_view = function(elapsed)
     end
     perfState.prevPinCount = pinIdx
 
-    record_view_snapshot(hasData, false, wx, wy, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode, pinScale, questRev, navRev)
+    record_view_snapshot(hasData, false, wx, wy, cont, bestMapID, facing, viewRadius, rotate, sz, interactive, mode,
+        pinScale, questRev, navRev)
 end
 
 on_overlay_tick = function(elapsed)
@@ -3109,7 +3147,7 @@ function overlay:OnSettingsChanged(key)
 end
 
 function overlay:GetDebugInfo()
-    local modeStr = (not isActive) and "off"
+    local modeStr           = (not isActive) and "off"
         or (lastUsingNativeGround and "native-minimap" or "custom-tiles")
     _debugInfo.enabled      = isActive
     _debugInfo.active       = isActive
@@ -3260,7 +3298,8 @@ function overlay:HandleSlash(msg)
         local gStr = is_secret(drawG) and "secret" or tostring(drawG)
 
         local mAlpha = (Minimap and Minimap.GetAlpha and Minimap:GetAlpha()) or 1
-        local aStr = is_secret(mAlpha) and "secret" or (type(mAlpha) == "number" and string_format("%.2f", mAlpha) or tostring(mAlpha))
+        local aStr = is_secret(mAlpha) and "secret" or
+        (type(mAlpha) == "number" and string_format("%.2f", mAlpha) or tostring(mAlpha))
 
         local curZ = Minimap and Minimap.GetZoom and Minimap:GetZoom()
         local zStr = is_secret(curZ) and "secret" or tostring(curZ)
@@ -3289,7 +3328,8 @@ function overlay:HandleSlash(msg)
             )
         end
     elseif sfui.common and sfui.common.print then
-        sfui.common.print("overlay: /sfoverlay [toggle | compass <on|off> | rotate <on|off> | panels <on|off> | size <240-1000> | alpha <0.1-1.0> | combatalpha <0.05-1.0> | instalpha <0.1-1.0> | zoom <0-5> | pins <auto|questiedb|blizzard|off> | resetpos | diag]")
+        sfui.common.print(
+        "overlay: /sfoverlay [toggle | compass <on|off> | rotate <on|off> | panels <on|off> | size <240-1000> | alpha <0.1-1.0> | combatalpha <0.05-1.0> | instalpha <0.1-1.0> | zoom <0-5> | pins <auto|questiedb|blizzard|off> | resetpos | diag]")
     end
 end
 

@@ -5,7 +5,7 @@ sfui.buffs.scan = {}
 
 local _G = _G
 local string_lower = string.lower
-local wipe = _G.wipe
+local wipe = sfui.safety.wipe
 local UnitExists = _G.UnitExists
 local UnitIsDead = _G.UnitIsDead
 local UnitIsDeadOrGhost = _G.UnitIsDeadOrGhost
@@ -17,16 +17,10 @@ local GetSpellInfo = _G.GetSpellInfo
 local C_Timer = _G.C_Timer
 local C_UnitAuras = _G.C_UnitAuras
 local C_Secrets = _G.C_Secrets
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue = sfui.safety.issecretvalue
 
 local IsValidTexture = sfui.common.is_valid_texture
-
-local function AreAurasSecret()
-    if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then
-        return true
-    end
-    return false
-end
+local AreAurasSecret = sfui.safety.are_auras_secret
 
 local data = sfui.buffs.data
 local entries = nil
@@ -95,8 +89,7 @@ local function RefreshSpellKnowledge()
                 for j = 1, #entry.spellIDs do
                     local sID = entry.spellIDs[j]
                     local sName = (data and data.ResolveSpellName and data.ResolveSpellName(sID))
-                        or (sfui.api and sfui.api.GetSpellName and sfui.api.GetSpellName(sID))
-                        or (GetSpellInfo and GetSpellInfo(sID))
+                        or sfui.common.get_spell_name(sID)
                     if sName and sName ~= "" then
                         entry.spellbookNames[#entry.spellbookNames + 1] = string_lower(sName)
                     end
@@ -519,11 +512,16 @@ local function GetActiveWeaponEnchantName(slot, enchantID)
                 local txt = line and line.leftText
                 if txt then
                     local lower = txt:lower()
-                    if lower:find("rockbiter", 1, true) then return "Rockbiter Weapon"
-                    elseif lower:find("flametongue", 1, true) then return "Flametongue Weapon"
-                    elseif lower:find("frostbrand", 1, true) then return "Frostbrand Weapon"
-                    elseif lower:find("windfury", 1, true) then return "Windfury Weapon"
-                    elseif lower:find("earthliving", 1, true) then return "Earthliving Weapon"
+                    if lower:find("rockbiter", 1, true) then
+                        return "Rockbiter Weapon"
+                    elseif lower:find("flametongue", 1, true) then
+                        return "Flametongue Weapon"
+                    elseif lower:find("frostbrand", 1, true) then
+                        return "Frostbrand Weapon"
+                    elseif lower:find("windfury", 1, true) then
+                        return "Windfury Weapon"
+                    elseif lower:find("earthliving", 1, true) then
+                        return "Earthliving Weapon"
                     end
                 end
             end
@@ -546,11 +544,16 @@ local function GetActiveWeaponEnchantName(slot, enchantID)
                 local txt = fsL:GetText()
                 if txt then
                     local lower = txt:lower()
-                    if lower:find("rockbiter", 1, true) then return "Rockbiter Weapon"
-                    elseif lower:find("flametongue", 1, true) then return "Flametongue Weapon"
-                    elseif lower:find("frostbrand", 1, true) then return "Frostbrand Weapon"
-                    elseif lower:find("windfury", 1, true) then return "Windfury Weapon"
-                    elseif lower:find("earthliving", 1, true) then return "Earthliving Weapon"
+                    if lower:find("rockbiter", 1, true) then
+                        return "Rockbiter Weapon"
+                    elseif lower:find("flametongue", 1, true) then
+                        return "Flametongue Weapon"
+                    elseif lower:find("frostbrand", 1, true) then
+                        return "Frostbrand Weapon"
+                    elseif lower:find("windfury", 1, true) then
+                        return "Windfury Weapon"
+                    elseif lower:find("earthliving", 1, true) then
+                        return "Earthliving Weapon"
                     end
                 end
             end
@@ -605,7 +608,8 @@ local function ScanWeaponEnchant(entry)
         return true, 0, 0, 0, nil
     end
 
-    local pClass = sfui.buffs.playerClass or (sfui.common and sfui.common.get_player_class and sfui.common.get_player_class())
+    local pClass = sfui.buffs.playerClass or
+    (sfui.common and sfui.common.get_player_class and sfui.common.get_player_class())
 
     local isPole = sfui.fishing and sfui.fishing.IsFishingPoleEquipped and sfui.fishing.IsFishingPoleEquipped()
     if entry.isFishingLure then
@@ -614,7 +618,8 @@ local function ScanWeaponEnchant(entry)
         end
         local hasMH, expSec, chargesMH = GetSlotWeaponEnchant(16, "temporary")
         local skillRank = (sfui.fishing and sfui.fishing.GetSkill and sfui.fishing.GetSkill()) or 0
-        local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and sfui.fishing_data.FindBestLureInBags(skillRank)
+        local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and
+        sfui.fishing_data.FindBestLureInBags(skillRank)
         local lureIcon = nil
         if bestLure and bestLure.itemID then
             local cand = (sfui.common and sfui.common.get_item_instant_info and select(5, sfui.common.get_item_instant_info(bestLure.itemID)))
@@ -787,7 +792,8 @@ end
 
 local function ScanTracking(entry, disabledBuffs)
     -- Check if both gathering tracking spells are currently known and enabled in options
-    local minKnownAndEnabled = knownCache["tracking_minerals"] and not (disabledBuffs and disabledBuffs["tracking_minerals"])
+    local minKnownAndEnabled = knownCache["tracking_minerals"] and
+    not (disabledBuffs and disabledBuffs["tracking_minerals"])
     local herbKnownAndEnabled = knownCache["tracking_herbs"] and not (disabledBuffs and disabledBuffs["tracking_herbs"])
     local bothGathering = minKnownAndEnabled and herbKnownAndEnabled
 
@@ -924,7 +930,8 @@ function sfui.buffs.scan.RunScan()
                     icon = provider.resolveScanIcon(entry, icon)
                 end
                 if not IsValidTexture(icon) then
-                    local iconSpellID = (entry.castSpellIDs and entry.castSpellIDs[1]) or (entry.spellIDs and entry.spellIDs[1])
+                    local iconSpellID = (entry.castSpellIDs and entry.castSpellIDs[1]) or
+                    (entry.spellIDs and entry.spellIDs[1])
                     icon = (iconSpellID and data.ResolveTexture(iconSpellID, entry.fallbackIcon)) or entry.fallbackIcon
                 end
                 if IsValidTexture(icon) then
@@ -1186,5 +1193,3 @@ function sfui.buffs.scan.GetDebugInfo()
     _scanDebug.auraPoolCount = #auraRecordPool
     return _scanDebug
 end
-
-

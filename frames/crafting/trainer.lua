@@ -12,23 +12,23 @@ sfui.crafting = sfui.crafting or {}
 
 if sfui.isRetail then return end
 
-local _G            = _G
-local pairs         = _G.pairs
-local ipairs        = _G.ipairs
-local type          = _G.type
-local tonumber      = _G.tonumber
-local tostring      = _G.tostring
-local math_ceil     = math.ceil
-local math_min      = math.min
-local string_format = string.format
+local _G               = _G
+local pairs            = _G.pairs
+local ipairs           = _G.ipairs
+local type             = _G.type
+local tonumber         = _G.tonumber
+local tostring         = _G.tostring
+local math_ceil        = math.ceil
+local math_min         = math.min
+local string_format    = string.format
 
-local common        = sfui.common or {}
-local issecretvalue = common.issecretvalue or function() return false end
+local common           = sfui.common or {}
+local issecretvalue    = sfui.safety.issecretvalue
 
-local C             = sfui.crafting
-local E             = C.engine
-local T             = {}
-C.trainer           = T
+local C                = sfui.crafting
+local E                = C.engine
+local T                = {}
+C.trainer              = T
 
 local NAME_TO_SKILL_ID = {
     ["alchemy"]        = 171,
@@ -41,8 +41,8 @@ local NAME_TO_SKILL_ID = {
     ["tailoring"]      = 197,
 }
 
-local byName   = nil -- [lowerName] = { { sid = n, skillID = n, output = n }, ... }
-local byOutput = nil -- [outputItemID] = sid
+local byName           = nil -- [lowerName] = { { sid = n, skillID = n, output = n }, ... }
+local byOutput         = nil -- [outputItemID] = sid
 
 local function NormalizeServiceName(name)
     if type(name) ~= "string" then return nil end
@@ -123,7 +123,8 @@ function T.ResolveServiceRecipe(serviceName, link, skillLine)
         local norm = NormalizeServiceName(serviceName)
         local matches = byName[norm] or byName[serviceName:lower()]
         if matches and #matches > 0 then
-            local wantSkillID = (type(skillLine) == "string" and not issecretvalue(skillLine)) and NAME_TO_SKILL_ID[skillLine:lower()] or nil
+            local wantSkillID = (type(skillLine) == "string" and not issecretvalue(skillLine)) and
+            NAME_TO_SKILL_ID[skillLine:lower()] or nil
             if wantSkillID then
                 for _, m in ipairs(matches) do
                     if m.skillID == wantSkillID then
@@ -167,17 +168,21 @@ local function HookButtonTooltip(skillButton)
         if eco.net ~= nil then
             local hex = (eco.net >= 0) and "40e070" or "ff5555"
             local mStr = eco.margin and (" (" .. C.FormatMargin(eco.margin) .. ")") or ""
-            tt:AddDoubleLine("ah net:", string_format("|cff%s%s%s|r", hex, C.FormatMoneySigned(eco.net), mStr), 0.75, 0.75, 0.8, 1, 1, 1)
+            tt:AddDoubleLine("ah net:", string_format("|cff%s%s%s|r", hex, C.FormatMoneySigned(eco.net), mStr), 0.75,
+                0.75, 0.8, 1, 1, 1)
         end
         if eco.vendorNet ~= nil then
             local vHex = (eco.vendorNet >= 0) and "40e070" or "888888"
-            tt:AddDoubleLine("vendor net:", string_format("|cff%s%s|r", vHex, C.FormatMoneySigned(eco.vendorNet)), 0.75, 0.75, 0.8, 1, 1, 1)
+            tt:AddDoubleLine("vendor net:", string_format("|cff%s%s|r", vHex, C.FormatMoneySigned(eco.vendorNet)), 0.75,
+                0.75, 0.8, 1, 1, 1)
         end
 
         local net = E.PickNet(eco)
         local payback = T.ComputePaybackCrafts(net, btn._sfuiCraftTrainCost)
         if payback and payback > 0 then
-            tt:AddLine(string_format("|cff80c0ffpays back training cost in %d %s|r", payback, (payback == 1) and "craft" or "crafts"), 0.5, 0.8, 1)
+            tt:AddLine(
+            string_format("|cff80c0ffpays back training cost in %d %s|r", payback, (payback == 1) and "craft" or "crafts"),
+                0.5, 0.8, 1)
         end
         if eco.isOutlier and eco.outlierNote then
             tt:AddLine("|cffffaa33! price outlier: " .. eco.outlierNote .. "|r", 1, 0.7, 0.25)

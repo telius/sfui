@@ -110,159 +110,11 @@ local function GetSpecDisplayName(specID)
     return ""
 end
 
-local function GetItemClassScanTooltip()
-    return common.get_scan_tooltip()
-end
-
-local itemClassUsableCache = {}
-local cachedLocClassLower  = nil
-local cachedClassPattern   = nil
-local cachedClassPrefix    = nil
-local classInfoCached      = false
-
-local function EnsureClassMatchLocals()
-    if classInfoCached and cachedLocClassLower ~= "" then return end
-    local locClass = UnitClass and UnitClass("player")
-    cachedLocClassLower = locClass and locClass:lower() or ""
-    if not classInfoCached then
-        cachedClassPattern = _G.ITEM_CLASSES_ALLOWED and _G.ITEM_CLASSES_ALLOWED:gsub("%%s", ".*") or nil
-        local rawPrefix = _G.ITEM_CLASSES_ALLOWED and _G.ITEM_CLASSES_ALLOWED:match("^([^:%%]+)")
-        cachedClassPrefix = rawPrefix and rawPrefix:trim():lower() or "classes"
-        classInfoCached = true
-    end
-end
-
 local function ItemMatchesPlayerClass(itemID, itemLink)
-    if not itemID or itemID <= 0 then return true end
-    if itemClassUsableCache[itemID] ~= nil then
-        return itemClassUsableCache[itemID]
-    end
-
-    local link = itemLink or ("item:" .. itemID)
-
-    -- 1. Check C_Item.GetItemSpecInfo if available
-    local specList = common.get_item_spec_info and (common.get_item_spec_info(link) or common.get_item_spec_info(itemID))
-    if specList and #specList > 0 then
-        local playerSpecs = common.get_player_specs()
-        if playerSpecs then
-            local foundMySpec = false
-            for _, sID in ipairs(specList) do
-                if playerSpecs[sID] then
-                    foundMySpec = true
-                    break
-                end
-            end
-            if not foundMySpec then
-                itemClassUsableCache[itemID] = false
-                return false
-            end
-        end
-    end
-
-    -- 2. Tooltip inspection for class restrictions (e.g. "Classes: Paladin, Priest")
-    EnsureClassMatchLocals()
-    local locClassLower = cachedLocClassLower
-    local classPattern = cachedClassPattern
-    local classPrefix = cachedClassPrefix
-
-    local foundRestriction = nil
-    local dataReady = false
-
-    -- Method A: C_TooltipInfo
-    if C_TooltipInfo then
-        local tData = (link and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link))
-            or (C_TooltipInfo.GetItemByID and C_TooltipInfo.GetItemByID(itemID))
-        if tData and tData.lines and #tData.lines > 1 then
-            dataReady = true
-            if TooltipUtil and TooltipUtil.SurfaceArgs then
-                TooltipUtil.SurfaceArgs(tData)
-            end
-            for _, line in ipairs(tData.lines) do
-                local lineType = line.type
-                local isRestrictedClassType = (lineType and Enum and Enum.TooltipDataLineType and lineType == Enum.TooltipDataLineType.RestrictedRaceClass)
-                local txt = line.leftText
-                local txtLower = (txt and type(txt) == "string") and txt:lower() or ""
-
-                local isClassLine = isRestrictedClassType
-                    or (classPattern and txt and txt:match(classPattern))
-                    or (classPrefix and txtLower ~= "" and txtLower:find(classPrefix, 1, true))
-                    or (txtLower ~= "" and (txtLower:find("classes:", 1, true) or txtLower:find("klassen:", 1, true)))
-
-                if isClassLine then
-                    local isRed = false
-                    local clr = line.leftColor
-                    if clr and clr.r and clr.g and clr.b then
-                        if clr.r > 0.85 and clr.g < 0.25 and clr.b < 0.25 then
-                            isRed = true
-                        end
-                    end
-                    local matchesMyClass = locClassLower ~= "" and txtLower ~= "" and
-                        txtLower:find(locClassLower, 1, true)
-                    if isRed or (txtLower ~= "" and not matchesMyClass) then
-                        foundRestriction = false
-                        break
-                    else
-                        foundRestriction = true
-                    end
-                end
-            end
-        end
-    end
-
-    -- Method B: Fallback hidden GameTooltip only when C_TooltipInfo was unavailable or incomplete
-    if not dataReady and foundRestriction == nil then
-        local tip, tipName = GetItemClassScanTooltip()
-        if tip then
-            tip:SetHyperlink(link)
-            local numLines = tip:NumLines() or 0
-            if numLines and numLines > 1 then
-                dataReady = true
-                for i = 1, numLines do
-                    local fs = _G[tipName .. "TextLeft" .. i]
-                    if fs then
-                        local txt = fs:GetText()
-                        local txtLower = (txt and type(txt) == "string") and txt:lower() or ""
-                        local isClassLine = (classPattern and txt and txt:match(classPattern))
-                            or (classPrefix and txtLower ~= "" and txtLower:find(classPrefix, 1, true))
-                            or (txtLower ~= "" and (txtLower:find("classes:", 1, true) or txtLower:find("klassen:", 1, true)))
-
-                        if isClassLine then
-                            local r, g, b = fs:GetTextColor()
-                            local isRed = (r and g and b and r > 0.85 and g < 0.25 and b < 0.25)
-                            local matchesMyClass = locClassLower ~= "" and txtLower ~= "" and
-                                txtLower:find(locClassLower, 1, true)
-
-                            if isRed or (txtLower ~= "" and not matchesMyClass) then
-                                foundRestriction = false
-                                break
-                            else
-                                foundRestriction = true
-                            end
-                        end
-                    end
-                end
-            end
-            tip:Hide()
-        end
-    end
-
-    if foundRestriction == false then
-        itemClassUsableCache[itemID] = false
-        return false
-    elseif foundRestriction == true then
-        itemClassUsableCache[itemID] = true
-        return true
-    end
-
-    if dataReady or (C_Item and C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(itemID)) then
-        itemClassUsableCache[itemID] = true
-        return true
-    end
-
-    if common and common.request_item_load then
-        common.request_item_load(itemID)
-    end
-    return true
+    return sfui.items.is_item_for_player_class(itemID, itemLink, {
+        checkTrinketRoles = true,
+        fallbackOnlyWhenNoData = true,
+    })
 end
 
 local function IsItemUsableGear(itemLink, targetSpecID)
@@ -587,6 +439,7 @@ local function AcquireBossButton(pool, parent)
     for _, btn in ipairs(pool) do
         if not btn:IsShown() then
             if btn.wishIcon then btn.wishIcon:Hide() end
+            if btn.factionBadge then btn.factionBadge:Hide() end
             btn.hasWishlist   = nil
             btn.wishItemCount = nil
             btn.wishItemNames = nil
@@ -635,6 +488,12 @@ local function AcquireBossButton(pool, parent)
     levelText:SetWordWrap(false)
     levelText:SetTextColor(0.65, 0.65, 0.65, 1)
 
+    local factionBadge = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    btn.factionBadge = factionBadge
+    factionBadge:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -6, 5)
+    factionBadge:SetJustifyH("RIGHT")
+    factionBadge:Hide()
+
     -- Highlight
     local hi = btn:CreateTexture(nil, "HIGHLIGHT")
     hi:SetAllPoints()
@@ -668,7 +527,8 @@ local function OnLootBtnEnter(self)
             sfui.recipes.AddAltKnowledgeLines(GameTooltip, itemID, true)
         end
         GameTooltip:AddLine(" ")
-        local sID = (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]) or itemID
+        local sID = (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]) or
+        itemID
         local isPinned = sfui.recipes.IsRecipePinned and sfui.recipes.IsRecipePinned(sID)
         GameTooltip:AddLine("|cff80c0ffctrl-click: open recipe catalogue|r", 0.5, 0.8, 1)
         GameTooltip:AddLine(
@@ -698,7 +558,8 @@ local function OnLootBtnClick(self, mouseBtn)
     if not itemID then return end
     local isRecipe = sfui.recipes and sfui.recipes.IsRecipe and sfui.recipes.IsRecipe(itemID)
     if isRecipe and mouseBtn == "RightButton" then
-        local sID = (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]) or itemID
+        local sID = (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]) or
+        itemID
         if sfui.recipes.TogglePinRecipe then
             sfui.recipes.TogglePinRecipe(sID)
             if GameTooltip:IsOwned(self) then
@@ -710,7 +571,8 @@ local function OnLootBtnClick(self, mouseBtn)
     if isRecipe and mouseBtn == "LeftButton" and _G.IsControlKeyDown and _G.IsControlKeyDown()
         and not (_G.IsShiftKeyDown and _G.IsShiftKeyDown())
         and not (_G.IsAltKeyDown and _G.IsAltKeyDown()) then
-        local sID = (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]) or itemID
+        local sID = (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]) or
+        itemID
         if sfui.recipes.OpenBrowserToRecipe then
             sfui.recipes.OpenBrowserToRecipe(sID)
             return
@@ -893,18 +755,18 @@ local function RenderLootRowAt(slotIdx, rowIdx)
         btn:SetHeight(LOOT_ROW_H)
     end
 
-    local itemID     = row.id
-    local link       = row.link
-    local name       = row.name
-    local quality    = row.quality
-    local iLevel     = row.iLevel
-    local reqLevel   = row.reqLevel
-    local class      = row.class
-    local subclass   = row.subclass
-    local equipSlot  = row.equipSlot
-    local icon       = row.icon
-    local rateStr    = row.rateStr
-    local boss       = renderedLootBoss
+    local itemID             = row.id
+    local link               = row.link
+    local name               = row.name
+    local quality            = row.quality
+    local iLevel             = row.iLevel
+    local reqLevel           = row.reqLevel
+    local class              = row.class
+    local subclass           = row.subclass
+    local equipSlot          = row.equipSlot
+    local icon               = row.icon
+    local rateStr            = row.rateStr
+    local boss               = renderedLootBoss
 
     btn.itemID               = itemID
     btn.link                 = link
@@ -988,8 +850,10 @@ local function RenderLootRowAt(slotIdx, rowIdx)
                 tags[#tags + 1] = "|cff66ccff[" .. pctTag .. " " .. tostring(offEv.roleLabel or "") .. "]|r"
             elseif multi.resists and multi.resists[1] then
                 local rEv = multi.resists[1]
-                local hex = sfui.highest and sfui.highest.GetSchoolColorHex and sfui.highest.GetSchoolColorHex(rEv.schoolKey) or "66ccff"
-                tags[#tags + 1] = string.format("|cff%s[+%d %s]|r", hex, rEv.resistVal or 0, tostring(rEv.schoolKey or ""))
+                local hex = sfui.highest and sfui.highest.GetSchoolColorHex and
+                sfui.highest.GetSchoolColorHex(rEv.schoolKey) or "66ccff"
+                tags[#tags + 1] = string.format("|cff%s[+%d %s]|r", hex, rEv.resistVal or 0,
+                    tostring(rEv.schoolKey or ""))
             end
             if #tags > 0 then
                 local sep = (typeLabel ~= "") and "  ·  " or ""
@@ -1004,7 +868,8 @@ local function RenderLootRowAt(slotIdx, rowIdx)
             end
         end
     else
-        local upgEval = sfui.gear and sfui.gear.EvaluateItemUpgrade and sfui.gear.EvaluateItemUpgrade(link or itemID, nil, true)
+        local upgEval = sfui.gear and sfui.gear.EvaluateItemUpgrade and
+        sfui.gear.EvaluateItemUpgrade(link or itemID, nil, true)
         if upgEval and upgEval.isUpgrade then
             local pctTag = (upgEval.pctGain >= 99.5) and "+upgrade" or string.format("+%.0f%%", upgEval.pctGain)
             local clr = upgEval.isOffSpec and "|cff66ccff" or "|cff33ff88"
@@ -1146,9 +1011,19 @@ RenderLoot = function(boss, dungeon)
             else
                 local hasWish = GetBossWishlistInfo(boss)
                 local wishTag = hasWish and "  |TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:16:16:0:0|t" or ""
-                bossHeaderFrame.name:SetText((boss.name or "unknown encounter") .. wishTag)
+                local dispName = boss.isTrash and "trash drops" or (boss.name or "unknown encounter")
+                bossHeaderFrame.name:SetText(dispName .. wishTag)
                 local dungeonName = (dungeon and dungeon.name) or "dungeon"
-                local lvlStr = boss.level and ("level " .. boss.level .. " encounter") or "boss encounter"
+                local lvlStr
+                if boss.isTrash then
+                    lvlStr = "zone & trash drops"
+                else
+                    lvlStr = boss.level and ("level " .. boss.level .. " encounter") or "boss encounter"
+                    if boss.factionOnly then
+                        local fHex = (boss.factionOnly == "Horde") and "ff4d40" or "66a3ff"
+                        lvlStr = lvlStr .. "  ·  |cff" .. fHex .. boss.factionOnly:lower() .. " only|r"
+                    end
+                end
                 bossHeaderFrame.sub:SetText(dungeonName .. "  ·  " .. lvlStr)
 
                 local dropCount = (boss.items and #boss.items) or 0
@@ -1162,11 +1037,17 @@ RenderLoot = function(boss, dungeon)
 
                 -- Update Header Portrait (cached by displayId)
                 local set = false
-                if boss.displayId and SetPortraitTextureFromCreatureDisplayID then
+                if boss.isTrash then
+                    bossHeaderFrame._lastDispID = nil
+                    bossHeaderFrame.portrait:SetTexture("Interface\\Icons\\INV_Misc_Bag_08")
+                    common.set_square_icon_coords(bossHeaderFrame.portrait)
+                    set = true
+                elseif boss.displayId and SetPortraitTextureFromCreatureDisplayID then
                     if bossHeaderFrame._lastDispID == boss.displayId and bossHeaderFrame.portrait:GetTexture() then
                         set = true
                     else
-                        local ok = pcall(SetPortraitTextureFromCreatureDisplayID, bossHeaderFrame.portrait, boss.displayId)
+                        local ok = pcall(SetPortraitTextureFromCreatureDisplayID, bossHeaderFrame.portrait,
+                            boss.displayId)
                         if ok and bossHeaderFrame.portrait:GetTexture() then
                             bossHeaderFrame._lastDispID = boss.displayId
                             bossHeaderFrame.portrait:SetTexCoord(0, 1, 0, 1)
@@ -1191,7 +1072,8 @@ RenderLoot = function(boss, dungeon)
                     bossHeaderFrame.portraitFrame:Show()
                 end
                 if bossHeaderFrame.mapBtn then
-                    local spot = sfui.dj_map and sfui.dj_map.FindBossMapSpot and sfui.dj_map.FindBossMapSpot(dungeon, boss.name)
+                    local spot = sfui.dj_map and sfui.dj_map.FindBossMapSpot and
+                    sfui.dj_map.FindBossMapSpot(dungeon, boss.name)
                     if spot then
                         bossHeaderFrame.mapBtn.bossName = boss.name
                         bossHeaderFrame.mapBtn.dungeon = dungeon
@@ -1229,6 +1111,10 @@ RenderLoot = function(boss, dungeon)
             if bossHeaderFrame.wishUpgBtn then
                 bossHeaderFrame.wishUpgBtn:Hide()
             end
+        end
+        -- Update summon / quest-spawn strip in header
+        if bossHeaderFrame.UpdateSummonPill then
+            bossHeaderFrame.UpdateSummonPill(boss, dungeon)
         end
     end
 
@@ -1274,9 +1160,11 @@ RenderLoot = function(boss, dungeon)
 
     local shownCount = 0
     for i = 1, #sortedItems do
-        local sortedItem = sortedItems[i]
-        local itemID     = sortedItem.id
-        currentBossItemSet[itemID] = true
+        local sortedItem                                                                                         = sortedItems
+        [i]
+        local itemID                                                                                             = sortedItem
+        .id
+        currentBossItemSet[itemID]                                                                               = true
 
         local name, link, quality, iLevel, reqLevel, class, subclass, _, equipSlot, icon, _, classID, subclassID = common
             .get_item_info(itemID)
@@ -1284,15 +1172,20 @@ RenderLoot = function(boss, dungeon)
         if not name or not icon then
             local _, instType, instSubType, instEquipLoc, instIcon, instClassID, instSubClassID = common
                 .get_item_instant_info(itemID)
-            local instName = (_G.C_Item and _G.C_Item.GetItemNameByID and _G.C_Item.GetItemNameByID(itemID))
-            name       = instName or ("item #" .. itemID)
-            quality    = common.get_item_quality(itemID) or 1
-            icon       = instIcon or (_G.C_Item and _G.C_Item.GetItemIconByID and _G.C_Item.GetItemIconByID(itemID)) or 134400
-            equipSlot  = equipSlot or instEquipLoc
-            class      = class or instType
-            subclass   = subclass or instSubType
-            classID    = classID or instClassID
-            subclassID = subclassID or instSubClassID
+            local instName                                                                      = (_G.C_Item and _G.C_Item.GetItemNameByID and _G.C_Item.GetItemNameByID(itemID))
+            name                                                                                = instName or
+            ("item #" .. itemID)
+            quality                                                                             = common
+            .get_item_quality(itemID) or 1
+            icon                                                                                = instIcon or
+            (_G.C_Item and _G.C_Item.GetItemIconByID and _G.C_Item.GetItemIconByID(itemID)) or 134400
+            equipSlot                                                                           = equipSlot or
+            instEquipLoc
+            class                                                                               = class or instType
+            subclass                                                                            = subclass or instSubType
+            classID                                                                             = classID or instClassID
+            subclassID                                                                          = subclassID or
+            instSubClassID
             if common and common.request_item_load then
                 common.request_item_load(itemID)
             elseif _G.C_Item and _G.C_Item.RequestLoadItemDataByID then
@@ -1308,17 +1201,17 @@ RenderLoot = function(boss, dungeon)
                 rec = {}
                 filteredLootRows[shownCount] = rec
             end
-            rec.id         = itemID
-            rec.link       = link
-            rec.name       = name
-            rec.quality    = quality
-            rec.iLevel     = iLevel
-            rec.reqLevel   = reqLevel
-            rec.class      = class
-            rec.subclass   = subclass
-            rec.equipSlot  = equipSlot
-            rec.icon       = icon
-            rec.rateStr    = sortedItem.rateStr
+            rec.id        = itemID
+            rec.link      = link
+            rec.name      = name
+            rec.quality   = quality
+            rec.iLevel    = iLevel
+            rec.reqLevel  = reqLevel
+            rec.class     = class
+            rec.subclass  = subclass
+            rec.equipSlot = equipSlot
+            rec.icon      = icon
+            rec.rateStr   = sortedItem.rateStr
         end
     end
 
@@ -1384,6 +1277,11 @@ local function RefreshBossView()
             btn.icon:SetTexture(boss.icon or (dungeon and dungeon.icon) or 133743)
             common.set_square_icon_coords(btn.icon)
             set = true
+        elseif boss.isTrash then
+            btn._lastDispID = nil
+            btn.icon:SetTexture("Interface\\Icons\\INV_Misc_Bag_08")
+            common.set_square_icon_coords(btn.icon)
+            set = true
         elseif boss.displayId and SetPortraitTextureFromCreatureDisplayID then
             if btn._lastDispID == boss.displayId and btn.icon:GetTexture() then
                 set = true
@@ -1409,14 +1307,30 @@ local function RefreshBossView()
             end
         end
 
-        btn.nameText:SetText(boss.name or ("boss #" .. idx))
+        btn.nameText:SetText(boss.isTrash and "trash drops" or (boss.name or ("boss #" .. idx)))
 
         if boss.isAll then
             btn.levelText:SetText(boss.subtitle or "all encounters")
+        elseif boss.isTrash then
+            btn.levelText:SetText("zone & trash drops")
         elseif boss.level then
             btn.levelText:SetText("level " .. boss.level)
         else
             btn.levelText:SetText("boss encounter")
+        end
+
+        if btn.factionBadge then
+            if boss.factionOnly then
+                btn.factionBadge:SetText(boss.factionOnly:lower() .. " only")
+                if boss.factionOnly == "Horde" then
+                    btn.factionBadge:SetTextColor(1.0, 0.35, 0.30)
+                else
+                    btn.factionBadge:SetTextColor(0.45, 0.65, 1.0)
+                end
+                btn.factionBadge:Show()
+            else
+                btn.factionBadge:Hide()
+            end
         end
 
         ApplyBossButtonSelectedStyle(btn, (idx == selectedBossIndex), accent)
@@ -1607,8 +1521,8 @@ local function OnFrameCreated(arg1, arg2)
                         if not sfui.isRetail and sfui.gear.EvaluateItemUpgradeMulti then
                             local multi = sfui.gear.EvaluateItemUpgradeMulti(link or id, true)
                             if multi and ((multi.primary and multi.primary.isUpgrade and not multi.primary.isOffSpec)
-                                or (multi.offRoles and #multi.offRoles > 0)
-                                or (multi.resists and #multi.resists > 0))
+                                    or (multi.offRoles and #multi.offRoles > 0)
+                                    or (multi.resists and #multi.resists > 0))
                             then
                                 addIt = true
                             end
@@ -1640,9 +1554,12 @@ local function OnFrameCreated(arg1, arg2)
         if sfui.print then
             local dName = (dungeon.name and dungeon.name:lower()) or "dungeon"
             if added > 0 then
-                sfui.print(string.format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cff33ff88wishlisted %d upgrade%s in %s.|r", added, added == 1 and "" or "s", dName))
+                sfui.print(string.format(
+                "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:14:14:0:0|t |cff33ff88wishlisted %d upgrade%s in %s.|r",
+                    added, added == 1 and "" or "s", dName))
             elseif uncached > 0 then
-                sfui.print(string.format("|cffaaaaaa%d item(s) still caching for %s; click again in a moment.|r", uncached, dName))
+                sfui.print(string.format("|cffaaaaaa%d item(s) still caching for %s; click again in a moment.|r",
+                    uncached, dName))
             else
                 sfui.print(string.format("|cffaaaaaano new main-spec upgrades found in %s.|r", dName))
             end
@@ -1650,6 +1567,124 @@ local function OnFrameCreated(arg1, arg2)
         RefreshBossView()
     end)
     wishUpgBtn:Hide()
+
+    -- Summon item / quest-spawn pill (shown below header row when applicable)
+    local summonPill = CreateFrame("Button", nil, bossHeaderFrame, "BackdropTemplate")
+    bossHeaderFrame.summonPill = summonPill
+    summonPill:SetHeight(18)
+    summonPill:SetPoint("BOTTOMLEFT", bossHeaderFrame, "BOTTOMLEFT", 52, 2)
+    common.apply_flat_backdrop(summonPill, { 0.10, 0.08, 0.14, 0.92 }, { 0.45, 0.32, 0.72, 0.85 })
+    summonPill.icon = summonPill:CreateTexture(nil, "OVERLAY")
+    summonPill.icon:SetSize(14, 14)
+    summonPill.icon:SetPoint("LEFT", summonPill, "LEFT", 4, 0)
+    summonPill.text = summonPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    summonPill.text:SetPoint("LEFT", summonPill.icon, "RIGHT", 5, 0)
+    summonPill.text:SetTextColor(0.95, 0.82, 0.35, 1)
+    summonPill:Hide()
+
+    summonPill:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if self.summonItem then
+            local _, link = common.get_item_info(self.summonItem)
+            if link then
+                GameTooltip:SetHyperlink(link)
+            else
+                GameTooltip:SetItemByID(self.summonItem)
+            end
+            local howto = sfui.dj_camelot and sfui.dj_camelot.bossSummonHowto and
+            sfui.dj_camelot.bossSummonHowto[self.summonItem]
+            if type(howto) == "table" and #howto > 0 then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine("how to get it:", 1, 0.82, 0)
+                for _, line in ipairs(howto) do
+                    GameTooltip:AddLine(tostring(line):lower(), 0.9, 0.9, 0.9, true)
+                end
+            end
+            if self.summonChain then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine("click: open guide chain", 0.35, 1.0, 0.35)
+            end
+            GameTooltip:Show()
+        elseif self.spawnQuest then
+            GameTooltip:SetText(self.questTitle or "quest spawn", 1, 0.82, 0)
+            GameTooltip:AddLine("spawns when completing this quest.", 0.85, 0.85, 0.85, true)
+            GameTooltip:AddLine("click: jump to quest in journal", 0.35, 1.0, 0.35)
+            GameTooltip:Show()
+        end
+    end)
+    summonPill:SetScript("OnLeave", function()
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    summonPill:SetScript("OnClick", function(self)
+        if GameTooltip then GameTooltip:Hide() end
+        if self.spawnQuest and self.dungeon and sfui.dungeonjournal and sfui.dungeonjournal.SelectQuest then
+            sfui.dungeonjournal.SelectQuest(self.dungeon.id, self.spawnQuest)
+            return
+        end
+        if self.summonItem and _G.IsModifiedClick and _G.IsModifiedClick("CHATLINK") then
+            local _, link = common.get_item_info(self.summonItem)
+            if link and _G.ChatEdit_InsertLink then _G.ChatEdit_InsertLink(link) end
+            return
+        end
+        if self.summonChain == -97100 and sfui.dj_chains and sfui.dj_chains.Open then
+            sfui.dj_chains.Open("mallet_zf")
+        end
+    end)
+
+    bossHeaderFrame.UpdateSummonPill = function(boss, dungeon)
+        if not boss or boss.isAll or boss.isTrash then
+            summonPill:Hide()
+            bossHeaderFrame:SetHeight(48)
+            return
+        end
+        if boss.summonItem then
+            local id = tonumber(boss.summonItem)
+            local name, _, _, _, _, _, _, _, _, icon = common.get_item_info(id)
+            if not name and _G.C_Item and _G.C_Item.GetItemNameByID then
+                name = _G.C_Item.GetItemNameByID(id)
+                icon = icon or (_G.C_Item.GetItemIconByID and _G.C_Item.GetItemIconByID(id))
+            end
+            if not name and common.request_item_load then common.request_item_load(id) end
+            local fallback = (id == 275989 and "tome of dalaran") or (id == 9240 and "mallet of zul'farrak") or
+            ("item #" .. tostring(id))
+            summonPill.summonItem = id
+            summonPill.summonChain = boss.summonChain
+            summonPill.spawnQuest = nil
+            summonPill.dungeon = dungeon
+            summonPill.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_Book_09")
+            common.set_square_icon_coords(summonPill.icon)
+            summonPill.text:SetText("summon with: " .. (name and name:lower() or fallback))
+            local w = math.max(140, math.ceil((summonPill.text:GetStringWidth() or 110) + 30))
+            summonPill:SetWidth(w)
+            summonPill:Show()
+            bossHeaderFrame:SetHeight(66)
+        elseif boss.spawnQuest then
+            local qid = tonumber(boss.spawnQuest)
+            local qname = nil
+            for _, q in ipairs((dungeon and dungeon.quests) or {}) do
+                if q.id == qid then
+                    qname = q.name
+                    break
+                end
+            end
+            summonPill.summonItem = nil
+            summonPill.summonChain = nil
+            summonPill.spawnQuest = qid
+            summonPill.questTitle = qname and qname:lower() or ("quest #" .. tostring(qid))
+            summonPill.dungeon = dungeon
+            summonPill.icon:SetTexture("Interface\\GossipFrame\\ActiveQuestIcon")
+            summonPill.icon:SetTexCoord(0, 1, 0, 1)
+            summonPill.text:SetText("spawns from quest: " .. summonPill.questTitle)
+            local w = math.max(140, math.ceil((summonPill.text:GetStringWidth() or 110) + 30))
+            summonPill:SetWidth(w)
+            summonPill:Show()
+            bossHeaderFrame:SetHeight(66)
+        else
+            summonPill:Hide()
+            bossHeaderFrame:SetHeight(48)
+        end
+    end
 
     -- Divider under boss header
     local div = detailContainer:CreateTexture(nil, "ARTWORK")
@@ -1942,7 +1977,9 @@ end
 -- ─── Message & Event Hooks ───────────────────────────────────────────────────
 if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_DJ_CLEAR_CACHE", function()
-        itemClassUsableCache = {}
+        if sfui.items and sfui.items.invalidate_player_class_cache then
+            sfui.items.invalidate_player_class_cache()
+        end
         ReleaseAll(bossButtons)
         ReleaseAll(lootButtons)
         RefreshBossView()

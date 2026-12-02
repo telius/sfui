@@ -1,30 +1,30 @@
 local addonName, addon = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui            = sfui or {}
-sfui.lootviewer = sfui.lootviewer or {}
+sfui                   = sfui or {}
+sfui.lootviewer        = sfui.lootviewer or {}
 
 -- Guard: Retail-only dungeon & raid loot viewer
 if not (sfui.compat and sfui.compat.has and sfui.compat.has.gear_spec) then
     return
 end
 
-local CreateFrame               = CreateFrame
-local UIParent                  = UIParent
-local GameTooltip               = sfui.common.get_tooltip()
-local UnitClass                 = UnitClass
-local string                    = string
-local math                      = math
-local table                     = table
+local CreateFrame   = CreateFrame
+local UIParent      = UIParent
+local GameTooltip   = sfui.common.get_tooltip()
+local UnitClass     = UnitClass
+local string        = string
+local math          = math
+local table         = table
 
 -- ─── Constants ────────────────────────────────────────────────────────────────
-local FRAME_W    = 780
-local FRAME_H    = 650
-local PAD        = 8
-local ICON_SZ    = 32
-local ICON_PAD   = 3
-local ROW_H      = 52
-local BOSS_ICO   = 36
-local SCROLL_W       = FRAME_W - 4
+local FRAME_W       = 780
+local FRAME_H       = 650
+local PAD           = 8
+local ICON_SZ       = 32
+local ICON_PAD      = 3
+local ROW_H         = 52
+local BOSS_ICO      = 36
+local SCROLL_W      = FRAME_W - 4
 
 -- ─── Class / spec helpers ─────────────────────────────────────────────────────
 local ENGLISH_CLASS = sfui.common.get_player_class()
@@ -165,10 +165,21 @@ local function ResolveItemSlot(itemID, itemLink, filterType)
 end
 
 local SLOT_LABELS = {
-    head = "head", neck = "neck", shoulder = "shldr", back = "back",
-    chest = "chest", wrist = "wrist", hands = "hands", waist = "waist",
-    legs = "legs", feet = "feet", weapon = "wpn", ring = "ring",
-    trinket = "trnk", other = "other", token = "other",
+    head = "head",
+    neck = "neck",
+    shoulder = "shldr",
+    back = "back",
+    chest = "chest",
+    wrist = "wrist",
+    hands = "hands",
+    waist = "waist",
+    legs = "legs",
+    feet = "feet",
+    weapon = "wpn",
+    ring = "ring",
+    trinket = "trnk",
+    other = "other",
+    token = "other",
 }
 
 
@@ -194,168 +205,13 @@ local function EnsureEJ()
     return true
 end
 
-local itemClassCache = {}
-
-local function GetScanTooltip()
-    return sfui.common.get_scan_tooltip()
-end
-
 local function IsItemForPlayerClass(itemID, itemLink)
     if not itemID or itemID <= 0 then return true end
-    if itemClassCache[itemID] ~= nil then
-        return itemClassCache[itemID]
-    end
-
     local link = itemLink or ("item:" .. itemID)
-    local isToken = IsSetItemToken(itemID, link)
-    sfui.common.get_item_instant_info(link or itemID)
-
-    -- 1. Check consolidated C_Item.GetItemSpecInfo if available
-    local specList = sfui.common.get_item_spec_info(link or itemID)
-    if specList and #specList > 0 then
-        InitPlayerSpecs()
-        local foundMySpec = false
-        for _, sID in ipairs(specList) do
-            if playerSpecs[sID] then
-                foundMySpec = true
-                break
-            end
-        end
-        -- Cross-role trinket check: Tanks can use DPS trinkets, and Healers can use Int-based DPS trinkets
-        if not foundMySpec then
-            local _, _, _, equipLoc = sfui.common.get_item_instant_info(link or itemID)
-            if equipLoc == "INVTYPE_TRINKET" then
-                for sID in pairs(playerSpecs) do
-                    if sfui.common.is_trinket_valid_for_spec(link or itemID, sID) then
-                        foundMySpec = true
-                        break
-                    end
-                end
-            end
-        end
-        if not foundMySpec then
-            itemClassCache[itemID] = false
-            return false
-        end
-    end
-
-    -- 2. Tooltip inspection via C_TooltipInfo and hidden GameTooltip
-    local localizedClassName = UnitClass("player")
-    local locClassLower = localizedClassName and localizedClassName:lower()
-
-    local classPattern = ITEM_CLASSES_ALLOWED and ITEM_CLASSES_ALLOWED:gsub("%%s", ".*")
-    local classPrefix = ITEM_CLASSES_ALLOWED and ITEM_CLASSES_ALLOWED:match("^([^:%%]+)")
-    if classPrefix then
-        classPrefix = classPrefix:trim():lower()
-    else
-        classPrefix = "classes"
-    end
-
-    local foundRestriction = nil -- nil = not found yet, false = not for player, true = for player
-    local dataReady = false
-
-    -- Method A: C_TooltipInfo
-    if C_TooltipInfo then
-        local tData = (link and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link))
-                   or (C_TooltipInfo.GetItemByID and C_TooltipInfo.GetItemByID(itemID))
-        if tData and tData.lines and #tData.lines > 1 then
-            dataReady = true
-            if TooltipUtil and TooltipUtil.SurfaceArgs then
-                TooltipUtil.SurfaceArgs(tData)
-            end
-            for _, line in ipairs(tData.lines) do
-                local lineType = line.type
-                local isRestrictedClassType = (lineType and Enum.TooltipDataLineType and lineType == Enum.TooltipDataLineType.RestrictedRaceClass)
-                local txt = line.leftText
-                local txtLower = (txt and type(txt) == "string") and txt:lower() or ""
-
-                local isClassLine = isRestrictedClassType
-                    or (classPattern and txt and txt:match(classPattern))
-                    or (classPrefix and txtLower ~= "" and txtLower:find(classPrefix, 1, true))
-                    or (txtLower ~= "" and (txtLower:find("classes:", 1, true) or txtLower:find("klassen:", 1, true)))
-
-                if isClassLine then
-                    local isRed = false
-                    local clr = line.leftColor
-                    if clr and clr.r and clr.g and clr.b then
-                        if clr.r > 0.9 and clr.g < 0.25 and clr.b < 0.25 then
-                            isRed = true
-                        end
-                    end
-
-                    local matchesMyClass = locClassLower and txtLower ~= "" and txtLower:find(locClassLower, 1, true)
-
-                    if isRed or (txtLower ~= "" and not matchesMyClass) then
-                        foundRestriction = false
-                        break
-                    else
-                        foundRestriction = true
-                    end
-                end
-            end
-        end
-    end
-
-    -- Method B: Hidden GameTooltip scanner (if C_TooltipInfo didn't find a restriction or lines were unformatted)
-    if foundRestriction == nil then
-        local tip, tipName = GetScanTooltip()
-        if tip then
-            tip:SetHyperlink(link)
-            local numLines = tip:NumLines()
-            if numLines and numLines > 1 then
-                dataReady = true
-                for i = 1, numLines do
-                    local fs = _G[tipName .. "TextLeft" .. i]
-                    if fs then
-                        local txt = fs:GetText()
-                        local txtLower = (txt and type(txt) == "string") and txt:lower() or ""
-                        local isClassLine = (classPattern and txt and txt:match(classPattern))
-                            or (classPrefix and txtLower ~= "" and txtLower:find(classPrefix, 1, true))
-                            or (txtLower ~= "" and (txtLower:find("classes:", 1, true) or txtLower:find("klassen:", 1, true)))
-
-                        if isClassLine then
-                            local r, g, b = fs:GetTextColor()
-                            local isRed = (r and g and b and r > 0.9 and g < 0.25 and b < 0.25)
-                            local matchesMyClass = locClassLower and txtLower ~= "" and txtLower:find(locClassLower, 1, true)
-
-                            if isRed or (txtLower ~= "" and not matchesMyClass) then
-                                foundRestriction = false
-                                break
-                            else
-                                foundRestriction = true
-                            end
-                        end
-                    end
-                end
-            end
-            tip:Hide()
-        end
-    end
-
-    if foundRestriction == false then
-        itemClassCache[itemID] = false
-        return false
-    elseif foundRestriction == true then
-        itemClassCache[itemID] = true
-        return true
-    end
-
-    -- If the item is a set token and data isn't ready yet:
-    -- Don't allow uncached tokens through until tooltip data confirms they match player class.
-    if isToken and not dataReady then
-        sfui.common.request_item_load(itemID)
-        return false
-    end
-
-    -- If the item data is confirmed cached and has no class restriction lines, it's usable
-    if dataReady or (C_Item and C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(itemID)) then
-        itemClassCache[itemID] = true
-        return true
-    end
-
-    -- Item data not yet in cache: request load, do not cache boolean yet
-    sfui.common.request_item_load(itemID)
-    return true
+    return sfui.items.is_item_for_player_class(itemID, link, {
+        isToken = IsSetItemToken(itemID, link),
+        checkTrinketRoles = true,
+    })
 end
 
 local function GetValidPlayerSpecsForItem(itemID, link)
@@ -445,8 +301,10 @@ local function SortLootItems(items)
         items[idx]._sortIdx = idx
     end
     table.sort(items, function(a, b)
-        local pa = (a.slot == "trinket" and 1) or (a.slot == "weapon" and 2) or (a.slot == "other" and 4) or (a.slot == "token" and 4) or 3
-        local pb = (b.slot == "trinket" and 1) or (b.slot == "weapon" and 2) or (b.slot == "other" and 4) or (b.slot == "token" and 4) or 3
+        local pa = (a.slot == "trinket" and 1) or (a.slot == "weapon" and 2) or (a.slot == "other" and 4) or
+        (a.slot == "token" and 4) or 3
+        local pb = (b.slot == "trinket" and 1) or (b.slot == "weapon" and 2) or (b.slot == "other" and 4) or
+        (b.slot == "token" and 4) or 3
         if pa ~= pb then
             return pa < pb
         end
@@ -465,7 +323,7 @@ local function FetchEncounterLoot(bossID)
     local lootMap   = {}
     local lootOrder = {}
 
-    local oldSlot = C_EncounterJournal and C_EncounterJournal.GetSlotFilter and C_EncounterJournal.GetSlotFilter()
+    local oldSlot   = C_EncounterJournal and C_EncounterJournal.GetSlotFilter and C_EncounterJournal.GetSlotFilter()
     if C_EncounterJournal and C_EncounterJournal.ResetSlotFilter then
         C_EncounterJournal.ResetSlotFilter()
     end
@@ -594,7 +452,8 @@ local function FetchEncounterLoot(bossID)
                         for sID in pairs(specificSpecs) do
                             entry.specs[sID] = true
                         end
-                        local rawSpecs = sfui.common.get_item_spec_info(info.link) or sfui.common.get_item_spec_info(itemID)
+                        local rawSpecs = sfui.common.get_item_spec_info(info.link) or
+                        sfui.common.get_item_spec_info(itemID)
                         if rawSpecs and #rawSpecs > 0 then
                             for _, sID in ipairs(rawSpecs) do
                                 if playerSpecs[sID] then
@@ -633,8 +492,8 @@ RestoreDefaultLootFilter = function(savedClass, savedSpec)
     end
 end
 
-local raidDataCache    = nil
-local dungeonDataCache = nil
+local raidDataCache      = nil
+local dungeonDataCache   = nil
 
 local function GetRaidData()
     if raidDataCache then return raidDataCache end
@@ -785,8 +644,8 @@ local function GetDungeonData()
         if name then
             if texture == 0 then texture = nil end
             local instanceID = nameToInstance[name]
-                            or (name and nameToInstance[string.lower(name)])
-                            or klMapToInstance[mapID]
+                or (name and nameToInstance[string.lower(name)])
+                or klMapToInstance[mapID]
             local bosses     = {}
             local allLoot    = {}
             local seenItem   = {}
@@ -845,7 +704,7 @@ local function GetDungeonData()
             if (not texture or texture == 0) and instanceID then
                 local _, _, _, btnImg, _, btnSmall = EJ_GetInstanceInfo(instanceID)
                 texture = (btnSmall and btnSmall ~= 0 and btnSmall)
-                       or (btnImg and btnImg ~= 0 and btnImg)
+                    or (btnImg and btnImg ~= 0 and btnImg)
             end
 
             dungeons[#dungeons + 1] = {
@@ -880,8 +739,8 @@ end
 -- Invalidate when EJ loads/reloads
 sfui.events.RegisterEvent("ADDON_LOADED", function(_, addonLoaded)
     if addonLoaded == "Blizzard_EncounterJournal" then
-        raidDataCache    = nil
-        dungeonDataCache = nil
+        raidDataCache              = nil
+        dungeonDataCache           = nil
         dungeonNameToInstanceCache = nil
         if sfui.lootviewer and sfui.lootviewer.frame and sfui.lootviewer.frame:IsShown() then
             sfui.lootviewer.Rebuild()
@@ -917,9 +776,9 @@ sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", InvalidateTalentLootCache)
 sfui.events.RegisterEvent("TRAIT_CONFIG_UPDATED", InvalidateTalentLootCache)
 
 -- ─── Filter state ─────────────────────────────────────────────────────────────
-local filterSlot   = "all"
-local filterSpec   = 0
-local filterSearch = ""
+local filterSlot     = "all"
+local filterSpec     = 0
+local filterSearch   = ""
 
 local highlightStats = {
     haste       = false,
@@ -928,11 +787,11 @@ local highlightStats = {
     versatility = false,
 }
 
-local STAT_COLORS = (sfui.config and sfui.config.stat_colors) or {
-    haste       = { 0.2,  0.85, 0.3,  1.0 },
-    crit        = { 1.0,  0.45, 0.1,  1.0 },
-    mastery     = { 0.75, 0.4,  1.0,  1.0 },
-    versatility = { 0.2,  0.65, 1.0,  1.0 },
+local STAT_COLORS    = (sfui.config and sfui.config.stat_colors) or {
+    haste       = { 0.2, 0.85, 0.3, 1.0 },
+    crit        = { 1.0, 0.45, 0.1, 1.0 },
+    mastery     = { 0.75, 0.4, 1.0, 1.0 },
+    versatility = { 0.2, 0.65, 1.0, 1.0 },
 }
 
 -- ─── Non-equippable / Cosmetic Helpers ───────────────────────────────────────
@@ -1004,7 +863,7 @@ local function MatchesFilter(item, bossName, instanceName)
         if item.isSetToken and (item.slot == "other" or item.slot == "token") then
             -- Omni-token (Curio): matches any tier armor slot filter
             if filterSlot ~= "head" and filterSlot ~= "shoulder" and filterSlot ~= "chest"
-               and filterSlot ~= "hands" and filterSlot ~= "legs" then
+                and filterSlot ~= "hands" and filterSlot ~= "legs" then
                 return false
             end
         elseif item.slot ~= filterSlot then
@@ -1044,8 +903,8 @@ local function MatchesFilter(item, bossName, instanceName)
 end
 
 -- ─── Icon button pool ─────────────────────────────────────────────────────────
-local iconPool      = {}
-local iconPoolCount = 0
+local iconPool       = {}
+local iconPoolCount  = 0
 
 local ItemIcon_OnEnter
 local ItemIcon_OnLeave
@@ -1085,9 +944,7 @@ local function AcquireIconBtn(parent)
     if not b then
         b = CreateFrame("Button", nil, parent, "BackdropTemplate")
         b:SetSize(ICON_SZ, ICON_SZ)
-        b:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8x8",
-        })
+        b:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         b:SetBackdropColor(0.08, 0.08, 0.08, 1)
         b.tex = b:CreateTexture(nil, "ARTWORK")
         b.tex:SetPoint("TOPLEFT", 0, 0)
@@ -1204,7 +1061,7 @@ local function ReleaseIconPool()
     iconPoolCount = 0
 end
 
-local STRIP_LEFT = PAD + BOSS_ICO + 8 + 144
+local STRIP_LEFT    = PAD + BOSS_ICO + 8 + 144
 
 -- ─── Card pool ────────────────────────────────────────────────────────────────
 local cardPool      = {}
@@ -1235,9 +1092,7 @@ local function AcquireCard(parent)
         local specBtn = CreateFrame("Button", nil, c, "BackdropTemplate")
         specBtn:SetSize(108, 18)
         specBtn:SetPoint("BOTTOMLEFT", c.portrait, "BOTTOMRIGHT", 6, 3)
-        specBtn:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8x8",
-        })
+        specBtn:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         specBtn:SetBackdropColor(0.07, 0.07, 0.07, 1)
 
         local sIcon = specBtn:CreateTexture(nil, "ARTWORK")
@@ -1260,14 +1115,16 @@ local function AcquireCard(parent)
             if self.isBoss then
                 local entry = db.bosses[self.keyID]
                 specID = (type(entry) == "table" and entry.spec) or
-                         (type(entry) == "number" and entry) or 0
+                    (type(entry) == "number" and entry) or 0
             else
                 specID = (db.dungeons and db.dungeons[self.keyID]) or 0
             end
             local icon = SpecIcon(specID)
-            if icon then sIcon:SetTexture(icon) ; sIcon:Show() else sIcon:Hide() end
+            if icon then
+                sIcon:SetTexture(icon); sIcon:Show()
+            else sIcon:Hide() end
             if specID == 0 then
-                sLbl:SetText("— off —") ; sLbl:SetTextColor(0.28, 0.28, 0.28, 1)
+                sLbl:SetText("— off —"); sLbl:SetTextColor(0.28, 0.28, 0.28, 1)
             else
                 sLbl:SetTextColor(GetSpecColor(specID))
                 sLbl:SetText(SpecName(specID))
@@ -1284,13 +1141,19 @@ local function AcquireCard(parent)
                     entry = { spec = (type(entry) == "number" and entry or 0) }
                     db.bosses[self.keyID] = entry
                 end
-                if btn == "RightButton" then entry.spec = 0
-                else entry.spec = CycleSpec(entry.spec or 0) end
+                if btn == "RightButton" then
+                    entry.spec = 0
+                else
+                    entry.spec = CycleSpec(entry.spec or 0)
+                end
             else
                 db.dungeons = db.dungeons or {}
                 local cur = db.dungeons[self.keyID] or 0
-                if btn == "RightButton" then db.dungeons[self.keyID] = 0
-                else db.dungeons[self.keyID] = CycleSpec(cur) end
+                if btn == "RightButton" then
+                    db.dungeons[self.keyID] = 0
+                else
+                    db.dungeons[self.keyID] = CycleSpec(cur)
+                end
             end
             self:Refresh()
         end)
@@ -1597,7 +1460,8 @@ local function ItemHasStat(item, statKey, isDungeon)
     end
 
     -- 2. Tooltip fallback (for gems, special items, or before stats table is populated)
-    local tooltipData = C_TooltipInfo and (C_TooltipInfo.GetHyperlink(link) or (item.id and C_TooltipInfo.GetItemByID(item.id)))
+    local tooltipData = C_TooltipInfo and
+    (C_TooltipInfo.GetHyperlink(link) or (item.id and C_TooltipInfo.GetItemByID(item.id)))
     if tooltipData and tooltipData.lines then
         local globalKey = "ITEM_MOD_" .. string.upper(statKey) .. "_RATING_SHORT"
         if statKey == "versatility" then
@@ -1611,10 +1475,18 @@ local function ItemHasStat(item, statKey, isDungeon)
                     item._stats[statKey] = true
                     return true
                 end
-                if statKey == "haste" and text:find("Haste", 1, true) then item._stats[statKey] = true ; return true end
-                if statKey == "crit" and (text:find("Critical Strike", 1, true) or text:find("Crit", 1, true)) then item._stats[statKey] = true ; return true end
-                if statKey == "mastery" and text:find("Mastery", 1, true) then item._stats[statKey] = true ; return true end
-                if statKey == "versatility" and (text:find("Versatility", 1, true) or text:find("Vers", 1, true)) then item._stats[statKey] = true ; return true end
+                if statKey == "haste" and text:find("Haste", 1, true) then
+                    item._stats[statKey] = true; return true
+                end
+                if statKey == "crit" and (text:find("Critical Strike", 1, true) or text:find("Crit", 1, true)) then
+                    item._stats[statKey] = true; return true
+                end
+                if statKey == "mastery" and text:find("Mastery", 1, true) then
+                    item._stats[statKey] = true; return true
+                end
+                if statKey == "versatility" and (text:find("Versatility", 1, true) or text:find("Vers", 1, true)) then
+                    item._stats[statKey] = true; return true
+                end
             end
         end
     end
@@ -1628,10 +1500,10 @@ end
 local function SetupItemButton(b, curItem, keyID, isBoss, card)
     local itemID = curItem.id
 
-    -- Icon: prefer what EJ gave us, fall back to C_Item
+    -- Icon: prefer what EJ gave us, fall back to sfui.items
     local iconTex = curItem.icon
     if not iconTex or iconTex == 0 then
-        iconTex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
+        iconTex = sfui.items.get_item_icon(itemID)
     end
     b.tex:SetTexture(iconTex and iconTex ~= 0 and iconTex or "Interface\\Icons\\INV_Misc_QuestionMark")
 
@@ -1707,7 +1579,7 @@ local function SetupItemButton(b, curItem, keyID, isBoss, card)
     b.badge:SetText(badgeText)
     b.badge:SetTextColor(1, 1, 1, 1)
 
-    local isOwned = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(itemID, true) or 0) > 0
+    local isOwned = (sfui.items.get_item_count(itemID, true) or 0) > 0
 
     if b.crossTex then
         if isUsed then
@@ -1910,11 +1782,11 @@ local function PopulateCard(card, entry, keyID, isBoss, parentName)
         card.targetBtn:Show()
     end
 
-    local strip  = card.iconStrip
-    local stripW = SCROLL_W - STRIP_LEFT - PAD * 2 - 6
+    local strip       = card.iconStrip
+    local stripW      = SCROLL_W - STRIP_LEFT - PAD * 2 - 6
 
     local x, y, count = 0, 0, 0
-    local lineH = ICON_SZ + ICON_PAD
+    local lineH       = ICON_SZ + ICON_PAD
     local iconsPerRow = math.max(1, math.floor(stripW / (ICON_SZ + ICON_PAD)))
 
     for _, item in ipairs(loot) do
@@ -1957,8 +1829,8 @@ local function PopulateCard(card, entry, keyID, isBoss, parentName)
     card:SetHeight(cardH)
 
     strip:ClearAllPoints()
-    strip:SetPoint("LEFT",  card, "LEFT",  STRIP_LEFT, 0)
-    strip:SetPoint("RIGHT", card, "RIGHT", -PAD,       0)
+    strip:SetPoint("LEFT", card, "LEFT", STRIP_LEFT, 0)
+    strip:SetPoint("RIGHT", card, "RIGHT", -PAD, 0)
     strip:SetHeight(math.max(actualH, 1))
 
     return cardH
@@ -1966,8 +1838,8 @@ end
 
 -- ─── Section header pool ─────────────────────────────────────────────────────
 -- FontStrings/Textures on scrollChild can't be destroyed; pool and reuse them.
-local hdrPool      = {}  -- FontStrings
-local sepPool      = {}  -- Textures
+local hdrPool      = {} -- FontStrings
+local sepPool      = {} -- Textures
 local hdrPoolCount = 0
 local sepPoolCount = 0
 
@@ -1997,7 +1869,7 @@ end
 
 local function ReleaseHdrSep()
     for i = 1, hdrPoolCount do if hdrPool[i] then hdrPool[i]:Hide() end end
-    for i = 1, sepPoolCount  do if sepPool[i]  then sepPool[i]:Hide()  end end
+    for i = 1, sepPoolCount do if sepPool[i] then sepPool[i]:Hide() end end
     hdrPoolCount = 0
     sepPoolCount = 0
 end
@@ -2034,8 +1906,8 @@ end
 
 local function PlaceCards(scrollChild, entries, isBoss, y, parentName)
     for _, entry in ipairs(entries) do
-        local keyID   = isBoss and entry.encounterID or entry.mapID
-        local nameOk  = BossMatchesSearch(entry, parentName)
+        local keyID  = isBoss and entry.encounterID or entry.mapID
+        local nameOk = BossMatchesSearch(entry, parentName)
         if nameOk then
             local card = AcquireCard(scrollChild)
             card:SetPoint("TOPLEFT", 0, y)
@@ -2090,7 +1962,7 @@ local function RebuildContent(scrollChild, tab)
 
                 local sep = AcquireSep(scrollChild)
                 sep:ClearAllPoints()
-                sep:SetPoint("TOPLEFT",  0, y + 2)
+                sep:SetPoint("TOPLEFT", 0, y + 2)
                 sep:SetPoint("TOPRIGHT", 0, y + 2)
 
                 y = PlaceCards(scrollChild, bosses, true, y, raid.name)
@@ -2133,24 +2005,20 @@ function sfui.lootviewer.CreateFrame()
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop",  frame.StopMovingOrSizing)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetClampedToScreen(true)
 
     local app    = sfui.config and sfui.config.appearance
-    local bgCol  = (app and app.backdropColor)  or { 0.04, 0.04, 0.05, 0.97 }
+    local bgCol  = (app and app.backdropColor) or { 0.04, 0.04, 0.05, 0.97 }
     local purple = (app and app.highlightColor) or { 0.4, 0.0, 1.0 }
 
-    frame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-    })
+    frame:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     frame:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.95)
 
     local function MkBtn(parent, text, width, height)
         local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
         btn:SetSize(width, height)
-        btn:SetBackdrop({
-            bgFile   = "Interface\\Buttons\\WHITE8x8",
-        })
+        btn:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         btn:SetBackdropColor(0, 0, 0, 1)
 
         btn:SetNormalFontObject("GameFontHighlightSmall")
@@ -2184,21 +2052,21 @@ function sfui.lootviewer.CreateFrame()
     local filterY = -32
 
     local slotOptions = {
-        { text = "All Slots",   value = "all" },
-        { text = "Trinket",     value = "trinket" },
-        { text = "Weapon",      value = "weapon" },
-        { text = "Ring",        value = "ring" },
-        { text = "Neck",        value = "neck" },
-        { text = "Back",        value = "back" },
-        { text = "Head",        value = "head" },
-        { text = "Shoulder",    value = "shoulder" },
-        { text = "Chest",       value = "chest" },
-        { text = "Wrist",       value = "wrist" },
-        { text = "Hands",       value = "hands" },
-        { text = "Waist",       value = "waist" },
-        { text = "Legs",        value = "legs" },
-        { text = "Feet",        value = "feet" },
-        { text = "Other",       value = "other" },
+        { text = "All Slots", value = "all" },
+        { text = "Trinket",   value = "trinket" },
+        { text = "Weapon",    value = "weapon" },
+        { text = "Ring",      value = "ring" },
+        { text = "Neck",      value = "neck" },
+        { text = "Back",      value = "back" },
+        { text = "Head",      value = "head" },
+        { text = "Shoulder",  value = "shoulder" },
+        { text = "Chest",     value = "chest" },
+        { text = "Wrist",     value = "wrist" },
+        { text = "Hands",     value = "hands" },
+        { text = "Waist",     value = "waist" },
+        { text = "Legs",      value = "legs" },
+        { text = "Feet",      value = "feet" },
+        { text = "Other",     value = "other" },
     }
 
     local slotDropdown = sfui.common.create_dropdown(frame, 100, slotOptions, function(val)
@@ -2225,9 +2093,7 @@ function sfui.lootviewer.CreateFrame()
     local defBtn = CreateFrame("Button", nil, frame, "BackdropTemplate")
     defBtn:SetSize(110, 18)
     defBtn:SetPoint("LEFT", defLabel, "RIGHT", 6, 0)
-    defBtn:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8x8",
-    })
+    defBtn:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     defBtn:SetBackdropColor(0.05, 0.05, 0.05, 1)
 
     local defIcon = defBtn:CreateTexture(nil, "ARTWORK")
@@ -2305,9 +2171,7 @@ function sfui.lootviewer.CreateFrame()
     local searchBox = CreateFrame("EditBox", "SfuiLootViewerSearch", frame, "BackdropTemplate")
     searchBox:SetSize(130, 18)
     searchBox:SetPoint("TOPRIGHT", -30, filterY)
-    searchBox:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-    })
+    searchBox:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     searchBox:SetBackdropColor(0.08, 0.08, 0.08, 1)
     searchBox:SetFont(sfui.common.get_font_file(), 11, "")
     searchBox:SetTextColor(0.85, 0.85, 0.85, 1)
@@ -2331,7 +2195,7 @@ function sfui.lootviewer.CreateFrame()
         DoRebuild()
     end)
     searchBox:SetScript("OnEscapePressed", function(self)
-        self:SetText("") ; self:ClearFocus()
+        self:SetText(""); self:ClearFocus()
     end)
 
     -- ── Tabs ─────────────────────────────────────────────────────────────────
@@ -2421,13 +2285,13 @@ function sfui.lootviewer.CreateFrame()
         else
             sb:SetPoint("LEFT", prevStat, "RIGHT", 4, 0)
         end
-        sb._statKey = def.key
-        sb._color   = def.color
+        sb._statKey             = def.key
+        sb._color               = def.color
         statBtns[#statBtns + 1] = sb
-        prevStat = sb
+        prevStat                = sb
 
-        local k = def.key
-        local col = def.color
+        local k                 = def.key
+        local col               = def.color
         sb:SetScript("OnClick", function()
             highlightStats[k] = not highlightStats[k]
             if highlightStats[k] then
@@ -2457,26 +2321,32 @@ function sfui.lootviewer.CreateFrame()
 
     local sepTex = headerFrame:CreateTexture(nil, "ARTWORK")
     sepTex:SetHeight(1)
-    sepTex:SetPoint("TOPLEFT",  0, statY - 24)
+    sepTex:SetPoint("TOPLEFT", 0, statY - 24)
     sepTex:SetPoint("TOPRIGHT", 0, statY - 24)
     sepTex:SetColorTexture(purple[1] * 0.5, purple[2] * 0.5, purple[3] * 0.5, 0.5)
 
     local function RefreshTabs()
         local isDung = (activeTab == "dungeons")
-        local dR, dG, dB = isDung and (purple[1] * 0.35) or 0.0, isDung and (purple[2] * 0.35) or 0.0, isDung and (purple[3] * 0.35) or 0.0
-        local rR, rG, rB = (not isDung) and (purple[1] * 0.35) or 0.0, (not isDung) and (purple[2] * 0.35) or 0.0, (not isDung) and (purple[3] * 0.35) or 0.0
+        local dR, dG, dB = isDung and (purple[1] * 0.35) or 0.0, isDung and (purple[2] * 0.35) or 0.0,
+            isDung and (purple[3] * 0.35) or 0.0
+        local rR, rG, rB = (not isDung) and (purple[1] * 0.35) or 0.0, (not isDung) and (purple[2] * 0.35) or 0.0,
+            (not isDung) and (purple[3] * 0.35) or 0.0
         tabDung:SetBackdropColor(dR, dG, dB, 1)
         tabRaid:SetBackdropColor(rR, rG, rB, 1)
     end
 
-    tabDung:SetScript("OnClick", function() activeTab = "dungeons" ; RefreshTabs() ; DoRebuild() end)
-    tabRaid:SetScript("OnClick", function() activeTab = "raids"    ; RefreshTabs() ; DoRebuild() end)
+    tabDung:SetScript("OnClick", function()
+        activeTab = "dungeons"; RefreshTabs(); DoRebuild()
+    end)
+    tabRaid:SetScript("OnClick", function()
+        activeTab = "raids"; RefreshTabs(); DoRebuild()
+    end)
 
     -- ── Scroll frame ──────────────────────────────────────────────────────────
     local CONTENT_Y = statY - 28
 
     local sf = CreateFrame("ScrollFrame", "SfuiLootViewerScroll", frame, "UIPanelScrollFrameTemplate")
-    sf:SetPoint("TOPLEFT",     4, CONTENT_Y)
+    sf:SetPoint("TOPLEFT", 4, CONTENT_Y)
     sf:SetPoint("BOTTOMRIGHT", -24, 4)
     sf:EnableMouseWheel(true)
     if sf.ScrollBar and sfui.common.style_scrollbar then
@@ -2487,9 +2357,9 @@ function sfui.lootviewer.CreateFrame()
     sc:SetWidth(SCROLL_W - 4)
     sc:SetHeight(1)
     sf:SetScrollChild(sc)
-    scrollChild_ref   = sc
-    frame.scrollChild = sc
-    frame.scrollFrame = sf
+    scrollChild_ref    = sc
+    frame.scrollChild  = sc
+    frame.scrollFrame  = sf
 
     frame.tabBtns      = { tabDung, tabRaid }
     frame.specBtns     = specBtns
@@ -2500,9 +2370,10 @@ function sfui.lootviewer.CreateFrame()
     frame.enableCB     = enableCB
 
     -- ── Footer hint ───────────────────────────────────────────────────────────
-    local hint = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hint         = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     hint:SetPoint("BOTTOMLEFT", 10, 8)
-    hint:SetText("hover: tooltip  ·  right-click item: cycle loot spec  ·  click badge: cycle spec  ·  right-click badge: clear")
+    hint:SetText(
+    "hover: tooltip  ·  right-click item: cycle loot spec  ·  click badge: cycle spec  ·  right-click badge: clear")
     hint:SetTextColor(0.22, 0.22, 0.22, 1)
 
     local itemDataTimer = nil
@@ -2544,7 +2415,7 @@ function sfui.lootviewer.CreateFrame()
         filterSpec   = 0
         filterSearch = ""
         searchBox:SetText("")
-        activeTab    = "raids"
+        activeTab = "raids"
         RefreshTabs()
         RefreshSpecBtns()
         RefreshStatBtns()
@@ -2629,7 +2500,9 @@ function sfui.lootviewer.ClearCache()
     raidDataCache              = nil
     dungeonDataCache           = nil
     dungeonNameToInstanceCache = nil
-    itemClassCache             = {}
+    if sfui.items and sfui.items.invalidate_player_class_cache then
+        sfui.items.invalidate_player_class_cache()
+    end
 end
 
 function sfui.lootviewer.Rebuild()
@@ -2680,6 +2553,7 @@ function sfui.lootviewer_debug_info()
     _lvDebug.filterSlot      = filterSlot or "all"
     return _lvDebug
 end
+
 sfui.lootviewer.debug_info = sfui.lootviewer_debug_info
 sfui.lootviewer.GetDebugInfo = sfui.lootviewer_debug_info
 sfui.lootviewer.hidden = true
@@ -2695,4 +2569,3 @@ if sfui.RegisterModule then
     end
     sfui.RegisterModule("lootviewer", sfui.lootviewer)
 end
-

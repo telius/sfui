@@ -15,34 +15,34 @@ sfui.crafting = sfui.crafting or {}
 
 if sfui.isRetail then return end
 
-local _G            = _G
-local pairs         = _G.pairs
-local ipairs        = _G.ipairs
-local type          = _G.type
-local tonumber      = _G.tonumber
-local tostring      = _G.tostring
-local select        = _G.select
-local wipe          = _G.wipe
-local time          = _G.time
-local math_floor    = math.floor
-local math_max      = math.max
-local math_min      = math.min
-local math_abs      = math.abs
-local string_format = string.format
+local _G              = _G
+local pairs           = _G.pairs
+local ipairs          = _G.ipairs
+local type            = _G.type
+local tonumber        = _G.tonumber
+local tostring        = _G.tostring
+local select          = _G.select
+local wipe            = sfui.safety.wipe
+local time            = _G.time
+local math_floor      = math.floor
+local math_max        = math.max
+local math_min        = math.min
+local math_abs        = math.abs
+local string_format   = string.format
 
-local common        = sfui.common or {}
-local issecretvalue = common.issecretvalue or function() return false end
+local common          = sfui.common or {}
+local issecretvalue   = sfui.safety.issecretvalue
 
-local C             = sfui.crafting
-local P             = {}
-C.prices            = P
-sfui.prices         = P
+local C               = sfui.crafting
+local P               = {}
+C.prices              = P
+sfui.prices           = P
 
-local CALLER_ID     = "sfui"
-local SECONDS_DAY   = 86400
-local SECONDS_12H   = 43200
+local CALLER_ID       = "sfui"
+local SECONDS_DAY     = 86400
+local SECONDS_12H     = 43200
 
-local DEFAULTS      = {
+local DEFAULTS        = {
     enabled                  = true,
     showRowTags              = true,
     showReagentCosts         = true,
@@ -63,7 +63,7 @@ local DEFAULTS      = {
 }
 
 -- Compact unlimited-stock vanilla trade goods seed (copper per unit)
-local VENDOR_SEED   = {
+local VENDOR_SEED     = {
     [2320]  = 10,   -- coarse thread
     [2321]  = 100,  -- fine thread
     [4291]  = 500,  -- silken thread
@@ -333,7 +333,8 @@ function P.GetAHPrice(itemID)
             return nil, nil, nil, false, nil
         end
         local note = ahOutlierCache[itemID]
-        return cachedPrice, ahSourceCache[itemID], ahAgeCache[itemID], (note ~= false and note ~= nil), (note ~= false) and note or nil
+        return cachedPrice, ahSourceCache[itemID], ahAgeCache[itemID], (note ~= false and note ~= nil),
+            (note ~= false) and note or nil
     end
 
     local now = time()
@@ -446,7 +447,8 @@ local function PopulateItemMetadata(itemID)
 
     local name, _, _, _, _, _, _, _, _, _, sellPrice, _, _, bindType = getInfo(itemID)
     if name and not issecretvalue(name) then
-        sellPriceCache[itemID] = (type(sellPrice) == "number" and not issecretvalue(sellPrice) and sellPrice > 0) and sellPrice or 0
+        sellPriceCache[itemID] = (type(sellPrice) == "number" and not issecretvalue(sellPrice) and sellPrice > 0) and
+        sellPrice or 0
         if type(bindType) == "number" and not issecretvalue(bindType) then
             bindCache[itemID] = bindType
         else

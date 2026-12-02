@@ -28,6 +28,7 @@ local RAW_MAPS = {
     alcaz_prison = {
         f = { { "@AlcazPrisonMap", 1, 0.666992, "main unit" }, { "@AlcazPrisonMap2", 1, 0.666992, "maximum security unit" } },
         e = { { 1, 0.353, 0.16, 180, "entrance" } },
+        t = { { 1, 0.33, 0.552, nil, "open with wrex's keyring for floor 2", 2 } },
         b = {
             { 1, "Overseer Wrex", 0.642, 0.338, "50", 255391, 7914, false },
             { 1, "The Questioner", 0.247, 0.173, "51", 256236, 140092, false },
@@ -35,15 +36,11 @@ local RAW_MAPS = {
             { 2, "Katerina the Cleaner", 0.39, 0.715, "52", 257016, 2317, false },
             { 2, "Blazeroar", 0.661, 0.714, "53", 255702, 6374, false },
         },
-        t = { { 1, 0.33, 0.552, nil, "open with wrex's keyring for floor 2", 2 } },
     },
     blackfathom_deeps = {
-        f = {
-            { nil, nil, nil, nil, 221, { 447578, 447582, 447583, 447584, 447585, 447586, 447587, 447588, 447589, 447579, 447580, 447581 } },
-            { nil, nil, nil, nil, 222, { 447590, 447594, 447595, 447596, 447597, 447598, 447599, 447600, 447601, 447591, 447592, 447593 } },
-            { nil, nil, nil, nil, 223, { 447602, 447606, 447607, 447608, 447609, 447610, 447611, 447612, 447613, 447603, 447604, 447605 } },
-        },
+        f = { { nil, nil, nil, nil, 221, { 447578, 447582, 447583, 447584, 447585, 447586, 447587, 447588, 447589, 447579, 447580, 447581 } }, { nil, nil, nil, nil, 222, { 447590, 447594, 447595, 447596, 447597, 447598, 447599, 447600, 447601, 447591, 447592, 447593 } }, { nil, nil, nil, nil, 223, { 447602, 447606, 447607, 447608, 447609, 447610, 447611, 447612, 447613, 447603, 447604, 447605 } } },
         e = { { 1, 0.455, 0.085, -20, "entrance" } },
+        t = { { 1, 0.615, 0.7, nil, nil, 2 }, { 2, 0.47, 0.7, nil, "swim underwater to next level", 3 }, { 1, 0.6159, 0.7001, nil, nil, 2 }, { 2, 0.4667, 0.7745, nil, nil, 3 } },
         b = {
             { 1, "Ghamoo-ra", 0.325, 0.605, "25", 4887, 5027, false },
             { 1, "Lady Sarevess", 0.11, 0.385, "25", 4359, 4979, false },
@@ -56,18 +53,12 @@ local RAW_MAPS = {
             { 2, "Aku'mai", 0.855, 0.86, "28", 4401, 2837, false },
             { 3, "Old Serra'kis", 0.585, 0.29, "26", 4360, 1816, false },
         },
-        t = { { 1, 0.615, 0.7, nil, nil, 2 }, { 2, 0.47, 0.7, nil, "swim underwater to next level", 3 } },
     },
     blackmaw_hold = {
-        f = {
-            { "@BlackmawHoldGroveMap", 1, 0.666992, "blackmaw grove" },
-            { "@BlackmawHoldFesteringGrottoMap", 1, 0.666992, "festering grotto" },
-            { "@BlackmawHoldFallenGroveMap", 1, 0.666992, "depths of the fallen grove" },
-            { "@BlackmawHoldEldersMap", 1, 0.666992, "depths of the elders" },
-            { "@BlackmawHoldBurrowMap", 1, 0.666992, "depths of the burrow" },
-            { "@BlackmawHoldForbiddenMagicMap", 1, 0.666992, "depths of forbidden magic" },
-        },
+        f = { { "@BlackmawHoldGroveMap", 1, 0.666992, "blackmaw grove" }, { "@BlackmawHoldFesteringGrottoMap", 1, 0.666992, "festering grotto" }, { "@BlackmawHoldFallenGroveMap", 1, 0.666992, "depths of the fallen grove" }, { "@BlackmawHoldEldersMap", 1, 0.666992, "depths of the elders" }, { "@BlackmawHoldBurrowMap", 1, 0.666992, "depths of the burrow" }, { "@BlackmawHoldForbiddenMagicMap", 1, 0.666992, "depths of forbidden magic" } },
         e = { { 1, 0.183, 0.74, 90, "entrance" } },
+        t = { { 1, 0.71, 0.328, nil, nil, 2 }, { 2, 0.578, 0.791, nil, nil, 1 }, { 1, 0.787, 0.512, nil, nil, 3 }, { 3, 0.313, 0.298, nil, nil, 4 }, { 4, 0.654, 0.675, nil, nil, 5 }, { 5, 0.651, 0.329, nil, nil, 6 }, { 3, 0.7873, 0.5129, nil, nil, 4 }, { 4, 0.3135, 0.2988, nil, nil, 5 }, { 5, 0.6548, 0.6753, nil, nil, 6 }, { 6, 0.6517, 0.3297, nil, nil, 7 } },
+        l = { { 2, 0.791, 0.614, nil, 107 }, { 1, 0.493, 0.335, nil, 207 }, { 3, 0.32, 0.906, nil, 85 }, { 4, 0.849, 0.301, nil, 127 }, { 5, 0.363, 0.765, nil, 357 } },
         b = {
             { 1, "Impaan the Imprisoner", 0.4241, 0.7006, "57", 247206, 130432, false },
             { 1, "Moontouched Wanderer", 0.5894, 0.8426, "55", 269104, 12235, false },
@@ -78,27 +69,9 @@ local RAW_MAPS = {
             { 5, "Blackmaw Behemoth", 0.5586, 0.3475, "59", 247207, 130436, false },
             { 6, "Varrox Bleakhoof", 0.6381, 0.5868, "60", 247234, 130447, false },
         },
-        t = {
-            { 1, 0.71, 0.328, nil, nil, 2 },
-            { 2, 0.578, 0.791, nil, nil, 1 },
-            { 1, 0.787, 0.512, nil, nil, 3 },
-            { 3, 0.313, 0.298, nil, nil, 4 },
-            { 4, 0.654, 0.675, nil, nil, 5 },
-            { 5, 0.651, 0.329, nil, nil, 6 },
-        },
-        l = {
-            { 2, 0.791, 0.614, nil, 107 },
-            { 1, 0.493, 0.335, nil, 207 },
-            { 3, 0.32, 0.906, nil, 85 },
-            { 4, 0.849, 0.301, nil, 127 },
-            { 5, 0.363, 0.765, nil, 357 },
-        },
     },
     blackrock_depths = {
-        f = {
-            { nil, nil, nil, nil, 242, { 447638, 447642, 447643, 447644, 447645, 447646, 447647, 447648, 447649, 447639, 447640, 447641 } },
-            { nil, nil, nil, nil, 243, { 447650, 447654, 447655, 447656, 447657, 447658, 447659, 447660, 447661, 447651, 447652, 447653 } },
-        },
+        f = { { nil, nil, nil, nil, 242, { 447638, 447642, 447643, 447644, 447645, 447646, 447647, 447648, 447649, 447639, 447640, 447641 } }, { nil, nil, nil, nil, 243, { 447650, 447654, 447655, 447656, 447657, 447658, 447659, 447660, 447661, 447651, 447652, 447653 } } },
         e = { { 1, 0.329, 0.794, 0, "entrance" } },
         b = {
             { 1, "High Interrogator Gerstahn", 0.474, 0.922, "52", 9018, 8761, false },
@@ -125,11 +98,13 @@ local RAW_MAPS = {
             { 2, "Magmus", 0.796, 0.118, "57", 9938, 12162, false },
             { 2, "Princess Moira Bronzebeard", 0.92, 0.11, "58", 8929, 8705, false },
             { 2, "Emperor Dagran Thaurissan", 0.909, 0.118, "59", 8929, 8705, false },
+            { 2, "Ribbly Screwspigot", 0.4834, 0.5874, "56", 9543, 9543, false },
         },
     },
     city_of_dalaran = {
         f = { { "@DalaranUnderbellyMap", 1, 0.666504 }, { "@DalaranCityMap", 1, 0.666504 } },
         e = { { 1, 0.19, 0.838, 0, "entrance" } },
+        t = { { 1, 0.778, 0.564, nil, nil, 2 }, { 1, 0.7314, 0.5379, nil, nil, 2 }, { 2, 0.5175, 0.669, nil, nil, 1 } },
         b = {
             { 1, "Atrexis the Grave Knight", 0.535, 0.505, "29", 247126, 145787, false },
             { 1, "Lyn the Ignored", 0.68, 0.177, "32", 247032, 130235, false },
@@ -140,19 +115,16 @@ local RAW_MAPS = {
             { 2, "Arcane Anomaly", 0.527, 0.843, "30", 245999, 129891, false },
             { 2, "Shade of the Archmage", 0.52, 0.24, "33", 246020, 130061, false },
         },
-        t = { { 1, 0.778, 0.564, nil, nil, 2 } },
     },
     dire_maul_east = {
-        f = {
-            { nil, nil, nil, nil, 240, { 449568, 449572, 449573, 449574, 449575, 449576, 449577, 449578, 449579, 449569, 449570, 449571 } },
-            { nil, nil, nil, nil, 239, { 449556, 449560, 449561, 449562, 449563, 449564, 449565, 449566, 449567, 449557, 449558, 449559 } },
-        },
+        f = { { nil, nil, nil, nil, 240, { 449568, 449572, 449573, 449574, 449575, 449576, 449577, 449578, 449579, 449569, 449570, 449571 } }, { nil, nil, nil, nil, 239, { 449556, 449560, 449561, 449562, 449563, 449564, 449565, 449566, 449567, 449557, 449558, 449559 } } },
         e = { { 1, 0.281, 0.554, 180, "entrance" } },
         b = {
             { 2, "Lethtendris", 0.438, 0.481, "57", 14327, 14378, false },
             { 1, "Zevrim Thornhoof", 0.575, 0.743, "57", 11490, 11335, false },
             { 1, "Hydrospawn", 0.536, 0.715, "57", 13280, 5489, false },
             { 1, "Alzzin the Wildshaper", 0.566, 0.288, "58", 11492, 14416, false },
+            { 1, "Pusillin", 0.7614, 0.4454, "57", 14354, 14354, false },
         },
     },
     dire_maul_north = {
@@ -169,11 +141,7 @@ local RAW_MAPS = {
         },
     },
     dire_maul_west = {
-        f = {
-            { nil, nil, nil, nil, 236, { 449520, 449524, 449525, 449526, 449527, 449528, 449529, 449530, 449531, 449521, 449522, 449523 } },
-            { nil, nil, nil, nil, 237, { 449532, 449536, 449537, 449538, 449539, 449540, 449541, 449542, 449543, 449533, 449534, 449535 } },
-            { nil, nil, nil, nil, 238, { 449544, 449548, 449549, 449550, 449551, 449552, 449553, 449554, 449555, 449545, 449546, 449547 } },
-        },
+        f = { { nil, nil, nil, nil, 236, { 449520, 449524, 449525, 449526, 449527, 449528, 449529, 449530, 449531, 449521, 449522, 449523 } }, { nil, nil, nil, nil, 237, { 449532, 449536, 449537, 449538, 449539, 449540, 449541, 449542, 449543, 449533, 449534, 449535 } }, { nil, nil, nil, nil, 238, { 449544, 449548, 449549, 449550, 449551, 449552, 449553, 449554, 449555, 449545, 449546, 449547 } } },
         e = { { 1, 0.935, 0.507, 180, "entrance" } },
         b = {
             { 1, "Tendris Warpwood", 0.336, 0.536, "60", 11489, 14383, false },
@@ -187,22 +155,18 @@ local RAW_MAPS = {
     excavation_site_wetlands = {
         f = { { "@ExcavationSiteMap", 1, 0.666992 } },
         e = { { 1, 0.888, 0.258, 180, "entrance" } },
+        ti = { { 1, 0.262, 0.668, "Ardin Grassman" }, { 1, 0.074, 0.497, "Daewyn Songblade" } },
         b = {
             { 1, "Saltspine", 0.55, 0.361, "28", 260322, 144209, false },
             { 1, "Shadetooth", 0.305, 0.484, "29", 260325, 144210, false },
             { 1, "Relic Guardian", 0.324, 0.687, "31", 260326, 144224, false },
             { 1, "Highland Horror", 0.082, 0.405, "28", 260808, 9010, false, 95646 },
         },
-        ti = { { 1, 0.262, 0.668, "Ardin Grassman" }, { 1, 0.074, 0.497, "Daewyn Songblade" } },
     },
     gnomeregan = {
-        f = {
-            { nil, nil, nil, nil, 226, { 449580, 449584, 449585, 449586, 449587, 449588, 449589, 449590, 449627, 449581, 449582, 449583 } },
-            { nil, nil, nil, nil, 227, { 449628, 449632, 449633, 449634, 449635, 449636, 449637, 449638, 449639, 449629, 449630, 449631 } },
-            { nil, nil, nil, nil, 228, { 449640, 449644, 449645, 449646, 449647, 449648, 449649, 449650, 449651, 449641, 449642, 449643 } },
-            { nil, nil, nil, nil, 229, { 449652, 449656, 449657, 449658, 449659, 449660, 449661, 449662, 449663, 449653, 449654, 449655 } },
-        },
+        f = { { nil, nil, nil, nil, 226, { 449580, 449584, 449585, 449586, 449587, 449588, 449589, 449590, 449627, 449581, 449582, 449583 } }, { nil, nil, nil, nil, 227, { 449628, 449632, 449633, 449634, 449635, 449636, 449637, 449638, 449639, 449629, 449630, 449631 } }, { nil, nil, nil, nil, 228, { 449640, 449644, 449645, 449646, 449647, 449648, 449649, 449650, 449651, 449641, 449642, 449643 } }, { nil, nil, nil, nil, 229, { 449652, 449656, 449657, 449658, 449659, 449660, 449661, 449662, 449663, 449653, 449654, 449655 } } },
         e = { { 1, 0.642, 0.278, 0, "entrance" } },
+        t = { { 1, 0.545, 0.409, nil, "jump down to floor 2", 2 }, { 1, 0.487, 0.877, nil, nil, 2 }, { 2, 0.435, 0.813, nil, nil, 3 }, { 3, 0.37, 0.72, nil, nil, 4 }, { 4, 0.44, 0.726, nil, nil, 3 }, { 1, 0.4377, 0.7523, nil, nil, 2 }, { 2, 0.4338, 0.8479, nil, nil, 3 }, { 3, 0.4929, 0.7075, nil, nil, 4 }, { 3, 0.2245, 0.521, nil, nil, 4 }, { 4, 0.7222, 0.7637, nil, nil, 3 } },
         b = {
             { 1, "Grubbis", 0.776, 0.671, "32", 7361, 6533, false },
             { 2, "Viscous Fallout", 0.76, 0.469, "30", 7079, 5497, false },
@@ -210,7 +174,6 @@ local RAW_MAPS = {
             { 3, "Crowd Pummeler 9-60", 0.434, 0.883, "32", 6229, 6774, false },
             { 4, "Mekgineer Thermaplugg", 0.315, 0.299, "34", 7800, 6980, false },
         },
-        t = { { 1, 0.545, 0.409, nil, "jump down to floor 2", 2 }, { 1, 0.487, 0.877, nil, nil, 2 }, { 2, 0.435, 0.813, nil, nil, 3 }, { 3, 0.37, 0.72, nil, nil, 4 }, { 4, 0.44, 0.726, nil, nil, 3 } },
     },
     hall_of_thanes = {
         f = { { "@HallOfThanesMap", 1, 0.666992 } },
@@ -225,6 +188,7 @@ local RAW_MAPS = {
     kroldok_stronghold = {
         f = { { "@KroldokMap", 1, 0.666992 } },
         e = { { 1, 0.205, 0.807, 180, "entrance" } },
+        t = { { 1, 0.5672, 0.349, nil, "open with krol'dok key", nil, true, nil, nil, true } },
         b = {
             { 1, "Slavecrusher Grox", 0.331, 0.703, "42", 258966, 141217, false },
             { 1, "Twilight Commander Zarmok", 0.392, 0.734, "43", 258972, 141219, false },
@@ -237,14 +201,7 @@ local RAW_MAPS = {
         },
     },
     lower_blackrock_spire = {
-        f = {
-            { nil, nil, nil, "tazz'alor", 250, { 447662, 447666, 447667, 447668, 447669, 447670, 447671, 447672, 447673, 447663, 447664, 447665 } },
-            { nil, nil, nil, "skitterweb tunnels", 251, { 447674, 447678, 447679, 447680, 447681, 447682, 447683, 447684, 447685, 447675, 447676, 447677 } },
-            { nil, nil, nil, "hordemar city", 252, { 447686, 447690, 447691, 447692, 447693, 447694, 447695, 447696, 447697, 447687, 447688, 447689 } },
-            { nil, nil, nil, "hall of blackhand", 253, { 447698, 447702, 447703, 447704, 447705, 447706, 447707, 447708, 447709, 447699, 447700, 447701 } },
-            { nil, nil, nil, "halycon's lair", 254, { 447710, 447714, 447715, 447716, 447717, 447718, 447719, 447720, 447721, 447711, 447712, 447713 } },
-            { nil, nil, nil, "chamber of battle", 255, { 447722, 447726, 447727, 447728, 447729, 447730, 447731, 447732, 447733, 447723, 447724, 447725 } },
-        },
+        f = { { nil, nil, nil, "tazz'alor", 250, { 447662, 447666, 447667, 447668, 447669, 447670, 447671, 447672, 447673, 447663, 447664, 447665 } }, { nil, nil, nil, "skitterweb tunnels", 251, { 447674, 447678, 447679, 447680, 447681, 447682, 447683, 447684, 447685, 447675, 447676, 447677 } }, { nil, nil, nil, "hordemar city", 252, { 447686, 447690, 447691, 447692, 447693, 447694, 447695, 447696, 447697, 447687, 447688, 447689 } }, { nil, nil, nil, "hall of blackhand", 253, { 447698, 447702, 447703, 447704, 447705, 447706, 447707, 447708, 447709, 447699, 447700, 447701 } }, { nil, nil, nil, "halycon's lair", 254, { 447710, 447714, 447715, 447716, 447717, 447718, 447719, 447720, 447721, 447711, 447712, 447713 } }, { nil, nil, nil, "chamber of battle", 255, { 447722, 447726, 447727, 447728, 447729, 447730, 447731, 447732, 447733, 447723, 447724, 447725 } } },
         b = {
             { 1, "War Master Voone", 0.5246, 0.5451, "59", 9237, 9733, false },
             { 2, "Shadow Hunter Vosh'gajin", 0.5533, 0.6926, "58", 9236, 9732, false },
@@ -258,11 +215,9 @@ local RAW_MAPS = {
         },
     },
     maraudon = {
-        f = {
-            { nil, nil, nil, nil, 280, { 449676, 449680, 449681, 449682, 449683, 449684, 449685, 449686, 449687, 449677, 449678, 449679 } },
-            { nil, nil, nil, nil, 281, { 449688, 449692, 449693, 449694, 449695, 449696, 449697, 449698, 449699, 449689, 449690, 449691 } },
-        },
+        f = { { nil, nil, nil, nil, 280, { 449676, 449680, 449681, 449682, 449683, 449684, 449685, 449686, 449687, 449677, 449678, 449679 } }, { nil, nil, nil, nil, 281, { 449688, 449692, 449693, 449694, 449695, 449696, 449697, 449698, 449699, 449689, 449690, 449691 } } },
         e = { { 1, 0.618, 0.281, 0, "orange crystal entrance", { 1, 0.55, 0.1 } }, { 1, 0.764, 0.659, 0, "purple crystal entrance", { 0.78, 0.45, 1 } } },
+        ti = { { 2, 0.245, 0.143, "Celebras the Redeemed" } },
         b = {
             { 1, "Noxxion", 0.362, 0.098, "48", 13280, 5489, false },
             { 1, "Razorlash", 0.166, 0.344, "48", 12258, 12389, false },
@@ -274,7 +229,6 @@ local RAW_MAPS = {
             { 2, "Rotgrip", 0.413, 0.817, "50", 13596, 13589, false },
             { 2, "Princess Theradras", 0.258, 0.788, "51", 12201, 12292, false },
         },
-        ti = { { 2, 0.245, 0.143, "Celebras the Redeemed" } },
     },
     ragefire_chasm = {
         f = { { nil, nil, nil, nil, 213, { 449736, 449740, 449741, 449742, 449743, 449744, 449745, 449746, 449747, 449737, 449738, 449739 } } },
@@ -299,6 +253,7 @@ local RAW_MAPS = {
     razorfen_kraul = {
         f = { { nil, nil, nil, nil, 301, { 448106, 448110, 448111, 448112, 448113, 448114, 448115, 448116, 448117, 448107, 448108, 448109 } } },
         e = { { 1, 0.714, 0.84, 180, "entrance" } },
+        t = { { 1, 0.626, 0.562, nil, "jump on this vine to reach roogug", nil, true } },
         b = {
             { 1, "Roogug", 0.646, 0.43, "28", 6168, 6168, false },
             { 1, "Aggem Thorncurse", 0.808, 0.521, "30", 6166, 6097, false },
@@ -308,11 +263,11 @@ local RAW_MAPS = {
             { 1, "Charlga Razorflank", 0.221, 0.313, "33", 4421, 4642, false },
             { 1, "Agathelos the Raging", 0.082, 0.686, "33", 6510, 2450, false },
         },
-        t = { { 1, 0.626, 0.562, nil, "jump on this vine to reach roogug", nil, true } },
     },
     ruins_of_lordaeron = {
         f = { { "@RuinsOfLordaeronMap", 1, 0.666992 } },
         e = { { 1, 0.612, 0.214, 180, "entrance" } },
+        ti = { { 1, 0.612, 0.272, "Captain Truman" } },
         b = {
             { 1, "Witherfang", 0.668, 0.36, "17", 250483, 144189, false },
             { 1, "The Baron", 0.615, 0.65, "17", 250660, 144188, false },
@@ -322,7 +277,6 @@ local RAW_MAPS = {
             { 1, "Rath'mael", 0.52, 0.6, "20", 250657, 144175, false },
             { 1, "Lordaeron Captain", 0.5, 0.3, "19", 255699, 144188, false },
         },
-        ti = { { 1, 0.612, 0.272, "Captain Truman" } },
     },
     scarlet_monastery_armory = {
         f = { { nil, nil, nil, nil, 304, { 449784, 449788, 449789, 449790, 449791, 449792, 449793, 449794, 449795, 449785, 449786, 449787 } } },
@@ -356,13 +310,9 @@ local RAW_MAPS = {
         },
     },
     scholomance = {
-        f = {
-            { nil, nil, nil, "the reliquary", 306, { 448178, 448182, 448183, 448184, 448185, 448186, 448187, 448188, 448189, 448179, 448180, 448181 } },
-            { nil, nil, nil, "chamber of summoning", 307, { 448190, 448194, 448195, 448196, 448197, 448198, 448199, 448200, 448201, 448191, 448192, 448193 } },
-            { nil, nil, nil, "the upper study", 308, { 448202, 448206, 448207, 448208, 448209, 448210, 448211, 448212, 448213, 448203, 448204, 448205 } },
-            { nil, nil, nil, "headmaster's study", 309, { 448214, 448218, 448219, 448220, 448221, 448222, 448223, 448224, 448225, 448215, 448216, 448217 } },
-        },
+        f = { { nil, nil, nil, "the reliquary", 306, { 448178, 448182, 448183, 448184, 448185, 448186, 448187, 448188, 448189, 448179, 448180, 448181 } }, { nil, nil, nil, "chamber of summoning", 307, { 448190, 448194, 448195, 448196, 448197, 448198, 448199, 448200, 448201, 448191, 448192, 448193 } }, { nil, nil, nil, "the upper study", 308, { 448202, 448206, 448207, 448208, 448209, 448210, 448211, 448212, 448213, 448203, 448204, 448205 } }, { nil, nil, nil, "headmaster's study", 309, { 448214, 448218, 448219, 448220, 448221, 448222, 448223, 448224, 448225, 448215, 448216, 448217 } } },
         e = { { 1, 0.39, 0.652, 0, "entrance" } },
+        t = { { 2, 0.2834, 0.3277, nil, "jandice barov", 3 }, { 2, 0.3991, 0.8813, nil, "ras frostwhisper", 4 } },
         b = {
             { 2, "Kirtonos the Herald", 0.495, 0.043, "60", 10506, 7534, false },
             { 2, "Marduk Blackpool", 0.444, 0.639, "58", 10433, 10248, false },
@@ -376,16 +326,14 @@ local RAW_MAPS = {
             { 4, "Lord Alexei Barov", 0.844, 0.308, "60", 10504, 11072, false },
             { 4, "Lady Illucia Barov", 0.67, 0.061, "60", 10502, 11835, false },
             { 4, "Darkmaster Gandling", 0.682, 0.302, "61", 1853, 11070, false },
+            { 3, "Jandice Barov", 0.543, 0.1464, "60", 10503, 11073, false },
         },
     },
     shadowfang_keep = {
-        f = {
-            { "@ShadowfangKeep1Fresh", 0.978516, 0.652344, nil, 310 },
-            { nil, nil, nil, nil, 316, { 448298, 448302, 448303, 448304, 448305, 448306, 448307, 448308, 448309, 448299, 448300, 448301 } },
-            { "@ShadowfangKeep313Fresh", 0.978516, 0.652344, nil, 313 },
-            { "@ShadowfangKeep6Fresh", 0.978516, 0.652344, nil, 315 },
-        },
+        f = { { "@ShadowfangKeep1Fresh", 0.978516, 0.652344, nil, 310 }, { nil, nil, nil, nil, 316, { 448298, 448302, 448303, 448304, 448305, 448306, 448307, 448308, 448309, 448299, 448300, 448301 } }, { "@ShadowfangKeep313Fresh", 0.978516, 0.652344, nil, 313 }, { "@ShadowfangKeep6Fresh", 0.978516, 0.652344, nil, 315 } },
         e = { { 1, 0.705, 0.605, 0, "entrance" } },
+        t = { { 1, 0.358, 0.675, "up", nil, 2 }, { 2, 0.43, 0.357, "up", nil, 3 }, { 3, 0.432, 0.744, "up", nil, 4 } },
+        ti = { { 1, 0.558, 0.622, "Deathstalker Vincent" } },
         b = {
             { 1, "Rethilgore", 0.6702, 0.7154, "20", 3914, 524, false },
             { 1, "Fel Steed / Shadow Charger", 0.3223, 0.5952, "19-21", 3864, 1951, false },
@@ -399,17 +347,24 @@ local RAW_MAPS = {
             { 4, "Wolf Master Nandos", 0.5906, 0.5333, "25", 3927, 11179, false },
             { 4, "Archmage Arugal", 0.6253, 0.1915, "24", 4275, 2353, false },
         },
-        t = { { 1, 0.358, 0.675, "up", nil, 2 }, { 2, 0.43, 0.357, "up", nil, 3 }, { 3, 0.432, 0.744, "up", nil, 4 } },
-        ti = { { 1, 0.558, 0.622, "Deathstalker Vincent" } },
     },
     shapers_terrace = {
         f = { { "@ShapersTerraceMap", 1, 0.666992, "shaper's terrace" }, { "@PrismaticTalusMap", 0.978516, 0.652344, "prismatic talus" } },
+        b = {
+            { 1, "Titanosaur", 0.0837, 0.4047, "61", 253201, 142989, false },
+            { 1, "Cinder", 0.139, 0.6295, "61", 261974, 143035, false },
+            { 1, "Vitrix", 0.5106, 0.3006, "62", 272561, 147098, false },
+            { 1, "Izha'Rel and Tor'Rel", 0.6456, 0.3872, "61", 253218, 143040, false },
+            { 1, "Direhorn Matriarch", 0.8462, 0.6028, "61", 262127, 144515, false },
+            { 1, "Thunderhoof", 0.6287, 0.7361, "61", 261812, 144514, false },
+            { 1, "Bolt", 0.4265, 0.7025, "62", 262081, 143063, false },
+            { 1, "Venomridge", 0.3736, 0.6249, "61", 261813, 144511, false },
+            { 1, "Snowtalon", 0.1075, 0.1409, "62", 262297, 143122, false },
+            { 1, "Nanaya", 0.7343, 0.5905, "62", 261809, 143832, false },
+        },
     },
     stratholme_main = {
-        f = {
-            { nil, nil, nil, "crusaders' square (living)", 317, { 448322, 448326, 448327, 448328, 448329, 448330, 448331, 448332, 448333, 448323, 448324, 448325 } },
-            { nil, nil, nil, "the gauntlet (undead)", 318, { 448334, 448338, 448339, 448340, 448341, 448342, 448343, 448344, 448345, 448335, 448336, 448337 } },
-        },
+        f = { { nil, nil, nil, "crusaders' square (living)", 317, { 448322, 448326, 448327, 448328, 448329, 448330, 448331, 448332, 448333, 448323, 448324, 448325 } }, { nil, nil, nil, "the gauntlet (undead)", 318, { 448334, 448338, 448339, 448340, 448341, 448342, 448343, 448344, 448345, 448335, 448336, 448337 } } },
         e = { { 1, 0.675, 0.877, 0, "main gate entrance" }, { 2, 0.658, 0.902, 0, "service gate entrance" } },
         b = {
             { 1, "Skul", 0.574, 0.652, "58", 10393, 2606, false },
@@ -427,11 +382,15 @@ local RAW_MAPS = {
             { 2, "Maleki the Pallid", 0.674, 0.227, "61", 10438, 10546, false },
             { 2, "Ramstein the Gorger", 0.456, 0.198, "61", 10439, 12818, false },
             { 2, "Baron Rivendare", 0.372, 0.199, "62", 10440, 10440, false },
+            { 1, "Ezra Grimm", 0.5582, 0.6843, "61", 11058, 10475, false },
+            { 1, "Malor the Zealous", 0.2976, 0.4088, "59", 11032, 11032, false },
+            { 1, "Crimson Hammersmith", 0.127, 0.4834, nil, 11120, nil, false },
         },
     },
     sunken_temple = {
         f = { { "@SunkenTempleMap", 1, 0.666992 } },
         e = { { 1, 0.499, 0.13, 0, "entrance" } },
+        m = { { 1, 1, 0.4985, 0.5908, true, false, "statue 1 of 6 - south", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" }, { 1, 2, 0.4985, 0.3094, true, false, "statue 2 of 6 - north", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" }, { 1, 3, 0.4207, 0.5234, true, true, "statue 3 of 6 - southwest", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" }, { 1, 4, 0.5763, 0.5234, true, false, "statue 4 of 6 - southeast", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" }, { 1, 5, 0.4207, 0.3887, true, true, "statue 5 of 6 - northwest", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" }, { 1, 6, 0.5763, 0.3887, true, false, "statue 6 of 6 - northeast", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" } },
         b = {
             { 1, "Atal'alarion", 0.499, 0.455, "53", 8580, 7873, false },
             { 1, "Avatar of Hakkar", 0.24, 0.453, "55", 8443, 8053, false },
@@ -441,21 +400,11 @@ local RAW_MAPS = {
             { 1, "Morphaz & Hazzas", 0.498, 0.865, "54", 5720, 6375, false },
             { 1, "Shade of Eranikus", 0.666, 0.873, "55", 5709, 7806, false },
         },
-        m = {
-            { 1, 1, 0.4985, 0.5908, true, false, "statue 1 of 6 - south", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" },
-            { 1, 2, 0.4985, 0.3094, true, false, "statue 2 of 6 - north", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" },
-            { 1, 3, 0.4207, 0.5234, true, true,  "statue 3 of 6 - southwest", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" },
-            { 1, 4, 0.5763, 0.5234, true, false, "statue 4 of 6 - southeast", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" },
-            { 1, 5, 0.4207, 0.3887, true, true,  "statue 5 of 6 - northwest", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" },
-            { 1, 6, 0.5763, 0.3887, true, false, "statue 6 of 6 - northeast", "use the six statues in this order, 1 to 6: atal'alarion then appears in the pit below.", "Atal'alarion" },
-        },
     },
     the_deadmines = {
-        f = {
-            { nil, nil, nil, nil, 291, { 449591, 449595, 449596, 449597, 449598, 449599, 449600, 449601, 449602, 449592, 449593, 449594 } },
-            { nil, nil, nil, nil, 292, { 449603, 449607, 449608, 449609, 449610, 449611, 449612, 449613, 449614, 449604, 449605, 449606 } },
-        },
+        f = { { nil, nil, nil, nil, 291, { 449591, 449595, 449596, 449597, 449598, 449599, 449600, 449601, 449602, 449592, 449593, 449594 } }, { nil, nil, nil, nil, 292, { 449603, 449607, 449608, 449609, 449610, 449611, 449612, 449613, 449614, 449604, 449605, 449606 } } },
         e = { { 1, 0.295, 0.135, -15, "entrance" } },
+        t = { { 1, 0.615, 0.61, nil, nil, 2 }, { 1, 0.6514, 0.6862, nil, nil, 2 } },
         b = {
             { 1, "Rhahk'Zor", 0.365, 0.61, "19", 644, 14403, false },
             { 1, "Miner Johnson", 0.535, 0.52, "19", 3586, 556, false },
@@ -467,11 +416,11 @@ local RAW_MAPS = {
             { 2, "Edwin VanCleef", 0.605, 0.452, "21", 639, 2029, false },
             { 2, "Cookie", 0.665, 0.43, "20", 645, 1305, false },
         },
-        t = { { 1, 0.615, 0.61, nil, nil, 2 } },
     },
     the_drowned_city = {
         f = { { "@DrownedCityMap", 1, 0.666992, "the drowned city" }, { "@DrownedCityAtalByzalMap", 1, 0.666992, "atal'byzal" } },
         e = { { 1, 0.846, 0.521, 0, "entrance" } },
+        t = { { 1, 0.575, 0.599, nil, "swim underwater here for atal'byzal (floor 2)", 2 }, { 1, 0.59, 0.837, nil, "swim underwater here for atal'byzal (floor 2)", 2 }, { 2, 0.679, 0.113, "up", "shark exit (danger) — go to floor 1", 1, nil, { 1, 0.25, 0.2 }, "shark exit" }, { 2, 0.262, 0.792, "up", "safe exit — go to floor 1", 1, nil, nil, "safe exit" }, { 1, 0.5618, 0.6036, nil, nil, 2 } },
         b = {
             { 1, "Zul'Alai", 0.697, 0.572, "38", 258905, 144475, false },
             { 2, "Primeval Elemental", 0.667, 0.55, "38", 270887, 129945, false },
@@ -481,12 +430,7 @@ local RAW_MAPS = {
             { 1, "Captain Dreadrise", 0.546, 0.344, "39", 260042, 142144, false },
             { 1, "Deathless Marrow", 0.349, 0.536, "39", 270885, 142245, false },
             { 1, "Min'loth the Serpent", 0.196, 0.539, "40", 260274, 142322, false },
-        },
-        t = {
-            { 1, 0.575, 0.599, nil, "swim underwater here for atal'byzal (floor 2)", 2 },
-            { 1, 0.59, 0.837, nil, "swim underwater here for atal'byzal (floor 2)", 2 },
-            { 2, 0.679, 0.113, "up", "shark exit (danger) — go to floor 1", 1, nil, { 1.0, 0.25, 0.2 }, "shark exit" },
-            { 2, 0.262, 0.792, "up", "safe exit — go to floor 1", 1, nil, nil, "safe exit" },
+            { 1, "Gill", 0.4465, 0.5134, "38", 264177, 144023, false },
         },
     },
     the_stockade = {
@@ -505,10 +449,7 @@ local RAW_MAPS = {
         },
     },
     uldaman = {
-        f = {
-            { nil, nil, nil, nil, 230, { 448430, 448434, 448435, 448436, 448437, 448438, 448439, 448440, 448441, 448431, 448432, 448433 } },
-            { nil, nil, nil, nil, 231, { 448442, 448446, 448447, 448448, 448449, 448450, 448451, 448452, 448453, 448443, 448444, 448445 } },
-        },
+        f = { { nil, nil, nil, nil, 230, { 448430, 448434, 448435, 448436, 448437, 448438, 448439, 448440, 448441, 448431, 448432, 448433 } }, { nil, nil, nil, nil, 231, { 448442, 448446, 448447, 448448, 448449, 448450, 448451, 448452, 448453, 448443, 448444, 448445 } } },
         e = { { 1, 0.679, 0.725, 0, "entrance" } },
         b = {
             { 1, "The Lost Dwarves", 0.584, 0.92, "41", 6906, 5710, false },
@@ -518,17 +459,13 @@ local RAW_MAPS = {
             { 1, "Galgann Firehammer", 0.267, 0.327, "45", 7291, 6059, false },
             { 1, "Grimlok", 0.219, 0.256, "45", 4854, 11165, false },
             { 2, "Archaedas", 0.553, 0.504, "47", 2748, 5988, false },
+            { 1, "Obsidian Sentinel", 0.2871, 0.6017, "42", 7023, 7023, false },
         },
     },
     upper_blackrock_spire = {
         f = { { "@UpperBlackrockSpireMap", 1, 0.666992 } },
         e = { { 1, 0.186, 0.855, 0, "entrance" } },
-        l = {
-            { 1, 0.104, 0.605, 2, 90 },
-            { 1, 0.125, 0.16, 1, 0 },
-            { 1, 0.128, 0.506, 4, 270, { 0.3, 0.6, 1.0 } },
-            { 1, 0.345, 0.585, 3, 45, { 0.3, 0.6, 1.0 } },
-        },
+        l = { { 1, 0.104, 0.605, 2, 90 }, { 1, 0.125, 0.16, 1, 0 }, { 1, 0.128, 0.506, 4, 270, { 0.3, 0.6, 1 } }, { 1, 0.345, 0.585, 3, 45, { 0.3, 0.6, 1 } } },
         b = {
             { 1, "Pyroguard Emberseer", 0.131, 0.289, "60", 9816, 2172, false },
             { 1, "Solakar Flamewreath", 0.226, 0.416, "60", 10264, 9581, false },
@@ -593,7 +530,7 @@ local function decode_map(raw)
     end
     local transitions = {}
     for i, tr in ipairs(raw.t or {}) do
-        transitions[i] = { floor = tr[1], x = tr[2], y = tr[3], dir = tr[4], label = tr[5], to = tr[6], note = tr[7], color = tr[8], caption = tr[9] }
+        transitions[i] = { floor = tr[1], x = tr[2], y = tr[3], dir = tr[4], label = tr[5], to = tr[6], note = tr[7], color = tr[8], caption = tr[9], isGate = tr[10] }
     end
     local links = {}
     for i, lk in ipairs(raw.l or {}) do
@@ -639,6 +576,8 @@ local RAW_QUEST_PINS = {
     blackmaw_hold = {
         { 4, 0.431, 0.445, { { "Totem of Ursol", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249693, "Totem of Ursol" } } } } },
         { 5, 0.474, 0.513, { { "Totem of Ursoc", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249694, "Totem of Ursoc" } } } } },
+        { 5, 0.4315, 0.4457, { { "Totem of Ursol", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249693, "Totem of Ursol" } } } } },
+        { 6, 0.4745, 0.5138, { { "Totem of Ursoc", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249694, "Totem of Ursoc" } } } } },
     },
     blackrock_depths = {
         { 1, 0.509, 0.844, { { "Commander Gor'shak", { { 3982, "What Is Going On?", nil, { "start", "end" }, "blackrock_depths" }, { 3981, "Commander Gor'shak", 3982, { "end" }, "blackrock_depths" }, { 4001, "What Is Going On?", 4003, { "start" }, "blackrock_depths" } } }, { "Kharan Mighthammer", { { 4341, "Kharan Mighthammer", 4362, { "end" }, "blackrock_depths" }, { 4342, "Kharan's Tale", 4362, { "start", "end" }, "blackrock_depths" }, { 4361, "The Bearer of Bad News", 4362, { "start" }, "blackrock_depths" } } } } },
@@ -648,10 +587,13 @@ local RAW_QUEST_PINS = {
         { 2, 0.514, 0.591, { { "Mistress Nagmara", { { 4201, "The Love Potion", nil, { "start", "end" }, "blackrock_depths" } } }, { "Lokhtos Darkbargainer", { { 7604, "A Binding Contract", nil, { "end" }, "blackrock_depths" } } }, { "Private Rocknot", { { 4295, "Rocknot's Ale", nil, { "start", "end" }, "blackrock_depths" } } } } },
         { 2, 0.632, 0.732, { { "Heart of the Mountain", { { 4123, "The Heart of the Mountain", nil, { "loot" }, "blackrock_depths", 11309, "The Heart of the Mountain" } } }, { "Dark Coffer", { { 4083, "The Spectral Chalice", nil, { "loot" }, "blackrock_depths", 7910, "Star Ruby" } } } } },
         { 2, 0.615, 0.95, { { "Monument of Franclorn Forgewright", { { 3802, "Dark Iron Legacy", nil, { "end" }, "blackrock_depths" } } } } },
+        { 2, 0.5147, 0.6141, { { "Mistress Nagmara", { { 4201, "The Love Potion", nil, { "start", "end" }, "blackrock_depths" } } }, { "Lokhtos Darkbargainer", { { 7604, "A Binding Contract", nil, { "end" }, "blackrock_depths" } } } } },
+        { 2, 0.6159, 0.9504, { { "Monument of Franclorn Forgewright", { { 3802, "Dark Iron Legacy", nil, { "end" }, "blackrock_depths" } } } } },
     },
     dire_maul_north = {
         { 1, 0.217, 0.526, { { "Ogre Tannin Basket", { { 5518, "The Gordok Ogre Suit", nil, { "loot" }, "dire_maul_north", 18240, "Ogre Tannin" } } } } },
         { 1, 0.321, 0.599, { { "Knot Thimblejack", { { 5525, "Free Knot!", nil, { "start", "end" }, "dire_maul_north" }, { 5518, "The Gordok Ogre Suit", nil, { "start", "end" }, "dire_maul_north" } } } } },
+        { 1, 0.2867, 0.545, { { "Knot Thimblejack", { { 5525, "Free Knot!", nil, { "start", "end" }, "dire_maul_north" }, { 5518, "The Gordok Ogre Suit", nil, { "start", "end" }, "dire_maul_north" } } } } },
     },
     dire_maul_west = {
         { 1, 0.484, 0.538, { { "Shen'dralar Ancient", { { 7461, "The Madness Within", nil, { "start", "end" }, "dire_maul_west" } } } } },
@@ -660,6 +602,7 @@ local RAW_QUEST_PINS = {
         { 3, 0.737, 0.171, { { "Lorekeeper Lydros", { { 7463, "Arcane Refreshment", nil, { "start", "end" }, "dire_maul_west" }, { 7507, "Nostro's Compendium", nil, { "end" }, "dire_maul_west" }, { 7483, "Libram of Rapidity", nil, { "start", "end" }, "dire_maul_west" }, { 7484, "Libram of Focus", nil, { "start", "end" }, "dire_maul_west" }, { 7485, "Libram of Protection", nil, { "start", "end" }, "dire_maul_west" } } } } },
         { 3, 0.845, 0.23, { { "Lorekeeper Kildrath", { { 7500, "The Arcanist's Cookbook", nil, { "end" }, "dire_maul_west" }, { 7498, "Garona: A Study on Stealth and Treachery", nil, { "end" }, "dire_maul_west" }, { 7499, "Codex of Defense", nil, { "end" }, "dire_maul_west" } } } } },
         { 3, 0.573, 0.276, { { "The Prince's Chest", { { 7703, "Unfinished Gordok Business", nil, { "loot" }, "dire_maul_west", 18336, "Gauntlet of Gordok Might" } } } } },
+        { 3, 0.8454, 0.2309, { { "Lorekeeper Kildrath", { { 7500, "The Arcanist's Cookbook", nil, { "end" }, "dire_maul_west" }, { 7498, "Garona: A Study on Stealth and Treachery", nil, { "end" }, "dire_maul_west" }, { 7499, "Codex of Defense", nil, { "end" }, "dire_maul_west" } } } } },
     },
     excavation_site_wetlands = {
         { 1, 0.262, 0.668, { { "Ardin Grassman", { { 95647, "Lost in the Thicket Things", 95809, { "end" }, "excavation_site_wetlands" }, { 95809, "Heartwoven", nil, { "start" }, "excavation_site_wetlands" } } } } },
@@ -668,9 +611,15 @@ local RAW_QUEST_PINS = {
     gnomeregan = {
         { 1, 0.427, 0.66, { { "The Sparklematic 5200", { { 2951, "The Sparklematic 5200!", nil, { "start", "end" }, "gnomeregan" }, { 2945, "Grime-Encrusted Ring", 2948, { "end" }, "gnomeregan" }, { 2947, "Return of the Ring", 2948, { "start" }, "gnomeregan" }, { 2949, "Return of the Ring", 2950, { "start" }, "gnomeregan" } } } } },
         { 4, 0.354, 0.177, { { "Thermaplugg's Safe", { { 2841, "Rig Wars", nil, { "loot" }, "gnomeregan", 9153, "Rig Blueprints" } } } } },
+        { 1, 0.3847, 0.6359, { { "The Sparklematic 5200", { { 2951, "The Sparklematic 5200!", nil, { "start", "end" }, "gnomeregan" }, { 2945, "Grime-Encrusted Ring", 2948, { "end" }, "gnomeregan" }, { 2947, "Return of the Ring", 2948, { "start" }, "gnomeregan" }, { 2949, "Return of the Ring", 2950, { "start" }, "gnomeregan" } } } } },
+        { 2, 0.7768, 0.7979, { { "Kernobee", { { 2904, "A Fine Mess", nil, { "start" }, "gnomeregan" } } } } },
+    },
+    hall_of_thanes = {
+        { 1, 0.4279, 0.6477, { { "Ghostly Attendant", { { 96395, "An Ancient Grudge", nil, { "start", "end" }, "hall_of_thanes" } } } } },
     },
     ragefire_chasm = {
         { 1, 0.618, 0.387, { { "Maur Grimtotem", { { 5724, "Returning the Lost Satchel", nil, { "start" }, "ragefire_chasm" }, { 5722, "Searching for the Lost Satchel", 5724, { "end" }, "ragefire_chasm" } } } } },
+        { 1, 0.5713, 0.3635, { { "Maur Grimtotem", { { 5724, "Returning the Lost Satchel", nil, { "start" }, "ragefire_chasm" }, { 5722, "Searching for the Lost Satchel", nil, { "end" }, "ragefire_chasm" } } } } },
     },
     razorfen_downs = {
         { 1, 0.775, 0.152, { { "Belnistrasz", { { 3525, "Extinguishing the Idol", nil, { "start", "end" }, "razorfen_downs" }, { 3523, "Scourge of the Downs", 3525, { "start", "end" }, "razorfen_downs" } } } } },
@@ -695,6 +644,13 @@ local RAW_QUEST_PINS = {
         { 1, 0.558, 0.622, { { "Deathstalker Vincent", { { 1098, "Deathstalkers in Shadowfang", nil, { "end" }, "shadowfang_keep" } } } } },
         { 3, 0.451, 0.538, { { "The Book of Ur", { { 1013, "The Book of Ur", nil, { "loot" }, "shadowfang_keep", 6283, "The Book of Ur" } } } } },
     },
+    shapers_terrace = {
+        { 1, 0.031, 0.413, { { "Western Gates", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
+        { 1, 0.211, 0.463, { { "Unearthed Stone Watcher", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
+        { 1, 0.5125, 0.2946, { { "Regrowth Vestibule", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
+        { 1, 0.477, 0.506, { { "Achromatic Crystal", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
+        { 1, 0.7303, 0.5905, { { "Pillar of Assimilation", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
+    },
     stratholme_main = {
         { 1, 0.31, 0.408, { { "Malor's Strongbox", { { 5122, "The Medallion of Faith", nil, { "loot" }, "stratholme_main", 12845, "Medallion of Faith" } } } } },
         { 1, 0.307, 0.818, { { "Scarlet Archive", { { 5251, "The Archivist", nil, { "use" }, "stratholme_main" } } }, { "Unfinished Painting", { { 5848, "Of Love and Family", nil, { "loot" }, "stratholme_main", 14679, "Of Love and Family" } } } } },
@@ -703,6 +659,9 @@ local RAW_QUEST_PINS = {
         { 2, 0.803, 0.463, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
         { 2, 0.53, 0.52, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
         { 2, 0.678, 0.729, { { "Aurius", { { 5122, "The Medallion of Faith", 5125, { "start", "end" }, "stratholme_main" }, { 5125, "Aurius' Reckoning", nil, { "start", "end" }, "stratholme_main" } } } } },
+        { 1, 0.2809, 0.7493, { { "Scarlet Archive", { { 5251, "The Archivist", nil, { "use" }, "stratholme_main" } } }, { "Unfinished Painting", { { 5848, "Of Love and Family", nil, { "loot" }, "stratholme_main", 14679, "Of Love and Family" } } } } },
+        { 1, 0.5387, 0.7011, { { "Grimm's Premium Tobacco", { { 5214, "The Great Fras Siabi", nil, { "loot" }, "stratholme_main", 13172, "Grimm's Premium Tobacco" } } } } },
+        { 2, 0.6959, 0.1464, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
     },
     sunken_temple = {
         { 1, 0.501, 0.358, { { "Altar of Hakkar", { { 3446, "Into the Depths", nil, { "end" }, "sunken_temple" } } } } },
@@ -715,6 +674,12 @@ local RAW_QUEST_PINS = {
         { 1, 0.316, 0.719, { { nil, { { 2240, "The Hidden Chamber", nil, { "explore" }, "uldaman" } } } } },
         { 1, 0.638, 0.948, { { "Baelog", { { 2398, "The Lost Dwarves", nil, { "end" }, "uldaman" }, { 2240, "The Hidden Chamber", nil, { "start" }, "uldaman" } } }, { "Conspicuous Urn", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" } } } } },
         { 2, 0.501, 0.331, { { "The Discs of Norgannon", { { 2278, "The Platinum Discs", nil, { "start", "end" }, "uldaman" }, { 2279, "The Platinum Discs", nil, { "start" }, "uldaman" }, { 2280, "The Platinum Discs", nil, { "start" }, "uldaman" } } } } },
+        { 1, 0.2531, 0.3271, { { "Tablet of Will", { { 1139, "The Lost Tablets of Will", nil, { "loot" }, "uldaman", 5824, "Tablet of Will" } } } } },
+        { 1, 0.2615, 0.2945, { { "Shadowforge Cache", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7669, "Shattered Necklace Ruby" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7669, "Shattered Necklace Ruby" } } } } },
+        { 1, 0.388, 0.7399, { { nil, { { 2240, "The Hidden Chamber", nil, { "explore" }, "uldaman" } } } } },
+        { 1, 0.5665, 0.9205, { { "Baelog", { { 2398, "The Lost Dwarves", nil, { "end" }, "uldaman" }, { 2240, "The Hidden Chamber", nil, { "start" }, "uldaman" } } } } },
+        { 1, 0.4828, 0.6039, {  } },
+        { 1, 0.6293, 0.9166, { { "Conspicuous Urn", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" } } } } },
     },
 }
 
@@ -750,10 +715,23 @@ sfui.dj_camelot.mapQuestPins = setmetatable({}, {
 })
 
 sfui.dj_camelot.turninSpots = {
-    { label = "General Marcus Jonathan — Valley of Heroes, Stormwind", mapID = 1453, targetName = "General Marcus Jonathan", x = 0.69, y = 0.828 },
-    { label = "Lady Dena Kennedy — Stormwind Keep, Stormwind", mapID = 1453, targetName = "Lady Dena Kennedy", x = 0.692, y = 0.277 },
-    { label = "Orphan Matron Nightingale — Cathedral Square, Stormwind", mapID = 1453, targetName = "Orphan Matron Nightingale", x = 0.562, y = 0.54 },
-    { label = "Oran Snakewrithe — Magic Quarter, Undercity", mapID = 1458, targetName = "Oran Snakewrithe", x = 0.733, y = 0.326 },
+    { label = "general marcus jonathan — valley of heroes, stormwind", mapID = 1453, x = 0.69, y = 0.828, targetName = "General Marcus Jonathan" },
+    { label = "lady dena kennedy — stormwind keep, stormwind", mapID = 1453, x = 0.692, y = 0.277, targetName = "Lady Dena Kennedy" },
+    { label = "orphan matron nightingale — cathedral square, stormwind", mapID = 1453, x = 0.562, y = 0.54, targetName = "Orphan Matron Nightingale" },
+    { label = "oran snakewrithe — magic quarter, undercity", mapID = 1458, x = 0.733, y = 0.326, targetName = "Oran Snakewrithe" },
+    { label = "dawnwatcher selgorm — darnassus", mapID = 1457, x = 0.558, y = 0.242, targetName = "Dawnwatcher Selgorm" },
+    { label = "high explorer magellas — hall of explorers, ironforge", mapID = 1455, x = 0.694, y = 0.186, targetName = "High Explorer Magellas" },
+    { label = "treshala fallowbrook — tradesmen's terrace, darnassus (walks around)", mapID = 1457, x = 0.693, y = 0.67, targetName = "Treshala Fallowbrook" },
+    { label = "monika sengutz — tarren mill", mapID = 1424, x = 0.626, y = 0.19, targetName = "Monika Sengutz" },
+    { label = "keeper remulos — shrine of remulos, moonglade", mapID = 1450, x = 0.362, y = 0.416, targetName = "Keeper Remulos" },
+    { label = "sanath lim-yo — azshara", mapID = 1447, x = 0.28, y = 0.5, targetName = "Sanath Lim-yo" },
+    { label = "greta mosshoof — emerald sanctuary, felwood", mapID = 1448, x = 0.512, y = 0.822, targetName = "Greta Mosshoof" },
+    { label = "malyfous darkhammer — everlook, winterspring", mapID = 1452, x = 0.61, y = 0.386, targetName = "Malyfous Darkhammer" },
+    { label = "franclorn forgewright — blackrock mountain (a ghost, seen only while dead)", mapID = 1428, x = 0.288, y = 0.284, targetName = "Franclorn Forgewright" },
+    { label = "lothos riftwaker — blackrock mountain", mapID = 1428, x = 0.264, y = 0.246, targetName = "Lothos Riftwaker" },
+    { label = "krom'rosh — riverglades", mapID = 2548, x = 0.594, y = 0.454, targetName = "Krom'rosh" },
+    { label = "ashe amberhall — farholde keep, riverglades", mapID = 2548, x = 0.666, y = 0.81, targetName = "Ashe Amberhall" },
+    { label = "demar brant — farholde keep, riverglades", mapID = 2548, x = 0.666, y = 0.799, targetName = "Demar Brant" },
 }
 
 local RAW_ROUTES = {

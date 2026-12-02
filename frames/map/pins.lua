@@ -23,41 +23,40 @@ if sfui.isRetail then return end
 --    - Universal shift-left-click waypoint creation and supertracking
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local _G                  = _G
-local CreateFrame         = _G.CreateFrame
-local InCombatLockdown    = _G.InCombatLockdown
-local UnitLevel           = _G.UnitLevel
-local UnitPosition        = _G.UnitPosition
-local GetPlayerFacing     = _G.GetPlayerFacing
-local GetUnitSpeed        = _G.GetUnitSpeed
-local GetTime             = _G.GetTime
-local IsShiftKeyDown      = _G.IsShiftKeyDown
-local C_Timer             = _G.C_Timer
-local C_Map               = _G.C_Map
-local UiMapPoint          = _G.UiMapPoint
-local C_SuperTrack        = _G.C_SuperTrack
-local GameTooltip         = sfui.common.get_tooltip()
-local pcall               = _G.pcall
-local type                = _G.type
-local ipairs              = _G.ipairs
-local pairs               = _G.pairs
-local table_insert        = _G.table.insert
-local table_sort          = _G.table.sort
-local math_abs            = math.abs
-local math_cos            = math.cos
-local math_sin            = math.sin
-local math_min            = math.min
-local tostring            = tostring
-local wipe                = sfui.common.wipe
-local issecretvalue       = sfui.safety.issecretvalue
+local _G                     = _G
+local CreateFrame            = _G.CreateFrame
+local InCombatLockdown       = _G.InCombatLockdown
+local UnitLevel              = _G.UnitLevel
+local UnitPosition           = _G.UnitPosition
+local GetPlayerFacing        = _G.GetPlayerFacing
+local GetUnitSpeed           = _G.GetUnitSpeed
+local GetTime                = _G.GetTime
+local IsShiftKeyDown         = _G.IsShiftKeyDown
+local C_Timer                = _G.C_Timer
+local C_Map                  = _G.C_Map
+local UiMapPoint             = _G.UiMapPoint
+local C_SuperTrack           = _G.C_SuperTrack
+local GameTooltip            = sfui.common.get_tooltip()
+local pcall                  = _G.pcall
+local type                   = _G.type
+local ipairs                 = _G.ipairs
+local pairs                  = _G.pairs
+local table_insert           = _G.table.insert
+local table_sort             = _G.table.sort
+local math_abs               = math.abs
+local math_cos               = math.cos
+local math_sin               = math.sin
+local math_min               = math.min
+local tostring               = tostring
+local wipe                   = sfui.common.wipe
+local issecretvalue          = sfui.safety.issecretvalue
 
-local DEFAULT_BORDER_COLOR = { 0, 0, 0, 1 }
-local OUTDOOR_RADIUS       = { [0] = 116.666, [1] = 100, [2] = 83.333, [3] = 66.666, [4] = 50, [5] = 33.333 }
-local INDOOR_RADIUS        = { [0] = 50, [1] = 40, [2] = 33.333, [3] = 25, [4] = 16.666, [5] = 10 }
+local DEFAULT_BORDER_COLOR   = { 0, 0, 0, 1 }
+local OUTDOOR_RADIUS         = { [0] = 116.666, [1] = 100, [2] = 83.333, [3] = 66.666, [4] = 50, [5] = 33.333 }
+local INDOOR_RADIUS          = { [0] = 50, [1] = 40, [2] = 33.333, [3] = 25, [4] = 16.666, [5] = 10 }
 
-local common              = sfui.common
-local set_square_icon_coords = (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local common                 = sfui.common
+local set_square_icon_coords = sfui.widgets.set_square_icon_coords
 
 local function can_modify_pin(pin)
     if not pin then return false end
@@ -80,35 +79,35 @@ local function can_modify_pin(pin)
 end
 
 -- ─── Data Registries & Pools ──────────────────────────────────────────────────
-local providers           = {}     -- name -> provider table
-local providerOrder       = {}     -- sorted list of provider names
-local staticPinBatches    = {}     -- name -> list of static pin tables
-local trackingCategories  = {}     -- list of { title = string, options = { { text, get, set } } }
+local providers          = {}  -- name -> provider table
+local providerOrder      = {}  -- sorted list of provider names
+local staticPinBatches   = {}  -- name -> list of static pin tables
+local trackingCategories = {}  -- list of { title = string, options = { { text, get, set } } }
 
-local pinPool             = {}     -- reusable WorldMap Button frames
-local activePins          = {}     -- currently visible Button frames on canvas
+local pinPool            = {}  -- reusable WorldMap Button frames
+local activePins         = {}  -- currently visible Button frames on canvas
 
-local minimapPinPool      = {}     -- reusable Minimap Button frames
-local activeMinimapPins   = {}     -- currently visible Button frames on minimap
+local minimapPinPool     = {}  -- reusable Minimap Button frames
+local activeMinimapPins  = {}  -- currently visible Button frames on minimap
 
-local isPinsDirty         = true
-local isMinimapPinsDirty  = true
-local tickerActive        = false
+local isPinsDirty        = true
+local isMinimapPinsDirty = true
+local tickerActive       = false
 
-local lastMapID           = nil
-local lastCanvasW         = nil
-local lastCanvasH         = nil
-local lastPlayerLevel     = nil
+local lastMapID          = nil
+local lastCanvasW        = nil
+local lastCanvasH        = nil
+local lastPlayerLevel    = nil
 
-local lastMinimapPX       = nil
-local lastMinimapPY       = nil
-local lastMinimapWX       = nil
-local lastMinimapWY       = nil
-local lastMinimapCont     = nil
-local lastMinimapFacing   = nil
-local lastMinimapRadius   = nil
-local lastMinimapRotated  = nil
-local lastMinimapMapID    = nil
+local lastMinimapPX      = nil
+local lastMinimapPY      = nil
+local lastMinimapWX      = nil
+local lastMinimapWY      = nil
+local lastMinimapCont    = nil
+local lastMinimapFacing  = nil
+local lastMinimapRadius  = nil
+local lastMinimapRotated = nil
+local lastMinimapMapID   = nil
 
 -- ─── Centralized Quest & Bag Status Lookup ────────────────────────────────────
 function pins.InvalidateQuestCache()
@@ -616,7 +615,8 @@ local function CollectCandidatePins(mapID, outList)
     if not mapID then return list end
 
     local playerLevel   = (UnitLevel and UnitLevel("player")) or 1
-    local playerFaction = (sfui.common and sfui.common.get_player_faction and sfui.common.get_player_faction()) or "Alliance"
+    local playerFaction = (sfui.common and sfui.common.get_player_faction and sfui.common.get_player_faction()) or
+    "Alliance"
 
     -- 1. Dynamic Providers in Priority Order
     for _, name in ipairs(providerOrder) do
@@ -758,7 +758,7 @@ local function RenderPins(force)
         SetupPin(pin, canvas, canvasW, canvasH, p)
     end
 end
-pins.UpdatePins = RenderPins
+pins.UpdatePins               = RenderPins
 
 -- ─── Minimap Pin Placement Engine ─────────────────────────────────────────────
 local cachedPlayerPins        = nil
@@ -1064,25 +1064,26 @@ local function RenderMinimapPins(force, extMapID, extFacing, extRadius, extRotat
         return
     end
 
-    lastMinimapMapID    = playerMapID
-    lastMinimapPX       = primaryPX
-    lastMinimapPY       = primaryPY
-    lastMinimapWX       = wx
-    lastMinimapWY       = wy
-    lastMinimapCont     = ucont
-    lastMinimapFacing   = facing
-    lastMinimapRotated  = isRotated
-    lastMinimapRadius   = viewRadius
+    lastMinimapMapID     = playerMapID
+    lastMinimapPX        = primaryPX
+    lastMinimapPY        = primaryPY
+    lastMinimapWX        = wx
+    lastMinimapWY        = wy
+    lastMinimapCont      = ucont
+    lastMinimapFacing    = facing
+    lastMinimapRotated   = isRotated
+    lastMinimapRadius    = viewRadius
 
-    local cosF = isRotated and math_cos(facing) or 1
-    local sinF = isRotated and math_sin(facing) or 0
-    local pixelsPerYard = halfW / viewRadius
-    local maxDistYards = viewRadius * 1.15
+    local cosF           = isRotated and math_cos(facing) or 1
+    local sinF           = isRotated and math_sin(facing) or 0
+    local pixelsPerYard  = halfW / viewRadius
+    local maxDistYards   = viewRadius * 1.15
     local maxDistYardsSq = maxDistYards * maxDistYards
     local defaultPinSize = (sfui.config and sfui.config.minimap and sfui.config.minimap.pinSize) or 14
 
-    local overlayActive = sfui.map and sfui.map.overlay and sfui.map.overlay.IsActive and sfui.map.overlay:IsActive()
-    local isSquare = (not overlayActive) and sfui.map and sfui.map.square and sfui.map.square.IsEnabled and sfui.map.square:IsEnabled()
+    local overlayActive  = sfui.map and sfui.map.overlay and sfui.map.overlay.IsActive and sfui.map.overlay:IsActive()
+    local isSquare       = (not overlayActive) and sfui.map and sfui.map.square and sfui.map.square.IsEnabled and
+    sfui.map.square:IsEnabled()
 
     wipe(minimapPosCacheX)
     wipe(minimapPosCacheY)
@@ -1448,15 +1449,16 @@ function pins.TriggerHoveredMinimapPinEnter()
 end
 
 function sfui.pins_debug_info()
-    local wmf = _G.WorldMapFrame
-    _pinsDebug.mapShown          = (wmf and wmf:IsShown()) and true or false
-    _pinsDebug.activeCount       = #activePins
-    _pinsDebug.poolSize          = #pinPool
-    _pinsDebug.minimapActive     = #activeMinimapPins
-    _pinsDebug.minimapPoolSize   = #minimapPinPool
-    _pinsDebug.providersCount    = #providerOrder
+    local wmf                  = _G.WorldMapFrame
+    _pinsDebug.mapShown        = (wmf and wmf:IsShown()) and true or false
+    _pinsDebug.activeCount     = #activePins
+    _pinsDebug.poolSize        = #pinPool
+    _pinsDebug.minimapActive   = #activeMinimapPins
+    _pinsDebug.minimapPoolSize = #minimapPinPool
+    _pinsDebug.providersCount  = #providerOrder
     return _pinsDebug
 end
+
 pins.GetDebugInfo = sfui.pins_debug_info
 
 if sfui.RegisterModule then

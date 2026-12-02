@@ -2,8 +2,8 @@ local addonName, addon = ...
 local isRetail = (sfui.version and sfui.version.retail) or (sfui.compat and not sfui.compat.is_classic)
 if not isRetail then return end
 
-sfui = sfui or {}
-sfui.hammer = sfui.hammer or {}
+sfui                             = sfui or {}
+sfui.hammer                      = sfui.hammer or {}
 
 -- Localize frequently-called globals
 local CreateFrame                = _G.CreateFrame
@@ -14,24 +14,24 @@ local C_Item                     = _G.C_Item
 local C_Traits                   = _G.C_Traits
 local C_TradeSkillUI             = _G.C_TradeSkillUI
 local C_ProfSpecs                = _G.C_ProfSpecs
-local GetInventoryItemLink = sfui.common.get_inventory_item_link
+local GetInventoryItemLink       = sfui.common.get_inventory_item_link
 local GetInventoryItemDurability = _G.GetInventoryItemDurability
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue              = sfui.safety.issecretvalue
 local ipairs, tonumber, tostring = ipairs, tonumber, tostring
 local math_floor                 = math.floor
-local wipe                       = _G.wipe or table.wipe
+local wipe                       = sfui.safety.wipe
 
-local currentTargetSlot = nil
-local SLOT_ORDER = { 16, 17, 1, 3, 5, 9, 10, 8, 7, 6 }
-local rotationIndex = 1
+local currentTargetSlot          = nil
+local SLOT_ORDER                 = { 16, 17, 1, 3, 5, 9, 10, 8, 7, 6 }
+local rotationIndex              = 1
 
 local hammerPopup
-local testModeActive = false
+local testModeActive             = false
 
-local KNOWN_BS_SKILL_LINES = { 2907, 2872, 2822 }
+local KNOWN_BS_SKILL_LINES       = { 2907, 2872, 2822 }
 
-local profConfigIDs = {}
-local seenSkillLines = {}
+local profConfigIDs              = {}
+local seenSkillLines             = {}
 
 local function get_all_prof_configs()
     if #profConfigIDs > 0 then return profConfigIDs end
@@ -167,7 +167,7 @@ local function scan_bags_for_hammers()
                         name, _, _, _, _, _, _, _, _, icon = sfui.common.get_item_info(itemLnk)
                     end
                     name = name or (id and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or "Master's Hammer"
-                    icon = icon or (id and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or info.iconFileID or 134376
+                    icon = icon or (id and sfui.items.get_item_icon(id)) or info.iconFileID or 134376
                     local expac = hammerCfg.expansion
                     local expacName = hammerCfg.expansionName or (expac and EXPANSION_NAMES[expac]) or "Unknown"
 
@@ -190,7 +190,7 @@ local function scan_bags_for_hammers()
                     name = name or (id and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
                     if name and (name:find("Master.s Hammer") or name:find("Master Repair Hammer") or name:find("Meisterhammer")) then
                         seenBagItemIDs[id] = true
-                        icon = icon or (id and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or info.iconFileID or 134376
+                        icon = icon or (id and sfui.items.get_item_icon(id)) or info.iconFileID or 134376
                         local entry = get_hammer_entry(id, name, icon, nil, "Generic", nil)
                         table.insert(carriedHammers, entry)
                         if not primaryHammer then
@@ -343,7 +343,8 @@ local function check_repair_eligibility_detail(slot, needDetail)
     if not classID then return false, needDetail and "Cannot determine item type" or nil, nil, nil end
 
     local itemExpac = get_item_expansion(itemLink)
-    local itemExpacName = needDetail and ((itemExpac and EXPANSION_NAMES[itemExpac]) or (itemExpac and ("Expac " .. itemExpac)) or nil)
+    local itemExpacName = needDetail and
+    ((itemExpac and EXPANSION_NAMES[itemExpac]) or (itemExpac and ("Expac " .. itemExpac)) or nil)
 
     -- Find matching hammer for this item's expansion
     local hasMatchingHammer, hammerItemID
@@ -361,8 +362,11 @@ local function check_repair_eligibility_detail(slot, needDetail)
         -- Player carries a hammer, but it is from a different expansion
         if itemExpac then
             local anyCfg = sfui.config.masterHammer and sfui.config.masterHammer[anyItemID]
-            local carriedExpacName = anyCfg and (anyCfg.expansionName or EXPANSION_NAMES[anyCfg.expansion]) or "different expansion"
-            local reason = needDetail and string.format("%s item requires %s hammer (carrying %s)", itemExpacName, itemExpacName, carriedExpacName) or nil
+            local carriedExpacName = anyCfg and (anyCfg.expansionName or EXPANSION_NAMES[anyCfg.expansion]) or
+            "different expansion"
+            local reason = needDetail and
+            string.format("%s item requires %s hammer (carrying %s)", itemExpacName, itemExpacName, carriedExpacName) or
+            nil
             return false, reason, itemExpac, nil
         else
             hammerItemID = anyItemID
@@ -381,15 +385,24 @@ local function check_repair_eligibility_detail(slot, needDetail)
     if hammerConfig.universalNode then
         local hasPerk, rank, maxRank = has_repair_perk(hammerConfig.universalNode)
         if not hasPerk then
-            local reason = needDetail and string.format("Universal node %d rank %d/%d (requires %d)", hammerConfig.universalNode, rank, maxRank or 0, reqRank) or nil
+            local reason = needDetail and
+            string.format("Universal node %d rank %d/%d (requires %d)", hammerConfig.universalNode, rank, maxRank or 0,
+                reqRank) or nil
             return false, reason, itemExpac, hammerItemID
         end
-        if classID == 2 then return true, needDetail and string.format("Weapon (Universal perk active %d/%d)", rank, maxRank or 0) or nil, itemExpac, hammerItemID end
+        if classID == 2 then return true,
+                needDetail and string.format("Weapon (Universal perk active %d/%d)", rank, maxRank or 0) or nil,
+                itemExpac, hammerItemID end
         if classID == 4 then
-            if subClassID == 6 then return true, needDetail and string.format("Shield (Universal perk active %d/%d)", rank, maxRank or 0) or nil, itemExpac, hammerItemID end
-            if subClassID == 4 then return true, needDetail and string.format("Plate (Universal perk active %d/%d)", rank, maxRank or 0) or nil, itemExpac, hammerItemID end
+            if subClassID == 6 then return true,
+                    needDetail and string.format("Shield (Universal perk active %d/%d)", rank, maxRank or 0) or nil,
+                    itemExpac, hammerItemID end
+            if subClassID == 4 then return true,
+                    needDetail and string.format("Plate (Universal perk active %d/%d)", rank, maxRank or 0) or nil,
+                    itemExpac, hammerItemID end
         end
-        return false, needDetail and "Non-plate/shield/weapon item cannot be repaired by Blacksmithing" or nil, itemExpac, hammerItemID
+        return false, needDetail and "Non-plate/shield/weapon item cannot be repaired by Blacksmithing" or nil, itemExpac,
+            hammerItemID
     end
 
     local nodes = hammerConfig.nodes
@@ -401,9 +414,13 @@ local function check_repair_eligibility_detail(slot, needDetail)
         if node then
             local hasPerk, rank, maxRank = has_repair_perk(node)
             if hasPerk then
-                return true, needDetail and string.format("Weapon node %d rank %d/%d", node, rank, maxRank or 0) or nil, itemExpac, hammerItemID
+                return true, needDetail and string.format("Weapon node %d rank %d/%d", node, rank, maxRank or 0) or nil,
+                    itemExpac, hammerItemID
             else
-                return false, needDetail and string.format("Weapon node %d rank %d/%d (requires %d)", node, rank, maxRank or 0, reqRank) or nil, itemExpac, hammerItemID
+                return false,
+                    needDetail and
+                    string.format("Weapon node %d rank %d/%d (requires %d)", node, rank, maxRank or 0, reqRank) or nil,
+                    itemExpac, hammerItemID
             end
         end
         return false, needDetail and "Weapon subclass not repairable by Blacksmithing" or nil, itemExpac, hammerItemID
@@ -416,9 +433,14 @@ local function check_repair_eligibility_detail(slot, needDetail)
             if node then
                 local hasPerk, rank, maxRank = has_repair_perk(node)
                 if hasPerk then
-                    return true, needDetail and string.format("Shield node %d rank %d/%d", node, rank, maxRank or 0) or nil, itemExpac, hammerItemID
+                    return true,
+                        needDetail and string.format("Shield node %d rank %d/%d", node, rank, maxRank or 0) or nil,
+                        itemExpac, hammerItemID
                 else
-                    return false, needDetail and string.format("Shield node %d rank %d/%d (requires %d)", node, rank, maxRank or 0, reqRank) or nil, itemExpac, hammerItemID
+                    return false,
+                        needDetail and
+                        string.format("Shield node %d rank %d/%d (requires %d)", node, rank, maxRank or 0, reqRank) or
+                        nil, itemExpac, hammerItemID
                 end
             end
             return false, needDetail and "Shield repair node not configured" or nil, itemExpac, hammerItemID
@@ -429,14 +451,21 @@ local function check_repair_eligibility_detail(slot, needDetail)
                 local node = nodes[key]
                 local hasPerk, rank, maxRank = has_repair_perk(node)
                 if hasPerk then
-                    return true, needDetail and string.format("%s plate node %d rank %d/%d", key, node, rank, maxRank or 0) or nil, itemExpac, hammerItemID
+                    return true,
+                        needDetail and string.format("%s plate node %d rank %d/%d", key, node, rank, maxRank or 0) or nil,
+                        itemExpac, hammerItemID
                 else
-                    return false, needDetail and string.format("%s plate node %d rank %d/%d (requires %d)", key, node, rank, maxRank or 0, reqRank) or nil, itemExpac, hammerItemID
+                    return false,
+                        needDetail and
+                        string.format("%s plate node %d rank %d/%d (requires %d)", key, node, rank, maxRank or 0, reqRank) or
+                        nil, itemExpac, hammerItemID
                 end
             end
-            return false, needDetail and string.format("Plate slot %s node not found", tostring(key or equipLoc)) or nil, itemExpac, hammerItemID
+            return false, needDetail and string.format("Plate slot %s node not found", tostring(key or equipLoc)) or nil,
+                itemExpac, hammerItemID
         end
-        return false, needDetail and "Cloth, Leather, or Mail cannot be repaired by Blacksmithing" or nil, itemExpac, hammerItemID
+        return false, needDetail and "Cloth, Leather, or Mail cannot be repaired by Blacksmithing" or nil, itemExpac,
+            hammerItemID
     end
 
     return false, needDetail and "Non-equipment item" or nil, itemExpac, hammerItemID
@@ -468,7 +497,7 @@ local function create_hammer_popup()
     if hammerPopup then return hammerPopup end
     hammerPopup = CreateFrame("Button", "SfuiHammerPopup", UIParent, "SecureActionButtonTemplate, BackdropTemplate")
     hammerPopup:SetSize(64, 64)
-    hammerPopup:SetFrameStrata("DIALOG")              -- Ensure it's on top of UI frames
+    hammerPopup:SetFrameStrata("DIALOG") -- Ensure it's on top of UI frames
     hammerPopup:SetFrameLevel(100)
     hammerPopup:SetClampedToScreen(true)
     hammerPopup:RegisterForClicks("AnyUp", "AnyDown") -- Ensure it accepts clicks
@@ -526,9 +555,11 @@ local function create_hammer_popup()
             local cur, max = GetInventoryItemDurability(currentTargetSlot)
             local durStr = (cur and max and max > 0) and string.format(" (%d%%)", math_floor((cur / max) * 100)) or ""
             local targetExpac = get_item_expansion(targetLink)
-            local targetExpacName = (targetExpac and EXPANSION_NAMES[targetExpac]) or (targetExpac and ("Expac " .. targetExpac))
+            local targetExpacName = (targetExpac and EXPANSION_NAMES[targetExpac]) or
+            (targetExpac and ("Expac " .. targetExpac))
             local expacSuffix = targetExpacName and (" [" .. targetExpacName .. "]") or ""
-            tip:AddLine("next target: " .. (targetLink or ("Slot " .. currentTargetSlot)) .. durStr .. expacSuffix, 1, 1, 1)
+            tip:AddLine("next target: " .. (targetLink or ("Slot " .. currentTargetSlot)) .. durStr .. expacSuffix, 1, 1,
+                1)
         end
 
         local damagedCount = 0
@@ -624,7 +655,8 @@ local function create_hammer_popup()
             label = "repair hammer",
             preferredPoint = "CENTER",
             getPoint = function()
-                local defaultPos = (sfui.config and sfui.config.masterHammer and sfui.config.masterHammer.defaultPosition) or { x = 0, y = 120 }
+                local defaultPos = (sfui.config and sfui.config.masterHammer and sfui.config.masterHammer.defaultPosition) or
+                { x = 0, y = 120 }
                 local x = (SfuiDB and SfuiDB.repairIconX) or defaultPos.x
                 local y = (SfuiDB and SfuiDB.repairIconY) or defaultPos.y
                 return "CENTER", UIParent, "CENTER", x, y
@@ -643,7 +675,8 @@ local function create_hammer_popup()
                 end
             end,
             resetPosition = function()
-                local defaultPos = (sfui.config and sfui.config.masterHammer and sfui.config.masterHammer.defaultPosition) or { x = 0, y = 120 }
+                local defaultPos = (sfui.config and sfui.config.masterHammer and sfui.config.masterHammer.defaultPosition) or
+                { x = 0, y = 120 }
                 if SfuiDB then
                     SfuiDB.repairIconX = defaultPos.x
                     SfuiDB.repairIconY = defaultPos.y
@@ -702,7 +735,8 @@ function sfui.hammer.toggle_test_popup(enable)
     local popup = create_hammer_popup()
     if testModeActive then
         local _, _, hammerIcon = sfui.hammer.has_repair_hammer()
-        local fallbackIcon = (C_Item and C_Item.GetItemIconByID and (C_Item.GetItemIconByID(238020) or C_Item.GetItemIconByID(225660) or C_Item.GetItemIconByID(198254))) or 134376
+        local fallbackIcon = sfui.items.get_item_icon(238020) or sfui.items.get_item_icon(225660) or
+        sfui.items.get_item_icon(198254) or 134376
         popup.icon:SetTexture(hammerIcon or fallbackIcon)
         popup:SetAttribute("type", nil)
         popup:SetAttribute("macrotext", nil)
@@ -788,7 +822,7 @@ function sfui.hammer.update_hammer_popup()
         popup:SetAttribute("type", "macro")
         popup:SetAttribute("macrotext", macro)
 
-        local activeIcon = (targetHammerItemID and C_Item.GetItemIconByID and C_Item.GetItemIconByID(targetHammerItemID)) or hammerIcon
+        local activeIcon = (targetHammerItemID and sfui.items.get_item_icon(targetHammerItemID)) or hammerIcon
         if activeIcon then popup.icon:SetTexture(activeIcon) end
 
         if popup.text then
@@ -867,31 +901,39 @@ function sfui.hammer.print_hammer_status(debugMode)
                     damagedSlots = damagedSlots + 1
                     local eligible, reason, itemExpac, itemHammerID = check_repair_eligibility_detail(slot, true)
                     local isBelow = (pct <= threshold)
-                    local expacName = (itemExpac and EXPANSION_NAMES[itemExpac]) or (itemExpac and ("expac " .. itemExpac)) or "unknown"
+                    local expacName = (itemExpac and EXPANSION_NAMES[itemExpac]) or
+                    (itemExpac and ("expac " .. itemExpac)) or "unknown"
                     local expacTag = string.format("|cff888888[%s]|r", expacName)
 
                     if eligible and isBelow then
                         eligibleDamaged = eligibleDamaged + 1
-                        p(string.format("    - slot %d: %s %s at %d%% |cff00ff00[eligible]|r (%s)", slot, link, expacTag, pct, reason or "ok"))
+                        p(string.format("    - slot %d: %s %s at %d%% |cff00ff00[eligible]|r (%s)", slot, link, expacTag,
+                            pct, reason or "ok"))
                     elseif eligible and not isBelow then
-                        p(string.format("    - slot %d: %s %s at %d%% (above threshold %d%%, %s)", slot, link, expacTag, pct, threshold, reason or "ok"))
+                        p(string.format("    - slot %d: %s %s at %d%% (above threshold %d%%, %s)", slot, link, expacTag,
+                            pct, threshold, reason or "ok"))
                     else
-                        p(string.format("    - slot %d: %s %s at %d%% |cffff6666[ineligible]|r (%s)", slot, link, expacTag, pct, reason or "perk missing or ineligible"))
+                        p(string.format("    - slot %d: %s %s at %d%% |cffff6666[ineligible]|r (%s)", slot, link,
+                            expacTag, pct, reason or "perk missing or ineligible"))
                     end
 
                     if debugMode and cfgs then
                         local _, _, _, equipLoc, _, classID, subClassID = sfui.common.get_item_instant_info(link)
-                        local hammerConfig = itemHammerID and sfui.config.masterHammer and sfui.config.masterHammer[itemHammerID]
+                        local hammerConfig = itemHammerID and sfui.config.masterHammer and
+                        sfui.config.masterHammer[itemHammerID]
                         if not hammerConfig and prim then
                             hammerConfig = prim.config
                         end
-                        local nodeID = hammerConfig and hammerConfig.nodes and (classID == 2 and hammerConfig.nodes[subClassID] or (classID == 4 and (subClassID == 6 and hammerConfig.nodes["SHIELD"] or (subClassID == 4 and ARMOR_LOC_MAP[equipLoc] and hammerConfig.nodes[ARMOR_LOC_MAP[equipLoc]]))))
+                        local nodeID = hammerConfig and hammerConfig.nodes and
+                        (classID == 2 and hammerConfig.nodes[subClassID] or (classID == 4 and (subClassID == 6 and hammerConfig.nodes["SHIELD"] or (subClassID == 4 and ARMOR_LOC_MAP[equipLoc] and hammerConfig.nodes[ARMOR_LOC_MAP[equipLoc]]))))
                         if nodeID then
                             for _, cID in ipairs(cfgs) do
                                 local nInfo = C_Traits and C_Traits.GetNodeInfo and C_Traits.GetNodeInfo(cID, nodeID)
                                 if nInfo then
-                                    p(string.format("      cfg %d: curRank=%s, actRank=%s, purRank=%s, actEntryRank=%s, maxRanks=%s",
-                                        cID, tostring(nInfo.currentRank), tostring(nInfo.activeRank), tostring(nInfo.ranksPurchased),
+                                    p(string.format(
+                                        "      cfg %d: curRank=%s, actRank=%s, purRank=%s, actEntryRank=%s, maxRanks=%s",
+                                        cID, tostring(nInfo.currentRank), tostring(nInfo.activeRank),
+                                        tostring(nInfo.ranksPurchased),
                                         tostring(nInfo.activeEntry and nInfo.activeEntry.rank), tostring(nInfo.maxRanks)))
                                 end
                             end

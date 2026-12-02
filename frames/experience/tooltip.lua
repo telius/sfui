@@ -57,14 +57,15 @@ function tooltip.OnEnter(anchorFrame, explicitMode)
         -- Progress details
         local curStr = data.FormatCommas(rep.current)
         local maxStr = data.FormatCommas(rep.max)
-        tip:AddDoubleLine("standing progress:", string_format("%s / %s (%.1f%%)", curStr, maxStr, rep.percent), 0.85, 0.85, 0.85, 1, 1, 1)
-        tip:AddDoubleLine("remaining to next:", string_format("%s", data.FormatCommas(rep.remaining)), 0.85, 0.85, 0.85, 1, 0.8, 0.2)
+        tip:AddDoubleLine("standing progress:", string_format("%s / %s (%.1f%%)", curStr, maxStr, rep.percent), 0.85,
+            0.85, 0.85, 1, 1, 1)
+        tip:AddDoubleLine("remaining to next:", string_format("%s", data.FormatCommas(rep.remaining)), 0.85, 0.85, 0.85,
+            1, 0.8, 0.2)
 
         if rep.hasRewardPending then
             tip:AddLine(" ")
             tip:AddLine("paragon reward ready to claim!", 0.2, 1.0, 0.2)
         end
-
     else
         -- Experience Mode
         local xp = data.GetXPData()
@@ -73,44 +74,54 @@ function tooltip.OnEnter(anchorFrame, explicitMode)
         local session = data.GetSessionStats(xp.remaining)
 
         local _, className = UnitClass("player")
-        local classColor = (_G.RAID_CLASS_COLORS and className and _G.RAID_CLASS_COLORS[className]) or { r = 0.6, g = 0.2, b = 1.0 }
+        local r, g, b = sfui.colors.get_class_color(className)
 
         -- Title line
         local titleStr = string_format("level %d", xp.level)
         if xp.isMaxLevel then
             titleStr = string_format("level %d (max level)", xp.level)
         end
-        tip:AddDoubleLine(titleStr, className and className:lower() or "player", classColor.r, classColor.g, classColor.b, classColor.r, classColor.g, classColor.b)
+        tip:AddDoubleLine(titleStr, className and className:lower() or "player", r, g, b, r, g, b)
         tip:AddLine(" ")
 
         -- Progress
         local curStr = data.FormatCommas(xp.current)
         local maxStr = data.FormatCommas(xp.max)
-        tip:AddDoubleLine("current progress:", string_format("%s / %s (%.1f%%)", curStr, maxStr, xp.percent), 0.85, 0.85, 0.85, 1, 1, 1)
-        tip:AddDoubleLine("remaining to level:", string_format("%s", data.FormatCommas(xp.remaining)), 0.85, 0.85, 0.85, 1, 0.82, 0.2)
+        tip:AddDoubleLine("current progress:", string_format("%s / %s (%.1f%%)", curStr, maxStr, xp.percent), 0.85, 0.85,
+            0.85, 1, 1, 1)
+        tip:AddDoubleLine("remaining to level:", string_format("%s", data.FormatCommas(xp.remaining)), 0.85, 0.85, 0.85,
+            1, 0.82, 0.2)
 
         -- Rested bonus
         if rested.isRested then
-            tip:AddDoubleLine("rested bonus:", string_format("%s (+%.1f%%)", data.FormatCommas(rested.restedXP), rested.restedPercent), 0.85, 0.85, 0.85, 0.2, 0.85, 1.0)
+            tip:AddDoubleLine("rested bonus:",
+                string_format("%s (+%.1f%%)", data.FormatCommas(rested.restedXP), rested.restedPercent), 0.85, 0.85, 0.85,
+                0.2, 0.85, 1.0)
         end
 
         -- Completed quests in log
         if quest.completedCount > 0 then
             tip:AddLine(" ")
-            tip:AddDoubleLine(string_format("completed quests (%d):", quest.completedCount), string_format("+%s (+%.1f%%)", data.FormatCommas(quest.totalQuestXP), quest.questPercent), 0.85, 0.85, 0.85, 1.0, 0.75, 0.2)
+            tip:AddDoubleLine(string_format("completed quests (%d):", quest.completedCount),
+                string_format("+%s (+%.1f%%)", data.FormatCommas(quest.totalQuestXP), quest.questPercent), 0.85, 0.85,
+                0.85, 1.0, 0.75, 0.2)
             local projectedTotal = math.min(xp.max, xp.current + quest.totalQuestXP)
             local projectedPct = math.min(100, (projectedTotal / xp.max) * 100)
-            tip:AddDoubleLine("after turn-ins:", string_format("%s / %s (%.1f%%)", data.FormatCommas(projectedTotal), maxStr, projectedPct), 0.75, 0.75, 0.75, 0.9, 0.9, 0.9)
+            tip:AddDoubleLine("after turn-ins:",
+                string_format("%s / %s (%.1f%%)", data.FormatCommas(projectedTotal), maxStr, projectedPct), 0.75, 0.75,
+                0.75, 0.9, 0.9, 0.9)
         end
 
         -- Session Analytics
         tip:AddLine(" ")
         tip:AddLine("session analytics", 0.6, 0.6, 0.6)
         tip:AddDoubleLine("session duration:", data.FormatTime(session.sessionTime), 0.85, 0.85, 0.85, 1, 1, 1)
-        tip:AddDoubleLine("xp gained this session:", string_format("+%s", data.FormatCommas(session.sessionXP)), 0.85, 0.85, 0.85, 0.3, 1.0, 0.3)
+        tip:AddDoubleLine("xp gained this session:", string_format("+%s", data.FormatCommas(session.sessionXP)), 0.85,
+            0.85, 0.85, 0.3, 1.0, 0.3)
 
         if session.xpHour > 0 then
-            tip:AddDoubleLine("session rate:", string_format("%s xp/hr", data.FormatCommas(session.xpHour)), 0.85, 0.85, 0.85, 0.3, 1.0, 0.8)
+            tip:AddDoubleLine("session rate:", string_format("%s xp/hr", data.FormatCommas(session.xpHour)), 0.85, 0.85,
+                0.85, 0.3, 1.0, 0.8)
         end
 
         if session.ttlSeconds then
@@ -118,7 +129,9 @@ function tooltip.OnEnter(anchorFrame, explicitMode)
         end
 
         if session.killsToLevel then
-            tip:AddDoubleLine("estimated mob kills:", string_format("~%d kills (avg %s xp)", session.killsToLevel, data.FormatNumber(session.averageKillXP)), 0.85, 0.85, 0.85, 0.85, 0.85, 0.85)
+            tip:AddDoubleLine("estimated mob kills:",
+                string_format("~%d kills (avg %s xp)", session.killsToLevel, data.FormatNumber(session.averageKillXP)),
+                0.85, 0.85, 0.85, 0.85, 0.85, 0.85)
         end
     end
 
@@ -192,7 +205,8 @@ function tooltip.ShareToChat(explicitMode)
 
         local parts = {}
         table.insert(parts, string_format("sfui: level %d %s", xp.level, className and className:lower() or "character"))
-        table.insert(parts, string_format("%s/%s (%.1f%%)", data.FormatNumber(xp.current), data.FormatNumber(xp.max), xp.percent))
+        table.insert(parts,
+            string_format("%s/%s (%.1f%%)", data.FormatNumber(xp.current), data.FormatNumber(xp.max), xp.percent))
 
         if rested.isRested then
             table.insert(parts, string_format("rested: +%s", data.FormatNumber(rested.restedXP)))

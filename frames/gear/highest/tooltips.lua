@@ -23,39 +23,32 @@ sfui.highest.GetScanTooltip = GetScanTooltip
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Caches
 -- ══════════════════════════════════════════════════════════════════════════════
-sfui.highest.embellishCache = sfui.highest.embellishCache or {}
-local embellishCache = sfui.highest.embellishCache
-local embellishCacheCount = 0
 local EMBELLISH_CACHE_MAX = 1500
+local embellishBoundedCache = sfui.pool.create_bounded_cache(EMBELLISH_CACHE_MAX)
+sfui.highest.embellishCache = embellishBoundedCache.data
+local embellishCache = embellishBoundedCache.data
 
-sfui.highest.pvpIlvlCache = sfui.highest.pvpIlvlCache or {}
-local pvpIlvlCache = sfui.highest.pvpIlvlCache
-local pvpIlvlCacheCount = 0
 local PVP_CACHE_MAX = 800
+local pvpIlvlBoundedCache = sfui.pool.create_bounded_cache(PVP_CACHE_MAX)
+sfui.highest.pvpIlvlCache = pvpIlvlBoundedCache.data
+local pvpIlvlCache = pvpIlvlBoundedCache.data
 
 sfui.highest.boeAttemptedAt = sfui.highest.boeAttemptedAt or {}
 local boeAttemptedAt = sfui.highest.boeAttemptedAt
 
 function sfui.highest.pvpCacheSet(link, val)
-    if not pvpIlvlCache[link] then
-        pvpIlvlCacheCount = pvpIlvlCacheCount + 1
-        if pvpIlvlCacheCount > PVP_CACHE_MAX then
-            wipe(pvpIlvlCache)
-            pvpIlvlCacheCount = 1
-        end
-    end
-    pvpIlvlCache[link] = val
+    pvpIlvlBoundedCache:Set(link, val)
 end
 
 function sfui.highest.ClearCache()
-    if sfui.highest.validationCache then
+    if sfui.highest.ClearValidationCache then
+        sfui.highest.ClearValidationCache()
+    elseif sfui.highest.validationCache then
         wipe(sfui.highest.validationCache)
         sfui.highest.validationCacheCount = 0
     end
-    wipe(embellishCache)
-    embellishCacheCount = 0
-    wipe(pvpIlvlCache)
-    pvpIlvlCacheCount = 0
+    embellishBoundedCache:Wipe()
+    pvpIlvlBoundedCache:Wipe()
     wipe(boeAttemptedAt)
     if sfui.common and sfui.common.clear_item_stats_cache then
         sfui.common.clear_item_stats_cache()
@@ -67,6 +60,7 @@ function sfui.highest.ClearCache()
         sfui.highest.InvalidateResistSummaryCache()
     end
 end
+
 sfui.highest.ClearValidationCache = sfui.highest.ClearCache
 
 -- ══════════════════════════════════════════════════════════════════════════════
@@ -129,7 +123,8 @@ local function CanPlayerUseItem(itemLink, itemID, ignorePlayerLevel)
     end
 
     if itemLink then
-        local futureArmorSubName = (ignorePlayerLevel and not sfui.isRetail) and getFutureArmorSubclassName(itemLink, itemID) or nil
+        local futureArmorSubName = (ignorePlayerLevel and not sfui.isRetail) and
+        getFutureArmorSubclassName(itemLink, itemID) or nil
         if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
             local tData = C_TooltipInfo.GetHyperlink(itemLink)
             if tData and tData.lines then
@@ -156,30 +151,28 @@ local function CanPlayerUseItem(itemLink, itemID, ignorePlayerLevel)
                 end
             end
         else
-            local tip, tipName = GetScanTooltip()
-            if tip then
+            local blocked = sfui.common.scan_tooltip_lines(function(tip)
                 tip:SetHyperlink(itemLink)
-                local numLines = tip:NumLines() or 0
-                for i = 1, numLines do
-                    local fsL = _G[tipName .. "TextLeft" .. i]
-                    if fsL then
-                        local r, g, b = fsL:GetTextColor()
-                        if r and g and b and r > 0.85 and g < 0.25 and b < 0.25 then
-                            if not isRedTooltipLineExempt(fsL:GetText(), ignorePlayerLevel, futureArmorSubName) then
-                                return false
-                            end
-                        end
-                    end
-                    local fsR = _G[tipName .. "TextRight" .. i]
-                    if fsR then
-                        local r, g, b = fsR:GetTextColor()
-                        if r and g and b and r > 0.85 and g < 0.25 and b < 0.25 then
-                            if not isRedTooltipLineExempt(fsR:GetText(), ignorePlayerLevel, futureArmorSubName) then
-                                return false
-                            end
+            end, function(_, _, _, fsL, fsR)
+                if fsL then
+                    local r, g, b = fsL:GetTextColor()
+                    if r and g and b and r > 0.85 and g < 0.25 and b < 0.25 then
+                        if not isRedTooltipLineExempt(fsL:GetText(), ignorePlayerLevel, futureArmorSubName) then
+                            return true
                         end
                     end
                 end
+                if fsR then
+                    local r, g, b = fsR:GetTextColor()
+                    if r and g and b and r > 0.85 and g < 0.25 and b < 0.25 then
+                        if not isRedTooltipLineExempt(fsR:GetText(), ignorePlayerLevel, futureArmorSubName) then
+                            return true
+                        end
+                    end
+                end
+            end)
+            if blocked then
+                return false
             end
         end
     end
@@ -210,7 +203,8 @@ local function GetWeaponDPS(itemData)
                 local left = line.leftText
                 if left and type(left) == "string" then
                     local clean = sfui.common.strip_colors(left, true)
-                    local m = clean:match("%(([%d%.,]+)%s+[Dd][Aa][Mm][Aa][Gg][Ee]%s+[Pp][Ee][Rr]%s+[Ss][Ee][Cc][Oo][Nn][Dd]%)")
+                    local m = clean:match(
+                        "%(([%d%.,]+)%s+[Dd][Aa][Mm][Aa][Gg][Ee]%s+[Pp][Ee][Rr]%s+[Ss][Ee][Cc][Oo][Nn][Dd]%)")
                         or clean:match("([%d%.,]+)%s+[Dd][Aa][Mm][Aa][Gg][Ee]%s+[Pp][Ee][Rr]%s+[Ss][Ee][Cc][Oo][Nn][Dd]")
                         or clean:match("%(([%d%.,]+)%s+[Dd][Pp][Ss]%)")
                         or clean:match("([%d%.,]+)%s+[Dd][Pp][Ss]")
@@ -283,12 +277,7 @@ local function HasEmbellishment(itemData)
         end
     end
 
-    if embellishCacheCount >= EMBELLISH_CACHE_MAX then
-        wipe(embellishCache)
-        embellishCacheCount = 0
-    end
-    embellishCacheCount = embellishCacheCount + 1
-    embellishCache[link] = isEmbellished
+    embellishBoundedCache:Set(link, isEmbellished)
     return isEmbellished
 end
 sfui.highest.HasEmbellishment = HasEmbellishment
@@ -397,7 +386,8 @@ local function DoesRogueUseBackstab(specID)
         local isRogue = (specID == 1488 or (specID >= 14881 and specID <= 14883) or specID == 259 or specID == 260 or specID == 261)
         if isRogue then return true end
     end
-    local classFilename = (sfui.talents and sfui.talents.get_player_class and sfui.talents.get_player_class()) or (UnitClass and select(2, UnitClass("player")))
+    local classFilename = (sfui.talents and sfui.talents.get_player_class and sfui.talents.get_player_class()) or
+    (UnitClass and select(2, UnitClass("player")))
     return classFilename == "ROGUE"
 end
 sfui.highest.DoesRogueUseBackstab = DoesRogueUseBackstab
@@ -406,7 +396,8 @@ sfui.common.does_rogue_use_backstab = DoesRogueUseBackstab
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Item Soulbound Verification
 -- ══════════════════════════════════════════════════════════════════════════════
-local C_Container_GetContainerItemInfo = (_G.C_Container and _G.C_Container.GetContainerItemInfo) or _G.GetContainerItemInfo
+local C_Container_GetContainerItemInfo = (_G.C_Container and _G.C_Container.GetContainerItemInfo) or
+_G.GetContainerItemInfo
 
 local function IsBagItemBound(bag, slot)
     if not bag or not slot then return true end
@@ -433,24 +424,20 @@ local function IsBagItemBound(bag, slot)
             end
         end
     else
-        local tip, tipName = GetScanTooltip()
-        if tip then
+        return sfui.common.scan_tooltip_lines(function(tip)
             if tip.SetBagItem then
                 tip:SetBagItem(bag, slot)
             end
-            for i = 1, tip:NumLines() do
-                local line = _G[tipName .. "TextLeft" .. i]
-                local t = line and line:GetText()
-                if t then
-                    if t:find(_G.ITEM_SOULBOUND or "Soulbound")
-                        or t:find(_G.ITEM_BNETACCOUNTBOUND or "Account")
-                        or t:find(_G.ITEM_BIND_TO_ACCOUNT or "Binds to account")
-                        or t:find(_G.ITEM_BIND_TO_BNETACCOUNT or "Binds to Battle.net account") then
-                        return true
-                    end
-                end
+        end, function(t)
+            if t ~= "" and (
+                    t:find(_G.ITEM_SOULBOUND or "Soulbound")
+                    or t:find(_G.ITEM_BNETACCOUNTBOUND or "Account")
+                    or t:find(_G.ITEM_BIND_TO_ACCOUNT or "Binds to account")
+                    or t:find(_G.ITEM_BIND_TO_BNETACCOUNT or "Binds to Battle.net account")
+                ) then
+                return true
             end
-        end
+        end)
     end
     return false
 end

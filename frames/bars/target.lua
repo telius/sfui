@@ -1,10 +1,10 @@
 local addonName, addon = ...
-sfui = sfui or {}
-sfui.target = sfui.target or {}
+sfui                   = sfui or {}
+sfui.target            = sfui.target or {}
 
-local g      = sfui.config
-local common = sfui.common
-local cfg    = (g and g.targetBar) or {}
+local g                = sfui.config
+local common           = sfui.common
+local cfg              = (g and g.targetBar) or {}
 
 -- ─── Client Gate ─────────────────────────────────────────────────────────────
 -- Per requirement: Camelot / Classic only, do not load or execute on Retail
@@ -13,41 +13,41 @@ if not (sfui.isCamelot or sfui.isClassic or (sfui.compat and (sfui.compat.is_cam
 end
 
 -- ─── Localized Globals ───────────────────────────────────────────────────────
-local CreateFrame                  = _G.CreateFrame
-local UIParent                     = _G.UIParent
-local InCombatLockdown             = _G.InCombatLockdown
-local UnitExists                   = _G.UnitExists
-local UnitIsDeadOrGhost            = _G.UnitIsDeadOrGhost
-local UnitIsConnected              = _G.UnitIsConnected
-local UnitHealth                   = _G.UnitHealth
-local UnitHealthMax                = _G.UnitHealthMax
-local UnitPower                    = _G.UnitPower
-local UnitPowerMax                 = _G.UnitPowerMax
-local UnitPowerType                = _G.UnitPowerType
-local UnitName                     = _G.UnitName
-local UnitLevel                    = _G.UnitLevel
-local UnitIsPlayer                 = _G.UnitIsPlayer
-local UnitClass                    = _G.UnitClass
-local UnitReaction                 = _G.UnitReaction
-local UnitIsTapDenied              = _G.UnitIsTapDenied
-local UnitPlayerControlled         = _G.UnitPlayerControlled
-local UnitGetIncomingHeals         = _G.UnitGetIncomingHeals
-local UnitGetTotalAbsorbs          = _G.UnitGetTotalAbsorbs
-local GetCreatureDifficultyColor   = _G.GetCreatureDifficultyColor
-local PowerBarColor                = _G.PowerBarColor
-local RAID_CLASS_COLORS            = _G.RAID_CLASS_COLORS
-local IsShiftKeyDown               = _G.IsShiftKeyDown
-local type                         = _G.type
-local math_floor                   = math.floor
-local UnitIsFriend                 = _G.UnitIsFriend
-local UnitIsUnit                   = _G.UnitIsUnit
-local UnitClassification           = _G.UnitClassification
-local GetRaidTargetIndex           = _G.GetRaidTargetIndex
-local SetRaidTargetIconTexture     = _G.SetRaidTargetIconTexture
-local GameTooltip                  = sfui.common.get_tooltip()
-local issecretvalue = sfui.common.issecretvalue
-local GetUnitName                  = _G.GetUnitName
-local NameUtil                     = _G.NameUtil
+local CreateFrame                = _G.CreateFrame
+local UIParent                   = _G.UIParent
+local InCombatLockdown           = _G.InCombatLockdown
+local UnitExists                 = _G.UnitExists
+local UnitIsDeadOrGhost          = _G.UnitIsDeadOrGhost
+local UnitIsConnected            = _G.UnitIsConnected
+local UnitHealth                 = _G.UnitHealth
+local UnitHealthMax              = _G.UnitHealthMax
+local UnitPower                  = _G.UnitPower
+local UnitPowerMax               = _G.UnitPowerMax
+local UnitPowerType              = _G.UnitPowerType
+local UnitName                   = _G.UnitName
+local UnitLevel                  = _G.UnitLevel
+local UnitIsPlayer               = _G.UnitIsPlayer
+local UnitClass                  = _G.UnitClass
+local UnitReaction               = _G.UnitReaction
+local UnitIsTapDenied            = _G.UnitIsTapDenied
+local UnitPlayerControlled       = _G.UnitPlayerControlled
+local UnitGetIncomingHeals       = _G.UnitGetIncomingHeals
+local UnitGetTotalAbsorbs        = _G.UnitGetTotalAbsorbs
+local GetCreatureDifficultyColor = _G.GetCreatureDifficultyColor
+local PowerBarColor              = _G.PowerBarColor
+local RAID_CLASS_COLORS          = _G.RAID_CLASS_COLORS
+local IsShiftKeyDown             = _G.IsShiftKeyDown
+local type                       = _G.type
+local math_floor                 = math.floor
+local UnitIsFriend               = _G.UnitIsFriend
+local UnitIsUnit                 = _G.UnitIsUnit
+local UnitClassification         = _G.UnitClassification
+local GetRaidTargetIndex         = _G.GetRaidTargetIndex
+local SetRaidTargetIconTexture   = _G.SetRaidTargetIconTexture
+local GameTooltip                = sfui.common.get_tooltip()
+local issecretvalue              = sfui.common.issecretvalue
+local GetUnitName                = _G.GetUnitName
+local NameUtil                   = _G.NameUtil
 
 -- ─── Secure Unit Watch Helpers ───────────────────────────────────────────────
 local function SafeRegisterUnitWatch(frame)
@@ -144,10 +144,10 @@ local function GetTargetHealthColor()
                         return cc.r, cc.g, cc.b, true
                     end
                 end
-            elseif RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] then
-                local c = RAID_CLASS_COLORS[class]
-                cachedHealthR, cachedHealthG, cachedHealthB = c.r, c.g, c.b
-                return c.r, c.g, c.b, false
+            elseif class then
+                local r, g, b = sfui.colors.get_class_color(class)
+                cachedHealthR, cachedHealthG, cachedHealthB = r, g, b
+                return r, g, b, false
             end
         end
     end
@@ -200,7 +200,8 @@ end
 
 -- ─── Native AuraContainer vs Classic Era Aura Container ──────────────────────
 local HAS_NATIVE_AURA_CONTAINER = (_G.CustomAuraContainerLayoutDefaults ~= nil)
-    or (_G.C_XMLUtil ~= nil and _G.C_XMLUtil.GetTemplateInfo ~= nil and _G.C_XMLUtil.GetTemplateInfo("CustomAuraContainerTemplate") ~= nil)
+    or
+    (_G.C_XMLUtil ~= nil and _G.C_XMLUtil.GetTemplateInfo ~= nil and _G.C_XMLUtil.GetTemplateInfo("CustomAuraContainerTemplate") ~= nil)
 
 local CLASSIC_DEBUFF_COLORS = {
     Magic   = { 0.20, 0.60, 1.00 },
@@ -330,7 +331,8 @@ local function CreateClassicAuraContainer(name, parent, unit, filter, maxCount, 
         local shown = 0
         local auraIndex = 1
         while shown < maxCount do
-            local hasAura, icon, applications, dispelName, duration, expirationTime = GetClassicAuraByIndex(unit, auraIndex, filter)
+            local hasAura, icon, applications, dispelName, duration, expirationTime = GetClassicAuraByIndex(unit,
+                auraIndex, filter)
             if not hasAura then
                 break
             end
@@ -356,7 +358,8 @@ local function CreateClassicAuraContainer(name, parent, unit, filter, maxCount, 
             end
 
             if isDebuff and btn.border then
-                local col = (not issecretvalue(dispelName) and dispelName and CLASSIC_DEBUFF_COLORS[dispelName]) or CLASSIC_DEBUFF_COLORS.None
+                local col = (not issecretvalue(dispelName) and dispelName and CLASSIC_DEBUFF_COLORS[dispelName]) or
+                CLASSIC_DEBUFF_COLORS.None
                 btn.border:SetVertexColor(col[1], col[2], col[3], 1)
             end
 
@@ -447,7 +450,8 @@ local function InitializeDebuffButton(frame)
     cd:SetHideCountdownNumbers(true)
     frame:SetDurationCooldown(cd)
 
-    local dispelStyle = (_G.Enum and _G.Enum.CustomAuraButtonDispelTypeTextureStyle and _G.Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset) or 3
+    local dispelStyle = (_G.Enum and _G.Enum.CustomAuraButtonDispelTypeTextureStyle and _G.Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset) or
+    3
     frame:AddDispelTypeTexture(border, {
         showWhenHarmful = true,
         showWithoutDispelType = true,
@@ -487,11 +491,13 @@ ApplyTargetStyle = function(hBar, lFrame)
     if not hBar or not hBar.backdrop then return end
 
     local isCamelot = sfui.theme and sfui.theme.IsCamelotActive and sfui.theme.IsCamelotActive()
-    local hasNameplateAtlas = sfui.theme and sfui.theme.HasAtlas and sfui.theme.HasAtlas("UI-HUD-CoolDownManager-Selected-yellow")
+    local hasNameplateAtlas = sfui.theme and sfui.theme.HasAtlas and
+    sfui.theme.HasAtlas("UI-HUD-CoolDownManager-Selected-yellow")
     local useCamelotArtwork = isCamelot and hasNameplateAtlas
 
     local bd = hBar.backdrop
-    local pal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or (sfui.config and sfui.config.appearance) or {}
+    local pal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or
+    (sfui.config and sfui.config.appearance) or {}
     local bgCol = pal.backdropColor or { 0.05, 0.05, 0.05, 0.85 }
     local bdCol = pal.borderColor or { 0, 0, 0, 1 }
 
@@ -579,8 +585,10 @@ ApplyTargetStyle = function(hBar, lFrame)
         if lFrame then
             lFrame:ClearAllPoints()
             lFrame:SetPoint("LEFT", bd, "RIGHT", 2, 0)
-            local barH = (SfuiDB and SfuiDB.targetBar_height) or (sfui.config and sfui.config.targetBar and sfui.config.targetBar.height) or 13
-            local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or 1
+            local barH = (SfuiDB and SfuiDB.targetBar_height) or
+            (sfui.config and sfui.config.targetBar and sfui.config.targetBar.height) or 13
+            local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or
+            1
             lFrame:SetSize(24, barH + pad * 2)
 
             if lFrame.SetBackdrop then
@@ -616,8 +624,10 @@ ApplyTargetStyle = function(hBar, lFrame)
 
     -- Symmetrical container width matching health bar backdrop
     if targetContainer and not (_G.InCombatLockdown and _G.InCombatLockdown()) then
-        local barW = (SfuiDB and SfuiDB.targetBar_width) or (sfui.config and sfui.config.targetBar and sfui.config.targetBar.width) or 230
-        local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or 1
+        local barW = (SfuiDB and SfuiDB.targetBar_width) or
+        (sfui.config and sfui.config.targetBar and sfui.config.targetBar.width) or 230
+        local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or
+        1
         targetContainer:SetWidth(barW + pad * 2)
     end
 
@@ -636,7 +646,8 @@ ApplyTargetPosition = function()
 
     local savedPos = SfuiDB and SfuiDB.targetBar_pos
     if savedPos and savedPos.isCustom and savedPos.point then
-        targetContainer:SetPoint(savedPos.point, UIParent, savedPos.relPoint or savedPos.point, savedPos.x or 0, savedPos.y or 0)
+        targetContainer:SetPoint(savedPos.point, UIParent, savedPos.relPoint or savedPos.point, savedPos.x or 0,
+            savedPos.y or 0)
     else
         local tCfg = (sfui.config and sfui.config.targetBar) or cfg
         local pos = (tCfg and tCfg.pos) or { point = "TOP", x = 0, y = -35 }
@@ -798,7 +809,8 @@ local function UpdateTargetHealth()
         absorbBar:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 0, 0)
         local absorbAmount = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs("target")) or 0
         absorbBar:SetValue(absorbAmount)
-        local absorbColor = SfuiDB and SfuiDB.absorbBarColor or (sfui.config and sfui.config.healthBar and sfui.config.healthBar.absorbBarColor)
+        local absorbColor = SfuiDB and SfuiDB.absorbBarColor or
+        (sfui.config and sfui.config.healthBar and sfui.config.healthBar.absorbBarColor)
         if absorbColor then
             absorbBar:SetStatusBarColor(common.unpack_color(absorbColor))
         else
@@ -826,7 +838,8 @@ UpdateTargetLevel = function()
     local classification = UnitClassification and UnitClassification("target")
 
     local isCamelot = sfui.theme and sfui.theme.IsCamelotActive and sfui.theme.IsCamelotActive()
-    local hasNameplateAtlas = sfui.theme and sfui.theme.HasAtlas and sfui.theme.HasAtlas("ui-hud-nameplates-levelindicator-skull")
+    local hasNameplateAtlas = sfui.theme and sfui.theme.HasAtlas and
+    sfui.theme.HasAtlas("ui-hud-nameplates-levelindicator-skull")
     local useCamelotSkull = isCamelot and hasNameplateAtlas
 
     if isLvlSecret then
@@ -1056,12 +1069,12 @@ local HARM_SPELLS_BY_CLASS = {
         "Heroic Throw", "Taunt", "Shoot", "Throw", "Hamstring", "Rend", "Heroic Strike",
     },
     PALADIN = {
-        20271,  -- Judgement (10-30yd)
-        62124,  -- Hand of Reckoning (30yd)
-        879,    -- Exorcism (30yd)
-        20473,  -- Holy Shock (20-40yd)
-        24275,  -- Hammer of Wrath (30yd)
-        35395,  -- Crusader Strike (melee)
+        20271, -- Judgement (10-30yd)
+        62124, -- Hand of Reckoning (30yd)
+        879,   -- Exorcism (30yd)
+        20473, -- Holy Shock (20-40yd)
+        24275, -- Hammer of Wrath (30yd)
+        35395, -- Crusader Strike (melee)
         "Judgement", "Hand of Reckoning", "Exorcism", "Holy Shock", "Hammer of Wrath", "Crusader Strike",
     },
     HUNTER = {
@@ -1085,16 +1098,16 @@ local HARM_SPELLS_BY_CLASS = {
         "Shoot", "Throw", "Pistol Shot", "Shadowstep", "Blind", "Sinister Strike", "Ambush", "Cheap Shot",
     },
     PRIEST = {
-        589,    -- Shadow Word: Pain (30-40yd)
-        585,    -- Smite (30-40yd)
-        5019,   -- Shoot (30yd)
-        8092,   -- Mind Blast (30yd)
+        589,  -- Shadow Word: Pain (30-40yd)
+        585,  -- Smite (30-40yd)
+        5019, -- Shoot (30yd)
+        8092, -- Mind Blast (30yd)
         "Shadow Word: Pain", "Smite", "Shoot", "Mind Blast",
     },
     DEATHKNIGHT = {
-        45477,  -- Icy Touch (30yd)
-        47541,  -- Death Coil (40yd)
-        49576,  -- Death Grip (30yd)
+        45477, -- Icy Touch (30yd)
+        47541, -- Death Coil (40yd)
+        49576, -- Death Grip (30yd)
         "Icy Touch", "Death Coil", "Death Grip",
     },
     SHAMAN = {
@@ -1105,26 +1118,26 @@ local HARM_SPELLS_BY_CLASS = {
         "Lightning Bolt", "Earth Shock", "Flame Shock",
     },
     MAGE = {
-        133,    -- Fireball (35yd)
-        116,    -- Frostbolt (30-40yd)
-        5143,   -- Arcane Missiles (30-40yd)
-        5019,   -- Shoot (30yd)
+        133,  -- Fireball (35yd)
+        116,  -- Frostbolt (30-40yd)
+        5143, -- Arcane Missiles (30-40yd)
+        5019, -- Shoot (30yd)
         "Fireball", "Frostbolt", "Arcane Missiles", "Shoot",
     },
     WARLOCK = {
-        686,    -- Shadow Bolt (30-40yd)
-        172,    -- Corruption (30-40yd)
-        348,    -- Immolate (30yd)
-        5019,   -- Shoot (30yd)
+        686,  -- Shadow Bolt (30-40yd)
+        172,  -- Corruption (30-40yd)
+        348,  -- Immolate (30yd)
+        5019, -- Shoot (30yd)
         "Shadow Bolt", "Corruption", "Immolate", "Shoot",
     },
     DRUID = {
-        5176,   -- Wrath (30yd)
-        8921,   -- Moonfire (30yd)
-        6795,   -- Growl (30yd / 5-8yd)
-        1822,   -- Rake (5yd melee)
-        1082,   -- Claw (5yd melee)
-        6807,   -- Maul (5yd melee)
+        5176, -- Wrath (30yd)
+        8921, -- Moonfire (30yd)
+        6795, -- Growl (30yd / 5-8yd)
+        1822, -- Rake (5yd melee)
+        1082, -- Claw (5yd melee)
+        6807, -- Maul (5yd melee)
         "Wrath", "Moonfire", "Growl", "Rake", "Claw", "Maul",
     },
     MONK = {
@@ -1148,48 +1161,48 @@ local HARM_SPELLS_BY_CLASS = {
 
 local HELP_SPELLS_BY_CLASS = {
     PALADIN = {
-        635,    -- Holy Light (40yd)
-        19750,  -- Flash of Light (40yd)
-        19740,  -- Blessing of Might (30yd)
-        20217,  -- Blessing of Kings (30yd)
-        1044,   -- Blessing of Freedom (30yd)
+        635,   -- Holy Light (40yd)
+        19750, -- Flash of Light (40yd)
+        19740, -- Blessing of Might (30yd)
+        20217, -- Blessing of Kings (30yd)
+        1044,  -- Blessing of Freedom (30yd)
         "Holy Light", "Flash of Light", "Blessing of Might", "Blessing of Kings", "Blessing of Freedom",
     },
     PRIEST = {
-        2050,   -- Lesser Heal (40yd)
-        2061,   -- Flash Heal (40yd)
-        17,     -- Power Word: Shield (40yd)
-        139,    -- Renew (40yd)
-        2054,   -- Heal (40yd)
+        2050, -- Lesser Heal (40yd)
+        2061, -- Flash Heal (40yd)
+        17,   -- Power Word: Shield (40yd)
+        139,  -- Renew (40yd)
+        2054, -- Heal (40yd)
         "Lesser Heal", "Flash Heal", "Power Word: Shield", "Renew", "Heal",
     },
     DRUID = {
-        5185,   -- Healing Touch (40yd)
-        774,    -- Rejuvenation (40yd)
-        8936,   -- Regrowth (40yd)
-        1126,   -- Mark of the Wild (30yd)
+        5185, -- Healing Touch (40yd)
+        774,  -- Rejuvenation (40yd)
+        8936, -- Regrowth (40yd)
+        1126, -- Mark of the Wild (30yd)
         "Healing Touch", "Rejuvenation", "Regrowth", "Mark of the Wild",
     },
     SHAMAN = {
-        331,    -- Healing Wave (40yd)
-        8004,   -- Lesser Healing Wave (40yd)
-        1064,   -- Chain Heal (40yd)
+        331,  -- Healing Wave (40yd)
+        8004, -- Lesser Healing Wave (40yd)
+        1064, -- Chain Heal (40yd)
         "Healing Wave", "Lesser Healing Wave", "Chain Heal",
     },
     MAGE = {
-        1459,   -- Arcane Intellect (30yd)
-        475,    -- Remove Lesser Curse (30yd)
-        130,    -- Slow Fall (40yd)
+        1459, -- Arcane Intellect (30yd)
+        475,  -- Remove Lesser Curse (30yd)
+        130,  -- Slow Fall (40yd)
         "Arcane Intellect", "Remove Lesser Curse", "Slow Fall",
     },
     WARLOCK = {
-        5697,   -- Unending Breath (30yd)
-        20707,  -- Soulstone (40yd)
+        5697,  -- Unending Breath (30yd)
+        20707, -- Soulstone (40yd)
         "Unending Breath", "Soulstone",
     },
     DEATHKNIGHT = {
-        47541,  -- Death Coil (40yd, friendly undead)
-        61999,  -- Raise Ally (40yd)
+        47541, -- Death Coil (40yd, friendly undead)
+        61999, -- Raise Ally (40yd)
         "Death Coil", "Raise Ally",
     },
     MONK = {
@@ -1204,11 +1217,11 @@ local HELP_SPELLS_BY_CLASS = {
         "Living Flame", "Emerald Blossom",
     },
     HUNTER = {
-        34477,  -- Misdirection (100yd)
+        34477, -- Misdirection (100yd)
         "Misdirection",
     },
     ROGUE = {
-        57934,  -- Tricks of the Trade (100yd)
+        57934, -- Tricks of the Trade (100yd)
         "Tricks of the Trade",
     },
     WARRIOR = {},
@@ -1389,7 +1402,8 @@ local function GetTargetDisplayName()
         if name == "" then return "" end
 
         if surname and not issecretvalue(surname) and surname ~= "" then
-            local sep = (_G.Constants and _G.Constants.CharacterNameSeparatorConsts and _G.Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR) or " "
+            local sep = (_G.Constants and _G.Constants.CharacterNameSeparatorConsts and _G.Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR) or
+            " "
             fullName = name .. sep .. surname
         else
             fullName = name
@@ -1425,7 +1439,8 @@ local function UpdateTargetInfo()
 
     local isDenied = UnitIsTapDenied("target")
     local isPlayerControlled = UnitPlayerControlled("target")
-    local isGrey = not issecretvalue(isDenied) and not issecretvalue(isPlayerControlled) and isDenied and not isPlayerControlled
+    local isGrey = not issecretvalue(isDenied) and not issecretvalue(isPlayerControlled) and isDenied and
+    not isPlayerControlled
     if isGrey ~= lastTapDeniedState then
         lastTapDeniedState = isGrey
         if isGrey then
@@ -1543,14 +1558,14 @@ local function CreateTargetFrame()
         pwrH = 3
         if SfuiDB then SfuiDB.targetBar_powerHeight = 3 end
     end
-    local pad  = (tCfg.backdrop and tCfg.backdrop.padding) or 1
-    local bgCol = (tCfg.backdrop and tCfg.backdrop.color) or { 0, 0, 0, 0.5 }
+    local pad    = (tCfg.backdrop and tCfg.backdrop.padding) or 1
+    local bgCol  = (tCfg.backdrop and tCfg.backdrop.color) or { 0, 0, 0, 0.5 }
     local barTex = GetBarTexture()
 
     -- 1. Main Secure Action Button Container
     -- Matches healthBar backdrop width exactly: barW + pad * 2
     local totalW = barW + pad * 2
-    local f = CreateFrame("Button", "SfuiTargetFrame", UIParent, "SecureActionButtonTemplate")
+    local f      = CreateFrame("Button", "SfuiTargetFrame", UIParent, "SecureActionButtonTemplate")
     f:SetSize(totalW, barH + pwrH + 54)
     f:SetFrameStrata("MEDIUM")
     f:SetClampedToScreen(true)
@@ -1785,7 +1800,7 @@ local function CreateTargetFrame()
         local flowDirLeft  = (_G.AnchorUtil and _G.AnchorUtil.FlowDirection and _G.AnchorUtil.FlowDirection.Left) or -1
         local flowDirDown  = (_G.AnchorUtil and _G.AnchorUtil.FlowDirection and _G.AnchorUtil.FlowDirection.Down) or -1
 
-        buffContainer = CreateFrame("AuraContainer", "SfuiTargetBuffs", f, "CustomAuraContainerTemplate")
+        buffContainer      = CreateFrame("AuraContainer", "SfuiTargetBuffs", f, "CustomAuraContainerTemplate")
         buffContainer:SetUnit("target")
         buffContainer:SetFlowLayoutAnchorPoint("TOPLEFT")
         buffContainer:SetFlowLayoutGrowthDirection(flowDirRight, flowDirDown)
@@ -1823,10 +1838,12 @@ local function CreateTargetFrame()
         })
         debuffContainer:Show()
     else
-        buffContainer = CreateClassicAuraContainer("SfuiTargetBuffs", f, "target", "HELPFUL", maxBuffs, size, spacing, false, false)
+        buffContainer = CreateClassicAuraContainer("SfuiTargetBuffs", f, "target", "HELPFUL", maxBuffs, size, spacing,
+            false, false)
         buffContainer:Show()
 
-        debuffContainer = CreateClassicAuraContainer("SfuiTargetDebuffs", f, "target", "HARMFUL", maxDebuffs, size, spacing, true, true)
+        debuffContainer = CreateClassicAuraContainer("SfuiTargetDebuffs", f, "target", "HARMFUL", maxDebuffs, size,
+            spacing, true, true)
         debuffContainer:Show()
     end
 
@@ -2076,6 +2093,7 @@ function sfui.target_debug_info()
     _targetDebug.dimmed = (lastTargetAlpha ~= nil and lastTargetAlpha < 1.0)
     return _targetDebug
 end
+
 sfui.target.GetDebugInfo = sfui.target_debug_info
 
 if sfui.RegisterModule then

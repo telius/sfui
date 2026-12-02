@@ -109,7 +109,7 @@ local function make_hearthstone_scroll_icon(parent, skinList, x, y)
         updateIcon        = function(tex)
             local toyID = current()
             if toyID then
-                local iconID = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(toyID)
+                local iconID = sfui.items.get_item_icon(toyID)
                 if iconID then tex:SetTexture(iconID) end
             else
                 tex:SetTexture(134414)
@@ -362,7 +362,9 @@ local function build_standard_portals_frame()
             local btn = p.make_toy_icon(portalFrame, toyID, nil, x, y)
             tinsert(portalFrame.refreshable, btn)
             col = col + 1
-            if col >= TOY_ICONS_PER_ROW then col = 0; row = row + 1 end
+            if col >= TOY_ICONS_PER_ROW then
+                col = 0; row = row + 1
+            end
             toyCount = toyCount + 1
         end
 
@@ -378,7 +380,9 @@ local function build_standard_portals_frame()
             local btn = make_hearthstone_scroll_icon(portalFrame, ownedSkins, x, y)
             tinsert(portalFrame.refreshable, btn)
             col = col + 1
-            if col >= TOY_ICONS_PER_ROW then col = 0; row = row + 1 end
+            if col >= TOY_ICONS_PER_ROW then
+                col = 0; row = row + 1
+            end
             toyCount = toyCount + 1
         end
 
@@ -429,7 +433,7 @@ local function build_standard_portals_frame()
 
     if #wormholesKnown > 0 then
         for _, w in ipairs(wormholesKnown) do
-            local icon = C_Item.GetItemIconByID(w.toy)
+            local icon = sfui.items.get_item_icon(w.toy)
             local displayName = w.name
                 :gsub("Wormhole Generator: ", "")
                 :gsub("Wormhole Centrifuge: ", "")

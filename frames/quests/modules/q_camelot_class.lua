@@ -88,15 +88,9 @@ local function GetClassSectionColor(classToken)
     if not classToken or (pClassTok and classToken == pClassTok) then
         return sfui.common.get_class_or_spec_color()
     end
-    if _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[classToken] then
-        local c = _G.RAID_CLASS_COLORS[classToken]
-        return { c.r or 1, c.g or 1, c.b or 1, 1 }
-    end
-    if sfui.common and sfui.common.get_class_color then
-        local r, g, b = sfui.common.get_class_color(classToken)
-        if r and g and b then
-            return { r, g, b, 1 }
-        end
+    local r, g, b = sfui.colors.get_class_color(classToken)
+    if r and g and b then
+        return { r, g, b, 1 }
     end
     return sfui.common.get_class_or_spec_color()
 end
@@ -480,7 +474,8 @@ function CamelotClassQuestsModule:BuildBlocks(container)
                     canClickToComplete = isComplete and isAutoComplete
                 end
 
-                local qClassToken = (QuestCommon and QuestCommon.GetQuestClassToken and QuestCommon.GetQuestClassToken(questID, i, currentHeaderTitle)) or myClassToken
+                local qClassToken = (QuestCommon and QuestCommon.GetQuestClassToken and QuestCommon.GetQuestClassToken(questID, i, currentHeaderTitle)) or
+                myClassToken
                 local hasProgress, inlineTag = GetQuestProgressDetails(questID, i, isComplete, objs, canClickToComplete)
                 local syncInfo = QuestCommon and QuestCommon.GetSyncedQuestTrackerInfo
                     and QuestCommon.GetSyncedQuestTrackerInfo(questID, qClassToken, peerSnapshot)
@@ -503,7 +498,8 @@ function CamelotClassQuestsModule:BuildBlocks(container)
 
                 if not isExpanded then
                     if isComplete and syncInfo and syncInfo.allPeersReady and QuestCommon and QuestCommon.FormatCollapsedCompleteTag then
-                        displayTitle = displayTitle .. QuestCommon.FormatCollapsedCompleteTag(canClickToComplete, syncInfo)
+                        displayTitle = displayTitle ..
+                        QuestCommon.FormatCollapsedCompleteTag(canClickToComplete, syncInfo)
                     elseif inlineTag ~= "" then
                         displayTitle = displayTitle .. inlineTag
                     end
@@ -699,10 +695,12 @@ function CamelotClassQuestsModule:BuildBlocks(container)
                     displayTitle = Difficulty.FormatTitle(entryStub, displayTitle)
                 end
 
-                local isComplete = (not qGroup.hasIncompletePeers) and (qGroup.readyPeers ~= nil and #qGroup.readyPeers > 0)
+                local isComplete = (not qGroup.hasIncompletePeers) and
+                (qGroup.readyPeers ~= nil and #qGroup.readyPeers > 0)
                 local hasMissingParty = (qGroup.hasMissingParty == true)
                 if classToken == myClassToken then
-                    local isLocalDone = sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)
+                    local isLocalDone = sfui.common and sfui.common.is_quest_completed and
+                    sfui.common.is_quest_completed(questID)
                     if not isLocalDone then
                         hasMissingParty = true
                     end

@@ -8,14 +8,13 @@ sfui.trackedoptions.UpdatePreview = function() end
 local GameTooltip = sfui.common.get_tooltip()
 
 local CreateFlatButton = common.create_flat_button
-local set_square_icon_coords = (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local set_square_icon_coords = sfui.widgets.set_square_icon_coords
 local g = cfg
 local c = g.options_panel
 
 -- Forward declarations
 local select_tab
-local wipe = wipe
+local wipe = sfui.safety.wipe
 local _emptyTable = {}
 local glowTypes = {
     { text = "Pixel",    value = "pixel" },
@@ -26,10 +25,7 @@ local glowTypes = {
 
 -- ─── Theme helpers ────────────────────────────────────────────────────────────
 -- palette-driven colours so the tracking manager follows sfui.theme (modern / camelot)
-local function get_palette()
-    local theme = sfui.theme
-    return (theme and theme.GetPalette and theme.GetPalette()) or cfg.appearance
-end
+local get_palette = sfui.theme.GetPalette
 
 -- weak registries so theme switches can restyle live widgets
 local themedSections = setmetatable({}, { __mode = "k" })
@@ -2229,19 +2225,19 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
 
             if nid then
                 if typeHint == "item" then
-                    name = C_Item.GetItemNameByID(nid) or ("item: " .. nid)
+                    name = sfui.items.get_item_info(nid) or ("item: " .. nid)
                 elseif typeHint == "spell" and not rowCdID then
-                    name = C_Spell.GetSpellName(nid) or ("spell: " .. nid)
+                    name = sfui.common.get_spell_name(nid) or ("spell: " .. nid)
                 else
                     -- Resolve 'cooldown' type to its underlying name
                     if rowCdInfo then
                         if rowCdInfo.spellID and rowCdInfo.spellID > 0 then
-                            name = C_Spell.GetSpellName(rowCdInfo.spellID) or ("spell: " .. rowCdInfo.spellID)
+                            name = sfui.common.get_spell_name(rowCdInfo.spellID) or ("spell: " .. rowCdInfo.spellID)
                         elseif rowCdInfo.itemID and rowCdInfo.itemID > 0 then
-                            name = C_Item.GetItemNameByID(rowCdInfo.itemID) or ("item: " .. rowCdInfo.itemID)
+                            name = sfui.items.get_item_info(rowCdInfo.itemID) or ("item: " .. rowCdInfo.itemID)
                         end
                     elseif entry.spellID and entry.spellID > 0 then
-                        name = C_Spell.GetSpellName(entry.spellID) or ("spell: " .. entry.spellID)
+                        name = sfui.common.get_spell_name(entry.spellID) or ("spell: " .. entry.spellID)
                     end
                 end
             end

@@ -17,28 +17,28 @@ sfui.gatherskill = sfui.gatherskill or {}
 
 if sfui.isRetail then return end
 
-local _G           = _G
-local C_Item       = _G.C_Item
-local C_Spell      = _G.C_Spell
-local Enum         = _G.Enum
-local pairs        = _G.pairs
-local ipairs       = _G.ipairs
-local table_concat = _G.table.concat
-local table_wipe   = _G.wipe
-local string_format = _G.string.format
-local string_lower = _G.string.lower
+local _G                            = _G
+local C_Item                        = _G.C_Item
+local C_Spell                       = _G.C_Spell
+local Enum                          = _G.Enum
+local pairs                         = _G.pairs
+local ipairs                        = _G.ipairs
+local table_concat                  = _G.table.concat
+local table_wipe                    = _G.wipe
+local string_format                 = _G.string.format
+local string_lower                  = _G.string.lower
 
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue                 = sfui.common.issecretvalue
     or (sfui.safety and sfui.safety.issecretvalue)
     or _G.issecretvalue
     or function() return false end
 
-local HERBALISM, MINING = 182, 186
+local HERBALISM, MINING             = 182, 186
 local HERBALISM_SPELL, MINING_SPELL = 2366, 2575
-local MEMO_MAX = 500
+local MEMO_MAX                      = 500
 
 -- Herb itemID -> required Herbalism skill (+ English name fallback before item cache loads)
-local HERBS = {
+local HERBS                         = {
     [765]   = { 1, "Silverleaf" },
     [2447]  = { 1, "Peacebloom" },
     [2449]  = { 15, "Earthroot" },
@@ -70,38 +70,38 @@ local HERBS = {
 }
 
 -- Ore node name -> required Mining skill
-local ORES = {
-    ["Copper Vein"]                 = 1,
-    ["Tin Vein"]                    = 65,
-    ["Incendicite Mineral Vein"]    = 65,
-    ["Silver Vein"]                 = 75,
-    ["Ooze Covered Silver Vein"]    = 75,
-    ["Lesser Bloodstone Deposit"]   = 75,
-    ["Iron Deposit"]                = 125,
-    ["Indurium Mineral Vein"]       = 150,
-    ["Gold Vein"]                   = 155,
-    ["Ooze Covered Gold Vein"]      = 155,
-    ["Mithril Deposit"]             = 175,
-    ["Ooze Covered Mithril Deposit"]= 175,
-    ["Truesilver Deposit"]          = 230,
+local ORES                          = {
+    ["Copper Vein"]                     = 1,
+    ["Tin Vein"]                        = 65,
+    ["Incendicite Mineral Vein"]        = 65,
+    ["Silver Vein"]                     = 75,
+    ["Ooze Covered Silver Vein"]        = 75,
+    ["Lesser Bloodstone Deposit"]       = 75,
+    ["Iron Deposit"]                    = 125,
+    ["Indurium Mineral Vein"]           = 150,
+    ["Gold Vein"]                       = 155,
+    ["Ooze Covered Gold Vein"]          = 155,
+    ["Mithril Deposit"]                 = 175,
+    ["Ooze Covered Mithril Deposit"]    = 175,
+    ["Truesilver Deposit"]              = 230,
     ["Ooze Covered Truesilver Deposit"] = 230,
-    ["Dark Iron Deposit"]           = 230,
-    ["Small Thorium Vein"]          = 245,
-    ["Ooze Covered Thorium Vein"]   = 245,
-    ["Rich Thorium Vein"]           = 275,
-    ["Ooze Covered Rich Thorium Vein"] = 275,
-    ["Hakkari Thorium Vein"]        = 275,
-    ["Small Obsidian Chunk"]        = 305,
-    ["Large Obsidian Chunk"]        = 305,
+    ["Dark Iron Deposit"]               = 230,
+    ["Small Thorium Vein"]              = 245,
+    ["Ooze Covered Thorium Vein"]       = 245,
+    ["Rich Thorium Vein"]               = 275,
+    ["Ooze Covered Rich Thorium Vein"]  = 275,
+    ["Hakkari Thorium Vein"]            = 275,
+    ["Small Obsidian Chunk"]            = 305,
+    ["Large Obsidian Chunk"]            = 305,
 }
 
 local nodes, nodesLower
-local missing = {}
-local hooked = false
-local memo, memoCount = {}, 0
-local cachedSkill = {}
-local skillEventsRegistered = false
-local itemLoadRegistered = false
+local missing                       = {}
+local hooked                        = false
+local memo, memoCount               = {}, 0
+local cachedSkill                   = {}
+local skillEventsRegistered         = false
+local itemLoadRegistered            = false
 local OnGatherEvent
 
 local function Forget()
@@ -179,8 +179,7 @@ local function GetSkill(line)
     end
 
     if result == false and _G.GetNumSkillLines and _G.GetSkillLineInfo then
-        local spellName = C_Spell and C_Spell.GetSpellName
-            and C_Spell.GetSpellName(line == MINING and MINING_SPELL or HERBALISM_SPELL)
+        local spellName = sfui.common.get_spell_name(line == MINING and MINING_SPELL or HERBALISM_SPELL)
         local target = spellName and string_lower(spellName)
         if target then
             for i = 1, _G.GetNumSkillLines() do
@@ -263,8 +262,7 @@ local function OnObjectTooltip(tooltip, data)
     local node = nodes[title] or nodesLower[string_lower(title)]
     if not node then return end
 
-    local skillName = C_Spell and C_Spell.GetSpellName
-        and C_Spell.GetSpellName(node[1] == MINING and MINING_SPELL or HERBALISM_SPELL)
+    local skillName = sfui.common.get_spell_name(node[1] == MINING and MINING_SPELL or HERBALISM_SPELL)
     if not skillName then return end
 
     for i = 2, tooltip:NumLines() do

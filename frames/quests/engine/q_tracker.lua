@@ -1,58 +1,58 @@
-local addonName, addon = ...
-sfui = sfui or {}
-sfui.tracker = sfui.tracker or {}
-sfui.questlog = sfui.questlog or {}
+local addonName, addon         = ...
+sfui                           = sfui or {}
+sfui.tracker                   = sfui.tracker or {}
+sfui.questlog                  = sfui.questlog or {}
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/quests/engine/tracker.lua
 --  Master Tracker Container, Refresh Throttle, Raid Auto-Hide & Public Facade
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local _G = _G
-local CreateFrame, UIParent = _G.CreateFrame, _G.UIParent
-local C_Timer = _G.C_Timer
-local InCombatLockdown = _G.InCombatLockdown
-local ipairs, pairs = _G.ipairs, _G.pairs
+local _G                       = _G
+local CreateFrame, UIParent    = _G.CreateFrame, _G.UIParent
+local C_Timer                  = _G.C_Timer
+local InCombatLockdown         = _G.InCombatLockdown
+local ipairs, pairs            = _G.ipairs, _G.pairs
 local table_insert, table_sort = _G.table.insert, _G.table.sort
-local wipe = sfui.common.wipe
+local wipe                     = sfui.common.wipe
 
-local Tracker = sfui.tracker
-local Layout  = sfui.tracker.layout
-local Blocks  = sfui.tracker.blocks
+local Tracker                  = sfui.tracker
+local Layout                   = sfui.tracker.layout
+local Blocks                   = sfui.tracker.blocks
 
-local container = nil
-local refreshTimer = nil
-local isRefreshing = false
-local isRaidSuppressed = false
+local container                = nil
+local refreshTimer             = nil
+local isRefreshing             = false
+local isRaidSuppressed         = false
 
-local allSectionsCache = {}
-local sectionMapCache = {}
+local allSectionsCache         = {}
+local sectionMapCache          = {}
 
-sfui.tracker.OnMouseWheel = function(self, delta) end
-Tracker.OnMouseWheel = sfui.tracker.OnMouseWheel
-local isPetBattleSuppressed = false
-local isMythicSuppressed = false
+sfui.tracker.OnMouseWheel      = function(self, delta) end
+Tracker.OnMouseWheel           = sfui.tracker.OnMouseWheel
+local isPetBattleSuppressed    = false
+local isMythicSuppressed       = false
 
 local SuppressBlizzardTrackers, RestoreBlizzardTrackers
 
-local SECTION_RANKS = {
+local SECTION_RANKS            = {
     camelot_dungeon = 1,
     skills          = 5,
-    abundance    = 8,
-    scenario     = 10,
-    events       = 20,
-    worldevents  = 20,
-    event        = 20,
-    important    = 30,
-    campaign     = 40,
-    meta         = 50,
-    world        = 60,
-    worldquests  = 60,
-    activities   = 70,
-    zone         = 80,
-    achievements = 90,
-    recipes      = 100,
-    collectables = 110,
+    abundance       = 8,
+    scenario        = 10,
+    events          = 20,
+    worldevents     = 20,
+    event           = 20,
+    important       = 30,
+    campaign        = 40,
+    meta            = 50,
+    world           = 60,
+    worldquests     = 60,
+    activities      = 70,
+    zone            = 80,
+    achievements    = 90,
+    recipes         = 100,
+    collectables    = 110,
 }
 
 local function SortSectionsComparator(a, b)
@@ -169,10 +169,10 @@ local function FilterSectionsForDungeon(sections)
         if sec.id == "camelot_dungeon" or sec.id == "scenario" then
             table_insert(out, sec)
         elseif sec.blocks and #sec.blocks > 0 and (
-            QUEST_CAPABLE_SECTIONS[sec.id]
-            or sec.isZoneSection
-            or (type(sec.id) == "string" and sec.id:find("^zone_"))
-        ) then
+                QUEST_CAPABLE_SECTIONS[sec.id]
+                or sec.isZoneSection
+                or (type(sec.id) == "string" and sec.id:find("^zone_"))
+            ) then
             local kept = {}
             for _, b in ipairs(sec.blocks) do
                 if IsBlockInCurrentDungeon(b, sec, curDungeonID, curFamily, instNorm, realZoneNorm) then
@@ -255,7 +255,8 @@ local function _ExecuteAllModulesLayout()
     end
 
     -- In Retail, sort sections by canonical hierarchy (scenario -> events -> important -> campaign -> meta -> world -> activities -> zone -> etc.)
-    local isCamelot = sfui.isCamelot or (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
+    local isCamelot = sfui.isCamelot or
+    (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
     if not isCamelot then
         table_sort(allSections, SortSectionsComparator)
         Layout.BuildLayout(container, allSections)
@@ -432,7 +433,7 @@ local function CreateTrackerContainer()
     scrollBar:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
     scrollBar:SetWidth(6)
     if scrollBar.SetBackdrop then
-        scrollBar:SetBackdrop({ bgFile = [[Interface\Buttons\WHITE8x8]] })
+        scrollBar:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         scrollBar:SetBackdropColor(0, 0, 0, 0.15)
     end
     scrollBar:SetMinMaxValues(0, 0)
@@ -659,7 +660,6 @@ sfui.questlog.SuppressBlizzardTrackers = SuppressBlizzardTrackers
 
 -- ─── Suppression & Event Routing ────────────────────────────────────────────
 local function SetupEventRouting()
-
     -- Auto-hide in Raid Boss encounters
     sfui.events.RegisterEvent("ENCOUNTER_START", function()
         local inRaid = IsInRaid and IsInRaid()
@@ -757,11 +757,11 @@ end
 -- ─── Initialization ─────────────────────────────────────────────────────────
 function Tracker.Initialize()
     if Tracker.isInitialized then return end
-    Tracker.isInitialized = true
+    Tracker.isInitialized            = true
 
-    SfuiDB = SfuiDB or {}
-    SfuiDB.questlogEnabled = (SfuiDB.questlogEnabled ~= false)
-    SfuiDB.questlogLocked  = (SfuiDB.questlogLocked ~= false)
+    SfuiDB                           = SfuiDB or {}
+    SfuiDB.questlogEnabled           = (SfuiDB.questlogEnabled ~= false)
+    SfuiDB.questlogLocked            = (SfuiDB.questlogLocked ~= false)
     SfuiDB.questlogSectionsCollapsed = SfuiDB.questlogSectionsCollapsed or {}
 
     CreateTrackerContainer()
@@ -971,6 +971,7 @@ function sfui.questlog_debug_info()
     _qlDebug.objPool       = poolStats.linesPooled
     return _qlDebug
 end
+
 sfui.quests_debug_info = sfui.questlog_debug_info
 
 sfui.questlog.OnEnable = function() Tracker.Initialize() end

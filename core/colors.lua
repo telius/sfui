@@ -10,7 +10,7 @@ sfui.common = sfui.common or {}
 
 local RAID_CLASS_COLORS = _G.RAID_CLASS_COLORS
 local C_ClassColor      = _G.C_ClassColor
-local issecretvalue     = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue     = sfui.safety.issecretvalue
 local GetSpecializationInfoByID = (_G.C_SpecializationInfo and _G.C_SpecializationInfo.GetSpecializationInfoByID) or _G.GetSpecializationInfoByID
 local select, tonumber, type = _G.select, _G.tonumber, _G.type
 local math_floor = math.floor

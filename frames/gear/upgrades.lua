@@ -8,52 +8,52 @@ if sfui.isRetail then
     return
 end
 
-local U               = sfui.upgrades
-local common          = sfui.common
-local theme           = sfui.theme
+local U                       = sfui.upgrades
+local common                  = sfui.common
+local theme                   = sfui.theme
 
-local _G              = _G
-local CreateFrame     = _G.CreateFrame
-local UIParent        = _G.UIParent
-local UnitName        = _G.UnitName
-local UnitLevel       = _G.UnitLevel
-local UnitClass       = _G.UnitClass
-local UnitRace        = _G.UnitRace
-local UnitFactionGroup= _G.UnitFactionGroup
-local GetRealmName    = _G.GetNormalizedRealmName or _G.GetRealmName
-local InCombatLockdown= _G.InCombatLockdown
-local IsShiftKeyDown  = _G.IsShiftKeyDown
-local GetTime         = _G.GetTime
+local _G                      = _G
+local CreateFrame             = _G.CreateFrame
+local UIParent                = _G.UIParent
+local UnitName                = _G.UnitName
+local UnitLevel               = _G.UnitLevel
+local UnitClass               = _G.UnitClass
+local UnitRace                = _G.UnitRace
+local UnitFactionGroup        = _G.UnitFactionGroup
+local GetRealmName            = _G.GetNormalizedRealmName or _G.GetRealmName
+local InCombatLockdown        = _G.InCombatLockdown
+local IsShiftKeyDown          = _G.IsShiftKeyDown
+local GetTime                 = _G.GetTime
 local GetInventoryItemLink    = _G.GetInventoryItemLink
 local GetInventoryItemTexture = _G.GetInventoryItemTexture
 local UnitResistance          = _G.UnitResistance
-local C_Timer         = _G.C_Timer
-local C_Map           = _G.C_Map
-local C_QuestLog      = _G.C_QuestLog
-local debugprofilestop= _G.debugprofilestop
+local C_Timer                 = _G.C_Timer
+local C_Map                   = _G.C_Map
+local C_QuestLog              = _G.C_QuestLog
+local debugprofilestop        = _G.debugprofilestop
 
-local coroutine       = _G.coroutine
-local math            = _G.math
-local table           = _G.table
-local string          = _G.string
-local pairs           = _G.pairs
-local ipairs          = _G.ipairs
-local type            = _G.type
-local tonumber        = _G.tonumber
-local tostring        = _G.tostring
-local select          = _G.select
-local wipe            = (sfui.common and sfui.common.wipe) or _G.wipe
+local coroutine               = _G.coroutine
+local math                    = _G.math
+local table                   = _G.table
+local string                  = _G.string
+local pairs                   = _G.pairs
+local ipairs                  = _G.ipairs
+local type                    = _G.type
+local tonumber                = _G.tonumber
+local tostring                = _G.tostring
+local select                  = _G.select
+local wipe                    = (sfui.common and sfui.common.wipe) or _G.wipe
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue           = (sfui.safety and sfui.safety.issecretvalue)
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
 
-local UD = sfui.upgrades_data or {}
-local LEVEL_FILTER_OPTIONS  = UD.LEVEL_FILTER_OPTIONS
-local LEVEL_FILTER_BY_ID    = UD.LEVEL_FILTER_BY_ID
-local AH_GOLD_CAP_OPTIONS   = UD.AH_GOLD_CAP_OPTIONS
-local AH_GOLD_CAP_BY_VAL    = UD.AH_GOLD_CAP_BY_VAL
+local UD                      = sfui.upgrades_data or {}
+local LEVEL_FILTER_OPTIONS    = UD.LEVEL_FILTER_OPTIONS
+local LEVEL_FILTER_BY_ID      = UD.LEVEL_FILTER_BY_ID
+local AH_GOLD_CAP_OPTIONS     = UD.AH_GOLD_CAP_OPTIONS
+local AH_GOLD_CAP_BY_VAL      = UD.AH_GOLD_CAP_BY_VAL
 
 -- ─── SavedVariables Defaults ──────────────────────────────────────────────────
 if sfui.db and sfui.db.RegisterDefaults then
@@ -169,7 +169,7 @@ local CLASS_MAX_ARMOR         = UD.CLASS_MAX_ARMOR
 local SHIELD_CLASSES          = UD.SHIELD_CLASSES
 local RELIC_SUBCLASS_BY_CLASS = UD.RELIC_SUBCLASS_BY_CLASS
 
-local R = {}
+local R                       = {}
 do
     if common and common.RESIST_SCHOOLS and common.RESIST_SCHOOL_BY_KEY then
         R.SCHOOLS = common.RESIST_SCHOOLS
@@ -189,42 +189,42 @@ do
         end
     end
 end
-R.ARMOR_LABELS = UD.ARMOR_LABELS
-R.SKILL_NAMES  = UD.SKILL_NAMES
+R.ARMOR_LABELS     = UD.ARMOR_LABELS
+R.SKILL_NAMES      = UD.SKILL_NAMES
 
 -- ─── Runtime State ────────────────────────────────────────────────────────────
-local state = {
-    scanSerial         = 0,
-    isDirty            = true,
-    isScanning         = false,
-    scanProgress       = 0,
-    scanTotal          = 0,
-    scanPhase          = "idle",
-    lastContextSig     = nil,
-    lastFilterSig      = nil,
-    candidates         = {},
-    sourceDedup        = {},
-    evaluatedInScan    = {},
-    resultsByID        = {},
-    renderDirtyRev     = 0,
-    pendingLoadQueue   = {},
-    pendingLoadSet     = {},
-    pendingLoadCount   = 0,
-    pendingBuckets     = { {}, {}, {} },
-    pendingCursors     = { 1, 1, 1 },
-    loadSentSet        = {},
-    lastPumpTime       = 0,
-    deferredBySlot     = {},
-    deferredSet        = {},
-    loadDrainCompleted = false,
-    results            = { bySlot = {}, all = {}, bestBySlot = {} },
-    coroutine          = nil,
-    loadPumpActive     = false,
-    refreshPending     = false,
-    rescanPending      = false,
-    lastContext        = nil,
-    lastMinLvl         = 1,
-    lastMaxLvl         = 60,
+local state        = {
+    scanSerial            = 0,
+    isDirty               = true,
+    isScanning            = false,
+    scanProgress          = 0,
+    scanTotal             = 0,
+    scanPhase             = "idle",
+    lastContextSig        = nil,
+    lastFilterSig         = nil,
+    candidates            = {},
+    sourceDedup           = {},
+    evaluatedInScan       = {},
+    resultsByID           = {},
+    renderDirtyRev        = 0,
+    pendingLoadQueue      = {},
+    pendingLoadSet        = {},
+    pendingLoadCount      = 0,
+    pendingBuckets        = { {}, {}, {} },
+    pendingCursors        = { 1, 1, 1 },
+    loadSentSet           = {},
+    lastPumpTime          = 0,
+    deferredBySlot        = {},
+    deferredSet           = {},
+    loadDrainCompleted    = false,
+    results               = { bySlot = {}, all = {}, bestBySlot = {} },
+    coroutine             = nil,
+    loadPumpActive        = false,
+    refreshPending        = false,
+    rescanPending         = false,
+    lastContext           = nil,
+    lastMinLvl            = 1,
+    lastMaxLvl            = 60,
     lastEquipOnly         = false,
     resistFilter          = nil,
     resistAnyArmor        = false,
@@ -306,10 +306,7 @@ local function BitHas(mask, bitVal)
     return math.floor(mask / bitVal) % 2 == 1
 end
 
-local function LowerText(val)
-    if val == nil or issecretvalue(val) then return "" end
-    return string.lower(tostring(val))
-end
+local LowerText = sfui.safety.safe_lower
 
 local function HasQuestieDB()
     return type(_G.ItemDB) == "table"
@@ -357,17 +354,14 @@ local function HideTooltip()
     end
 end
 
-local function SetSquareIconCoords(tex)
-    if common and common.set_square_icon_coords then
-        common.set_square_icon_coords(tex)
-    elseif tex and tex.SetTexCoord then
-        tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    end
-end
+local SetSquareIconCoords = sfui.widgets.set_square_icon_coords
 
 local function IsQuestCompleted(questID)
     if not questID or issecretvalue(questID) or type(questID) ~= "number" or questID <= 0 then
         return false
+    end
+    if sfui.queststate and sfui.queststate.IsCompleted then
+        return sfui.queststate.IsCompleted(questID) == true
     end
     return (common and common.is_quest_completed and common.is_quest_completed(questID)) == true
 end
@@ -431,29 +425,11 @@ local function ExtractSpawnCoords(spawns)
 end
 
 local function SafeGetItemInfoInstant(itemID)
-    if common and common.get_item_instant_info then
-        return common.get_item_instant_info(itemID)
-    end
-    if _G.C_Item and _G.C_Item.GetItemInfoInstant then
-        return _G.C_Item.GetItemInfoInstant(itemID)
-    end
-    if _G.GetItemInfoInstant then
-        return _G.GetItemInfoInstant(itemID)
-    end
-    return nil
+    return sfui.items.get_item_instant_info(itemID)
 end
 
 local function SafeGetItemInfo(itemID)
-    if common and common.get_item_info then
-        return common.get_item_info(itemID)
-    end
-    if _G.C_Item and _G.C_Item.GetItemInfo then
-        return _G.C_Item.GetItemInfo(itemID)
-    end
-    if _G.GetItemInfo then
-        return _G.GetItemInfo(itemID)
-    end
-    return nil
+    return sfui.items.get_item_info(itemID)
 end
 
 local function SafeGetItemLevel(itemLinkOrID, baseIlvl)
@@ -509,7 +485,8 @@ local function GetPlayerContext()
     end
     activeRole = activeRole and LowerText(activeRole) or "dps"
 
-    local targetLower = (type(state.targetRole) == "string" and state.targetRole ~= "") and LowerText(state.targetRole) or nil
+    local targetLower = (type(state.targetRole) == "string" and state.targetRole ~= "") and LowerText(state.targetRole) or
+    nil
     local roleLabel = targetLower or activeRole
     local isNonActiveRole = (targetLower ~= nil and targetLower ~= activeRole)
     local effectiveSpecDB = isNonActiveRole
@@ -617,14 +594,16 @@ local function GetPlayerContext()
 
     local weightSig = tostring(roleLabel) .. ":" .. tostring(isNonActiveRole and 1 or 0)
     if effectiveSpecDB then
-        local orderStr = type(effectiveSpecDB.stat_order) == "table" and table.concat(effectiveSpecDB.stat_order, ",") or ""
+        local orderStr = type(effectiveSpecDB.stat_order) == "table" and table.concat(effectiveSpecDB.stat_order, ",") or
+        ""
         local pawnStr = tostring(effectiveSpecDB.pawn_string or "")
         weightSig = weightSig .. ":" .. orderStr .. ":" .. pawnStr
     end
 
     local equippedSig = table.concat(eqParts, ";")
     local contextSig = string.format("%d|%s|%s|%s|%s|%s|%s|%d",
-        playerLevel, tostring(activeSpecID), roleLabel, tostring(state.targetRole or "active"), factionLetter, weightSig, equippedSig, state.ownedRev or 0)
+        playerLevel, tostring(activeSpecID), roleLabel, tostring(state.targetRole or "active"), factionLetter, weightSig,
+        equippedSig, state.ownedRev or 0)
 
     return {
         playerLevel           = playerLevel,
@@ -1022,9 +1001,11 @@ local function BuildDungeonCandidates(ctx, db, minLvl, maxLvl, equipOnly, candid
                 for _, boss in ipairs(dungeon.bosses) do
                     if type(boss.items) == "table" then
                         for _, itemID in ipairs(boss.items) do
-                            local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
+                            local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile,
+                                ctx.activeSpecID)
                             if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-                                local armorOK = (not isResistMode) or R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
+                                local armorOK = (not isResistMode) or
+                                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
                                 if armorOK then
                                     local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
                                     if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
@@ -1065,9 +1046,12 @@ local function BuildDungeonCandidates(ctx, db, minLvl, maxLvl, equipOnly, candid
                                 or (quest.chain and quest.chain[1] and quest.chain[1].coords)
                                 or dungeon.entrance
                             for _, itemID in ipairs(quest.rewardItems) do
-                                local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
+                                local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile,
+                                    ctx.activeSpecID)
                                 if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-                                    local armorOK = (not isResistMode) or R.MatchesArmorRule(equipLoc, cID, scID, qMin > 0 and qMin or nil, ctx, maxLvl, equipOnly, anyArmor)
+                                    local armorOK = (not isResistMode) or
+                                    R.MatchesArmorRule(equipLoc, cID, scID, qMin > 0 and qMin or nil, ctx, maxLvl,
+                                        equipOnly, anyArmor)
                                     if armorOK then
                                         local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
                                         if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
@@ -1235,9 +1219,9 @@ local function EvaluateQuestieQuest(questID, ctx, equipOnly, minLvl, maxLvl, que
         return questEvalCache[questID] or nil
     end
 
-    local QuestDB = _G.QuestDB
-    local NpcDB   = _G.NpcDB
-    local ObjectDB= _G.ObjectDB
+    local QuestDB  = _G.QuestDB
+    local NpcDB    = _G.NpcDB
+    local ObjectDB = _G.ObjectDB
 
     if IsQuestCompleted(questID) then
         questEvalCache[questID] = false
@@ -1449,7 +1433,8 @@ function R.BuildEntry(itemID, name, link, quality, baseIlvl, exactReq, equipLoc,
     end
 
     local anyArmor = (state.resistAnyArmor == true)
-    local armorOK, expectedArmor = R.MatchesArmorRule(equipLoc, classID, subClassID, exactReq, ctx, maxLvl, equipOnly, anyArmor)
+    local armorOK, expectedArmor = R.MatchesArmorRule(equipLoc, classID, subClassID, exactReq, ctx, maxLvl, equipOnly,
+        anyArmor)
     if not armorOK then
         return nil
     end
@@ -1560,7 +1545,8 @@ local function BuildUpgradeEntry(itemID, ctx, minLvl, maxLvl, equipOnly)
     end
 
     if isResistMode then
-        return R.BuildEntry(itemID, name, link, quality, baseIlvl, exactReq, equipLoc, icon, ctx, maxLvl, equipOnly, cand), false
+        return R.BuildEntry(itemID, name, link, quality, baseIlvl, exactReq, equipLoc, icon, ctx, maxLvl, equipOnly, cand),
+            false
     end
 
     if not equipLoc or equipLoc == "" then
@@ -2223,9 +2209,9 @@ local function ProcessQuestieCandidate(
         local buyout = GetTSMBuyoutCopper(itemID)
         if buyout and (maxCopper == 0 or buyout <= maxCopper) then
             if AddCandidateSource(state.candidates, state.sourceDedup, itemID, {
-                kind   = "ah",
-                buyout = buyout,
-            }, equipLoc, itemIlvl) then
+                    kind   = "ah",
+                    buyout = buyout,
+                }, equipLoc, itemIlvl) then
                 added = true
             end
         end
@@ -2253,8 +2239,8 @@ local function RunCraftedPass(serial, ctx, db, minLvl, maxLvl, equipOnly, yieldS
         yieldState.processedInSlice = yieldState.processedInSlice + 1
 
         if R.TryAddCrafted(
-            itemID, spellID, ctx, minLvl, maxLvl, equipOnly, ItemDB, isResistMode, anyArmor, state.candidates, state.sourceDedup
-        ) then
+                itemID, spellID, ctx, minLvl, maxLvl, equipOnly, ItemDB, isResistMode, anyArmor, state.candidates, state.sourceDedup
+            ) then
             if not state.evaluatedInScan[itemID] and not state.pendingLoadSet[itemID] and not state.deferredSet[itemID] then
                 if EvaluateCandidateItem(itemID, ctx, minLvl, maxLvl, equipOnly) then
                     yieldState.batchHits = yieldState.batchHits + 1
@@ -2283,8 +2269,8 @@ local function RunCraftedAHPass(serial, ctx, db, minLvl, maxLvl, equipOnly, yiel
         yieldState.processedInSlice = yieldState.processedInSlice + 1
 
         if TryAddCraftedAHCandidate(
-            itemID, spellID, ctx, minLvl, maxLvl, equipOnly, ItemDB, maxCopper, state.candidates, state.sourceDedup
-        ) then
+                itemID, spellID, ctx, minLvl, maxLvl, equipOnly, ItemDB, maxCopper, state.candidates, state.sourceDedup
+            ) then
             if not state.evaluatedInScan[itemID] and not state.pendingLoadSet[itemID] and not state.deferredSet[itemID] then
                 if EvaluateCandidateItem(itemID, ctx, minLvl, maxLvl, equipOnly) then
                     yieldState.batchHits = yieldState.batchHits + 1
@@ -2303,14 +2289,14 @@ local function RunQuestiePass(serial, ctx, db, minLvl, maxLvl, equipOnly, djQues
     local allIds = ItemDB.GetAllIds()
     if type(allIds) ~= "table" or #allIds == 0 then return end
 
-    local wantQuest  = db.sources.quest == true
-    local wantVendor = db.sources.vendor == true
-    local wantAH     = (db.sources.ah == true) and HasTSM()
-    local maxCopper  = (db.ahMaxGold and db.ahMaxGold > 0) and (db.ahMaxGold * 10000) or 0
+    local wantQuest       = db.sources.quest == true
+    local wantVendor      = db.sources.vendor == true
+    local wantAH          = (db.sources.ah == true) and HasTSM()
+    local maxCopper       = (db.ahMaxGold and db.ahMaxGold > 0) and (db.ahMaxGold * 10000) or 0
     local questEvalCache  = {}
     local vendorEvalCache = {}
 
-    local useIndex = IsSessionIndexValid(ItemDB, allIds, ctx)
+    local useIndex        = IsSessionIndexValid(ItemDB, allIds, ctx)
     if useIndex then
         local idxList = wantAH and sessionIndex.wearable or sessionIndex.sourced
         state.scanTotal = #idxList
@@ -2324,10 +2310,10 @@ local function RunQuestiePass(serial, ctx, db, minLvl, maxLvl, equipOnly, djQues
             yieldState.processedInSlice = yieldState.processedInSlice + 1
 
             if ProcessQuestieCandidate(
-                rec.id, rec.equipLoc, rec.req, rec.ilvl, nil, nil,
-                ctx, minLvl, maxLvl, equipOnly, wantQuest and rec.hasQ, wantVendor and rec.hasV, wantAH, maxCopper,
-                djQuestSeen, questEvalCache, vendorEvalCache, ItemDB, rec.classID, rec.subClassID
-            ) then
+                    rec.id, rec.equipLoc, rec.req, rec.ilvl, nil, nil,
+                    ctx, minLvl, maxLvl, equipOnly, wantQuest and rec.hasQ, wantVendor and rec.hasV, wantAH, maxCopper,
+                    djQuestSeen, questEvalCache, vendorEvalCache, ItemDB, rec.classID, rec.subClassID
+                ) then
                 yieldState.batchHits = yieldState.batchHits + 1
             end
 
@@ -2340,9 +2326,9 @@ local function RunQuestiePass(serial, ctx, db, minLvl, maxLvl, equipOnly, djQues
 
     local buildingWearable = {}
     local buildingSourced  = {}
-    state.scanTotal = #allIds
-    state.scanProgress = 0
-    state.scanPhase = "scanning"
+    state.scanTotal        = #allIds
+    state.scanProgress     = 0
+    state.scanPhase        = "scanning"
 
     for i = 1, #allIds do
         if state.scanSerial ~= serial then return end
@@ -2350,7 +2336,8 @@ local function RunQuestiePass(serial, ctx, db, minLvl, maxLvl, equipOnly, djQues
         state.scanProgress = i
         yieldState.processedInSlice = yieldState.processedInSlice + 1
 
-        local canWear, equipLoc, itemClassID, itemSubClassID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
+        local canWear, equipLoc, itemClassID, itemSubClassID = CanClassWearInstant(itemID, ctx.classFile,
+            ctx.activeSpecID)
         if canWear then
             local itemReq = (ItemDB.requiredLevel and ItemDB.requiredLevel(itemID)) or 0
             local itemIlvl = (ItemDB.itemLevel and ItemDB.itemLevel(itemID)) or 0
@@ -2374,10 +2361,10 @@ local function RunQuestiePass(serial, ctx, db, minLvl, maxLvl, equipOnly, djQues
             end
 
             if ProcessQuestieCandidate(
-                itemID, equipLoc, itemReq, itemIlvl, qIds, vIds,
-                ctx, minLvl, maxLvl, equipOnly, wantQuest and hasQ, wantVendor and hasV, wantAH, maxCopper,
-                djQuestSeen, questEvalCache, vendorEvalCache, ItemDB, itemClassID, itemSubClassID
-            ) then
+                    itemID, equipLoc, itemReq, itemIlvl, qIds, vIds,
+                    ctx, minLvl, maxLvl, equipOnly, wantQuest and hasQ, wantVendor and hasV, wantAH, maxCopper,
+                    djQuestSeen, questEvalCache, vendorEvalCache, ItemDB, itemClassID, itemSubClassID
+                ) then
                 yieldState.batchHits = yieldState.batchHits + 1
             end
         end
@@ -2839,7 +2826,8 @@ local function EnsureRoleBarButtons()
                 if not tip then return end
                 local isTracked = sfui.gear and sfui.gear.IsRoleTracked and sfui.gear.IsRoleTracked(capturedRole)
                 tip:SetOwner(self, "ANCHOR_TOP")
-                tip:AddLine(capturedRole .. (isTracked and " [tracked]" or ""), self.roleColor[1], self.roleColor[2], self.roleColor[3])
+                tip:AddLine(capturedRole .. (isTracked and " [tracked]" or ""), self.roleColor[1], self.roleColor[2],
+                    self.roleColor[3])
                 tip:AddLine("left-click: browse " .. capturedRole .. " upgrades (vs best owned)", 0.8, 0.8, 0.8)
                 tip:AddLine("shift-click or right-click: track / untrack", 0.65, 0.65, 0.70)
                 tip:Show()
@@ -3158,7 +3146,8 @@ local function AcquireRow(idx)
         elseif entry.isUnrated then
             tip:AddLine("trinket · ilvl " .. tostring(entry.ilvl or 0) .. " (unrated)", 0.75, 0.82, 0.95)
         else
-            tip:AddLine("upgrade: " .. FormatPct(entry.pctGain) .. " (" .. LowerText(entry.roleLabel or "dps") .. ")", 0.35, 0.95, 0.45)
+            tip:AddLine("upgrade: " .. FormatPct(entry.pctGain) .. " (" .. LowerText(entry.roleLabel or "dps") .. ")",
+                0.35, 0.95, 0.45)
         end
         for i = 1, math.min(#entry.sources, 5) do
             tip:AddLine(FormatSourceSummary(entry.sources[i]), 0.78, 0.78, 0.82, true)
@@ -3286,14 +3275,16 @@ UpdateStatusLabel = function()
             ui.statusLabel:SetText(string.format("|cff88ccffscanning for %s resist... %d%% (%d items)|r",
                 schoolDef.label, pct, #state.results.all))
         else
-            ui.statusLabel:SetText(string.format("|cff88ccffscanning questiedb... %d%% (%d upgrades)|r", pct, #state.results.all))
+            ui.statusLabel:SetText(string.format("|cff88ccffscanning questiedb... %d%% (%d upgrades)|r", pct,
+                #state.results.all))
         end
     elseif state.pendingLoadCount > 0 then
         if schoolDef then
             ui.statusLabel:SetText(string.format("|cff88ccffloading %d items... (%d %s resist)|r",
                 state.pendingLoadCount, #state.results.all, schoolDef.label))
         else
-            ui.statusLabel:SetText(string.format("|cff88ccffloading %d items... (%d upgrades)|r", state.pendingLoadCount, #state.results.all))
+            ui.statusLabel:SetText(string.format("|cff88ccffloading %d items... (%d upgrades)|r", state.pendingLoadCount,
+                #state.results.all))
         end
     elseif schoolDef then
         local suffix = HasQuestieDB() and "" or " · questiedb not loaded (adventure guide only)"
@@ -3301,7 +3292,8 @@ UpdateStatusLabel = function()
         if state.resistAnyArmor then
             armorDesc = "any armor"
         else
-            local _, _, primA = R.GetProperArmorRange(ctx.classFile, ctx.playerLevel, state.lastMaxLvl, state.lastEquipOnly)
+            local _, _, primA = R.GetProperArmorRange(ctx.classFile, ctx.playerLevel, state.lastMaxLvl,
+                state.lastEquipOnly)
             armorDesc = R.ARMOR_LABELS[primA] or "all armor"
         end
         ui.statusLabel:SetText(string.format("%d %s resist items · lvl 1-%d · %s%s",
@@ -3422,7 +3414,8 @@ RenderVisibleRows = function()
         if entry.isResistEntry and entry.isEquipped then
             title = title .. "  |cff66ddaa[equipped]|r"
         end
-        local setMeta = sfui.sets_camelot and sfui.sets_camelot.GetItemSetInfo and sfui.sets_camelot.GetItemSetInfo(entry.itemID)
+        local setMeta = sfui.sets_camelot and sfui.sets_camelot.GetItemSetInfo and
+        sfui.sets_camelot.GetItemSetInfo(entry.itemID)
         if setMeta and setMeta.badgeTag then
             title = title .. "  |cff" .. (setMeta.badgeColor or "44ddaa") .. "[" .. setMeta.badgeTag .. "]|r"
         end
@@ -3838,7 +3831,7 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
             local ico = sBtn:CreateTexture(nil, "ARTWORK")
             ico:SetSize(18, 18)
             ico:SetPoint("LEFT", sBtn, "LEFT", 5, 0)
-                SetSquareIconCoords(ico)
+            SetSquareIconCoords(ico)
             sBtn.icon = ico
         end
 
@@ -3895,7 +3888,8 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
             else
                 local shownItem = false
                 local ctx = state.lastContext
-                local baselineLinks = ctx and ctx.isNonActiveRole and ctx.equippedLinksBySlot and ctx.equippedLinksBySlot[def.key]
+                local baselineLinks = ctx and ctx.isNonActiveRole and ctx.equippedLinksBySlot and
+                ctx.equippedLinksBySlot[def.key]
                 if baselineLinks then
                     for _, link in ipairs(baselineLinks) do
                         if not shownItem and tip.SetHyperlink then
@@ -3907,7 +3901,8 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
                         end
                     end
                     if not shownItem then
-                        tip:AddLine(def.label .. ": empty (" .. tostring(ctx.roleLabel or "role") .. " owned)", 0.8, 0.8, 0.8)
+                        tip:AddLine(def.label .. ": empty (" .. tostring(ctx.roleLabel or "role") .. " owned)", 0.8, 0.8,
+                            0.8)
                     end
                 elseif tip.SetInventoryItem then
                     for _, sID in ipairs(def.slotIDs) do
@@ -4109,7 +4104,8 @@ local function CreateUpgradesWindow()
     local db = DB()
     local f
     if theme and theme.create_window then
-        f = theme.create_window("SfuiGearUpgradesFrame", CONST.FRAME_W, CONST.FRAME_H, "gear upgrades", { closeSize = 22 })
+        f = theme.create_window("SfuiGearUpgradesFrame", CONST.FRAME_W, CONST.FRAME_H, "gear upgrades",
+            { closeSize = 22 })
     else
         f = CreateFrame("Frame", "SfuiGearUpgradesFrame", UIParent, "BackdropTemplate")
         f:SetSize(CONST.FRAME_W, CONST.FRAME_H)

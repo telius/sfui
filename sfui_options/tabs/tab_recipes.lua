@@ -1,33 +1,26 @@
-local addonName, addon = ...
+local addonName, addon       = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.options = sfui.options or {}
+sfui                         = sfui or {}
+sfui.options                 = sfui.options or {}
 
-local g      = sfui.config
-local common = sfui.common
+local g                      = sfui.config
+local common                 = sfui.common
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/options/tabs/tab_recipes.lua
 --  Recipes, Professions & Reagent Tooltip Options Panel
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local CreateFrame   = _G.CreateFrame
-local pairs         = _G.pairs
-local ipairs        = _G.ipairs
-local type          = _G.type
-local tonumber      = _G.tonumber
-local table_insert  = table.insert
-local table_concat  = table.concat
-local string_format = string.format
+local CreateFrame            = _G.CreateFrame
+local pairs                  = _G.pairs
+local ipairs                 = _G.ipairs
+local type                   = _G.type
+local tonumber               = _G.tonumber
+local table_insert           = table.insert
+local table_concat           = table.concat
+local string_format          = string.format
 
-local function create_section_divider(parent, anchorFrame, offsetY)
-    local sep = parent:CreateTexture(nil, "ARTWORK")
-    sep:SetHeight(1)
-    sep:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, offsetY or -12)
-    sep:SetPoint("RIGHT", parent, "RIGHT", -15, 0)
-    sep:SetColorTexture(0.2, 0.2, 0.28, 0.9)
-    return sep
-end
+local create_section_divider = sfui.widgets.create_section_divider
 
 local function invalidate_all_recipe_caches()
     if sfui.recipes then
@@ -61,22 +54,22 @@ local function count_pinned_recipes()
 end
 
 sfui.options.RegisterTab({
-    id   = "recipes",
-    name = "recipes",
-    icon = "Interface\\Icons\\INV_Scroll_03",
-    build = function(panel)
-        SfuiDB = SfuiDB or {}
+    id            = "recipes",
+    name          = "recipes",
+    icon          = "Interface\\Icons\\INV_Scroll_03",
+    build         = function(panel)
+        SfuiDB                    = SfuiDB or {}
         local create_checkbox     = common.create_checkbox
         local create_slider_input = common.create_slider_input
         local create_flat_button  = common.create_flat_button
-        local white              = g.colors.white
-        local accent             = g.appearance.highlightColor
-        local isRetail           = sfui.isRetail
+        local white               = g.colors.white
+        local accent              = g.appearance.highlightColor
+        local isRetail            = sfui.isRetail
 
-        local COL_OFFSET_X = 265
+        local COL_OFFSET_X        = 265
 
         -- ── 1. Header & Quick Actions ─────────────────────────────────────────
-        local header = panel:CreateFontString(nil, "OVERLAY", g.font_large or g.font)
+        local header              = panel:CreateFontString(nil, "OVERLAY", g.font_large or g.font)
         header:SetPoint("TOPLEFT", 15, -14)
         header:SetTextColor(white[1], white[2], white[3])
         header:SetText("recipes & professions")
@@ -84,7 +77,8 @@ sfui.options.RegisterTab({
         local subtext = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         subtext:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
         subtext:SetTextColor(0.65, 0.65, 0.72)
-        subtext:SetText("controls cross-alt recipe knowledge, reagent usage tooltips, acquisition sources & world map pins.")
+        subtext:SetText(
+        "controls cross-alt recipe knowledge, reagent usage tooltips, acquisition sources & world map pins.")
 
         local first_btn = nil
         local prev_btn  = nil
@@ -96,11 +90,12 @@ sfui.options.RegisterTab({
                 end
             end)
             open_browser_btn:SetPoint("TOPLEFT", subtext, "BOTTOMLEFT", 0, -10)
-            open_browser_btn.tooltip = "opens the searchable recipe catalogue with trainer, vendor, quest, and drop locations (/recipes)."
-            first_btn = open_browser_btn
-            prev_btn  = open_browser_btn
+            open_browser_btn.tooltip =
+            "opens the searchable recipe catalogue with trainer, vendor, quest, and drop locations (/recipes)."
+            first_btn                = open_browser_btn
+            prev_btn                 = open_browser_btn
 
-            local open_radar_btn = create_flat_button(panel, "open craft radar", 112, 20, function()
+            local open_radar_btn     = create_flat_button(panel, "open craft radar", 112, 20, function()
                 if sfui.crafting and sfui.crafting.ToggleRadar then
                     sfui.crafting.ToggleRadar()
                 end
@@ -137,7 +132,8 @@ sfui.options.RegisterTab({
             rescan_btn:SetPoint("TOPLEFT", subtext, "BOTTOMLEFT", 0, -10)
             first_btn = rescan_btn
         end
-        rescan_btn.tooltip = "rescans learned professions and recipes on the active character and clears cached tooltip lines."
+        rescan_btn.tooltip =
+        "rescans learned professions and recipes on the active character and clears cached tooltip lines."
         prev_btn = rescan_btn
 
         if not isRetail then
@@ -354,8 +350,8 @@ sfui.options.RegisterTab({
 
         -- ── 5. Craft Profit (TSM / Auctionator) ───────────────────────────────
         local craft_price_status, cb_craft_enabled, cb_craft_rows, cb_craft_slots, cb_craft_trainer,
-              cb_craft_browser, cb_craft_reagent_rank, cb_craft_inter, cb_craft_cross_alt,
-              cb_craft_vendor, cb_craft_tooltip, sl_ah_cut
+        cb_craft_browser, cb_craft_reagent_rank, cb_craft_inter, cb_craft_cross_alt,
+        cb_craft_vendor, cb_craft_tooltip, sl_ah_cut
 
         if not isRetail then
             local craft = sfui.crafting
@@ -465,7 +461,8 @@ sfui.options.RegisterTab({
                 for _, p in ipairs(profs) do
                     local pName = (p.name or "profession"):lower()
                     if (p.maxRank or 0) > 0 then
-                        table_insert(profParts, string_format("|cff00e5ff%s|r (%d/%d)", pName, p.rank or 0, p.maxRank or 0))
+                        table_insert(profParts,
+                            string_format("|cff00e5ff%s|r (%d/%d)", pName, p.rank or 0, p.maxRank or 0))
                     else
                         table_insert(profParts, string_format("|cff00e5ff%s|r", pName))
                     end
@@ -476,7 +473,9 @@ sfui.options.RegisterTab({
                 if myAlt and type(myAlt.professions) == "table" then
                     for _, prof in pairs(myAlt.professions) do
                         if type(prof) == "table" and prof.name then
-                            table_insert(profParts, string_format("|cff00e5ff%s|r (%d/%d)", prof.name:lower(), prof.rank or 0, prof.maxRank or 0))
+                            table_insert(profParts,
+                                string_format("|cff00e5ff%s|r (%d/%d)", prof.name:lower(), prof.rank or 0,
+                                    prof.maxRank or 0))
                         end
                     end
                 end
@@ -484,13 +483,16 @@ sfui.options.RegisterTab({
 
             local profSummary = (#profParts > 0) and table_concat(profParts, ", ") or "|cff888888none learned|r"
             local pinnedCount = count_pinned_recipes()
-            status_line1:SetText(string_format("active professions: %s   |cff555566·|r   pinned recipes: |cffffd100%d|r", profSummary, pinnedCount))
+            status_line1:SetText(string_format("active professions: %s   |cff555566·|r   pinned recipes: |cffffd100%d|r",
+                profSummary, pinnedCount))
 
             -- Line 2: Alt roster, reagent index & discovered contacts
             local altCount = count_table_keys(SfuiDB.alts)
             local knownRecs = count_table_keys(SfuiDB.recipes)
-            local dbg = sfui.recipes and sfui.recipes.reagents and sfui.recipes.reagents.GetDebugInfo and sfui.recipes.reagents.GetDebugInfo()
-            local reagText = (dbg and dbg.indexBuilt) and string_format("%d items", dbg.reagents or 0) or "lazy (on hover)"
+            local dbg = sfui.recipes and sfui.recipes.reagents and sfui.recipes.reagents.GetDebugInfo and
+            sfui.recipes.reagents.GetDebugInfo()
+            local reagText = (dbg and dbg.indexBuilt) and string_format("%d items", dbg.reagents or 0) or
+            "lazy (on hover)"
             local vendors = SfuiDB.contacts and count_table_keys(SfuiDB.contacts.vendors) or 0
             local trainers = SfuiDB.contacts and count_table_keys(SfuiDB.contacts.trainers) or 0
 
@@ -533,11 +535,13 @@ sfui.options.RegisterTab({
                     craft_price_status:SetText("prices: " .. c.prices.GetSourceSummary())
                 end
                 if cb_craft_enabled then cb_craft_enabled:SetChecked(c.GetSetting("enabled") ~= false) end
-                if cb_craft_rows then cb_craft_rows:SetChecked(c.GetSetting("showRowTags") ~= false and c.GetSetting("showPanel") ~= false) end
+                if cb_craft_rows then cb_craft_rows:SetChecked(c.GetSetting("showRowTags") ~= false and
+                    c.GetSetting("showPanel") ~= false) end
                 if cb_craft_slots then cb_craft_slots:SetChecked(c.GetSetting("showReagentCosts") ~= false) end
                 if cb_craft_trainer then cb_craft_trainer:SetChecked(c.GetSetting("showTrainer") ~= false) end
                 if cb_craft_browser then cb_craft_browser:SetChecked(c.GetSetting("showBrowserProfit") ~= false) end
-                if cb_craft_reagent_rank then cb_craft_reagent_rank:SetChecked(c.GetSetting("showReagentTooltipProfit") ~= false) end
+                if cb_craft_reagent_rank then cb_craft_reagent_rank:SetChecked(c.GetSetting("showReagentTooltipProfit") ~=
+                    false) end
                 if cb_craft_inter then cb_craft_inter:SetChecked(c.GetSetting("craftIntermediates") ~= false) end
                 if cb_craft_cross_alt then cb_craft_cross_alt:SetChecked(c.GetSetting("crossAltCraft") ~= false) end
                 if cb_craft_vendor then cb_craft_vendor:SetChecked(c.GetSetting("useVendorWhenCheaper") ~= false) end
@@ -580,7 +584,7 @@ sfui.options.RegisterTab({
 
         panel.RefreshRecipesUI()
     end,
-    onShow = function(panel)
+    onShow        = function(panel)
         if panel and panel.RefreshRecipesUI then
             panel.RefreshRecipesUI()
         end
@@ -591,4 +595,3 @@ sfui.options.RegisterTab({
         end
     end,
 })
-

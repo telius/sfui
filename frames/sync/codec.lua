@@ -1,10 +1,10 @@
-local addonName, addon = ...
+local addonName, addon            = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.sync = sfui.sync or {}
-sfui.sync.codec = sfui.sync.codec or {}
+sfui                              = sfui or {}
+sfui.sync                         = sfui.sync or {}
+sfui.sync.codec                   = sfui.sync.codec or {}
 
-local codec = sfui.sync.codec
+local codec                       = sfui.sync.codec
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/sync/codec.lua
@@ -12,31 +12,31 @@ local codec = sfui.sync.codec
 --  Compatible with Retail (12.1.0+) and Camelot / Classic Forever (1.60.1+)
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local type = _G.type
-local pairs = _G.pairs
-local tostring = _G.tostring
-local tonumber = _G.tonumber
-local table_insert = table.insert
-local table_concat = table.concat
-local table_remove = table.remove
-local string_sub = string.sub
-local string_find = string.find
-local string_len = string.len
-local string_format = string.format
-local math_ceil = math.ceil
-local math_min = math.min
-local GetTime = _G.GetTime
-local C_ChatInfo = _G.C_ChatInfo
-local SendAddonMessageFallback = _G.SendAddonMessage
-local C_BattleNet = _G.C_BattleNet
-local BNSendGameData = _G.BNSendGameData
+local type                        = _G.type
+local pairs                       = _G.pairs
+local tostring                    = _G.tostring
+local tonumber                    = _G.tonumber
+local table_insert                = table.insert
+local table_concat                = table.concat
+local table_remove                = table.remove
+local string_sub                  = string.sub
+local string_find                 = string.find
+local string_len                  = string.len
+local string_format               = string.format
+local math_ceil                   = math.ceil
+local math_min                    = math.min
+local GetTime                     = _G.GetTime
+local C_ChatInfo                  = _G.C_ChatInfo
+local SendAddonMessageFallback    = _G.SendAddonMessage
+local C_BattleNet                 = _G.C_BattleNet
+local BNSendGameData              = _G.BNSendGameData
 
-local MAX_CHUNK_BYTES    = 225
-local SEND_INTERVAL      = 0.16 -- ~6.25 packets/sec (stays well below WoW addon throttle)
-local REASSEMBLY_TTL     = 60   -- seconds before stale partial buffers expire
-local MAX_THROTTLE_RETRIES = 25
+local MAX_CHUNK_BYTES             = 225
+local SEND_INTERVAL               = 0.16 -- ~6.25 packets/sec (stays well below WoW addon throttle)
+local REASSEMBLY_TTL              = 60 -- seconds before stale partial buffers expire
+local MAX_THROTTLE_RETRIES        = 25
 
-local HIGH_PRIORITY_MSG_TYPES = {
+local HIGH_PRIORITY_MSG_TYPES     = {
     DELTA_QUEST_PROG    = true,
     DATA_ACTIVE_QUESTS  = true,
     QUEST_DIGEST        = true,
@@ -48,29 +48,29 @@ local HIGH_PRIORITY_MSG_TYPES = {
 }
 
 local COALESCABLE_SINGLETON_TYPES = {
-    HELLO                 = true,
-    DELTA_HUD_STATS       = true,
-    DELTA_TRACKED_SKILLS  = true,
-    DELTA_PINNED_RECIPES  = true,
-    DATA_CONTACTS         = true,
-    DATA_MAIL             = true,
-    DATA_DJ_WISHLIST      = true,
+    HELLO                = true,
+    DELTA_HUD_STATS      = true,
+    DELTA_TRACKED_SKILLS = true,
+    DELTA_PINNED_RECIPES = true,
+    DATA_CONTACTS        = true,
+    DATA_MAIL            = true,
+    DATA_DJ_WISHLIST     = true,
 }
 
-local CompressionMethod = _G.Enum and _G.Enum.CompressionMethod
-local CompressionLevel  = _G.Enum and _G.Enum.CompressionLevel
-local Base64Variant     = _G.Enum and _G.Enum.Base64Variant
-local DEFLATE_METHOD    = (CompressionMethod and CompressionMethod.Deflate) or 0
-local COMP_LEVEL        = (CompressionLevel and CompressionLevel.Default) or 0
-local B64_STANDARD      = (Base64Variant and Base64Variant.Standard) or 0
-local CBOR_OPTIONS      = { ignoreSerializationErrors = true }
+local CompressionMethod           = _G.Enum and _G.Enum.CompressionMethod
+local CompressionLevel            = _G.Enum and _G.Enum.CompressionLevel
+local Base64Variant               = _G.Enum and _G.Enum.Base64Variant
+local DEFLATE_METHOD              = (CompressionMethod and CompressionMethod.Deflate) or 0
+local COMP_LEVEL                  = (CompressionLevel and CompressionLevel.Default) or 0
+local B64_STANDARD                = (Base64Variant and Base64Variant.Standard) or 0
+local CBOR_OPTIONS                = { ignoreSerializationErrors = true }
 
-local SendAddonMessageResult = _G.Enum and _G.Enum.SendAddonMessageResult
-local RESULT_SUCCESS          = (SendAddonMessageResult and SendAddonMessageResult.Success) or 0
-local RESULT_ADDON_THROTTLE   = (SendAddonMessageResult and SendAddonMessageResult.AddonMessageThrottle) or 3
-local RESULT_CHANNEL_THROTTLE = (SendAddonMessageResult and SendAddonMessageResult.ChannelThrottle) or 8
-local RESULT_LOCKDOWN         = (SendAddonMessageResult and SendAddonMessageResult.AddOnMessageLockdown) or 11
-local TARGET_OFFLINE_RESULT   = (SendAddonMessageResult and SendAddonMessageResult.TargetOffline) or 12
+local SendAddonMessageResult      = _G.Enum and _G.Enum.SendAddonMessageResult
+local RESULT_SUCCESS              = (SendAddonMessageResult and SendAddonMessageResult.Success) or 0
+local RESULT_ADDON_THROTTLE       = (SendAddonMessageResult and SendAddonMessageResult.AddonMessageThrottle) or 3
+local RESULT_CHANNEL_THROTTLE     = (SendAddonMessageResult and SendAddonMessageResult.ChannelThrottle) or 8
+local RESULT_LOCKDOWN             = (SendAddonMessageResult and SendAddonMessageResult.AddOnMessageLockdown) or 11
+local TARGET_OFFLINE_RESULT       = (SendAddonMessageResult and SendAddonMessageResult.TargetOffline) or 12
 
 local function is_retryable_result(res)
     return res == RESULT_ADDON_THROTTLE
@@ -676,8 +676,8 @@ function codec.SendEncoded(prefix, msgType, payload, isCompressed, channel, targ
 
     local totalLen = string_len(payload)
     if totalLen <= MAX_CHUNK_BYTES then
-        local modePrefix = isCompressed and "2~" or "0~"
-        local pkt = acquire_tbl()
+        local modePrefix  = isCompressed and "2~" or "0~"
+        local pkt         = acquire_tbl()
         pkt.prefix        = prefix
         pkt.text          = modePrefix .. payload
         pkt.channel       = channel
@@ -694,11 +694,11 @@ function codec.SendEncoded(prefix, msgType, payload, isCompressed, channel, targ
         local chunkMode = isCompressed and "3~" or "1~"
         local totalChunks = math_ceil(totalLen / MAX_CHUNK_BYTES)
         for i = 1, totalChunks do
-            local startIdx = (i - 1) * MAX_CHUNK_BYTES + 1
-            local endIdx = math_min(i * MAX_CHUNK_BYTES, totalLen)
-            local chunk = string_sub(payload, startIdx, endIdx)
-            local header = string_format("%s%s~%d~%d~", chunkMode, msgID, i, totalChunks)
-            local pkt = acquire_tbl()
+            local startIdx    = (i - 1) * MAX_CHUNK_BYTES + 1
+            local endIdx      = math_min(i * MAX_CHUNK_BYTES, totalLen)
+            local chunk       = string_sub(payload, startIdx, endIdx)
+            local header      = string_format("%s%s~%d~%d~", chunkMode, msgID, i, totalChunks)
+            local pkt         = acquire_tbl()
             pkt.prefix        = prefix
             pkt.text          = header .. chunk
             pkt.channel       = channel
@@ -789,12 +789,12 @@ function codec.FeedChunk(sender, rawText, channel)
                 buf.compressed = nil
                 release_tbl(buf)
             end
-            buf = acquire_tbl()
-            buf.total      = total
-            buf.received   = 0
-            buf.chunks     = acquire_tbl()
-            buf.created    = now
-            buf.compressed = isCompressed
+            buf                    = acquire_tbl()
+            buf.total              = total
+            buf.received           = 0
+            buf.chunks             = acquire_tbl()
+            buf.created            = now
+            buf.compressed         = isCompressed
             reassemblyBuffers[key] = buf
         end
 
@@ -819,4 +819,3 @@ function codec.FeedChunk(sender, rawText, channel)
 
     return nil
 end
-

@@ -8,61 +8,62 @@ if not sfui.isRetail then
     return
 end
 
-local cfg = sfui.config.alts or {}
+local cfg                           = sfui.config.alts or {}
 
 -- Localized APIs
-local table = table
-local math = math
-local math_max = math.max
-local wipe = _G.wipe or table.wipe
-local unpack = _G.unpack or table.unpack
-local tostring = tostring
-local tonumber = tonumber
-local string = string
-local ipairs = ipairs
-local pairs = pairs
-local next = next
-local type = type
-local select = select
-local GameTooltip = (sfui.common and sfui.common.get_tooltip and sfui.common.get_tooltip()) or _G.GameTooltip
-local NORMAL_FONT_COLOR = _G.NORMAL_FONT_COLOR
-local GREEN_FONT_COLOR = _G.GREEN_FONT_COLOR
-local C_ChallengeMode = _G.C_ChallengeMode
-local C_MythicPlus = _G.C_MythicPlus
-local C_WeeklyRewards = _G.C_WeeklyRewards
-local C_CurrencyInfo = _G.C_CurrencyInfo
-local C_UIWidgetManager = _G.C_UIWidgetManager
-local C_Item = _G.C_Item
-local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
-local GetDetailedItemLevelInfo = (C_Item and C_Item.GetDetailedItemLevelInfo) or _G.GetDetailedItemLevelInfo
-local C_TradeSkillUI = _G.C_TradeSkillUI
-local C_DateAndTime = _G.C_DateAndTime
-local C_QuestLog = _G.C_QuestLog
-local InCombatLockdown = _G.InCombatLockdown
-local GetServerTime = _G.GetServerTime
-local RequestRaidInfo = _G.RequestRaidInfo
-local EJ_GetCurrentTier = _G.EJ_GetCurrentTier
-local EJ_SelectTier = _G.EJ_SelectTier
-local EJ_GetNumTiers = _G.EJ_GetNumTiers
-local EJ_GetInstanceByIndex = _G.EJ_GetInstanceByIndex
-local GetSavedInstanceInfo = _G.GetSavedInstanceInfo
+local table                         = table
+local math                          = math
+local math_max                      = math.max
+local wipe                          = sfui.safety.wipe
+local unpack                        = _G.unpack or table.unpack
+local tostring                      = tostring
+local tonumber                      = tonumber
+local string                        = string
+local ipairs                        = ipairs
+local pairs                         = pairs
+local next                          = next
+local type                          = type
+local select                        = select
+local GameTooltip                   = (sfui.common and sfui.common.get_tooltip and sfui.common.get_tooltip()) or
+_G.GameTooltip
+local NORMAL_FONT_COLOR             = _G.NORMAL_FONT_COLOR
+local GREEN_FONT_COLOR              = _G.GREEN_FONT_COLOR
+local C_ChallengeMode               = _G.C_ChallengeMode
+local C_MythicPlus                  = _G.C_MythicPlus
+local C_WeeklyRewards               = _G.C_WeeklyRewards
+local C_CurrencyInfo                = _G.C_CurrencyInfo
+local C_UIWidgetManager             = _G.C_UIWidgetManager
+local C_Item                        = _G.C_Item
+local GetItemInfo                   = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+local GetDetailedItemLevelInfo      = (C_Item and C_Item.GetDetailedItemLevelInfo) or _G.GetDetailedItemLevelInfo
+local C_TradeSkillUI                = _G.C_TradeSkillUI
+local C_DateAndTime                 = _G.C_DateAndTime
+local C_QuestLog                    = _G.C_QuestLog
+local InCombatLockdown              = _G.InCombatLockdown
+local GetServerTime                 = _G.GetServerTime
+local RequestRaidInfo               = _G.RequestRaidInfo
+local EJ_GetCurrentTier             = _G.EJ_GetCurrentTier
+local EJ_SelectTier                 = _G.EJ_SelectTier
+local EJ_GetNumTiers                = _G.EJ_GetNumTiers
+local EJ_GetInstanceByIndex         = _G.EJ_GetInstanceByIndex
+local GetSavedInstanceInfo          = _G.GetSavedInstanceInfo
 local GetSavedInstanceEncounterInfo = _G.GetSavedInstanceEncounterInfo
-local GetNumSavedInstances = _G.GetNumSavedInstances
-local IsModifiedClick = _G.IsModifiedClick
-local ChatFrame_OpenChat = _G.ChatFrame_OpenChat
-local securecall = _G.securecall
-local UnitGUID = _G.UnitGUID
+local GetNumSavedInstances          = _G.GetNumSavedInstances
+local IsModifiedClick               = _G.IsModifiedClick
+local ChatFrame_OpenChat            = _G.ChatFrame_OpenChat
+local securecall                    = _G.securecall
+local UnitGUID                      = _G.UnitGUID
 
-local _standardTempProfs = {}
-local _standardTempRuns = {}
+local _standardTempProfs            = {}
+local _standardTempRuns             = {}
 
-local QUESTS_CORE_DONE   = { 0.40, 0.00, 1.00, 0.85 } -- #6600ff vivid purple
-local QUESTS_CORE_PROG   = { 0.18, 0.00, 0.45, 0.85 } -- dark purple
-local QUESTS_BONUS_DONE  = { 0.90, 0.52, 0.00, 0.85 } -- #e68500 amber/gold
-local QUESTS_BONUS_PROG  = { 0.40, 0.22, 0.00, 0.85 } -- dark amber
-local QUESTS_AVAIL_COLOR = { 0.06, 0.06, 0.07, 0.60 } -- near-black
-local QUESTS_CORE_TEXT   = "|cffaa66ff"
-local QUESTS_BONUS_TEXT  = "|cffffaa44"
+local QUESTS_CORE_DONE              = { 0.40, 0.00, 1.00, 0.85 } -- #6600ff vivid purple
+local QUESTS_CORE_PROG              = { 0.18, 0.00, 0.45, 0.85 } -- dark purple
+local QUESTS_BONUS_DONE             = { 0.90, 0.52, 0.00, 0.85 } -- #e68500 amber/gold
+local QUESTS_BONUS_PROG             = { 0.40, 0.22, 0.00, 0.85 } -- dark amber
+local QUESTS_AVAIL_COLOR            = { 0.06, 0.06, 0.07, 0.60 } -- near-black
+local QUESTS_CORE_TEXT              = "|cffaa66ff"
+local QUESTS_BONUS_TEXT             = "|cffffaa44"
 
 local function CompareDungeonRuns(a, b)
     if a.level ~= b.level then return a.level > b.level end
@@ -310,7 +311,8 @@ local function RefreshDynamicCategories(force)
                         end
                         icon = icon or 134400
                     else
-                        icon = (sfui.common and sfui.common.get_currency_icon and sfui.common.get_currency_icon(itemConfig.id)) or 134400
+                        icon = (sfui.common and sfui.common.get_currency_icon and sfui.common.get_currency_icon(itemConfig.id)) or
+                        134400
                     end
                 end
                 itemConfig.icon = icon
@@ -335,7 +337,8 @@ local function RefreshDynamicCategories(force)
                     end
                     icon = icon or 134400
                 else
-                    icon = (sfui.common and sfui.common.get_currency_icon and sfui.common.get_currency_icon(cc.id)) or 134400
+                    icon = (sfui.common and sfui.common.get_currency_icon and sfui.common.get_currency_icon(cc.id)) or
+                    134400
                 end
             end
             cc.icon = icon
@@ -672,7 +675,8 @@ local function SyncCurrency(d, cDef)
             curr.maxQuantity            = info.maxQuantity or 0
             curr.useTotalEarned         = info.useTotalEarnedForMaxQty or false
 
-            local isUncapped = cDef.uncapped or (info.maxQuantity == 0 and info.maxWeeklyQuantity == 0 and not info.canEarnPerWeek)
+            local isUncapped            = cDef.uncapped or
+            (info.maxQuantity == 0 and info.maxWeeklyQuantity == 0 and not info.canEarnPerWeek)
             if isUncapped then
                 if SfuiDB.currencyCaps and SfuiDB.currencyCaps[cDef.id] then
                     SfuiDB.currencyCaps[cDef.id] = nil
@@ -720,11 +724,11 @@ local function GetQuestStatus(def)
     if def.widgetID and C_UIWidgetManager then
         local wID = def.widgetID
         local itInfo = C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo and
-        C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo(wID)
+            C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo(wID)
         local sbInfo = C_UIWidgetManager.GetStatusBarWidgetVisualizationInfo and
-        C_UIWidgetManager.GetStatusBarWidgetVisualizationInfo(wID)
+            C_UIWidgetManager.GetStatusBarWidgetVisualizationInfo(wID)
         local twInfo = C_UIWidgetManager.GetTextWithStateWidgetVisualizationInfo and
-        C_UIWidgetManager.GetTextWithStateWidgetVisualizationInfo(wID)
+            C_UIWidgetManager.GetTextWithStateWidgetVisualizationInfo(wID)
 
         local text = (itInfo and itInfo.text) or (twInfo and twInfo.text)
         if text then
@@ -953,7 +957,7 @@ local function PerformSync(data, isLogout)
             if maps and #maps > 0 then
                 data.dungeons = data.dungeons or {}
                 local currentRuns = (C_MythicPlus and C_MythicPlus.GetRunHistory and C_MythicPlus.GetRunHistory(true, true, true)) or
-                {}
+                    {}
                 for _, mapID in ipairs(maps) do
                     local bestLevel = 0
                     local bestTimed = 0
@@ -1011,7 +1015,7 @@ local function PerformSync(data, isLogout)
             if weeklyRuns and #weeklyRuns > 0 then
                 for _, r in ipairs(weeklyRuns) do
                     local dName = (C_ChallengeMode and C_ChallengeMode.GetMapUIInfo and C_ChallengeMode.GetMapUIInfo(r.mapChallengeModeID)) or
-                    ("Map " .. tostring(r.mapChallengeModeID))
+                        ("Map " .. tostring(r.mapChallengeModeID))
                     table.insert(data.vault.dungeonRuns, {
                         mapID = r.mapChallengeModeID,
                         level = r.level,
@@ -1148,58 +1152,58 @@ local function PerformSync(data, isLogout)
     -- 7. Weekly Quests
     data.quests = data.quests or {}
     for _, def in ipairs(sfui.season.WEEKLY_QUESTS) do
-            local existing = data.quests[def.key]
-            local completed, active, progressText, progressNum, doneCount, targetTotal = GetQuestStatus(def)
+        local existing = data.quests[def.key]
+        local completed, active, progressText, progressNum, doneCount, targetTotal = GetQuestStatus(def)
 
-            -- 1. Weekly completion is irrevocable within the current reset cycle:
-            -- Once marked completed on this character, it NEVER reverts to false.
-            if existing and existing.completed then
+        -- 1. Weekly completion is irrevocable within the current reset cycle:
+        -- Once marked completed on this character, it NEVER reverts to false.
+        if existing and existing.completed then
+            completed = true
+            active = false
+            doneCount = targetTotal or (existing.total or (def.targetTotal or 1))
+            progressText = nil
+            progressNum = 100
+        end
+
+        -- 2. Preserve higher count/progress:
+        -- Quests with counters (e.g. Special Assignments 1/2, Delve Stash 3/4) must never decrease.
+        if existing and existing.done and existing.done > doneCount then
+            doneCount = existing.done
+            if targetTotal and doneCount >= targetTotal and targetTotal > 0 then
                 completed = true
                 active = false
-                doneCount = targetTotal or (existing.total or (def.targetTotal or 1))
-                progressText = nil
-                progressNum = 100
             end
-
-            -- 2. Preserve higher count/progress:
-            -- Quests with counters (e.g. Special Assignments 1/2, Delve Stash 3/4) must never decrease.
-            if existing and existing.done and existing.done > doneCount then
-                doneCount = existing.done
-                if targetTotal and doneCount >= targetTotal and targetTotal > 0 then
-                    completed = true
-                    active = false
-                end
-            end
-
-            -- 3. Preserve existing progress if current query returned nothing
-            -- (e.g. away from widget hub, objective API temporarily unavailable, or during logout)
-            if not completed and not active and doneCount == 0 and existing then
-                if existing.completed then
-                    completed = true
-                    doneCount = existing.done or targetTotal
-                elseif existing.done and existing.done > 0 then
-                    doneCount = existing.done
-                    active = existing.active
-                    progressText = existing.progressText
-                    progressNum = existing.progress
-                elseif existing.active then
-                    active = existing.active
-                    progressText = existing.progressText
-                    progressNum = existing.progress
-                end
-            end
-
-            targetTotal = targetTotal or (existing and existing.total) or def.targetTotal or 1
-
-            data.quests[def.key] = {
-                completed = completed,
-                active = active,
-                progressText = progressText,
-                progress = progressNum,
-                done = doneCount,
-                total = targetTotal,
-            }
         end
+
+        -- 3. Preserve existing progress if current query returned nothing
+        -- (e.g. away from widget hub, objective API temporarily unavailable, or during logout)
+        if not completed and not active and doneCount == 0 and existing then
+            if existing.completed then
+                completed = true
+                doneCount = existing.done or targetTotal
+            elseif existing.done and existing.done > 0 then
+                doneCount = existing.done
+                active = existing.active
+                progressText = existing.progressText
+                progressNum = existing.progress
+            elseif existing.active then
+                active = existing.active
+                progressText = existing.progressText
+                progressNum = existing.progress
+            end
+        end
+
+        targetTotal = targetTotal or (existing and existing.total) or def.targetTotal or 1
+
+        data.quests[def.key] = {
+            completed = completed,
+            active = active,
+            progressText = progressText,
+            progress = progressNum,
+            done = doneCount,
+            total = targetTotal,
+        }
+    end
 
     -- 8. Professions
     data.profKP = data.profKP or {}
@@ -1344,19 +1348,19 @@ end
 
 local function GetVaultColor(g, l, ilvl)
     if g == "raid" then
-        if l == 16 or (ilvl and ilvl >= 318) then return { 1.0, 0.5, 0.0, 0.8 } end            -- Mythic (Orange)
-        if l == 15 or (ilvl and ilvl >= 305) then return { 0.64, 0.21, 0.93, 0.8 } end         -- Heroic (Purple)
-        if l == 14 or (ilvl and ilvl >= 292) then return { 0.0, 0.44, 0.87, 0.8 } end          -- Normal (Blue)
-        return { 0.12, 1.0, 0.0, 0.8 }                                                         -- LFR (Green)
+        if l == 16 or (ilvl and ilvl >= 318) then return { 1.0, 0.5, 0.0, 0.8 } end           -- Mythic (Orange)
+        if l == 15 or (ilvl and ilvl >= 305) then return { 0.64, 0.21, 0.93, 0.8 } end        -- Heroic (Purple)
+        if l == 14 or (ilvl and ilvl >= 292) then return { 0.0, 0.44, 0.87, 0.8 } end         -- Normal (Blue)
+        return { 0.12, 1.0, 0.0, 0.8 }                                                        -- LFR (Green)
     elseif g == "world" then
-        if (l and l >= 7) or (ilvl and ilvl >= 305) then return { 0.64, 0.21, 0.93, 0.8 } end  -- Hero (Tier 7-8+ Delves, Purple)
-        if (l and l >= 4) or (ilvl and ilvl >= 292) then return { 0.0, 0.44, 0.87, 0.8 } end   -- Champion (Tier 4-6 Delves, Blue)
-        return { 0.12, 1.0, 0.0, 0.8 }                                                         -- Veteran (Tier 1-3 Delves, Green)
-    else                                                                                       -- dungeon
-        if (l and l >= 10) or (ilvl and ilvl >= 318) then return { 1.0, 0.5, 0.0, 0.8 } end    -- Myth (+10+, Orange)
-        if (l and l >= 2) or (ilvl and ilvl >= 305) then return { 0.64, 0.21, 0.93, 0.8 } end  -- Hero (+2 to +9, Purple)
-        if (l and l >= 0) or (ilvl and ilvl >= 292) then return { 0.0, 0.44, 0.87, 0.8 } end   -- Champion (M0, Blue)
-        return { 0.12, 1.0, 0.0, 0.8 }                                                         -- Veteran (Heroic Dungeon, Green)
+        if (l and l >= 7) or (ilvl and ilvl >= 305) then return { 0.64, 0.21, 0.93, 0.8 } end -- Hero (Tier 7-8+ Delves, Purple)
+        if (l and l >= 4) or (ilvl and ilvl >= 292) then return { 0.0, 0.44, 0.87, 0.8 } end  -- Champion (Tier 4-6 Delves, Blue)
+        return { 0.12, 1.0, 0.0, 0.8 }                                                        -- Veteran (Tier 1-3 Delves, Green)
+    else                                                                                      -- dungeon
+        if (l and l >= 10) or (ilvl and ilvl >= 318) then return { 1.0, 0.5, 0.0, 0.8 } end   -- Myth (+10+, Orange)
+        if (l and l >= 2) or (ilvl and ilvl >= 305) then return { 0.64, 0.21, 0.93, 0.8 } end -- Hero (+2 to +9, Purple)
+        if (l and l >= 0) or (ilvl and ilvl >= 292) then return { 0.0, 0.44, 0.87, 0.8 } end  -- Champion (M0, Blue)
+        return { 0.12, 1.0, 0.0, 0.8 }                                                        -- Veteran (Heroic Dungeon, Green)
     end
 end
 
@@ -1562,7 +1566,8 @@ local function StandardCurrency_OnEnter(self)
                 elseif tLine.displayMaxQuantity > 0 then
                     if tLine.cData.useTotalEarned then
                         GameTooltip:AddDoubleLine("season earned:",
-                            string.format("%d / %d", tLine.cData.totalEarned or 0, tLine.displayMaxQuantity), 1, 1, 1, 1, 1, 1)
+                            string.format("%d / %d", tLine.cData.totalEarned or 0, tLine.displayMaxQuantity), 1, 1, 1, 1,
+                            1, 1)
                     else
                         GameTooltip:AddDoubleLine("holding cap:",
                             string.format("%d / %d", tLine.cData.val or 0, tLine.displayMaxQuantity), 1, 1, 1, 1, 1, 1)
@@ -1590,7 +1595,8 @@ local function StandardCurrency_OnEnter(self)
         local tLine = tooltipLines[idx]
         local name = tLine.name or ResolveCurrencyOrItemName(tLine.itemConfig)
         local icon = tLine.itemConfig and tLine.itemConfig.icon
-        local iconPrefix = (icon and icon ~= 0 and icon ~= "") and string.format("|T%s:14:14:0:0|t ", tostring(icon)) or ""
+        local iconPrefix = (icon and icon ~= 0 and icon ~= "") and string.format("|T%s:14:14:0:0|t ", tostring(icon)) or
+        ""
         local cData = tLine.cData
         local val = tLine.count or 0
         local maxQty = tLine.displayMaxQuantity or 0
@@ -1608,7 +1614,8 @@ local function StandardCurrency_OnEnter(self)
         elseif cData and type(cData) == "table" then
             if tLine.hasWeeklyLimit and tLine.weeklyMax > 0 then
                 GameTooltip:AddDoubleLine(iconPrefix .. name .. ":",
-                    string.format("%d (weekly: %d / %d)", val, tLine.weeklyEarned or 0, tLine.weeklyMax), 1, 1, 1, 1, 1, 1)
+                    string.format("%d (weekly: %d / %d)", val, tLine.weeklyEarned or 0, tLine.weeklyMax), 1, 1, 1, 1, 1,
+                    1)
             elseif maxQty > 0 then
                 if cData.useTotalEarned then
                     GameTooltip:AddDoubleLine(iconPrefix .. name .. ":",
@@ -1965,9 +1972,11 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
                 end
             end
 
-            local name = ks.mapID and sfui.common and sfui.common.get_short_map_name and sfui.common.get_short_map_name(ks.mapID)
+            local name = ks.mapID and sfui.common and sfui.common.get_short_map_name and
+            sfui.common.get_short_map_name(ks.mapID)
             if not name and ks.name then
-                name = (sfui.common and sfui.common.get_short_string and sfui.common.get_short_string(ks.name)) or ks.name
+                name = (sfui.common and sfui.common.get_short_string and sfui.common.get_short_string(ks.name)) or
+                ks.name
             end
             if name then
                 text:SetText(string.format("%s +%d", name, ks.level))
@@ -1976,7 +1985,7 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             end
 
             local color = C_ChallengeMode and C_ChallengeMode.GetKeystoneLevelRarityColor and
-            C_ChallengeMode.GetKeystoneLevelRarityColor(ks.level)
+                C_ChallengeMode.GetKeystoneLevelRarityColor(ks.level)
             if ks.level >= 12 then
                 text:SetTextColor(1, 0.5, 0)
             elseif color then
@@ -2076,7 +2085,8 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
                         itemConfig.icon = freshIcon
                     end
                 else
-                    local freshIcon = sfui.common and sfui.common.get_currency_icon and sfui.common.get_currency_icon(itemConfig.id)
+                    local freshIcon = sfui.common and sfui.common.get_currency_icon and
+                    sfui.common.get_currency_icon(itemConfig.id)
                     if freshIcon and freshIcon ~= 0 then
                         itemConfig.icon = freshIcon
                     end
@@ -2086,7 +2096,8 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             local cData = altData.currencies and altData.currencies[itemConfig.id]
             -- Check weekly, seasonal, or holding cap
             local isCapped = false
-            local isUncapped = itemConfig.uncapped or (cData and type(cData) == "table" and cData.maxQuantity == 0 and (cData.maxWeeklyQuantity or 0) == 0 and not cData.canEarnPerWeek)
+            local isUncapped = itemConfig.uncapped or
+            (cData and type(cData) == "table" and cData.maxQuantity == 0 and (cData.maxWeeklyQuantity or 0) == 0 and not cData.canEarnPerWeek)
             local displayMaxQuantity = 0
             if not isUncapped then
                 displayMaxQuantity = cData and type(cData) == "table" and cData.maxQuantity or 0
@@ -2156,7 +2167,8 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
                 displayText = displayText ..
                     string.format("|T%s:12:12:0:0|t %s%s|r", tostring(itemConfig.icon or 134400), colorCode, displayVal)
             else
-                displayText = displayText .. string.format("|T%s:12:12:0:0|t %s", tostring(itemConfig.icon or 134400), displayVal)
+                displayText = displayText ..
+                string.format("|T%s:12:12:0:0|t %s", tostring(itemConfig.icon or 134400), displayVal)
             end
 
             tlCount = tlCount + 1
@@ -2206,14 +2218,14 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         else
             text:Hide()
-            local q           = altData.quests
+            local q         = altData.quests
 
             -- Block definitions sourced from sfui.season.WEEKLY_QUESTS
-            local BLOCKS      = sfui.season.WEEKLY_QUESTS
-            local numBlocks   = #BLOCKS
-            local GAP         = 6 -- px gap between core and bonus group
-            local totalW      = cfg.columnWidth - 10
-            local blockW      = (totalW - GAP) / math_max(1, numBlocks)
+            local BLOCKS    = sfui.season.WEEKLY_QUESTS
+            local numBlocks = #BLOCKS
+            local GAP       = 6   -- px gap between core and bonus group
+            local totalW    = cfg.columnWidth - 10
+            local blockW    = (totalW - GAP) / math_max(1, numBlocks)
 
             for bIdx, block in ipairs(BLOCKS) do
                 local rect = cell["qRect" .. bIdx] or cell:CreateTexture(nil, "ARTWORK")

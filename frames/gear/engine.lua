@@ -165,7 +165,8 @@ function sfui.gear.SetResistOffArmorEnabled(enabled)
 end
 
 local function autoEquipPaused()
-    return nakedPaused or (activeResistSchool ~= nil) or GetTime() < manualEditUntil or (CharacterFrame and CharacterFrame:IsShown() == true)
+    return nakedPaused or (activeResistSchool ~= nil) or GetTime() < manualEditUntil or
+    (CharacterFrame and CharacterFrame:IsShown() == true)
 end
 
 local function isCurrentlyPvP()
@@ -467,7 +468,7 @@ else
 end
 
 sfui.events.RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player", function()
-    local isClassicSpec = (sfui.isClassic or sfui.isCamelot or (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_classic_era or sfui.compat.is_classic)))
+    local isClassicSpec = sfui.isClassicClient
     local usesAmmo = sfui.api and sfui.api.UnitUsesAmmo and sfui.api.UnitUsesAmmo("player")
     if isClassicSpec and usesAmmo and not InCombatLockdown() then
         local count = _G.GetInventoryItemCount and _G.GetInventoryItemCount("player", 0) or 0
@@ -619,11 +620,16 @@ local function InitPaperDollLockHook()
                     elseif slot == 18 then
                         local _, _, _, equipLoc, _, _, itemSubClassID = common.get_item_instant_info(link)
                         if equipLoc == "INVTYPE_RELIC" then
-                            if itemSubClassID == 7 then slotName = "libram"
-                            elseif itemSubClassID == 8 then slotName = "idol"
-                            elseif itemSubClassID == 9 then slotName = "totem"
-                            elseif itemSubClassID == 10 then slotName = "sigil"
-                            else slotName = "relic"
+                            if itemSubClassID == 7 then
+                                slotName = "libram"
+                            elseif itemSubClassID == 8 then
+                                slotName = "idol"
+                            elseif itemSubClassID == 9 then
+                                slotName = "totem"
+                            elseif itemSubClassID == 10 then
+                                slotName = "sigil"
+                            else
+                                slotName = "relic"
                             end
                         else
                             slotName = "ranged"

@@ -1,7 +1,7 @@
-local addonName, addon = ...
+local addonName, addon     = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.lootrolls = sfui.lootrolls or {}
+sfui                       = sfui or {}
+sfui.lootrolls             = sfui.lootrolls or {}
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/gear/lootrolls.lua
@@ -18,50 +18,47 @@ sfui.lootrolls = sfui.lootrolls or {}
 --    - 0% idle CPU: single OnUpdate + CHAT_MSG_LOOT unhooked when no rolls active.
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local _G                       = _G
-local CreateFrame              = _G.CreateFrame
-local UIParent                 = _G.UIParent
-local InCombatLockdown         = _G.InCombatLockdown
-local IsShiftKeyDown           = _G.IsShiftKeyDown
-local IsControlKeyDown         = _G.IsControlKeyDown
-local IsAltKeyDown             = _G.IsAltKeyDown
-local GetTime                  = _G.GetTime
-local pairs                    = _G.pairs
-local ipairs                   = _G.ipairs
-local type                     = _G.type
-local tonumber                 = _G.tonumber
-local tostring                 = _G.tostring
-local next                     = _G.next
-local math_floor               = math.floor
-local math_max                 = math.max
-local math_min                 = math.min
-local table_insert             = table.insert
-local table_remove             = table.remove
-local table_sort               = table.sort
-local string_format            = string.format
-local string_match             = string.match
-local string_gsub              = string.gsub
+local _G                   = _G
+local CreateFrame          = _G.CreateFrame
+local UIParent             = _G.UIParent
+local InCombatLockdown     = _G.InCombatLockdown
+local IsShiftKeyDown       = _G.IsShiftKeyDown
+local IsControlKeyDown     = _G.IsControlKeyDown
+local IsAltKeyDown         = _G.IsAltKeyDown
+local GetTime              = _G.GetTime
+local pairs                = _G.pairs
+local ipairs               = _G.ipairs
+local type                 = _G.type
+local tonumber             = _G.tonumber
+local tostring             = _G.tostring
+local next                 = _G.next
+local math_floor           = math.floor
+local math_max             = math.max
+local math_min             = math.min
+local table_insert         = table.insert
+local table_remove         = table.remove
+local table_sort           = table.sort
+local string_format        = string.format
+local string_match         = string.match
+local string_gsub          = string.gsub
 
-local common                   = sfui.common or {}
-local theme                    = sfui.theme or {}
-local issecretvalue            = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
-local wipe                     = (sfui.common and sfui.common.wipe) or _G.wipe or function(t)
-    for k in pairs(t) do t[k] = nil end
-    return t
-end
+local common               = sfui.common or {}
+local theme                = sfui.theme or {}
+local issecretvalue        = sfui.safety.issecretvalue
+local wipe                 = sfui.safety.wipe
 
-local ROLL_PASS                = 0
-local ROLL_NEED                = 1
-local ROLL_GREED               = 2
-local ROLL_DISENCHANT          = 3
-local ROLL_TRANSMOG            = 4
+local ROLL_PASS            = 0
+local ROLL_NEED            = 1
+local ROLL_GREED           = 2
+local ROLL_DISENCHANT      = 3
+local ROLL_TRANSMOG        = 4
 
-local AWAIT_TIMEOUT            = 180
-local FADE_DURATION            = 0.35
-local ROW_SPACING              = 4
-local COUNTDOWN_RESYNC_SEC     = 0.25
+local AWAIT_TIMEOUT        = 180
+local FADE_DURATION        = 0.35
+local ROW_SPACING          = 4
+local COUNTDOWN_RESYNC_SEC = 0.25
 
-local QUALITY_COLORS           = {
+local QUALITY_COLORS       = {
     [0] = { 0.62, 0.62, 0.62 },
     [1] = { 1.00, 1.00, 1.00 },
     [2] = { 0.12, 1.00, 0.00 },
@@ -72,7 +69,7 @@ local QUALITY_COLORS           = {
     [7] = { 0.00, 0.80, 1.00 },
 }
 
-local CHOICE_LABELS            = {
+local CHOICE_LABELS        = {
     [ROLL_NEED]       = "need",
     [ROLL_GREED]      = "greed",
     [ROLL_DISENCHANT] = "disenchant",
@@ -80,7 +77,7 @@ local CHOICE_LABELS            = {
     [ROLL_PASS]       = "pass",
 }
 
-local CHOICE_COLORS            = {
+local CHOICE_COLORS        = {
     [ROLL_NEED]       = { 0.25, 1.00, 0.25 },
     [ROLL_GREED]      = { 0.35, 0.70, 1.00 },
     [ROLL_DISENCHANT] = { 0.75, 0.45, 1.00 },
@@ -88,7 +85,7 @@ local CHOICE_COLORS            = {
     [ROLL_PASS]       = { 0.65, 0.65, 0.70 },
 }
 
-local CHOICE_ORDER             = { ROLL_NEED, ROLL_TRANSMOG, ROLL_DISENCHANT, ROLL_GREED, ROLL_PASS }
+local CHOICE_ORDER         = { ROLL_NEED, ROLL_TRANSMOG, ROLL_DISENCHANT, ROLL_GREED, ROLL_PASS }
 
 local RETAIL_STATE_TO_CHOICE
 do
@@ -107,22 +104,22 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 --  State & Object Pools
 -- ─────────────────────────────────────────────────────────────────────────────
-local container                = nil
-local rowPool                  = {}
-local rollerNodePool           = {}
-local activeRolls              = {}
-local rollsByID                = {}
-local dropKeyToRoll            = {}
-local pendingLoads             = {}
-local hookedBlizzFrames        = {}
-local hoveredWidget            = nil -- active row or roll button under cursor
-local testSeq                  = -100
-local chatListenerActive       = false
-local tickerActive             = false
-local eventCallbacks           = nil
+local container          = nil
+local rowPool            = {}
+local rollerNodePool     = {}
+local activeRolls        = {}
+local rollsByID          = {}
+local dropKeyToRoll      = {}
+local pendingLoads       = {}
+local hookedBlizzFrames  = {}
+local hoveredWidget      = nil       -- active row or roll button under cursor
+local testSeq            = -100
+local chatListenerActive = false
+local tickerActive       = false
+local eventCallbacks     = nil
 
 -- Reusable scratch lists for zero-allocation tooltip sorting
-local ttScratch                = {
+local ttScratch          = {
     [ROLL_NEED]       = {},
     [ROLL_TRANSMOG]   = {},
     [ROLL_DISENCHANT] = {},
@@ -139,12 +136,7 @@ local function IsEnabled()
     return cfg.enabled ~= false
 end
 
-local function GetFont(size)
-    if common.get_font_file then
-        return common.get_font_file(), size or 12, ""
-    end
-    return _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size or 12, ""
-end
+local GetFont = sfui.common.get_font
 
 local function GetBarTexture()
     if sfui.widgets and sfui.widgets.get_bar_texture then
@@ -187,15 +179,7 @@ local function IsCamelotNameSystem()
     return false
 end
 
-local function IsServerRealmName(token)
-    if type(token) ~= "string" or token == "" or issecretvalue(token) then
-        return false
-    end
-    if sfui.common and sfui.common.is_server_realm_name then
-        return sfui.common.is_server_realm_name(token)
-    end
-    return false
-end
+local IsServerRealmName = sfui.safety.is_server_realm_name
 
 local function TrimString(s)
     if type(s) ~= "string" then return "" end
@@ -377,12 +361,8 @@ local function ClassColoredName(displayName, classFile)
     short = string_gsub(short, "|c%x%x%x%x%x%x%x%x", "")
     short = TrimString(string_gsub(short, "|r", ""))
     if short == "" then return "?" end
-    local cc = _G.RAID_CLASS_COLORS
-    local col = classFile and cc and cc[classFile]
-    if col and sfui.colors and sfui.colors.rgb_to_hex then
-        return string_format("|cff%s%s|r", sfui.colors.rgb_to_hex(col.r, col.g, col.b), short)
-    elseif col and col.colorStr then
-        return "|c" .. col.colorStr .. short .. "|r"
+    if classFile and sfui.colors and sfui.colors.class_color_name then
+        return sfui.colors.class_color_name(short, classFile)
     end
     return short
 end
@@ -731,7 +711,7 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 local function UpdateRowCounts(row)
     if not row or not row.rollers then return end
-    local counts = row.counts
+    local counts            = row.counts
     counts[ROLL_NEED]       = 0
     counts[ROLL_GREED]      = 0
     counts[ROLL_DISENCHANT] = 0
@@ -860,10 +840,10 @@ local function CompleteRoll(row, winnerName, winnerClass, winnerChoice, winnerRo
     end
     if winEntry then
         row.winnerName = FormatRollerDisplayName(row, winEntry)
-        winnerChoice = (winnerChoice ~= nil) and winnerChoice or winEntry.choice
-        winnerRoll   = winnerRoll or winEntry.roll
-        winnerClass  = winEntry.class or winnerClass
-        isSelf       = isSelf or winEntry.isSelf
+        winnerChoice   = (winnerChoice ~= nil) and winnerChoice or winEntry.choice
+        winnerRoll     = winnerRoll or winEntry.roll
+        winnerClass    = winEntry.class or winnerClass
+        isSelf         = isSelf or winEntry.isSelf
     end
 
     if allPassed or not winEntry then
@@ -1133,13 +1113,13 @@ local function CreateRowFrame(parent)
     countTag:SetFont(f10, 10, "OUTLINE")
     countTag:SetPoint("TOPRIGHT", icon, "TOPRIGHT", -1, -1)
     countTag:SetTextColor(1, 1, 1, 1)
-    row.countTag = countTag
+    row.countTag   = countTag
 
-    local needBtn  = CreateRollButton(row, ROLL_NEED,       [[Interface\Buttons\UI-GroupLoot-Dice-Up]])
-    local greedBtn = CreateRollButton(row, ROLL_GREED,      [[Interface\Buttons\UI-GroupLoot-Coin-Up]])
+    local needBtn  = CreateRollButton(row, ROLL_NEED, [[Interface\Buttons\UI-GroupLoot-Dice-Up]])
+    local greedBtn = CreateRollButton(row, ROLL_GREED, [[Interface\Buttons\UI-GroupLoot-Coin-Up]])
     local deBtn    = CreateRollButton(row, ROLL_DISENCHANT, [[Interface\Buttons\UI-GroupLoot-DE-Up]])
-    local tmogBtn  = CreateRollButton(row, ROLL_TRANSMOG,   [[Interface\MINIMAP\TRACKING\Transmogrifier]])
-    local passBtn  = CreateRollButton(row, ROLL_PASS,       [[Interface\Buttons\UI-GroupLoot-Pass-Up]])
+    local tmogBtn  = CreateRollButton(row, ROLL_TRANSMOG, [[Interface\MINIMAP\TRACKING\Transmogrifier]])
+    local passBtn  = CreateRollButton(row, ROLL_PASS, [[Interface\Buttons\UI-GroupLoot-Pass-Up]])
 
     row.needBtn    = needBtn
     row.greedBtn   = greedBtn
@@ -1148,7 +1128,7 @@ local function CreateRowFrame(parent)
     row.passBtn    = passBtn
     row.buttons    = { needBtn, greedBtn, deBtn, tmogBtn, passBtn }
 
-    local f11 = GetFont(11)
+    local f11      = GetFont(11)
     local timeText = row:CreateFontString(nil, "OVERLAY")
     timeText:SetFont(f11, 11, "")
     timeText:SetJustifyH("RIGHT")
@@ -1168,7 +1148,7 @@ local function CreateRowFrame(parent)
     title:SetFont(f12, 12, "")
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
-    row.title = title
+    row.title   = title
 
     row.rollers = {}
     row.counts  = {}
@@ -1333,35 +1313,52 @@ end
 local function EnsureChatPatterns()
     if chatPatterns then return chatPatterns end
     chatPatterns = {
-        FormatGlobalToPattern("LOOT_ROLL_ALL_PASSED",               "^Everyone passed on: (.-)$",                              "allpass", ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF_AUTO",         "^You automatically passed on: (.+)$",                      "select",  ROLL_PASS,       true),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO",              "^(.-) automatically passed on: (.+)$",                     "select",  ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO_FEMALE",       "^(.-) automatically passed on: (.+)$",                     "select",  ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_NEED_SELF",                "^You have selected Need for: (.-)$",                       "select",  ROLL_NEED,       true),
-        FormatGlobalToPattern("LOOT_ROLL_GREED_SELF",               "^You have selected Greed for: (.-)$",                      "select",  ROLL_GREED,      true),
-        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT_SELF",          "^You have selected Disenchant for: (.-)$",                 "select",  ROLL_DISENCHANT, true),
-        FormatGlobalToPattern("LOOT_ROLL_TRANSMOG_SELF",            "^You have selected Transmog for: (.-)$",                   "select",  ROLL_TRANSMOG,   true),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF",              "^You passed on: (.-)$",                                    "select",  ROLL_PASS,       true),
-        FormatGlobalToPattern("LOOT_ROLL_NEED",                     "^(.-) has selected Need for: (.-)$",                       "select",  ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_GREED",                    "^(.-) has selected Greed for: (.-)$",                      "select",  ROLL_GREED,      false),
-        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT",               "^(.-) has selected Disenchant for: (.-)$",                 "select",  ROLL_DISENCHANT, false),
-        FormatGlobalToPattern("LOOT_ROLL_TRANSMOG",                 "^(.-) has selected Transmog for: (.-)$",                   "select",  ROLL_TRANSMOG,   false),
-        FormatGlobalToPattern("LOOT_ROLL_PASSED",                   "^(.-) passed on: (.-)$",                                   "select",  ROLL_PASS,       false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED_ROLE_BONUS",   "^Need Roll %- (%d+) for (.-) by (.-)$",                   "roll",    ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED",              "^Need Roll %- (%d+) for (.-) by (.-)$",                   "roll",    ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_GREED",             "^Greed Roll %- (%d+) for (.-) by (.-)$",                  "roll",    ROLL_GREED,      false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_DE",                "^Disenchant Roll %- (%d+) for (.-) by (.-)$",             "roll",    ROLL_DISENCHANT, false),
-        FormatGlobalToPattern("LOOT_ROLL_ROLLED_TRANSMOG",          "^Transmog Roll %- (%d+) for (.-) by (.-)$",              "roll",    ROLL_TRANSMOG,   false),
-        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_NEED",     "^You won: (.-) %(Need %- (%d+)%)$",                       "won",     ROLL_NEED,       true),
-        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_GREED",    "^You won: (.-) %(Greed %- (%d+)%)$",                      "won",     ROLL_GREED,      true),
-        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_DE",       "^You won: (.-) %(Disenchant %- (%d+)%)$",                 "won",     ROLL_DISENCHANT, true),
-        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_TRANSMOG", "^You won: (.-) %(Transmog %- (%d+)%)$",                   "won",     ROLL_TRANSMOG,   true),
-        FormatGlobalToPattern("LOOT_ROLL_YOU_WON",                  "^You won: (.-)$",                                          "won",     nil,             true),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_NEED",         "^(.-) won: (.-) %(Need %- (%d+)%)$",                      "won",     ROLL_NEED,       false),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_GREED",        "^(.-) won: (.-) %(Greed %- (%d+)%)$",                     "won",     ROLL_GREED,      false),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_DE",           "^(.-) won: (.-) %(Disenchant %- (%d+)%)$",                "won",     ROLL_DISENCHANT, false),
-        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_TRANSMOG",     "^(.-) won: (.-) %(Transmog %- (%d+)%)$",                  "won",     ROLL_TRANSMOG,   false),
-        FormatGlobalToPattern("LOOT_ROLL_WON",                      "^(.-) won: (.-)$",                                         "won",     nil,             false),
+        FormatGlobalToPattern("LOOT_ROLL_ALL_PASSED", "^Everyone passed on: (.-)$", "allpass", ROLL_PASS, false),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF_AUTO", "^You automatically passed on: (.+)$", "select", ROLL_PASS,
+            true),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO", "^(.-) automatically passed on: (.+)$", "select", ROLL_PASS, false),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_AUTO_FEMALE", "^(.-) automatically passed on: (.+)$", "select", ROLL_PASS,
+            false),
+        FormatGlobalToPattern("LOOT_ROLL_NEED_SELF", "^You have selected Need for: (.-)$", "select", ROLL_NEED, true),
+        FormatGlobalToPattern("LOOT_ROLL_GREED_SELF", "^You have selected Greed for: (.-)$", "select", ROLL_GREED, true),
+        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT_SELF", "^You have selected Disenchant for: (.-)$", "select",
+            ROLL_DISENCHANT, true),
+        FormatGlobalToPattern("LOOT_ROLL_TRANSMOG_SELF", "^You have selected Transmog for: (.-)$", "select",
+            ROLL_TRANSMOG, true),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED_SELF", "^You passed on: (.-)$", "select", ROLL_PASS, true),
+        FormatGlobalToPattern("LOOT_ROLL_NEED", "^(.-) has selected Need for: (.-)$", "select", ROLL_NEED, false),
+        FormatGlobalToPattern("LOOT_ROLL_GREED", "^(.-) has selected Greed for: (.-)$", "select", ROLL_GREED, false),
+        FormatGlobalToPattern("LOOT_ROLL_DISENCHANT", "^(.-) has selected Disenchant for: (.-)$", "select",
+            ROLL_DISENCHANT, false),
+        FormatGlobalToPattern("LOOT_ROLL_TRANSMOG", "^(.-) has selected Transmog for: (.-)$", "select", ROLL_TRANSMOG,
+            false),
+        FormatGlobalToPattern("LOOT_ROLL_PASSED", "^(.-) passed on: (.-)$", "select", ROLL_PASS, false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED_ROLE_BONUS", "^Need Roll %- (%d+) for (.-) by (.-)$", "roll",
+            ROLL_NEED, false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_NEED", "^Need Roll %- (%d+) for (.-) by (.-)$", "roll", ROLL_NEED, false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_GREED", "^Greed Roll %- (%d+) for (.-) by (.-)$", "roll", ROLL_GREED,
+            false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_DE", "^Disenchant Roll %- (%d+) for (.-) by (.-)$", "roll",
+            ROLL_DISENCHANT, false),
+        FormatGlobalToPattern("LOOT_ROLL_ROLLED_TRANSMOG", "^Transmog Roll %- (%d+) for (.-) by (.-)$", "roll",
+            ROLL_TRANSMOG, false),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_NEED", "^You won: (.-) %(Need %- (%d+)%)$", "won", ROLL_NEED,
+            true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_GREED", "^You won: (.-) %(Greed %- (%d+)%)$", "won", ROLL_GREED,
+            true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_DE", "^You won: (.-) %(Disenchant %- (%d+)%)$", "won",
+            ROLL_DISENCHANT, true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON_NO_SPAM_TRANSMOG", "^You won: (.-) %(Transmog %- (%d+)%)$", "won",
+            ROLL_TRANSMOG, true),
+        FormatGlobalToPattern("LOOT_ROLL_YOU_WON", "^You won: (.-)$", "won", nil, true),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_NEED", "^(.-) won: (.-) %(Need %- (%d+)%)$", "won", ROLL_NEED, false),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_GREED", "^(.-) won: (.-) %(Greed %- (%d+)%)$", "won", ROLL_GREED,
+            false),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_DE", "^(.-) won: (.-) %(Disenchant %- (%d+)%)$", "won",
+            ROLL_DISENCHANT, false),
+        FormatGlobalToPattern("LOOT_ROLL_WON_NO_SPAM_TRANSMOG", "^(.-) won: (.-) %(Transmog %- (%d+)%)$", "won",
+            ROLL_TRANSMOG, false),
+        FormatGlobalToPattern("LOOT_ROLL_WON", "^(.-) won: (.-)$", "won", nil, false),
     }
     return chatPatterns
 end
@@ -1420,7 +1417,8 @@ local function HandleLootRollChatMsg(_, msg)
             end
 
             local sep = GetSurnameSeparator()
-            local player = playerFirst and (playerSurname and (playerFirst .. sep .. playerSurname) or playerFirst) or nil
+            local player = playerFirst and (playerSurname and (playerFirst .. sep .. playerSurname) or playerFirst) or
+            nil
             local isSelf = (rule.isSelf == true) or (playerFirst and playerFirst:lower() == "you") or false
 
             local myFirst, mySurname = GetUnitNameParts("player")
@@ -1553,15 +1551,15 @@ end
 --  Start / Cancel / Recover Loot Rolls
 -- ─────────────────────────────────────────────────────────────────────────────
 local function SpawnRollRow(opts)
-    local row = AcquireRow()
-    row.rollID   = opts.rollID
-    row.itemID   = opts.itemID
-    row.link     = opts.link
-    row.itemName = opts.name
-    row.quality  = opts.quality or 1
-    row.duration = math_max(1, opts.duration or 60)
-    row.expires  = GetTime() + math_max(1, opts.remaining or row.duration)
-    row.testMode = opts.testMode and true or false
+    local row        = AcquireRow()
+    row.rollID       = opts.rollID
+    row.itemID       = opts.itemID
+    row.link         = opts.link
+    row.itemName     = opts.name
+    row.quality      = opts.quality or 1
+    row.duration     = math_max(1, opts.duration or 60)
+    row.expires      = GetTime() + math_max(1, opts.remaining or row.duration)
+    row.testMode     = opts.testMode and true or false
     row.lastSyncTime = 0
 
     if opts.rollID then
@@ -1592,11 +1590,11 @@ local function SpawnRollRow(opts)
     row.tmogBtn._offered  = (opts.canTransmog == true)
     row.passBtn._offered  = true
 
-    SetRollButtonState(row.needBtn,  opts.canNeed ~= false, opts.reasonNeed, nil)
+    SetRollButtonState(row.needBtn, opts.canNeed ~= false, opts.reasonNeed, nil)
     SetRollButtonState(row.greedBtn, opts.canGreed ~= false, opts.reasonGreed, nil)
-    SetRollButtonState(row.deBtn,    opts.canDisenchant == true, opts.reasonDE, opts.deSkill)
-    SetRollButtonState(row.tmogBtn,  opts.canTransmog == true, nil, nil)
-    SetRollButtonState(row.passBtn,  true, nil, nil)
+    SetRollButtonState(row.deBtn, opts.canDisenchant == true, opts.reasonDE, opts.deSkill)
+    SetRollButtonState(row.tmogBtn, opts.canTransmog == true, nil, nil)
+    SetRollButtonState(row.passBtn, true, nil, nil)
 
     row.statusText:Hide()
     row.timeText:Show()
@@ -1626,7 +1624,7 @@ local function OnStartLootRoll(rollID, rollTime)
     end
 
     local texture, name, count, quality, bop, canNeed, canGreed, canDisenchant,
-        reasonNeed, reasonGreed, reasonDE, deSkill, canTransmog = _G.GetLootRollItemInfo(rollID)
+    reasonNeed, reasonGreed, reasonDE, deSkill, canTransmog = _G.GetLootRollItemInfo(rollID)
     local link = _G.GetLootRollItemLink(rollID)
     local itemID = ItemIDFromLink(link)
 
@@ -1648,7 +1646,8 @@ local function OnStartLootRoll(rollID, rollTime)
         local d = _G.C_Loot.GetLootRollDuration(rollID)
         if type(d) == "number" and not issecretvalue(d) and d > 0 then totalMs = d end
     end
-    local remMs = (type(timeLeft) == "number" and not issecretvalue(timeLeft) and timeLeft > 0) and timeLeft or totalMs or 60000
+    local remMs = (type(timeLeft) == "number" and not issecretvalue(timeLeft) and timeLeft > 0) and timeLeft or totalMs or
+    60000
     totalMs = math_max(remMs, totalMs or ((quality == 2) and 60000 or 180000))
 
     SpawnRollRow({
@@ -1747,8 +1746,10 @@ local function OnLootHistoryUpdateDrop(encounterID, lootListKey)
             then
                 local choice = RETAIL_STATE_TO_CHOICE[info.state]
                 local rNum = (info.roll ~= nil and not issecretvalue(info.roll)) and info.roll or nil
-                local pGUID = (type(info.playerGUID) == "string" and not issecretvalue(info.playerGUID)) and info.playerGUID or nil
-                local e = AcquireOrUpdateRoller(row, info.playerName, info.playerClass, choice, rNum, info.isWinner == true, info.isSelf == true, pGUID)
+                local pGUID = (type(info.playerGUID) == "string" and not issecretvalue(info.playerGUID)) and
+                info.playerGUID or nil
+                local e = AcquireOrUpdateRoller(row, info.playerName, info.playerClass, choice, rNum,
+                    info.isWinner == true, info.isSelf == true, pGUID)
                 if e and info.isSelf and choice ~= nil and row.selfChoice == nil then
                     row.selfChoice = choice
                 end
@@ -1844,7 +1845,7 @@ function sfui.lootrolls.TriggerTestRoll()
         testMode      = true,
     })
     AcquireOrUpdateRoller(r2, "Boltgod", "MAGE", ROLL_GREED, 51, false, false)
-    AcquireOrUpdateRoller(r2, "Stabby",  "ROGUE", ROLL_GREED, 37, false, false)
+    AcquireOrUpdateRoller(r2, "Stabby", "ROGUE", ROLL_GREED, 37, false, false)
     UpdateRowCounts(r2)
 end
 
@@ -1944,4 +1945,5 @@ function sfui.lootrolls.GetDebugInfo()
     _lrDebug.updateLoop  = tickerActive
     return _lrDebug
 end
+
 sfui.lootrolls_debug_info = sfui.lootrolls.GetDebugInfo

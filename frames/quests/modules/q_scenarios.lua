@@ -121,7 +121,7 @@ function ScenariosModule:BuildBlocks(container)
             end
         elseif C_Scenario and C_Scenario.GetStepInfo then
             stageName, stageDesc, numCriteria, stepFailed, _, _, _, _, _, weightedProgress =
-            C_Scenario.GetStepInfo()
+                C_Scenario.GetStepInfo()
         end
 
         -- Check if this is a Delve or Tiered Entrance (including Labyrinths)
@@ -181,8 +181,7 @@ function ScenariosModule:BuildBlocks(container)
                 if activeSpells and #activeSpells > 0 then
                     local affixNames = {}
                     for _, sID in ipairs(activeSpells) do
-                        local sInfo = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(sID)
-                        local sName = sInfo and sInfo.name
+                        local sName = sfui.common.get_spell_name(sID)
                         if sName and sName ~= "" and not issecretvalue(sName) then
                             table_insert(affixNames, sName)
                         end

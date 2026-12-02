@@ -19,35 +19,76 @@ local C_CooldownViewer = _G.C_CooldownViewer
 local C_ClassTalents = _G.C_ClassTalents
 local C_SpecializationInfo = _G.C_SpecializationInfo
 local Enum = _G.Enum
-local wipe = _G.wipe or table.wipe
+local wipe = sfui.safety.wipe
 
 -- Authoritative specID -> English class filename lookup (covers Classic/Camelot and Retail)
 local FALLBACK_SPEC_CLASS_MAP = {
     -- Classic / Camelot base class IDs
-    [1482] = "MAGE", [1484] = "DRUID", [1485] = "HUNTER",
-    [1486] = "PALADIN", [1487] = "PRIEST", [1488] = "ROGUE",
-    [1489] = "SHAMAN", [1490] = "WARLOCK", [1491] = "WARRIOR",
+    [1482] = "MAGE",
+    [1484] = "DRUID",
+    [1485] = "HUNTER",
+    [1486] = "PALADIN",
+    [1487] = "PRIEST",
+    [1488] = "ROGUE",
+    [1489] = "SHAMAN",
+    [1490] = "WARLOCK",
+    [1491] = "WARRIOR",
     -- Camelot guardian pseudo-spec
     [14844] = "DRUID",
     -- Retail active spec IDs
-    [62] = "MAGE", [63] = "MAGE", [64] = "MAGE",
-    [65] = "PALADIN", [66] = "PALADIN", [70] = "PALADIN",
-    [71] = "WARRIOR", [72] = "WARRIOR", [73] = "WARRIOR",
-    [102] = "DRUID", [103] = "DRUID", [104] = "DRUID", [105] = "DRUID",
-    [250] = "DEATHKNIGHT", [251] = "DEATHKNIGHT", [252] = "DEATHKNIGHT",
-    [253] = "HUNTER", [254] = "HUNTER", [255] = "HUNTER",
-    [256] = "PRIEST", [257] = "PRIEST", [258] = "PRIEST",
-    [259] = "ROGUE", [260] = "ROGUE", [261] = "ROGUE",
-    [262] = "SHAMAN", [263] = "SHAMAN", [264] = "SHAMAN",
-    [265] = "WARLOCK", [266] = "WARLOCK", [267] = "WARLOCK",
-    [268] = "MONK", [269] = "MONK", [270] = "MONK",
-    [577] = "DEMONHUNTER", [581] = "DEMONHUNTER", [1480] = "DEMONHUNTER",
-    [1467] = "EVOKER", [1468] = "EVOKER", [1473] = "EVOKER",
+    [62] = "MAGE",
+    [63] = "MAGE",
+    [64] = "MAGE",
+    [65] = "PALADIN",
+    [66] = "PALADIN",
+    [70] = "PALADIN",
+    [71] = "WARRIOR",
+    [72] = "WARRIOR",
+    [73] = "WARRIOR",
+    [102] = "DRUID",
+    [103] = "DRUID",
+    [104] = "DRUID",
+    [105] = "DRUID",
+    [250] = "DEATHKNIGHT",
+    [251] = "DEATHKNIGHT",
+    [252] = "DEATHKNIGHT",
+    [253] = "HUNTER",
+    [254] = "HUNTER",
+    [255] = "HUNTER",
+    [256] = "PRIEST",
+    [257] = "PRIEST",
+    [258] = "PRIEST",
+    [259] = "ROGUE",
+    [260] = "ROGUE",
+    [261] = "ROGUE",
+    [262] = "SHAMAN",
+    [263] = "SHAMAN",
+    [264] = "SHAMAN",
+    [265] = "WARLOCK",
+    [266] = "WARLOCK",
+    [267] = "WARLOCK",
+    [268] = "MONK",
+    [269] = "MONK",
+    [270] = "MONK",
+    [577] = "DEMONHUNTER",
+    [581] = "DEMONHUNTER",
+    [1480] = "DEMONHUNTER",
+    [1467] = "EVOKER",
+    [1468] = "EVOKER",
+    [1473] = "EVOKER",
     -- Retail initial/starter spec IDs
-    [1444] = "SHAMAN", [1446] = "WARRIOR", [1447] = "DRUID",
-    [1448] = "HUNTER", [1449] = "MAGE", [1450] = "MONK",
-    [1451] = "PALADIN", [1452] = "PRIEST", [1453] = "ROGUE",
-    [1454] = "WARLOCK", [1455] = "DEATHKNIGHT", [1456] = "DEMONHUNTER",
+    [1444] = "SHAMAN",
+    [1446] = "WARRIOR",
+    [1447] = "DRUID",
+    [1448] = "HUNTER",
+    [1449] = "MAGE",
+    [1450] = "MONK",
+    [1451] = "PALADIN",
+    [1452] = "PRIEST",
+    [1453] = "ROGUE",
+    [1454] = "WARLOCK",
+    [1455] = "DEATHKNIGHT",
+    [1456] = "DEMONHUNTER",
     [1465] = "EVOKER",
 }
 
@@ -74,7 +115,8 @@ local function GetClassForSpecID(specID)
         end
     end
 
-    local getSpecByID = (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfoByID) or _G.GetSpecializationInfoByID
+    local getSpecByID = (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfoByID) or
+    _G.GetSpecializationInfoByID
     if getSpecByID then
         local _, _, _, _, _, classFile = getSpecByID(num)
         if type(classFile) == "string" and classFile ~= "" then
@@ -141,11 +183,13 @@ function sfui.tracking.ensure_tracked_bar_db(cooldownID)
     end
     return specBars
 end
+
 sfui.common.ensure_tracked_bar_db = sfui.tracking.ensure_tracked_bar_db
 
 function sfui.tracking.get_tracked_bars()
     return sfui.tracking.ensure_tracked_bar_db()
 end
+
 sfui.common.get_tracked_bars = sfui.tracking.get_tracked_bars
 
 -- ────────────────────────────────────────────────────────────────────────────
@@ -174,6 +218,7 @@ function sfui.tracking.migrate_cooldown_panels_to_spec()
     -- Mark old format as migrated (keep for reference but don't use)
     SfuiDB._cooldownPanelsMigrated = true
 end
+
 sfui.common.migrate_cooldown_panels_to_spec = sfui.tracking.migrate_cooldown_panels_to_spec
 
 -- Shared helper to get categorized CDM entries
@@ -254,6 +299,7 @@ function sfui.tracking.populate_center_panel_from_cdm()
     end
     return entries
 end
+
 sfui.common.populate_center_panel_from_cdm = sfui.tracking.populate_center_panel_from_cdm
 
 --- Populate UTILITY panel with cooldowns from CDM Group 1 (Category 1) + overflow.
@@ -275,6 +321,7 @@ function sfui.tracking.populate_utility_panel_from_cdm()
 
     return entries
 end
+
 sfui.common.populate_utility_panel_from_cdm = sfui.tracking.populate_utility_panel_from_cdm
 
 -- Cached panels reference (invalidated on spec change or panel modification)
@@ -291,7 +338,8 @@ function sfui.tracking.get_cooldown_panels()
     end
 
     local playerClass = sfui.common.get_player_class()
-    local isClassic = sfui.isCamelot or sfui.isClassic or (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic))
+    local isClassic = sfui.isCamelot or sfui.isClassic or
+    (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic))
     local needsMigration = not SfuiDB._panelsCrossClassRepairV1
         or ((playerClass == "DRUID" or playerClass == "ROGUE") and not SfuiDB.druidMigrationV7)
         or (playerClass == "ROGUE" and not SfuiDB.rogueStealthMigrationV1)
@@ -305,6 +353,7 @@ function sfui.tracking.get_cooldown_panels()
     _cachedPanelsSpecID = specID
     return _cachedPanels
 end
+
 sfui.common.get_cooldown_panels = sfui.tracking.get_cooldown_panels
 sfui.panels.get_cooldown_panels = sfui.tracking.get_cooldown_panels
 
@@ -313,6 +362,7 @@ function sfui.tracking.invalidate_panels_cache()
     _cachedPanels = nil
     _cachedPanelsSpecID = nil
 end
+
 sfui.common.invalidate_panels_cache = sfui.tracking.invalidate_panels_cache
 sfui.panels.invalidate_panels_cache = sfui.tracking.invalidate_panels_cache
 
@@ -350,11 +400,14 @@ function sfui.tracking.get_active_panel_entries(panelConfig, outTable)
                 end
 
                 if isKnown and not isItemCooldown and cdInfo.isKnown == false then
-                    local spellKnown = (auraResolver and auraResolver.IsCooldownItemKnown and auraResolver.IsCooldownItemKnown(cdInfo, cdID)) or false
+                    local spellKnown = (auraResolver and auraResolver.IsCooldownItemKnown and auraResolver.IsCooldownItemKnown(cdInfo, cdID)) or
+                    false
                     if not spellKnown then
-                        local sID = (type(entry) == "table" and entry.spellID) or (cdInfo.spellID and cdInfo.spellID > 0 and cdInfo.spellID)
+                        local sID = (type(entry) == "table" and entry.spellID) or
+                        (cdInfo.spellID and cdInfo.spellID > 0 and cdInfo.spellID)
                         if sID then
-                            spellKnown = (_G.IsPlayerSpell and _G.IsPlayerSpell(sID)) or (_G.C_SpellBook and _G.C_SpellBook.HasSpell and _G.C_SpellBook.HasSpell(sID)) or false
+                            spellKnown = (_G.IsPlayerSpell and _G.IsPlayerSpell(sID)) or
+                            (_G.C_SpellBook and _G.C_SpellBook.HasSpell and _G.C_SpellBook.HasSpell(sID)) or false
                         end
                     end
                     if not spellKnown then
@@ -404,6 +457,7 @@ function sfui.tracking.get_active_panel_entries(panelConfig, outTable)
     end
     return activeEntries
 end
+
 sfui.common.get_active_panel_entries = sfui.tracking.get_active_panel_entries
 sfui.panels.get_active_panel_entries = sfui.tracking.get_active_panel_entries
 
@@ -654,7 +708,8 @@ function sfui.tracking.ensure_panels_initialized()
     end
 
     local playerClass = sfui.common.get_player_class()
-    local isClassic = sfui.isCamelot or sfui.isClassic or (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic))
+    local isClassic = sfui.isCamelot or sfui.isClassic or
+    (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic))
 
     SfuiDB.cooldownPanelsBySpec = SfuiDB.cooldownPanelsBySpec or {}
 
@@ -982,10 +1037,18 @@ function sfui.tracking.ensure_panels_initialized()
                         local uname = p.name and string.upper(p.name)
                         if uname == "CENTER" or uname == "CAT" or uname == "BEAR" or uname == "MOONKIN" or uname == "STEALTH"
                             or uname == "BATTLE" or uname == "DEFENSIVE" or uname == "BERSERKER" then
-                            if p.hideOOC == nil then p.hideOOC = true; changed = true end
-                            if p.hideInVehicle == nil then p.hideInVehicle = true; changed = true end
-                            if p.hideMounted == nil then p.hideMounted = true; changed = true end
-                            if p.spanWidth == nil then p.spanWidth = true; changed = true end
+                            if p.hideOOC == nil then
+                                p.hideOOC = true; changed = true
+                            end
+                            if p.hideInVehicle == nil then
+                                p.hideInVehicle = true; changed = true
+                            end
+                            if p.hideMounted == nil then
+                                p.hideMounted = true; changed = true
+                            end
+                            if p.spanWidth == nil then
+                                p.spanWidth = true; changed = true
+                            end
                         end
                     end
                 end
@@ -1002,9 +1065,15 @@ function sfui.tracking.ensure_panels_initialized()
                     for _, p in ipairs(specPanels) do
                         local uname = p.name and string.upper(p.name)
                         if uname == "UTILITY" then
-                            if p.hideOOC == nil then p.hideOOC = true; changed = true end
-                            if p.hideInVehicle == nil then p.hideInVehicle = true; changed = true end
-                            if p.hideMounted == nil then p.hideMounted = true; changed = true end
+                            if p.hideOOC == nil then
+                                p.hideOOC = true; changed = true
+                            end
+                            if p.hideInVehicle == nil then
+                                p.hideInVehicle = true; changed = true
+                            end
+                            if p.hideMounted == nil then
+                                p.hideMounted = true; changed = true
+                            end
                         end
                     end
                 end
@@ -1127,6 +1196,7 @@ function sfui.tracking.ensure_panels_initialized()
 
     return panels
 end
+
 sfui.common.ensure_panels_initialized = sfui.tracking.ensure_panels_initialized
 sfui.panels.ensure_panels_initialized = sfui.tracking.ensure_panels_initialized
 
@@ -1154,6 +1224,7 @@ function sfui.tracking.add_custom_panel(name)
     table.insert(panels, newPanel)
     return #panels
 end
+
 sfui.common.add_custom_panel = sfui.tracking.add_custom_panel
 sfui.panels.add_custom_panel = sfui.tracking.add_custom_panel
 
@@ -1168,6 +1239,7 @@ function sfui.tracking.delete_custom_panel(index)
     end
     return false
 end
+
 sfui.common.delete_custom_panel = sfui.tracking.delete_custom_panel
 sfui.panels.delete_custom_panel = sfui.tracking.delete_custom_panel
 
@@ -1181,6 +1253,7 @@ function sfui.tracking.set_cooldown_panels(panels)
     SfuiDB.cooldownPanelsBySpec[specID] = panels
     sfui.tracking.invalidate_panels_cache()
 end
+
 sfui.common.set_cooldown_panels = sfui.tracking.set_cooldown_panels
 sfui.panels.set_cooldown_panels = sfui.tracking.set_cooldown_panels
 
@@ -1209,6 +1282,7 @@ function sfui.tracking.get_all_anchor_targets(excludeName)
 
     return targets
 end
+
 sfui.common.get_all_anchor_targets = sfui.tracking.get_all_anchor_targets
 sfui.panels.get_all_anchor_targets = sfui.tracking.get_all_anchor_targets
 
@@ -1219,6 +1293,7 @@ function sfui.tracking.get_cooldown_panel(index)
     local panels = sfui.tracking.get_cooldown_panels()
     return panels[index]
 end
+
 sfui.common.get_cooldown_panel = sfui.tracking.get_cooldown_panel
 sfui.panels.get_cooldown_panel = sfui.tracking.get_cooldown_panel
 
@@ -1226,5 +1301,6 @@ sfui.panels.get_cooldown_panel = sfui.tracking.get_cooldown_panel
 function sfui.tracking.ensure_tracked_icon_db()
     return sfui.tracking.get_cooldown_panels()
 end
+
 sfui.common.ensure_tracked_icon_db = sfui.tracking.ensure_tracked_icon_db
 sfui.panels.ensure_tracked_icon_db = sfui.tracking.ensure_tracked_icon_db

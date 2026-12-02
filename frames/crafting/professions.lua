@@ -28,7 +28,7 @@ local string_format = string.format
 
 local common        = sfui.common or {}
 local theme         = sfui.theme or {}
-local issecretvalue = common.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 
 local C             = sfui.crafting
 local P             = C.prices
@@ -310,19 +310,25 @@ local function OnPanelTooltipEnter(p)
         local saleLabel = (eco.quantity > 1)
             and string_format("ah sale (%.1fx @ %s):", eco.quantity, C.FormatMoneyCompact(eco.saleUnit))
             or "ah sale price:"
-        tt:AddDoubleLine(saleLabel, C.FormatMoneyCompact(eco.sale) .. string_format(" |cff888888(-%s cut)|r", C.FormatMoneyCompact(eco.cut or 0)), 0.75, 0.75, 0.8, 1, 1, 1)
+        tt:AddDoubleLine(saleLabel,
+            C.FormatMoneyCompact(eco.sale) .. string_format(" |cff888888(-%s cut)|r", C.FormatMoneyCompact(eco.cut or 0)),
+            0.75, 0.75, 0.8, 1, 1, 1)
     end
     if eco.net ~= nil then
         local hex = (eco.net >= 0) and "40e070" or "ff5555"
         local marginStr = eco.margin and (" (" .. C.FormatMargin(eco.margin) .. ")") or ""
-        tt:AddDoubleLine("ah net profit:", string_format("|cff%s%s%s|r", hex, C.FormatMoneySigned(eco.net), marginStr), 0.75, 0.75, 0.8, 1, 1, 1)
+        tt:AddDoubleLine("ah net profit:", string_format("|cff%s%s%s|r", hex, C.FormatMoneySigned(eco.net), marginStr),
+            0.75, 0.75, 0.8, 1, 1, 1)
     end
     if eco.vendorNet ~= nil then
         local hex = (eco.vendorNet >= 0) and "40e070" or "ff5555"
-        tt:AddDoubleLine("vendor sell net:", string_format("|cff%s%s|r", hex, C.FormatMoneySigned(eco.vendorNet)), 0.75, 0.75, 0.8, 1, 1, 1)
+        tt:AddDoubleLine("vendor sell net:", string_format("|cff%s%s|r", hex, C.FormatMoneySigned(eco.vendorNet)), 0.75,
+            0.75, 0.8, 1, 1, 1)
     end
     if eco.sellRawBetter and eco.rawMatsAHValue then
-        tt:AddLine(string_format("|cffffaa33note: raw mats resell for %s on ah (beats crafting)|r", C.FormatMoneyCompact(eco.rawMatsAHValue)), 1, 0.7, 0.25, true)
+        tt:AddLine(
+        string_format("|cffffaa33note: raw mats resell for %s on ah (beats crafting)|r",
+            C.FormatMoneyCompact(eco.rawMatsAHValue)), 1, 0.7, 0.25, true)
     end
     if eco.isOutlier and eco.outlierNote then
         tt:AddLine("|cffffaa33! price outlier detected: " .. eco.outlierNote .. "|r", 1, 0.7, 0.25, true)
@@ -464,7 +470,7 @@ local function AnchorProfitPanel(p, form)
     local lowestBottom = nil
 
     if type(slots) == "table" and #slots > 0 then
-        local idx = math_min(#slots, 4) -- Blizzard stacks up to 4 per column
+        local idx = math_min(#slots, 4)                                   -- Blizzard stacks up to 4 per column
         lowestBottom = ConsiderFrameBottom(lowestBottom, slots[idx], -16) -- include sfuiCraftCost line
     end
     lowestBottom = ConsiderFrameBottom(lowestBottom, form.Reagents)
@@ -551,7 +557,8 @@ function UI.UpdatePanel(form, recipeInfo)
     local costStr = (eco and eco.costComplete) and C.FormatMoneyCompact(eco.cost) or "|cffff5555?|r"
     local saleStr = (eco and eco.saleUnit) and C.FormatMoneyCompact((eco.sale or 0) - (eco.cut or 0)) or "|cff777777—|r"
     local soldStr = (eco and eco.soldPerDay) and string_format("%.1f/d", eco.soldPerDay) or "—"
-    p.Line1:SetText(string_format("|cff9999aacost:|r %s   |cff9999aasale(-cut):|r %s   |cff9999aasold:|r %s", costStr, saleStr, soldStr))
+    p.Line1:SetText(string_format("|cff9999aacost:|r %s   |cff9999aasale(-cut):|r %s   |cff9999aasold:|r %s", costStr,
+        saleStr, soldStr))
 
     local net, margin, kind = E.PickNet(eco)
     local netLabel = (kind == "vendor") and "vendor net:" or "ah net:"

@@ -23,77 +23,76 @@ end
 --  This file only resolves context and renders rows — it owns no combat formulas.
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local _G = _G
-local CreateFrame = _G.CreateFrame
-local UIParent = _G.UIParent
-local InCombatLockdown = _G.InCombatLockdown
-local hooksecurefunc = _G.hooksecurefunc
-local UnitLevel = _G.UnitLevel
-local UnitExists = _G.UnitExists
-local UnitName = _G.UnitName
-local UnitClass = _G.UnitClass
-local UnitIsDeadOrGhost = _G.UnitIsDeadOrGhost
-local UnitIsPlayer = _G.UnitIsPlayer
-local UnitClassification = _G.UnitClassification
-local UnitPowerType = _G.UnitPowerType
-local UnitArmor = _G.UnitArmor
+local _G                         = _G
+local CreateFrame                = _G.CreateFrame
+local UIParent                   = _G.UIParent
+local InCombatLockdown           = _G.InCombatLockdown
+local hooksecurefunc             = _G.hooksecurefunc
+local UnitLevel                  = _G.UnitLevel
+local UnitExists                 = _G.UnitExists
+local UnitName                   = _G.UnitName
+local UnitClass                  = _G.UnitClass
+local UnitIsDeadOrGhost          = _G.UnitIsDeadOrGhost
+local UnitIsPlayer               = _G.UnitIsPlayer
+local UnitClassification         = _G.UnitClassification
+local UnitPowerType              = _G.UnitPowerType
+local UnitArmor                  = _G.UnitArmor
 local GetCreatureDifficultyColor = _G.GetCreatureDifficultyColor
-local GetDodgeChance = _G.GetDodgeChance
-local GetParryChance = _G.GetParryChance
-local GetSpellPenetration = _G.GetSpellPenetration
-local GetInventoryItemCount = _G.GetInventoryItemCount
-local GetInventoryItemID = _G.GetInventoryItemID
-local BreakUpLargeNumbers = _G.BreakUpLargeNumbers or tostring
-local Enum = _G.Enum or {}
-local math_max = math.max
-local math_floor = math.floor
-local string_format = string.format
-local tostring = _G.tostring
+local GetDodgeChance             = _G.GetDodgeChance
+local GetParryChance             = _G.GetParryChance
+local GetSpellPenetration        = _G.GetSpellPenetration
+local GetInventoryItemCount      = _G.GetInventoryItemCount
+local GetInventoryItemID         = _G.GetInventoryItemID
+local BreakUpLargeNumbers        = _G.BreakUpLargeNumbers or tostring
+local Enum                       = _G.Enum or {}
+local math_max                   = math.max
+local math_floor                 = math.floor
+local string_format              = string.format
+local tostring                   = _G.tostring
 
-local common = sfui.common
-local stats = sfui.stats
-local gear = sfui.gear
-local num = stats.num
-local issecretvalue = sfui.common.issecretvalue
-local set_square_icon_coords = (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local common                     = sfui.common
+local stats                      = sfui.stats
+local gear                       = sfui.gear
+local num                        = stats.num
+local issecretvalue              = sfui.common.issecretvalue
+local set_square_icon_coords     = sfui.widgets.set_square_icon_coords
 
-local CharacterFrame = _G.CharacterFrame
+local CharacterFrame             = _G.CharacterFrame
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Constants
 -- ─────────────────────────────────────────────────────────────────────────────
 
-local BOSS_LEVEL_OFFSET = 3
-local SKILL_PER_LEVEL   = 5
-local CRIT_IMMUNITY_GAP = 125 -- defense above attacker skill that removes the 5% base crit (0.04% per point)
-local AP_PER_DPS        = 14  -- ATTACK_POWER_MAGIC_NUMBER
-local DEBOUNCE_DELAY    = 0.4
-local DEBOUNCE_KEY      = "sfui_infopanel_refresh"
+local BOSS_LEVEL_OFFSET          = 3
+local SKILL_PER_LEVEL            = 5
+local CRIT_IMMUNITY_GAP          = 125 -- defense above attacker skill that removes the 5% base crit (0.04% per point)
+local AP_PER_DPS                 = 14 -- ATTACK_POWER_MAGIC_NUMBER
+local DEBOUNCE_DELAY             = 0.4
+local DEBOUNCE_KEY               = "sfui_infopanel_refresh"
 
-local POWER_MANA    = (Enum.PowerType and Enum.PowerType.Mana) or 0
-local POWER_RAGE    = (Enum.PowerType and Enum.PowerType.Rage) or 1
-local POWER_ENERGY  = (Enum.PowerType and Enum.PowerType.Energy) or 3
-local WAND_SUBCLASS = (Enum.ItemWeaponSubclass and Enum.ItemWeaponSubclass.Wand) or 19
+local POWER_MANA                 = (Enum.PowerType and Enum.PowerType.Mana) or 0
+local POWER_RAGE                 = (Enum.PowerType and Enum.PowerType.Rage) or 1
+local POWER_ENERGY               = (Enum.PowerType and Enum.PowerType.Energy) or 3
+local WAND_SUBCLASS              = (Enum.ItemWeaponSubclass and Enum.ItemWeaponSubclass.Wand) or 19
 
 -- Static color constants (no runtime table allocations during refreshes)
-local COLOR_GREEN           = { 0.3, 1.0, 0.3 }
-local COLOR_WHITE           = { 1.0, 1.0, 1.0 }
-local COLOR_YELLOW          = { 1.0, 0.82, 0.2 }
-local COLOR_RED             = { 1.0, 0.4, 0.4 }
-local COLOR_ORANGE          = { 1.0, 0.6, 0.2 }
-local COLOR_DIM             = { 0.7, 0.7, 0.7 }
-local COLOR_LIGHT_GRAY      = { 0.85, 0.85, 0.85 }
-local COLOR_MID_GRAY        = { 0.8, 0.8, 0.8 }
-local COLOR_MANA_BLUE       = { 0.4, 0.8, 1.0 }
-local COLOR_SPELL           = { 0.85, 0.85, 1.0 }
-local COLOR_HEAL            = { 0.55, 1.0, 0.65 }
-local COLOR_ACCENT_FALLBACK = { 0.4, 0.8, 1.0 }
-local EMPTY_PALETTE         = {}
+local COLOR_GREEN                = { 0.3, 1.0, 0.3 }
+local COLOR_WHITE                = { 1.0, 1.0, 1.0 }
+local COLOR_YELLOW               = { 1.0, 0.82, 0.2 }
+local COLOR_RED                  = { 1.0, 0.4, 0.4 }
+local COLOR_ORANGE               = { 1.0, 0.6, 0.2 }
+local COLOR_DIM                  = { 0.7, 0.7, 0.7 }
+local COLOR_LIGHT_GRAY           = { 0.85, 0.85, 0.85 }
+local COLOR_MID_GRAY             = { 0.8, 0.8, 0.8 }
+local COLOR_MANA_BLUE            = { 0.4, 0.8, 1.0 }
+local COLOR_SPELL                = { 0.85, 0.85, 1.0 }
+local COLOR_HEAL                 = { 0.55, 1.0, 0.65 }
+local COLOR_ACCENT_FALLBACK      = { 0.4, 0.8, 1.0 }
+local EMPTY_PALETTE              = {}
 
 -- Resistance schools (Enum.Damageclass ids for UnitResistance)
-local DMG = Enum.Damageclass or {}
-local RESIST_SCHOOLS = {
+local DMG                        = Enum.Damageclass or {}
+local RESIST_SCHOOLS             = {
     { damageClass = DMG.Fire or 2,   name = "fire",   color = { 1.0, 0.55, 0.25 } },
     { damageClass = DMG.Nature or 3, name = "nature", color = { 0.45, 0.9, 0.35 } },
     { damageClass = DMG.Frost or 4,  name = "frost",  color = { 0.55, 0.8, 1.0 } },
@@ -102,23 +101,43 @@ local RESIST_SCHOOLS = {
 }
 
 -- GetSpellBonusDamage luaIndex → school name (1 = physical is never shown)
-local SPELL_SCHOOL_NAMES = { [2] = "holy", [3] = "fire", [4] = "nature", [5] = "frost", [6] = "shadow", [7] = "arcane" }
+local SPELL_SCHOOL_NAMES         = { [2] = "holy", [3] = "fire", [4] = "nature", [5] = "frost", [6] = "shadow", [7] =
+"arcane" }
 
 -- Classic role key (sfui.gear.GetClassicRole) → telemetry archetype
-local ROLE_ARCHETYPE = {
-    bear = "tank", prot = "tank", tank = "tank",
-    resto = "healer", holy = "healer", disc = "healer", heal = "healer",
-    moon = "caster", ele = "caster", shad = "caster",
-    arc = "caster", fire = "caster", frost = "caster",
-    aff = "caster", demo = "caster", destro = "caster",
-    bm = "ranged", mm = "ranged", surv = "ranged",
-    cat = "melee", ret = "melee", arms = "melee", fury = "melee", enh = "melee",
-    sin = "melee", combat = "melee", sub = "melee",
+local ROLE_ARCHETYPE             = {
+    bear = "tank",
+    prot = "tank",
+    tank = "tank",
+    resto = "healer",
+    holy = "healer",
+    disc = "healer",
+    heal = "healer",
+    moon = "caster",
+    ele = "caster",
+    shad = "caster",
+    arc = "caster",
+    fire = "caster",
+    frost = "caster",
+    aff = "caster",
+    demo = "caster",
+    destro = "caster",
+    bm = "ranged",
+    mm = "ranged",
+    surv = "ranged",
+    cat = "melee",
+    ret = "melee",
+    arms = "melee",
+    fury = "melee",
+    enh = "melee",
+    sin = "melee",
+    combat = "melee",
+    sub = "melee",
 }
 
 -- Section order per archetype. Each renderer decides its own depth (full vs compact)
 -- and may skip itself entirely when irrelevant (e.g. spell section for warriors).
-local SECTION_ORDER = {
+local SECTION_ORDER              = {
     caster = { "spell", "ranged", "resist", "defense" },
     healer = { "spell", "ranged", "resist", "defense" },
     tank   = { "defense", "melee", "resist", "spell", "ranged" },
@@ -130,12 +149,12 @@ local SECTION_ORDER = {
 --  State
 -- ─────────────────────────────────────────────────────────────────────────────
 
-local panelFrame = nil
-local toggleButton = nil
-local inCombat = false
+local panelFrame                 = nil
+local toggleButton               = nil
+local inCombat                   = false
 
 -- Render context, reused across refreshes (zero table churn per update)
-local ctx = {
+local ctx                        = {
     target      = {},
     incoming    = {},
     schoolPower = {},
@@ -155,12 +174,12 @@ local function resolve_target(t, pLevel)
     local bossLevel = pLevel + BOSS_LEVEL_OFFSET
     if UnitExists("target") and not UnitIsDeadOrGhost("target") then
         local rawLevel = num(UnitLevel("target"), -1)
-        local name = UnitName("target")
-        t.isTarget = true
-        t.isPlayer = UnitIsPlayer("target") and true or false
-        t.isSkull  = rawLevel <= 0 or UnitClassification("target") == "worldboss"
-        t.name     = (name and not issecretvalue(name)) and name:lower() or "target"
-        t.level    = t.isSkull and bossLevel or rawLevel
+        local name     = UnitName("target")
+        t.isTarget     = true
+        t.isPlayer     = UnitIsPlayer("target") and true or false
+        t.isSkull      = rawLevel <= 0 or UnitClassification("target") == "worldboss"
+        t.name         = (name and not issecretvalue(name)) and name:lower() or "target"
+        t.level        = t.isSkull and bossLevel or rawLevel
     else
         t.isTarget, t.isPlayer, t.isSkull, t.name, t.level = false, false, true, "boss", bossLevel
     end
@@ -169,7 +188,7 @@ local function resolve_target(t, pLevel)
     t.levelDelta  = t.level - pLevel
     t.who         = t.isTarget and t.name or "bosses"
 
-    local c = GetCreatureDifficultyColor and GetCreatureDifficultyColor(t.level)
+    local c       = GetCreatureDifficultyColor and GetCreatureDifficultyColor(t.level)
     t.r, t.g, t.b = (c and c.r) or 1.0, (c and c.g) or 0.82, (c and c.b) or 0.2
     return t
 end
@@ -184,7 +203,7 @@ local function resolve_context()
     local archetype = ROLE_ARCHETYPE[roleKey] or "melee"
 
     -- live druid forms override the saved role: bear plays as a tank, cat as melee
-    local form = nil
+    local form      = nil
     if pClass == "DRUID" then
         if powerType == POWER_RAGE then
             archetype, form = "tank", "bear form"
@@ -193,29 +212,33 @@ local function resolve_context()
         end
     end
 
-    local lookup = sfui.talents.CLASSIC_SPEC_LOOKUP and sfui.talents.CLASSIC_SPEC_LOOKUP[specID]
-    local specName = (lookup and lookup.name) or tostring(UnitClass("player") or ""):lower()
+    local lookup                                                 = sfui.talents.CLASSIC_SPEC_LOOKUP and
+    sfui.talents.CLASSIC_SPEC_LOOKUP[specID]
+    local specName                                               = (lookup and lookup.name) or
+    tostring(UnitClass("player") or ""):lower()
 
-    ctx.level     = pLevel
-    ctx.baseSkill = pLevel * SKILL_PER_LEVEL
-    ctx.class     = pClass
-    ctx.roleKey   = roleKey
-    ctx.archetype = archetype
-    ctx.label     = form and string_format("%s (%s)", specName, form) or specName
-    ctx.onMana    = (powerType == POWER_MANA)
+    ctx.level                                                    = pLevel
+    ctx.baseSkill                                                = pLevel * SKILL_PER_LEVEL
+    ctx.class                                                    = pClass
+    ctx.roleKey                                                  = roleKey
+    ctx.archetype                                                = archetype
+    ctx.label                                                    = form and string_format("%s (%s)", specName, form) or
+    specName
+    ctx.onMana                                                   = (powerType == POWER_MANA)
 
-    ctx.mh     = gear.get_equipped_weapon_info(16)
-    ctx.oh     = gear.get_equipped_weapon_info(17)
-    ctx.ranged = gear.get_equipped_weapon_info(18)
-    ctx.isWand = (ctx.ranged and ctx.ranged.subclassID == WAND_SUBCLASS) or false
+    ctx.mh                                                       = gear.get_equipped_weapon_info(16)
+    ctx.oh                                                       = gear.get_equipped_weapon_info(17)
+    ctx.ranged                                                   = gear.get_equipped_weapon_info(18)
+    ctx.isWand                                                   = (ctx.ranged and ctx.ranged.subclassID == WAND_SUBCLASS) or
+    false
 
     local _
     _, ctx.meleeHit, ctx.rangedHit, ctx.spellHit, ctx.offhandHit = stats.GetHitChance("player")
-    _, ctx.meleeCrit, ctx.rangedCrit, ctx.spellCrit = stats.GetCritChance(ctx.schoolCrit)
-    _, ctx.meleeHaste, ctx.rangedHaste, ctx.spellHaste = stats.GetHaste("player")
+    _, ctx.meleeCrit, ctx.rangedCrit, ctx.spellCrit              = stats.GetCritChance(ctx.schoolCrit)
+    _, ctx.meleeHaste, ctx.rangedHaste, ctx.spellHaste           = stats.GetHaste("player")
 
-    local t = resolve_target(ctx.target, pLevel)
-    ctx.defense = stats.GetEffectiveDefense("player")
+    local t                                                      = resolve_target(ctx.target, pLevel)
+    ctx.defense                                                  = stats.GetEffectiveDefense("player")
     stats.GetIncomingCombatTable(t.weaponSkill, ctx.defense, t.isPlayer, ctx.incoming)
     return ctx
 end
@@ -402,7 +425,8 @@ function SECTIONS.spell(c)
         local miss, cap = stats.GetSpellMissChance(t.levelDelta, t.isPlayer)
         local text, color = have_vs_cap(c.spellHit, cap)
         row("spell hit:", text, color, "spell hit cap",
-            string_format("spells miss %s %.0f%% of the time; %.0f%% hit reaches the cap (1%% always misses).", t.who, miss, cap))
+            string_format("spells miss %s %.0f%% of the time; %.0f%% hit reaches the cap (1%% always misses).", t.who,
+                miss, cap))
 
         local pen = num(GetSpellPenetration and GetSpellPenetration())
         if pen > 0 then
@@ -414,7 +438,8 @@ function SECTIONS.spell(c)
     if full then
         local sc = c.schoolCrit
         local critTip = (sc and (sc[2] or sc[3]) and ((sc[2] or 0) > 0 or (sc[3] or 0) > 0))
-            and string_format("holy %.1f%%  |  fire %.1f%%  |  nature %.1f%%\nfrost %.1f%%  |  shadow %.1f%%  |  arcane %.1f%%",
+            and string_format(
+                "holy %.1f%%  |  fire %.1f%%  |  nature %.1f%%\nfrost %.1f%%  |  shadow %.1f%%  |  arcane %.1f%%",
                 sc[2] or 0, sc[3] or 0, sc[4] or 0, sc[5] or 0, sc[6] or 0, sc[7] or 0)
             or "critical strike chance for spells."
         row("spell crit:", string_format("%.2f%%", c.spellCrit), COLOR_SPELL,
@@ -439,7 +464,8 @@ function SECTIONS.resist(c)
         row(s.name .. ":", string_format("%d  (%.0f%%)", effective, reduction),
             (effective > 0) and s.color or COLOR_DIM,
             s.name .. " resistance",
-            string_format("%d total (%+d from gear & buffs). resists %.1f%% of %s damage on average vs lv %d casters (75%% cap).",
+            string_format(
+                "%d total (%+d from gear & buffs). resists %.1f%% of %s damage on average vs lv %d casters (75%% cap).",
                 effective, bonus, reduction, s.name, casterLevel))
     end
 end
@@ -501,7 +527,8 @@ function SECTIONS.defense(c)
         local total = inc.missChance + dodge + parry + block
         row("total avoidance:", string_format("%.1f%%", total), (total >= 100) and COLOR_GREEN or COLOR_LIGHT_GRAY,
             "miss + dodge + parry + block",
-            string_format("miss %.1f%%  |  dodge %.1f%%  |  parry %.1f%%  |  block %.1f%%\n100%% pushes crushing blows and normal hits off the attack table.",
+            string_format(
+                "miss %.1f%%  |  dodge %.1f%%  |  parry %.1f%%  |  block %.1f%%\n100%% pushes crushing blows and normal hits off the attack table.",
                 inc.missChance, dodge, parry, block))
     end
 
@@ -547,7 +574,8 @@ function SECTIONS.melee(c)
     if glanceChance > 0 then
         row("glancing:", string_format("%.0f%% (-%.0f%% dmg)", glanceChance, glancePenalty),
             (mhSkill >= softCap) and COLOR_YELLOW or COLOR_RED, "glancing blows",
-            string_format("white swings vs %s glance %.1f%% of the time for %.1f%% less damage.", t.who, glanceChance, glancePenalty))
+            string_format("white swings vs %s glance %.1f%% of the time for %.1f%% less damage.", t.who, glanceChance,
+                glancePenalty))
     else
         row("glancing:", "none", COLOR_GREEN, "glancing blows",
             t.isPlayer and "attacks against players never glance." or "targets below your level do not glance.")
@@ -572,7 +600,8 @@ function SECTIONS.melee(c)
 
         local dwText = string_format("%.1f%% / %.1f%%", ohHit, dwCap)
         row("white hit (dw):", dwText, (ohHit >= dwCap) and COLOR_GREEN or COLOR_DIM,
-            "dual-wield white hit cap", "dual wielding adds a large miss penalty to auto attacks; specials use the normal cap.")
+            "dual-wield white hit cap",
+            "dual wielding adds a large miss penalty to auto attacks; specials use the normal cap.")
     end
 end
 

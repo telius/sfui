@@ -12,7 +12,7 @@ local expPanelRef = nil
 
 local _, playerClass = _G.UnitClass("player")
 local isHunterClass = (playerClass == "HUNTER")
-local isCamelotOrClassic = not sfui.isRetail or sfui.isClassic or sfui.isCamelot
+local isCamelotOrClassic = sfui.isClassicClient
 
 sfui.options.RegisterTab({
     id = "experience",
@@ -189,9 +189,10 @@ sfui.options.RegisterTab({
         exp_prog_header:SetTextColor(white[1], white[2], white[3])
         exp_prog_header:SetText("experience & leveling progress")
 
-        local class_col_cb = registerCheckbox(create_checkbox(exp_panel, "use class / spec color for active xp", function()
-            return sfui.db.Get("experience", "useClassColor", false)
-        end, function(checked)
+        local class_col_cb = registerCheckbox(create_checkbox(exp_panel, "use class / spec color for active xp",
+            function()
+                return sfui.db.Get("experience", "useClassColor", false)
+            end, function(checked)
             sfui.db.Set("experience", "useClassColor", checked)
         end, "colors the main xp bar dynamically using your class or specialization color (disabled by default)."))
         class_col_cb:SetPoint("TOPLEFT", exp_prog_header, "BOTTOMLEFT", 0, -10)
@@ -207,7 +208,8 @@ sfui.options.RegisterTab({
             return sfui.db.Get("experience", "showQuestPreview", true)
         end, function(checked)
             sfui.db.Set("experience", "showQuestPreview", checked)
-        end, "displays an amber fill showing how much progress you will jump when turning in completed quests in your log."))
+        end,
+            "displays an amber fill showing how much progress you will jump when turning in completed quests in your log."))
         quest_cb:SetPoint("TOPLEFT", rested_cb, "BOTTOMLEFT", 0, -8)
 
         local ticks_cb = registerCheckbox(create_checkbox(exp_panel, "show 20-segment tick dividers", function()
@@ -240,11 +242,13 @@ sfui.options.RegisterTab({
             pet_header:SetTextColor(white[1], white[2], white[3])
             pet_header:SetText("hunter pet tracking")
 
-            local pet_always_cb = registerCheckbox(create_checkbox(exp_panel, "always show pet experience bar", function()
-                return sfui.db.Get("experience", "petBarAlwaysShow", false)
-            end, function(checked)
+            local pet_always_cb = registerCheckbox(create_checkbox(exp_panel, "always show pet experience bar",
+                function()
+                    return sfui.db.Get("experience", "petBarAlwaysShow", false)
+                end, function(checked)
                 sfui.db.Set("experience", "petBarAlwaysShow", checked)
-            end, "keeps the pet status bar visible even when your pet is at capped xp, max loyalty, and 0 unspent training points."))
+            end,
+                "keeps the pet status bar visible even when your pet is at capped xp, max loyalty, and 0 unspent training points."))
             pet_always_cb:SetPoint("TOPLEFT", pet_header, "BOTTOMLEFT", 0, -10)
         end
 
@@ -276,35 +280,41 @@ sfui.options.RegisterTab({
         end, "show or hide the reputation status bar."))
         rep_enable_cb:SetPoint("TOPLEFT", rep_header, "BOTTOMLEFT", 0, -10)
 
-        local rep_max_level_cb = registerCheckbox(create_checkbox(exp_panel, "only show reputation bar at max level", function()
-            return sfui.db.Get("experience", "repOnlyAtMaxLevel", true)
-        end, function(checked)
+        local rep_max_level_cb = registerCheckbox(create_checkbox(exp_panel, "only show reputation bar at max level",
+            function()
+                return sfui.db.Get("experience", "repOnlyAtMaxLevel", true)
+            end, function(checked)
             sfui.db.Set("experience", "repOnlyAtMaxLevel", checked)
             if SfuiDB then SfuiDB._expCustomizedRepMaxLevel = true end
             if refreshTabUI then refreshTabUI() end
-        end, "hides the reputation bar while leveling, and only displays it at maximum level or when xp is disabled. tracking a reputation in the faction pane will automatically re-enable this bar."))
+        end,
+            "hides the reputation bar while leveling, and only displays it at maximum level or when xp is disabled. tracking a reputation in the faction pane will automatically re-enable this bar."))
         rep_max_level_cb:SetPoint("TOPLEFT", rep_enable_cb, "BOTTOMLEFT", 0, -8)
 
-        local rep_auto_cb = registerCheckbox(create_checkbox(exp_panel, "auto-switch to reputation at max level", function()
-            return sfui.db.Get("experience", "autoReputation", true)
-        end, function(checked)
+        local rep_auto_cb = registerCheckbox(create_checkbox(exp_panel, "auto-switch to reputation at max level",
+            function()
+                return sfui.db.Get("experience", "autoReputation", true)
+            end, function(checked)
             sfui.db.Set("experience", "autoReputation", checked)
         end, "automatically switches the bar to tracked reputation or major faction renown when at maximum level."))
         rep_auto_cb:SetPoint("TOPLEFT", rep_max_level_cb, "BOTTOMLEFT", 0, -8)
 
-        local dual_cb = registerCheckbox(create_checkbox(exp_panel, "enable dual stacked bars (xp & rep together)", function()
-            return sfui.db.Get("experience", "showDualBars", true)
-        end, function(checked)
+        local dual_cb = registerCheckbox(create_checkbox(exp_panel, "enable dual stacked bars (xp & rep together)",
+            function()
+                return sfui.db.Get("experience", "showDualBars", true)
+            end, function(checked)
             sfui.db.Set("experience", "showDualBars", checked)
             if refreshTabUI then
                 refreshTabUI()
             end
-        end, "docks the reputation bar directly with the experience bar so you can track both simultaneously. uncheck to use single-bar mode."))
+        end,
+            "docks the reputation bar directly with the experience bar so you can track both simultaneously. uncheck to use single-bar mode."))
         dual_cb:SetPoint("TOPLEFT", rep_auto_cb, "BOTTOMLEFT", 0, -8)
 
-        local rep_top_cb = registerCheckbox(create_checkbox(exp_panel, "dock reputation bar on top (above xp)", function()
-            return sfui.db.Get("experience", "repOnTop", true)
-        end, function(checked)
+        local rep_top_cb = registerCheckbox(create_checkbox(exp_panel, "dock reputation bar on top (above xp)",
+            function()
+                return sfui.db.Get("experience", "repOnTop", true)
+            end, function(checked)
             sfui.db.Set("experience", "repOnTop", checked)
         end, "when checked, the reputation bar stacks directly on top of the xp bar. when unchecked, it stacks below."))
         rep_top_cb:SetPoint("TOPLEFT", dual_cb, "BOTTOMLEFT", 0, -8)
@@ -319,11 +329,13 @@ sfui.options.RegisterTab({
                 sfui.db.Set("experience", "repEnabled", true)
             end
             if refreshTabUI then refreshTabUI() end
-        end, "automatically activates and switches the watched reputation bar to any faction whenever reputation is gained."))
+        end,
+            "automatically activates and switches the watched reputation bar to any faction whenever reputation is gained."))
         rep_gain_cb:SetPoint("TOPLEFT", rep_top_cb, "BOTTOMLEFT", 0, -8)
 
         local lastRepAnchor = rep_gain_cb
-        local isCamelotClient = sfui.isCamelot or (sfui.experience and sfui.experience.challenges and ((sfui.experience.challenges.IsSupported and sfui.experience.challenges.IsSupported()) or (sfui.experience.challenges.IsAvailable and sfui.experience.challenges.IsAvailable())))
+        local isCamelotClient = sfui.isCamelot or
+        (sfui.experience and sfui.experience.challenges and ((sfui.experience.challenges.IsSupported and sfui.experience.challenges.IsSupported()) or (sfui.experience.challenges.IsAvailable and sfui.experience.challenges.IsAvailable())))
         if isCamelotClient then
             local legacy_cb = registerCheckbox(create_checkbox(exp_panel, "track legacy challenges progress", function()
                 return sfui.db.Get("experience", "trackLegacy", false)
@@ -333,9 +345,10 @@ sfui.options.RegisterTab({
             end, "camelot only: tracks legacy challenges and points progress on the status bar."))
             legacy_cb:SetPoint("TOPLEFT", rep_gain_cb, "BOTTOMLEFT", 0, -8)
 
-            local legacy_bar_cb = registerCheckbox(create_checkbox(exp_panel, "show dedicated legacy challenges bar", function()
-                return sfui.db.Get("experience", "showChallengesBar", false)
-            end, function(checked)
+            local legacy_bar_cb = registerCheckbox(create_checkbox(exp_panel, "show dedicated legacy challenges bar",
+                function()
+                    return sfui.db.Get("experience", "showChallengesBar", false)
+                end, function(checked)
                 sfui.db.Set("experience", "showChallengesBar", checked)
                 if SfuiDB then SfuiDB._expCustomizedChallengesBar = true end
             end, "camelot only: displays an emerald status bar docked above the experience and reputation bars."))
@@ -363,16 +376,18 @@ sfui.options.RegisterTab({
         end, "thickness / height of the experience status bar in pixels.", 250))
         height_slider:SetPoint("TOPLEFT", width_slider, "BOTTOMLEFT", 0, -12)
 
-        local rep_height_slider = registerSlider(create_slider_input(exp_panel, "reputation bar height (pixels)", function()
-            return sfui.db.Get("experience", "repHeight", 8)
-        end, 6, 32, 1, function(val)
+        local rep_height_slider = registerSlider(create_slider_input(exp_panel, "reputation bar height (pixels)",
+            function()
+                return sfui.db.Get("experience", "repHeight", 8)
+            end, 6, 32, 1, function(val)
             sfui.db.Set("experience", "repHeight", val)
         end, "thickness / height of the stacked reputation status bar in pixels.", 250))
         rep_height_slider:SetPoint("TOPLEFT", height_slider, "BOTTOMLEFT", 0, -12)
 
         local lastHeightAnchor = rep_height_slider
         if isCamelotClient then
-            local challenges_height_slider = registerSlider(create_slider_input(exp_panel, "challenges bar height (pixels)", function()
+            local challenges_height_slider = registerSlider(create_slider_input(exp_panel,
+                "challenges bar height (pixels)", function()
                 return sfui.db.Get("experience", "challengesHeight", 12)
             end, 6, 32, 1, function(val)
                 sfui.db.Set("experience", "challengesHeight", val)
@@ -393,9 +408,9 @@ sfui.options.RegisterTab({
 
         -- Text Visibility Dropdown
         local textVisOptions = {
-            { text = "always visible",  value = "ALWAYS" },
-            { text = "mouseover only",  value = "MOUSEOVER" },
-            { text = "never (hidden)",  value = "NEVER" },
+            { text = "always visible", value = "ALWAYS" },
+            { text = "mouseover only", value = "MOUSEOVER" },
+            { text = "never (hidden)", value = "NEVER" },
         }
 
         local vis_label = exp_panel:CreateFontString(nil, "OVERLAY", g.font)
@@ -410,10 +425,10 @@ sfui.options.RegisterTab({
 
         -- Text Format Dropdown
         local textFormatOptions = {
-            { text = "current / max (percentage)", value = "PERCENT_CURRENT" },
-            { text = "percentage only",           value = "PERCENT" },
-            { text = "remaining to level",        value = "REMAINING" },
-            { text = "raw numbers (current / max)",value = "FRACTION" },
+            { text = "current / max (percentage)",  value = "PERCENT_CURRENT" },
+            { text = "percentage only",             value = "PERCENT" },
+            { text = "remaining to level",          value = "REMAINING" },
+            { text = "raw numbers (current / max)", value = "FRACTION" },
         }
 
         local format_label = exp_panel:CreateFontString(nil, "OVERLAY", g.font)

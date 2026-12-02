@@ -26,8 +26,7 @@ local GetItemInfo = sfui.common.get_item_info
 local IsShiftKeyDown = _G.IsShiftKeyDown
 
 local show_tooltip = sfui.gear.show_tooltip -- defined in engine.lua
-local set_square_icon_coords = (sfui.common and sfui.common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local set_square_icon_coords = sfui.widgets.set_square_icon_coords
 
 local function show_item_tooltip(owner, itemID, anchor, extraLines)
     local tip = sfui.common.get_tooltip()
@@ -124,7 +123,7 @@ local pawnScratchList = {
 }
 local function pawnSortDesc(a, b) return a.weight > b.weight end
 
-local DEFENSIVE_STATS = {
+local DEFENSIVE_STATS     = {
     Def = true,
     Defense = true,
     Dodge = true,
@@ -138,7 +137,7 @@ local DEFENSIVE_STATS = {
 }
 sfui.gear.DEFENSIVE_STATS = DEFENSIVE_STATS
 
-local statAbbrv = {
+local statAbbrv           = {
     -- Retail
     Haste = "h",
     Mastery = "m",
@@ -214,9 +213,9 @@ local statAbbrv = {
     Expertise = "exp",
     exp = "exp",
 }
-sfui.gear.statAbbrv = statAbbrv
+sfui.gear.statAbbrv       = statAbbrv
 
-local statFullName = {
+local statFullName        = {
     H = "haste",
     Haste = "haste",
     h = "haste",
@@ -290,7 +289,7 @@ local statFullName = {
     exp = "expertise",
 }
 
-local STAT_COLORS = (sfui.config and sfui.config.stat_colors) or {
+local STAT_COLORS         = (sfui.config and sfui.config.stat_colors) or {
     haste       = { 0.2, 0.85, 0.3, 1.0 },
     crit        = { 1.0, 0.45, 0.1, 1.0 },
     mastery     = { 0.75, 0.4, 1.0, 1.0 },
@@ -317,16 +316,53 @@ local STAT_COLORS = (sfui.config and sfui.config.stat_colors) or {
     exp         = { 0.95, 0.65, 0.2, 1.0 },
 }
 
-local statKeyMap = {
-    Haste = "haste", H = "haste", Crit = "crit", C = "crit", Mastery = "mastery", M = "mastery", Versatility = "versatility", V = "versatility",
-    SP = "spellpower", SpellPower = "spellpower", SpellDamage = "spellpower", Heal = "healing", Healing = "healing", Hit = "hit", AP = "ap",
-    AttackPower = "ap", RAP = "rap", RangedAP = "rap", MP5 = "mp5", ManaRegen = "mp5", Str = "strength", Strength = "strength", Agi = "agility",
-    Agility = "agility", Int = "intellect", Intellect = "intellect", Spi = "spirit", Spirit = "spirit", Stam = "stamina", Stamina = "stamina",
-    Def = "defense", Defense = "defense", Dodge = "dodge", Parry = "parry", Block = "block", BlockVal = "blockval", BlockValue = "blockval",
-    Arm = "armor", Armor = "armor", ArP = "arp", ArmorPenetration = "arp", Exp = "exp", Expertise = "exp",
+local statKeyMap          = {
+    Haste = "haste",
+    H = "haste",
+    Crit = "crit",
+    C = "crit",
+    Mastery = "mastery",
+    M = "mastery",
+    Versatility = "versatility",
+    V = "versatility",
+    SP = "spellpower",
+    SpellPower = "spellpower",
+    SpellDamage = "spellpower",
+    Heal = "healing",
+    Healing = "healing",
+    Hit = "hit",
+    AP = "ap",
+    AttackPower = "ap",
+    RAP = "rap",
+    RangedAP = "rap",
+    MP5 = "mp5",
+    ManaRegen = "mp5",
+    Str = "strength",
+    Strength = "strength",
+    Agi = "agility",
+    Agility = "agility",
+    Int = "intellect",
+    Intellect = "intellect",
+    Spi = "spirit",
+    Spirit = "spirit",
+    Stam = "stamina",
+    Stamina = "stamina",
+    Def = "defense",
+    Defense = "defense",
+    Dodge = "dodge",
+    Parry = "parry",
+    Block = "block",
+    BlockVal = "blockval",
+    BlockValue = "blockval",
+    Arm = "armor",
+    Armor = "armor",
+    ArP = "arp",
+    ArmorPenetration = "arp",
+    Exp = "exp",
+    Expertise = "exp",
 }
 
-local statBgColors = setmetatable({
+local statBgColors        = setmetatable({
     none = { 0.12, 0.12, 0.12, 0.9 },
     None = { 0.12, 0.12, 0.12, 0.9 },
 }, {
@@ -338,15 +374,15 @@ local statBgColors = setmetatable({
 })
 
 -- Unified PvE / PvP lock colors (used for labels, buttons, tooltips)
-local PVE_COLOR  = { 0.45, 0.65, 1.0 }
-local PVP_COLOR  = { 1.0, 0.4, 0.4 }
-local BOTH_COLOR = { 0.72, 0.52, 1.0 }
+local PVE_COLOR           = { 0.45, 0.65, 1.0 }
+local PVP_COLOR           = { 1.0, 0.4, 0.4 }
+local BOTH_COLOR          = { 0.72, 0.52, 1.0 }
 
-sfui.gear.TANK_SPECS = sfui.gear.TANK_SPECS or {}
+sfui.gear.TANK_SPECS      = sfui.gear.TANK_SPECS or {}
 
-local claimedItemIDs   = {}
-local columnOccupied   = {}
-local curOrderScratch  = {}
+local claimedItemIDs      = {}
+local columnOccupied      = {}
+local curOrderScratch     = {}
 
 local function updateIconRow(icons, lockTbl, forPvP, specID)
     if not icons then return end
@@ -385,9 +421,7 @@ local function updateIconRow(icons, lockTbl, forPvP, specID)
                 local ico = icons[colIdx]
                 if ico then
                     local nativeIcon = select(5, GetItemInfoInstant(link))
-                    local tex = nativeIcon or
-                        ((_G.C_Item and _G.C_Item.GetItemIconByID) and _G.C_Item.GetItemIconByID(itemID)) or
-                        (_G.GetItemIcon and _G.GetItemIcon(itemID))
+                    local tex = nativeIcon or sfui.items.get_item_icon(itemID)
                     ico.tex:SetTexture(tex)
                     ico.itemID = itemID
                     ico:Show()
@@ -400,28 +434,41 @@ local function updateIconRow(icons, lockTbl, forPvP, specID)
     end
 
     local function getSlotCategory(slotID)
-        if slotID == 13 or slotID == 14 then return "TRINKET"
-        elseif slotID == 11 or slotID == 12 then return "FINGER"
-        elseif slotID == 2 then return "NECK"
-        elseif slotID == 16 then return "MAINHAND"
-        elseif slotID == 17 then return "OFFHAND"
-        elseif slotID == 18 then return "RANGED"
-        elseif slotID == 0 then return "AMMO"
+        if slotID == 13 or slotID == 14 then
+            return "TRINKET"
+        elseif slotID == 11 or slotID == 12 then
+            return "FINGER"
+        elseif slotID == 2 then
+            return "NECK"
+        elseif slotID == 16 then
+            return "MAINHAND"
+        elseif slotID == 17 then
+            return "OFFHAND"
+        elseif slotID == 18 then
+            return "RANGED"
+        elseif slotID == 0 then
+            return "AMMO"
         end
         return "UNKNOWN"
     end
 
     local function matchesSlotCategory(equipLoc, category)
-        if category == "TRINKET" then return equipLoc == "INVTYPE_TRINKET"
-        elseif category == "FINGER" then return equipLoc == "INVTYPE_FINGER"
-        elseif category == "NECK" then return equipLoc == "INVTYPE_NECK"
+        if category == "TRINKET" then
+            return equipLoc == "INVTYPE_TRINKET"
+        elseif category == "FINGER" then
+            return equipLoc == "INVTYPE_FINGER"
+        elseif category == "NECK" then
+            return equipLoc == "INVTYPE_NECK"
         elseif category == "MAINHAND" then
             return equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONMAINHAND"
-                or equipLoc == "INVTYPE_2HWEAPON" or (not isVanilla and (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT"))
+                or equipLoc == "INVTYPE_2HWEAPON" or
+                (not isVanilla and (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT"))
         elseif category == "OFFHAND" then
-            return equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONOFFHAND" or equipLoc == "INVTYPE_SHIELD" or equipLoc == "INVTYPE_HOLDABLE"
+            return equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONOFFHAND" or equipLoc == "INVTYPE_SHIELD" or
+            equipLoc == "INVTYPE_HOLDABLE"
         elseif category == "RANGED" then
-            return equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT" or equipLoc == "INVTYPE_THROWN" or equipLoc == "INVTYPE_RELIC"
+            return equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT" or equipLoc == "INVTYPE_THROWN" or
+            equipLoc == "INVTYPE_RELIC"
         elseif category == "AMMO" then
             return equipLoc == "INVTYPE_AMMO"
         end
@@ -438,9 +485,7 @@ local function updateIconRow(icons, lockTbl, forPvP, specID)
                         if matchesSlotCategory(equipLoc, category) then
                             local ico = icons[colIdx]
                             if ico then
-                                local tex = nativeIcon or
-                                    ((_G.C_Item and _G.C_Item.GetItemIconByID) and _G.C_Item.GetItemIconByID(lockedID)) or
-                                    (_G.GetItemIcon and _G.GetItemIcon(lockedID))
+                                local tex = nativeIcon or sfui.items.get_item_icon(lockedID)
                                 ico.tex:SetTexture(tex)
                                 ico.itemID = lockedID
                                 ico:Show()
@@ -512,7 +557,8 @@ local function ensureStatRowButtons(card, ui, id, numStats)
         local ldb = (SfuiDB and SfuiDB.gear and SfuiDB.gear[id]) or {}
         local isTank = (sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(id, ldb)) or false
         local role = (ldb and ldb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(id, ldb))
-        local pool = (sfui.gear.GetStatPool and sfui.gear.GetStatPool(id, isTank, role)) or { "Crit", "Haste", "Mastery", "Versatility" }
+        local pool = (sfui.gear.GetStatPool and sfui.gear.GetStatPool(id, isTank, role)) or
+        { "Crit", "Haste", "Mastery", "Versatility" }
         local liveNum = #pool
         local liveOrder = resolveStatOrder(id, ldb, pool, isTank)
         return liveNum, liveOrder
@@ -594,7 +640,8 @@ local function ensureStatRowButtons(card, ui, id, numStats)
             local tgl = ui.statTgls[j]
             if not tgl then
                 tgl = common.create_flat_button(card, ">", sepW, 20)
-                local fs = (tgl.text and tgl.text.SetTextColor and tgl.text) or (tgl.GetFontString and tgl:GetFontString())
+                local fs = (tgl.text and tgl.text.SetTextColor and tgl.text) or
+                (tgl.GetFontString and tgl:GetFontString())
                 if fs and fs.SetTextColor then fs:SetTextColor(0.85, 0.85, 0.85) end
                 tgl.idx = j
                 tgl:SetScript("OnClick", function(b)
@@ -623,8 +670,8 @@ local function ensureStatRowButtons(card, ui, id, numStats)
                     local eq = ldb and ldb.stat_equals or {}
                     local isEq = eq[b.idx]
                     show_tooltip(b, "ANCHOR_TOP", "priority operator", {
-                        { isEq and "stats are equal in priority (=)" or "strict priority order (>)", 1, 1, 1 },
-                        { "click to toggle between > and =", 0.7, 0.7, 0.7 },
+                        { isEq and "stats are equal in priority (=)" or "strict priority order (>)", 1,   1,   1 },
+                        { "click to toggle between > and =",                                         0.7, 0.7, 0.7 },
                     })
                 end)
                 tgl:SetScript("OnLeave", function() hide_tooltip() end)
@@ -656,7 +703,8 @@ local function refreshStatRowUI(ui, specID, db)
     if not ui or not ui.card then return end
     local isTank = (sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, db)) or false
     local role = (db and db.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(specID, db))
-    local pool = (sfui.gear.GetStatPool and sfui.gear.GetStatPool(specID, isTank, role)) or { "Crit", "Haste", "Mastery", "Versatility" }
+    local pool = (sfui.gear.GetStatPool and sfui.gear.GetStatPool(specID, isTank, role)) or
+    { "Crit", "Haste", "Mastery", "Versatility" }
     local numStats = #pool
     ensureStatRowButtons(ui.card, ui, specID, numStats)
     local currentOrder = resolveStatOrder(specID, db, pool, isTank)
@@ -757,7 +805,8 @@ function sfui.gear.UpdateStatUI()
                 local checkmark = isEquipped and " \xE2\x9C\x93" or ""
                 text = (isPvP and "pvp" or "pve") .. ": " .. targetSet:lower() .. checkmark
                 local baseColor = isPvP and PVP_COLOR or PVE_COLOR
-                r, g, b = isEquipped and 0 or baseColor[1], isEquipped and 1 or baseColor[2], isEquipped and 1 or baseColor[3]
+                r, g, b = isEquipped and 0 or baseColor[1], isEquipped and 1 or baseColor[2],
+                    isEquipped and 1 or baseColor[3]
             else
                 text = isPvP and "pvp" or "pve"
                 r, g, b = 0.55, 0.55, 0.55
@@ -866,7 +915,8 @@ sfui.theme.RegisterWindow(gearFrame, function(frame, pal)
         sfui.theme.ApplyCloseButtonStyle(frame.closeBtn)
     end
     if frame.upgradesBtn then
-        frame.upgradesBtn:SetFrameLevel((frame.closeBtn and frame.closeBtn:GetFrameLevel()) or ((frame:GetFrameLevel() or 1) + 20))
+        frame.upgradesBtn:SetFrameLevel((frame.closeBtn and frame.closeBtn:GetFrameLevel()) or
+        ((frame:GetFrameLevel() or 1) + 20))
     end
     if frame.quickDock then
         sfui.theme.ApplyContainerStyle(frame.quickDock)
@@ -882,7 +932,8 @@ sfui.theme.RegisterWindow(gearFrame, function(frame, pal)
         end
     end
     if sfui.gear.UpdateFlavorUI and frame.activeSpecID and frame.specUIs and frame.specUIs[frame.activeSpecID] then
-        sfui.gear.UpdateFlavorUI(frame.specUIs[frame.activeSpecID], frame.activeSpecID, SfuiDB.gear and SfuiDB.gear[frame.activeSpecID])
+        sfui.gear.UpdateFlavorUI(frame.specUIs[frame.activeSpecID], frame.activeSpecID,
+            SfuiDB.gear and SfuiDB.gear[frame.activeSpecID])
     elseif HasQuickDock() and sfui.gear.UpdateQuickDock then
         sfui.gear.UpdateQuickDock(frame)
     end
@@ -1230,7 +1281,8 @@ gearFrame:SetScript("OnShow", function(self)
         self.posLoaded = true
         if SfuiDB.gear_pos then
             self:ClearAllPoints()
-            self:SetPoint(SfuiDB.gear_pos.point, UIParent, SfuiDB.gear_pos.relativePoint, SfuiDB.gear_pos.x, SfuiDB.gear_pos.y)
+            self:SetPoint(SfuiDB.gear_pos.point, UIParent, SfuiDB.gear_pos.relativePoint, SfuiDB.gear_pos.x,
+                SfuiDB.gear_pos.y)
             if SfuiDB.gear_pos.point ~= "TOPLEFT" then
                 local left = self:GetLeft()
                 local top = self:GetTop()
@@ -1319,7 +1371,7 @@ gearFrame:SetScript("OnShow", function(self)
                 local tag = forPvP and "[pvp locked] " or "[pve locked] "
                 local extra = {
                     { tag .. "this item is locked and will not be swapped out.", col[1], col[2], col[3] },
-                    { "click to unlock this item.", 0.8, 0.8, 0.8 },
+                    { "click to unlock this item.",                              0.8,    0.8,    0.8 },
                 }
                 show_item_tooltip(b, b.itemID, "ANCHOR_TOP", extra)
             end
@@ -1488,9 +1540,7 @@ gearFrame:SetScript("OnShow", function(self)
                     local pveL = iid and sdb and sdb.locked_items_pve and sdb.locked_items_pve[iid]
                     local pvpL = iid and sdb and sdb.locked_items_pvp and sdb.locked_items_pvp[iid]
                     local function format_tag(c, label)
-                        local hex = (sfui.colors and sfui.colors.rgb_to_hex) and sfui.colors.rgb_to_hex(c[1], c[2], c[3])
-                            or string.format("%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255)
-                        return "|cff" .. hex .. label .. "|r "
+                        return "|cff" .. sfui.colors.rgb_to_hex(c) .. label .. "|r "
                     end
                     local tag = ""
                     if pveL and pvpL then

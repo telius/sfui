@@ -48,19 +48,19 @@ local GetMoney                                = _G.GetMoney
 
 local wipe                                    = sfui.common.wipe
 
-local IsSecret                                  = sfui.safety.issecretvalue
+local IsSecret                                = sfui.safety.issecretvalue
 
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Constants & Pre-Cached Assets
 -- ─────────────────────────────────────────────────────────────────────────────
-local COIN_GOLD                               = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:1:0|t"
-local COIN_SILVER                             = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:1:0|t"
-local COIN_COPPER                             = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:1:0|t"
-local VENDOR_ICON                             = "|TInterface\\Icons\\INV_Misc_Bag_10:12:12:1:0:64:64:5:59:5:59|t"
-local SPINNER_DOT                             = "○"
+local COIN_GOLD        = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:1:0|t"
+local COIN_SILVER      = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:1:0|t"
+local COIN_COPPER      = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:1:0|t"
+local VENDOR_ICON      = "|TInterface\\Icons\\INV_Misc_Bag_10:12:12:1:0:64:64:5:59:5:59|t"
+local SPINNER_DOT      = "○"
 
-local QUALITY_COLORS                          = {
+local QUALITY_COLORS   = {
     [0] = { 0.62, 0.62, 0.62 }, -- Poor (Gray)
     [1] = { 1.00, 1.00, 1.00 }, -- Common (White)
     [2] = { 0.12, 1.00, 0.00 }, -- Uncommon (Green)
@@ -71,18 +71,18 @@ local QUALITY_COLORS                          = {
     [7] = { 0.00, 0.80, 1.00 }, -- Heirloom (Cyan)
 }
 
-local COLOR_GOLD                              = { 1.00, 0.84, 0.00 }
-local COLOR_SILVER                            = { 0.82, 0.85, 0.90 }
-local COLOR_COPPER                            = { 0.85, 0.55, 0.35 }
-local COLOR_XP                                = { 0.70, 0.30, 1.00 }
-local COLOR_REP                               = { 0.00, 0.75, 1.00 }
-local COLOR_SKILL                             = { 1.00, 0.65, 0.15 } -- Warm Amber / Orange (matches WoW skill up)
+local COLOR_GOLD       = { 1.00, 0.84, 0.00 }
+local COLOR_SILVER     = { 0.82, 0.85, 0.90 }
+local COLOR_COPPER     = { 0.85, 0.55, 0.35 }
+local COLOR_XP         = { 0.70, 0.30, 1.00 }
+local COLOR_REP        = { 0.00, 0.75, 1.00 }
+local COLOR_SKILL      = { 1.00, 0.65, 0.15 }                        -- Warm Amber / Orange (matches WoW skill up)
 
-local ICON_COIN_GOLD                          = "Interface\\Icons\\INV_Misc_Coin_01"
-local ICON_COIN_SILVER                        = "Interface\\Icons\\INV_Misc_Coin_03"
-local ICON_COIN_COPPER                        = "Interface\\Icons\\INV_Misc_Coin_05"
+local ICON_COIN_GOLD   = "Interface\\Icons\\INV_Misc_Coin_01"
+local ICON_COIN_SILVER = "Interface\\Icons\\INV_Misc_Coin_03"
+local ICON_COIN_COPPER = "Interface\\Icons\\INV_Misc_Coin_05"
 
-local SKILL_ICONS                             = {
+local SKILL_ICONS      = {
     -- Secondary
     ["fishing"]           = "Interface\\Icons\\Trade_Fishing",
     ["cooking"]           = "Interface\\Icons\\INV_Misc_Food_15",
@@ -125,7 +125,7 @@ local SKILL_ICONS                             = {
 }
 
 local function GetFont(size)
-    return sfui.common.get_font_file(), size or 48, ""
+    return sfui.common.get_font(size or 48)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -363,7 +363,8 @@ local function CreateRowFrame(parent)
         end
 
         local tip = (sfui.common and sfui.common.get_tooltip and sfui.common.get_tooltip()) or GameTooltip
-        local anchor = (self:GetRight() and self:GetRight() > (UIParent:GetWidth() or 1000) / 2) and "ANCHOR_LEFT" or "ANCHOR_RIGHT"
+        local anchor = (self:GetRight() and self:GetRight() > (UIParent:GetWidth() or 1000) / 2) and "ANCHOR_LEFT" or
+        "ANCHOR_RIGHT"
         tip:SetOwner(self, anchor)
 
         if self.itemLink then
@@ -397,7 +398,8 @@ local function CreateRowFrame(parent)
                         self:SetBackdropBorderColor(0.45, 0.45, 0.48, 0.90)
                     end
                 else
-                    local pal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
+                    local pal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or
+                    sfui.config.appearance
                     self:SetBackdropColor(pal.backdropColor[1], pal.backdropColor[2], pal.backdropColor[3], 0.94)
                     if self.SetBackdropBorderColor then
                         self:SetBackdropBorderColor(0.28, 0.22, 0.14, 0.90)
@@ -433,7 +435,8 @@ local function CreateRowFrame(parent)
                     local linkToEquip = self.itemLink
                     if InCombatLockdown and InCombatLockdown() then
                         if sfui.safety and sfui.safety.DeferOutOfCombat then
-                            sfui.safety.DeferOutOfCombat("lootfeed_equip_" .. tostring(linkToEquip), sfui.safety.OOC_P0 or 0, function(lnk)
+                            sfui.safety.DeferOutOfCombat("lootfeed_equip_" .. tostring(linkToEquip),
+                                sfui.safety.OOC_P0 or 0, function(lnk)
                                 equipFn(lnk)
                             end, linkToEquip)
                             if sfui.print then
@@ -896,7 +899,6 @@ end
 -- 2. Item Loot
 local OnItemLoot
 local waitingItemListenerActive = false
-local waitingItemCleanupTimer = nil
 local StopWaitingItemListener
 local StartWaitingItemListener
 
@@ -917,10 +919,7 @@ StopWaitingItemListener = function()
     waitingItemListenerActive = false
     sfui.events.UnregisterEvent("GET_ITEM_INFO_RECEIVED", on_waiting_item_loaded)
     sfui.events.UnregisterEvent("ITEM_DATA_LOAD_RESULT", on_waiting_item_loaded)
-    if waitingItemCleanupTimer then
-        waitingItemCleanupTimer:Cancel()
-        waitingItemCleanupTimer = nil
-    end
+    sfui.common.cancel_debounce("lootfeed_waiting_cleanup")
 end
 
 StartWaitingItemListener = function()
@@ -929,11 +928,7 @@ StartWaitingItemListener = function()
         sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", on_waiting_item_loaded)
         sfui.events.RegisterEvent("ITEM_DATA_LOAD_RESULT", on_waiting_item_loaded)
     end
-    if waitingItemCleanupTimer then
-        waitingItemCleanupTimer:Cancel()
-    end
-    waitingItemCleanupTimer = C_Timer.NewTimer(5.0, function()
-        waitingItemCleanupTimer = nil
+    sfui.common.debounce("lootfeed_waiting_cleanup", 5.0, function()
         wipe(waitingItemCache)
         StopWaitingItemListener()
     end)
@@ -958,7 +953,8 @@ OnItemLoot = function(msg, looterName)
     local qty = tonumber(string_match(msg, "r ?x(%d+)")) or 1
 
     -- Parse Item Data
-    local itemName, _, itemQuality, itemLevel, _, _, _, _, _, itemTexture, sellPrice, _, _, bindType = GetItemInfo(itemLink)
+    local itemName, _, itemQuality, itemLevel, _, _, _, _, _, itemTexture, sellPrice, _, _, bindType = GetItemInfo(
+    itemLink)
     local itemID = sfui.items.get_item_id(itemLink)
 
     -- Handle asynchronous uncached items
@@ -1026,7 +1022,8 @@ OnItemLoot = function(msg, looterName)
         local customColor = classFile and _G.CUSTOM_CLASS_COLORS and _G.CUSTOM_CLASS_COLORS[classFile]
         local cTag
         if customColor then
-            cTag = string_format("|c%s%s|r", customColor.colorStr or ("ff" .. sfui.colors.rgb_to_hex(customColor)), cleanLooter)
+            cTag = string_format("|c%s%s|r", customColor.colorStr or ("ff" .. sfui.colors.rgb_to_hex(customColor)),
+                cleanLooter)
         elseif classFile then
             cTag = sfui.colors.class_color_name(cleanLooter, classFile)
         else
@@ -1065,7 +1062,8 @@ OnItemLoot = function(msg, looterName)
             elseif multi and multi.resists and multi.resists[1] then
                 local rEv = multi.resists[1]
                 isUpgrade = true
-                local hex = sfui.highest and sfui.highest.GetSchoolColorHex and sfui.highest.GetSchoolColorHex(rEv.schoolKey) or "66ccff"
+                local hex = sfui.highest and sfui.highest.GetSchoolColorHex and
+                sfui.highest.GetSchoolColorHex(rEv.schoolKey) or "66ccff"
                 upgradeTag = string_format("|cff%s[+%d %s]|r", hex, rEv.resistVal or 0, tostring(rEv.schoolKey or ""))
                 canQuickEquip = false
             end
@@ -1254,7 +1252,7 @@ local function ResolveSkillData(skillName)
                 end
             end
         end
-    -- 2. Try classic GetSkillLineInfo (Classic Era)
+        -- 2. Try classic GetSkillLineInfo (Classic Era)
     elseif _G.GetNumSkillLines and _G.GetSkillLineInfo then
         local num = _G.GetNumSkillLines() or 0
         if not IsSecret(num) then
@@ -1328,8 +1326,8 @@ local function OnSkillMsg(msg)
     local globalFmt = _G.ERR_SKILL_UP_SI or _G.SKILL_RANK_UP
     if globalFmt and not IsSecret(globalFmt) then
         local pat = globalFmt:gsub("([%(%)%[%]%-%+%*%?%^%$%.])", "%%%1")
-                             :gsub("%%%d?$?s", "(.+)")
-                             :gsub("%%%d?$?d", "(%%d+)")
+            :gsub("%%%d?$?s", "(.+)")
+            :gsub("%%%d?$?d", "(%%d+)")
         skillName, rankStr = string_match(msg, pat)
     end
 
@@ -1356,7 +1354,7 @@ local function OnSkillMsg(msg)
         local gainedFmt = _G.ERR_SKILL_GAINED_S
         if gainedFmt and not IsSecret(gainedFmt) then
             local patG = gainedFmt:gsub("([%(%)%[%]%-%+%*%?%^%$%.])", "%%%1")
-                                 :gsub("%%%d?$?s", "(.+)")
+                :gsub("%%%d?$?s", "(.+)")
             skillName = string_match(msg, patG)
         end
         if not skillName then
@@ -1445,7 +1443,8 @@ local function OnSkillLinesChanged()
                     local icon = ResolveSkillData(name)
                     local key = "SKILL_" .. name
                     local titleStr = string_format("+%d %s", delta, name)
-                    local badgeStr = (maxRank and maxRank > 0) and string_format("%d/%d", rank, maxRank) or tostring(rank)
+                    local badgeStr = (maxRank and maxRank > 0) and string_format("%d/%d", rank, maxRank) or
+                    tostring(rank)
 
                     sfui.lootfeed.DisplayLoot({
                         key = key,
@@ -1601,13 +1600,15 @@ local M = sfui.RegisterModule("lootfeed", {
 
         -- Auto-migrate old smaller defaults to new standard
         if db.width == 280 or db.width == 340 or db.width == 350 then db.width = cfg.width or 320 end
-        if db.rowHeight == 22 or db.rowHeight == 26 or db.rowHeight == 40 or db.rowHeight == 48 then db.rowHeight = cfg.rowHeight or 34 end
+        if db.rowHeight == 22 or db.rowHeight == 26 or db.rowHeight == 40 or db.rowHeight == 48 then db.rowHeight = cfg
+            .rowHeight or 34 end
         if db.displayDuration == 5.0 then db.displayDuration = cfg.displayDuration or 8.0 end
         if db.maxRows == 8 then db.maxRows = cfg.maxRows or 10 end
         if db.fadeDuration == 0.35 then db.fadeDuration = cfg.fadeDuration or 0.5 end
         if db.minItemQuality == nil or db.minItemQuality == 1 then db.minItemQuality = cfg.minItemQuality or 0 end
         if db.disableBlizzardLootAlerts == nil then
-            db.disableBlizzardLootAlerts = (cfg.disableBlizzardLootAlerts ~= nil) and cfg.disableBlizzardLootAlerts or true
+            db.disableBlizzardLootAlerts = (cfg.disableBlizzardLootAlerts ~= nil) and cfg.disableBlizzardLootAlerts or
+            true
         end
 
         for k, v in pairs(cfg) do
@@ -1782,18 +1783,18 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 function sfui.lootfeed.TriggerTestFeed()
     local testItems = {
-        { key = "TEST_ITEM_1", title = "|cffffffff[Rough Wooden Staff]|r (|cff69ccf0MageMate|r)",           icon = "Interface\\Icons\\INV_Staff_08",                       color = QUALITY_COLORS[1], quality = 1, quantity = 7,         badgeText = "x7",                                        itemLink = "item:4560", isOther = true, looter = "MageMate" },
-        { key = "TEST_CURR_1", title = "|cff0070dd[Timewarped Badge]|r",                                     icon = "Interface\\Icons\\pvecurrency-justice",                color = QUALITY_COLORS[3], quality = 3, quantity = 100,       badgeText = "x100 (200)",                                currencyID = 1166,        tooltipTitle = "Timewarped Badge",   tooltipDesc = "Used to purchase rewards from Timewalking vendors." },
-        { key = "TEST_ITEM_2", title = "|cffffffff[Paper Zeppelin]|r",                                       icon = "Interface\\Icons\\INV_Misc_Toy_02",                    color = QUALITY_COLORS[1], quality = 1, quantity = 9,         badgeText = "x9",                                        itemLink = "item:44606" },
-        { key = "TEST_ITEM_3", title = "|cffa335ee[Xal'atath, Blade of the Black Empire]|r (|cffff7c0aDruidMate|r)", icon = "Interface\\Icons\\INV_Knife_1H_ArtifactXalatath_D_01", color = QUALITY_COLORS[4], quality = 4, quantity = 7, badgeText = "x7",                               itemLink = "item:128827", isOther = true, looter = "DruidMate" },
-        { key = "TEST_XP_1",   title = "39727 XP",                                                           icon = "Interface\\Icons\\Spell_Holy_SurgeOfLight",            color = COLOR_XP,          quantity = 39727,     badgeText = "<90%>",                                     tooltipTitle = "Experience Gained", tooltipDesc = "Current: 39,727 / 44,140 (90%)" },
-        { key = "TEST_SKILL_1", title = "+1 Fishing",                                                         icon = "Interface\\Icons\\Trade_Fishing",                      color = COLOR_SKILL,       quantity = 1,         badgeText = "75/150",                                    tooltipTitle = "Fishing: 75",       tooltipDesc = "Skill level increased to 75 of 150 (+1)." },
-        { key = "TEST_ITEM_4", title = "|cffa335ee[Invincible's Reins]|r",                                   icon = "Interface\\Icons\\Ability_Mount_CelestialHorse",       color = QUALITY_COLORS[4], quality = 4, quantity = 1,         badgeText = "x1",                                        itemLink = "item:50818" },
-        { key = "TEST_MONEY",         title = "39467" .. COIN_GOLD .. " 59" .. COIN_SILVER .. " 49" .. COIN_COPPER, icon = ICON_COIN_GOLD,   color = COLOR_GOLD,   quantity = 394675949, badgeText = "208.97K" .. COIN_GOLD, tooltipTitle = "Gold Earned",   tooltipDesc = "Total Wealth: 208,970 Gold 59 Silver" },
-        { key = "TEST_MONEY_SILVER",  title = "74" .. COIN_SILVER .. " 12" .. COIN_COPPER,                         icon = ICON_COIN_SILVER, color = COLOR_SILVER, quantity = 7412,      badgeText = "208.97K" .. COIN_GOLD, tooltipTitle = "Silver Earned", tooltipDesc = "Total Wealth: 208,970 Gold 59 Silver" },
-        { key = "TEST_ITEM_5", title = "|cffffffff[Linen Cloth]|r",                                          icon = "Interface\\Icons\\INV_Fabric_Linen_01",                color = QUALITY_COLORS[1], quality = 1, quantity = 4,         badgeText = "x4 " .. VENDOR_ICON .. " 52" .. COIN_COPPER, itemLink = "item:2589" },
-        { key = "TEST_ITEM_6", title = "|cff9d9d9d[Wool Cloth]|r",                                           icon = "Interface\\Icons\\INV_Fabric_Wool_01",                 color = QUALITY_COLORS[0], quality = 0, quantity = 3,         badgeText = "x3 " .. VENDOR_ICON .. " 99" .. COIN_COPPER, itemLink = "item:2592" },
-        { key = "TEST_ITEM_7", title = "|cff0070dd[Torn Journal Entry]|r",                                   icon = "Interface\\Icons\\INV_Misc_Note_01",                   color = QUALITY_COLORS[3], quality = 3, quantity = 1,         badgeText = "x1",                                        itemLink = "item:33009" },
+        { key = "TEST_ITEM_1",       title = "|cffffffff[Rough Wooden Staff]|r (|cff69ccf0MageMate|r)",                    icon = "Interface\\Icons\\INV_Staff_08",                       color = QUALITY_COLORS[1], quality = 1,          quantity = 7,                       badgeText = "x7",                                         itemLink = "item:4560",                                  isOther = true,                    looter = "MageMate" },
+        { key = "TEST_CURR_1",       title = "|cff0070dd[Timewarped Badge]|r",                                             icon = "Interface\\Icons\\pvecurrency-justice",                color = QUALITY_COLORS[3], quality = 3,          quantity = 100,                     badgeText = "x100 (200)",                                 currencyID = 1166,                                       tooltipTitle = "Timewarped Badge", tooltipDesc = "Used to purchase rewards from Timewalking vendors." },
+        { key = "TEST_ITEM_2",       title = "|cffffffff[Paper Zeppelin]|r",                                               icon = "Interface\\Icons\\INV_Misc_Toy_02",                    color = QUALITY_COLORS[1], quality = 1,          quantity = 9,                       badgeText = "x9",                                         itemLink = "item:44606" },
+        { key = "TEST_ITEM_3",       title = "|cffa335ee[Xal'atath, Blade of the Black Empire]|r (|cffff7c0aDruidMate|r)", icon = "Interface\\Icons\\INV_Knife_1H_ArtifactXalatath_D_01", color = QUALITY_COLORS[4], quality = 4,          quantity = 7,                       badgeText = "x7",                                         itemLink = "item:128827",                                isOther = true,                    looter = "DruidMate" },
+        { key = "TEST_XP_1",         title = "39727 XP",                                                                   icon = "Interface\\Icons\\Spell_Holy_SurgeOfLight",            color = COLOR_XP,          quantity = 39727,     badgeText = "<90%>",                tooltipTitle = "Experience Gained",                       tooltipDesc = "Current: 39,727 / 44,140 (90%)" },
+        { key = "TEST_SKILL_1",      title = "+1 Fishing",                                                                 icon = "Interface\\Icons\\Trade_Fishing",                      color = COLOR_SKILL,       quantity = 1,         badgeText = "75/150",               tooltipTitle = "Fishing: 75",                             tooltipDesc = "Skill level increased to 75 of 150 (+1)." },
+        { key = "TEST_ITEM_4",       title = "|cffa335ee[Invincible's Reins]|r",                                           icon = "Interface\\Icons\\Ability_Mount_CelestialHorse",       color = QUALITY_COLORS[4], quality = 4,          quantity = 1,                       badgeText = "x1",                                         itemLink = "item:50818" },
+        { key = "TEST_MONEY",        title = "39467" .. COIN_GOLD .. " 59" .. COIN_SILVER .. " 49" .. COIN_COPPER,         icon = ICON_COIN_GOLD,                                         color = COLOR_GOLD,        quantity = 394675949, badgeText = "208.97K" .. COIN_GOLD, tooltipTitle = "Gold Earned",                             tooltipDesc = "Total Wealth: 208,970 Gold 59 Silver" },
+        { key = "TEST_MONEY_SILVER", title = "74" .. COIN_SILVER .. " 12" .. COIN_COPPER,                                  icon = ICON_COIN_SILVER,                                       color = COLOR_SILVER,      quantity = 7412,      badgeText = "208.97K" .. COIN_GOLD, tooltipTitle = "Silver Earned",                           tooltipDesc = "Total Wealth: 208,970 Gold 59 Silver" },
+        { key = "TEST_ITEM_5",       title = "|cffffffff[Linen Cloth]|r",                                                  icon = "Interface\\Icons\\INV_Fabric_Linen_01",                color = QUALITY_COLORS[1], quality = 1,          quantity = 4,                       badgeText = "x4 " .. VENDOR_ICON .. " 52" .. COIN_COPPER, itemLink = "item:2589" },
+        { key = "TEST_ITEM_6",       title = "|cff9d9d9d[Wool Cloth]|r",                                                   icon = "Interface\\Icons\\INV_Fabric_Wool_01",                 color = QUALITY_COLORS[0], quality = 0,          quantity = 3,                       badgeText = "x3 " .. VENDOR_ICON .. " 99" .. COIN_COPPER, itemLink = "item:2592" },
+        { key = "TEST_ITEM_7",       title = "|cff0070dd[Torn Journal Entry]|r",                                           icon = "Interface\\Icons\\INV_Misc_Note_01",                   color = QUALITY_COLORS[3], quality = 3,          quantity = 1,                       badgeText = "x1",                                         itemLink = "item:33009" },
     }
 
     for _, item in ipairs(testItems) do
@@ -1814,5 +1815,6 @@ function sfui.lootfeed_debug_info()
     _lfDebug.nodePool = #nodePool
     return _lfDebug
 end
+
 sfui.lootfeed.GetDebugInfo = sfui.lootfeed_debug_info
 M.GetDebugInfo = sfui.lootfeed_debug_info

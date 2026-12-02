@@ -18,16 +18,16 @@ local common = sfui.common
 if sfui.isRetail then return end
 
 -- Localized APIs
-local C_Map                   = _G.C_Map
-local UiMapPoint              = _G.UiMapPoint
-local C_SuperTrack            = _G.C_SuperTrack
-local GetCoinTextureString    = _G.GetCoinTextureString
-local print                   = _G.print
-local pcall, type             = _G.pcall, _G.type
-local tonumber, tostring      = _G.tonumber, _G.tostring
-local pairs, ipairs           = _G.pairs, _G.ipairs
-local math_floor              = math.floor
-local table_insert            = table.insert
+local C_Map                = _G.C_Map
+local UiMapPoint           = _G.UiMapPoint
+local C_SuperTrack         = _G.C_SuperTrack
+local GetCoinTextureString = _G.GetCoinTextureString
+local print                = _G.print
+local pcall, type          = _G.pcall, _G.type
+local tonumber, tostring   = _G.tonumber, _G.tostring
+local pairs, ipairs        = _G.pairs, _G.ipairs
+local math_floor           = math.floor
+local table_insert         = table.insert
 
 --- Short text format for money (e.g. 1g 20s, 45s, 80c)
 local function FormatMoneyShort(copper)
@@ -169,66 +169,66 @@ sfui.recipes.LIMITED_RECIPE_ITEMS = {
 sfui.recipes.CURATED_DROP_SOURCES = {
     -- Enchanting
     [20034] = { mob = "scarlet spellbinder", zone = "western plaguelands", mapID = 1422, x = 0.440, y = 0.150 }, -- formula: enchant weapon - crusader
-    [20032] = { mob = "spectral researcher", zone = "scholomance", mapID = 1422 }, -- formula: enchant weapon - lifestealing
-    [20033] = { mob = "thuzadin shadowcaster", zone = "stratholme", mapID = 1423 }, -- formula: enchant weapon - unholy weapon
-    [22749] = { mob = "bosses", zone = "molten core" }, -- formula: enchant weapon - spell power
-    [22750] = { mob = "bosses", zone = "molten core" }, -- formula: enchant weapon - healing power
-    [13943] = { mob = "spirestone warlord", zone = "blackrock spire", mapID = 1428 }, -- formula: enchant weapon - greater striking
-    [20030] = { mob = "blackhand elite", zone = "blackrock spire", mapID = 1428 }, -- formula: enchant 2h weapon - superior impact
-    [20031] = { mob = "spirestone butcher", zone = "blackrock spire", mapID = 1428 }, -- formula: enchant weapon - superior striking
-    [20011] = { mob = "world drop (level 50-60)", zone = "world drop" }, -- formula: enchant bracer - superior stamina
-    [13933] = { mob = "plugger spazzring", zone = "blackrock depths", mapID = 1428 }, -- formula: enchant shield - frost resistance
+    [20032] = { mob = "spectral researcher", zone = "scholomance", mapID = 1422 },                               -- formula: enchant weapon - lifestealing
+    [20033] = { mob = "thuzadin shadowcaster", zone = "stratholme", mapID = 1423 },                              -- formula: enchant weapon - unholy weapon
+    [22749] = { mob = "bosses", zone = "molten core" },                                                          -- formula: enchant weapon - spell power
+    [22750] = { mob = "bosses", zone = "molten core" },                                                          -- formula: enchant weapon - healing power
+    [13943] = { mob = "spirestone warlord", zone = "blackrock spire", mapID = 1428 },                            -- formula: enchant weapon - greater striking
+    [20030] = { mob = "blackhand elite", zone = "blackrock spire", mapID = 1428 },                               -- formula: enchant 2h weapon - superior impact
+    [20031] = { mob = "spirestone butcher", zone = "blackrock spire", mapID = 1428 },                            -- formula: enchant weapon - superior striking
+    [20011] = { mob = "world drop (level 50-60)", zone = "world drop" },                                         -- formula: enchant bracer - superior stamina
+    [13933] = { mob = "plugger spazzring", zone = "blackrock depths", mapID = 1428 },                            -- formula: enchant shield - frost resistance
 
     -- Cooking
-    [8238]  = { mob = "deviate beasts", zone = "the barrens", mapID = 1413 }, -- recipe: savory deviate delight
-    [22761] = { mob = "pusillin", zone = "dire maul", mapID = 1444 }, -- recipe: runn tum tuber surprise
+    [8238]  = { mob = "deviate beasts", zone = "the barrens", mapID = 1413 },                            -- recipe: savory deviate delight
+    [22761] = { mob = "pusillin", zone = "dire maul", mapID = 1444 },                                    -- recipe: runn tum tuber surprise
     [25659] = { mob = "the scepter of the shifting sands quest chain", zone = "tanaris", mapID = 1446 }, -- recipe: dirge's kickin' chimaerok chops
 
     -- Blacksmithing
-    [16729] = { mob = "world / raid bosses (level 60+)", zone = "world drop" }, -- plans: lionheart helm
-    [16741] = { mob = "world drop (level 58-60 elites)", zone = "world drop" }, -- plans: stronghold gauntlets
-    [27829] = { mob = "world / raid (level 60+)", zone = "world drop" }, -- plans: titanic leggings
-    [22757] = { mob = "bosses", zone = "molten core" }, -- plans: elemental sharpening stone
-    [16655] = { mob = "firebrand invoker", zone = "blackrock spire", mapID = 1428 }, -- plans: fiery plate gauntlets
-    [16990] = { mob = "goraluk anvilcrack", zone = "blackrock spire", mapID = 1428 }, -- plans: arcanite champion
+    [16729] = { mob = "world / raid bosses (level 60+)", zone = "world drop" },         -- plans: lionheart helm
+    [16741] = { mob = "world drop (level 58-60 elites)", zone = "world drop" },         -- plans: stronghold gauntlets
+    [27829] = { mob = "world / raid (level 60+)", zone = "world drop" },                -- plans: titanic leggings
+    [22757] = { mob = "bosses", zone = "molten core" },                                 -- plans: elemental sharpening stone
+    [16655] = { mob = "firebrand invoker", zone = "blackrock spire", mapID = 1428 },    -- plans: fiery plate gauntlets
+    [16990] = { mob = "goraluk anvilcrack", zone = "blackrock spire", mapID = 1428 },   -- plans: arcanite champion
     [16991] = { mob = "quartermaster zigris", zone = "blackrock spire", mapID = 1428 }, -- plans: annihilator
-    [16988] = { mob = "maleki the pallid", zone = "stratholme", mapID = 1423 }, -- plans: hammer of the titans
+    [16988] = { mob = "maleki the pallid", zone = "stratholme", mapID = 1423 },         -- plans: hammer of the titans
 
     -- Alchemy
-    [17571] = { mob = "jadefire / legashi satyrs", zone = "felwood / azshara", mapID = 1448 }, -- recipe: elixir of the mongoose
-    [17572] = { mob = "world drop (level 50-60)", zone = "world drop" }, -- recipe: purification potion
-    [17574] = { mob = "firebrand pyromancer", zone = "blackrock spire", mapID = 1428 }, -- recipe: greater fire protection potion
-    [17575] = { mob = "frostmaul giant", zone = "winterspring", mapID = 1452, x = 0.582, y = 0.674 }, -- recipe: greater frost protection potion
-    [17577] = { mob = "cobalt mageweaver", zone = "winterspring", mapID = 1452, x = 0.540, y = 0.544 }, -- recipe: greater arcane protection potion
-    [17578] = { mob = "dark adept / shadowmage", zone = "eastern plaguelands", mapID = 1423 }, -- recipe: greater shadow protection potion
+    [17571] = { mob = "jadefire / legashi satyrs", zone = "felwood / azshara", mapID = 1448 },            -- recipe: elixir of the mongoose
+    [17572] = { mob = "world drop (level 50-60)", zone = "world drop" },                                  -- recipe: purification potion
+    [17574] = { mob = "firebrand pyromancer", zone = "blackrock spire", mapID = 1428 },                   -- recipe: greater fire protection potion
+    [17575] = { mob = "frostmaul giant", zone = "winterspring", mapID = 1452, x = 0.582, y = 0.674 },     -- recipe: greater frost protection potion
+    [17577] = { mob = "cobalt mageweaver", zone = "winterspring", mapID = 1452, x = 0.540, y = 0.544 },   -- recipe: greater arcane protection potion
+    [17578] = { mob = "dark adept / shadowmage", zone = "eastern plaguelands", mapID = 1423 },            -- recipe: greater shadow protection potion
     [17576] = { mob = "rotting behemoth / decaying horror", zone = "western plaguelands", mapID = 1422 }, -- recipe: greater nature protection potion
-    [17580] = { mob = "darkmaster gandling", zone = "scholomance", mapID = 1422 }, -- recipe: major mana potion
-    [17635] = { mob = "general drakkisath", zone = "blackrock spire", mapID = 1428 }, -- recipe: flask of the titans
-    [17637] = { mob = "ras frostwhisper", zone = "scholomance", mapID = 1422 }, -- recipe: flask of supreme power
-    [17636] = { mob = "balnazzar", zone = "stratholme", mapID = 1423 }, -- recipe: flask of distilled wisdom
-    [17638] = { mob = "gyth", zone = "blackrock spire", mapID = 1428 }, -- recipe: flask of chromatic resistance
-    [17634] = { mob = "world drop (level 55-60)", zone = "world drop" }, -- recipe: flask of petrification
-    [26277] = { mob = "dark iron geologists / stumblers", zone = "searing gorge", mapID = 1427 }, -- recipe: elixir of holy power (greater firepower)
-    [8240]  = { mob = "deviate beasts / world drop", zone = "the barrens", mapID = 1413 }, -- recipe: elixir of giant growth
+    [17580] = { mob = "darkmaster gandling", zone = "scholomance", mapID = 1422 },                        -- recipe: major mana potion
+    [17635] = { mob = "general drakkisath", zone = "blackrock spire", mapID = 1428 },                     -- recipe: flask of the titans
+    [17637] = { mob = "ras frostwhisper", zone = "scholomance", mapID = 1422 },                           -- recipe: flask of supreme power
+    [17636] = { mob = "balnazzar", zone = "stratholme", mapID = 1423 },                                   -- recipe: flask of distilled wisdom
+    [17638] = { mob = "gyth", zone = "blackrock spire", mapID = 1428 },                                   -- recipe: flask of chromatic resistance
+    [17634] = { mob = "world drop (level 55-60)", zone = "world drop" },                                  -- recipe: flask of petrification
+    [26277] = { mob = "dark iron geologists / stumblers", zone = "searing gorge", mapID = 1427 },         -- recipe: elixir of holy power (greater firepower)
+    [8240]  = { mob = "deviate beasts / world drop", zone = "the barrens", mapID = 1413 },                -- recipe: elixir of giant growth
 
     -- Tailoring
-    [18458] = { mob = "darkmaster gandling", zone = "scholomance", mapID = 1422 }, -- pattern: robe of the void
+    [18458] = { mob = "darkmaster gandling", zone = "scholomance", mapID = 1422 },      -- pattern: robe of the void
     [18457] = { mob = "firebrand pyromancer", zone = "blackrock spire", mapID = 1428 }, -- pattern: robe of the archmage
-    [18456] = { mob = "balnazzar", zone = "stratholme", mapID = 1423 }, -- pattern: truefaith vestments
-    [18455] = { mob = "world drop (level 58-60 elites)", zone = "world drop" }, -- pattern: bottomless bag
-    [18453] = { mob = "world drop (level 55+)", zone = "felwood / winterspring" }, -- pattern: felcloth shoulders
-    [22866] = { mob = "knot thimblejack's cache", zone = "dire maul", mapID = 1444 }, -- pattern: belt of the archmage
+    [18456] = { mob = "balnazzar", zone = "stratholme", mapID = 1423 },                 -- pattern: truefaith vestments
+    [18455] = { mob = "world drop (level 58-60 elites)", zone = "world drop" },         -- pattern: bottomless bag
+    [18453] = { mob = "world drop (level 55+)", zone = "felwood / winterspring" },      -- pattern: felcloth shoulders
+    [22866] = { mob = "knot thimblejack's cache", zone = "dire maul", mapID = 1444 },   -- pattern: belt of the archmage
 
     -- Engineering
-    [19831] = { mob = "world drop (level 50-60)", zone = "world drop" }, -- schematic: arcane bomb
-    [19819] = { mob = "crimson inquisitor", zone = "stratholme", mapID = 1423 }, -- schematic: voice amplification modulator
+    [19831] = { mob = "world drop (level 50-60)", zone = "world drop" },                                      -- schematic: arcane bomb
+    [19819] = { mob = "crimson inquisitor", zone = "stratholme", mapID = 1423 },                              -- schematic: voice amplification modulator
     [22704] = { mob = "floor schematic near golem lord argelmach", zone = "blackrock depths", mapID = 1428 }, -- schematic: field repair bot 74a
-    [23081] = { mob = "solakar flamewreath", zone = "blackrock spire", mapID = 1428 }, -- schematic: hyper-radiant flame reflector
-    [23082] = { mob = "crimson inquisitor", zone = "stratholme", mapID = 1423 }, -- schematic: ultra-flash shadow reflector
+    [23081] = { mob = "solakar flamewreath", zone = "blackrock spire", mapID = 1428 },                        -- schematic: hyper-radiant flame reflector
+    [23082] = { mob = "crimson inquisitor", zone = "stratholme", mapID = 1423 },                              -- schematic: ultra-flash shadow reflector
 
     -- Leatherworking
-    [22927] = { mob = "knot thimblejack's cache", zone = "dire maul", mapID = 1444 }, -- pattern: hide of the wild
-    [22921] = { mob = "knot thimblejack's cache", zone = "dire maul", mapID = 1444 }, -- pattern: girdle of insight
+    [22927] = { mob = "knot thimblejack's cache", zone = "dire maul", mapID = 1444 },    -- pattern: hide of the wild
+    [22921] = { mob = "knot thimblejack's cache", zone = "dire maul", mapID = 1444 },    -- pattern: girdle of insight
     [19097] = { mob = "cloning / primal oozes", zone = "un'goro crater", mapID = 1449 }, -- pattern: devilsaur leggings
 }
 
@@ -268,26 +268,26 @@ function sfui.recipes.IsSourceHostile(s)
     local z = s.zone and tostring(s.zone):lower()
     if z then
         local hordeZones = {
-            ["orgrimmar"]           = true,
-            ["undercity"]           = true,
-            ["thunder bluff"]       = true,
-            ["durotar"]             = true,
-            ["mulgore"]             = true,
-            ["tirisfal glades"]     = true,
-            ["silverpine forest"]   = true,
-            ["the barrens"]         = true,
+            ["orgrimmar"]         = true,
+            ["undercity"]         = true,
+            ["thunder bluff"]     = true,
+            ["durotar"]           = true,
+            ["mulgore"]           = true,
+            ["tirisfal glades"]   = true,
+            ["silverpine forest"] = true,
+            ["the barrens"]       = true,
         }
         local allianceZones = {
-            ["stormwind city"]      = true,
-            ["ironforge"]           = true,
-            ["darnassus"]           = true,
-            ["westfall"]            = true,
-            ["loch modan"]          = true,
-            ["redridge mountains"]  = true,
-            ["duskwood"]            = true,
-            ["dun morogh"]          = true,
-            ["darkshore"]           = true,
-            ["teldrassil"]          = true,
+            ["stormwind city"]     = true,
+            ["ironforge"]          = true,
+            ["darnassus"]          = true,
+            ["westfall"]           = true,
+            ["loch modan"]         = true,
+            ["redridge mountains"] = true,
+            ["duskwood"]           = true,
+            ["dun morogh"]         = true,
+            ["darkshore"]          = true,
+            ["teldrassil"]         = true,
         }
         if myFaction == "alliance" and hordeZones[z] then return true end
         if myFaction == "horde" and allianceZones[z] then return true end
@@ -298,8 +298,10 @@ function sfui.recipes.IsSourceHostile(s)
     local desc = s.desc and tostring(s.desc):lower() or ""
     local fullText = (s.zone or "") .. " " .. name .. " " .. desc
 
-    local hordeTowns = { "tarren mill", "brackenwall", "grom'gol", "camp mojache", "sun rock retreat", "freewind post", "shadowprey village", "bloodhoof village", "the bulwark", "stonard", "kargath", "revantusk" }
-    local allianceTowns = { "southshore", "astranaar", "feathermoon", "chillwind", "menethil", "aerie peak", "goldshire", "lakeshire", "sentinel hill", "kharanos", "thelsamar", "refuge pointe" }
+    local hordeTowns = { "tarren mill", "brackenwall", "grom'gol", "camp mojache", "sun rock retreat", "freewind post",
+        "shadowprey village", "bloodhoof village", "the bulwark", "stonard", "kargath", "revantusk" }
+    local allianceTowns = { "southshore", "astranaar", "feathermoon", "chillwind", "menethil", "aerie peak", "goldshire",
+        "lakeshire", "sentinel hill", "kharanos", "thelsamar", "refuge pointe" }
 
     if myFaction == "alliance" then
         for _, ht in ipairs(hordeTowns) do
@@ -318,56 +320,56 @@ end
 sfui.recipes.CURATED_LIMITED_VENDORS = {
     -- Alchemy
     [5640] = { -- Recipe: Holy Protection Potion
-        { name = "hula'mahi", zone = "the barrens", mapID = 1413, x = 0.486, y = 0.584, faction = "horde" },
-        { name = "kzixx", zone = "duskwood", mapID = 1431, x = 0.818, y = 0.198, faction = "neutral" },
-        { name = "xandar goodbeard", zone = "loch modan", mapID = 1439, x = 0.358, y = 0.486, faction = "alliance" },
+        { name = "hula'mahi",        zone = "the barrens", mapID = 1413, x = 0.486, y = 0.584, faction = "horde" },
+        { name = "kzixx",            zone = "duskwood",    mapID = 1431, x = 0.818, y = 0.198, faction = "neutral" },
+        { name = "xandar goodbeard", zone = "loch modan",  mapID = 1439, x = 0.358, y = 0.486, faction = "alliance" },
     },
     [5642] = { -- Recipe: Free Action Potion
-        { name = "kor'jus", zone = "the barrens", mapID = 1413, x = 0.522, y = 0.318, faction = "horde" },
-        { name = "ulthir", zone = "darnassus", mapID = 1457, x = 0.560, y = 0.246, faction = "alliance" },
-        { name = "soolie berryfizz", zone = "ironforge", mapID = 1455, x = 0.666, y = 0.544, faction = "alliance" },
+        { name = "kor'jus",          zone = "the barrens", mapID = 1413, x = 0.522, y = 0.318, faction = "horde" },
+        { name = "ulthir",           zone = "darnassus",   mapID = 1457, x = 0.560, y = 0.246, faction = "alliance" },
+        { name = "soolie berryfizz", zone = "ironforge",   mapID = 1455, x = 0.666, y = 0.544, faction = "alliance" },
     },
     [5643] = { -- Recipe: Great Rage Potion
         { name = "hagrus", zone = "orgrimmar", mapID = 1454, x = 0.468, y = 0.460, faction = "horde" },
         { name = "ulthir", zone = "darnassus", mapID = 1457, x = 0.560, y = 0.246, faction = "alliance" },
     },
     [6053] = { -- Recipe: Holy Protection Potion
-        { name = "hula'mahi", zone = "the barrens", mapID = 1413, x = 0.486, y = 0.584, faction = "horde" },
-        { name = "kzixx", zone = "duskwood", mapID = 1431, x = 0.818, y = 0.198, faction = "neutral" },
-        { name = "xandar goodbeard", zone = "loch modan", mapID = 1439, x = 0.358, y = 0.486, faction = "alliance" },
+        { name = "hula'mahi",        zone = "the barrens", mapID = 1413, x = 0.486, y = 0.584, faction = "horde" },
+        { name = "kzixx",            zone = "duskwood",    mapID = 1431, x = 0.818, y = 0.198, faction = "neutral" },
+        { name = "xandar goodbeard", zone = "loch modan",  mapID = 1439, x = 0.358, y = 0.486, faction = "alliance" },
     },
     [6054] = { -- Recipe: Shadow Protection Potion
         { name = "christoph jeffcoat", zone = "hillsbrad foothills", mapID = 1424, x = 0.624, y = 0.190, faction = "horde" },
-        { name = "harklan moongrove", zone = "ashenvale", mapID = 1440, x = 0.508, y = 0.670, faction = "alliance" },
+        { name = "harklan moongrove",  zone = "ashenvale",           mapID = 1440, x = 0.508, y = 0.670, faction = "alliance" },
     },
     [6055] = { -- Recipe: Fire Protection Potion
-        { name = "jeeda", zone = "stonetalon mountains", mapID = 1442, x = 0.476, y = 0.616, faction = "horde" },
-        { name = "nandar branson", zone = "hillsbrad foothills", mapID = 1424, x = 0.508, y = 0.570, faction = "alliance" },
+        { name = "jeeda",          zone = "stonetalon mountains", mapID = 1442, x = 0.476, y = 0.616, faction = "horde" },
+        { name = "nandar branson", zone = "hillsbrad foothills",  mapID = 1424, x = 0.508, y = 0.570, faction = "alliance" },
     },
     [6056] = { -- Recipe: Frost Protection Potion
-        { name = "glyx brewright", zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.780, faction = "neutral" },
-        { name = "drovnar strongbrew", zone = "arathi highlands", mapID = 1417, x = 0.464, y = 0.470, faction = "alliance" },
+        { name = "glyx brewright",     zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.780, faction = "neutral" },
+        { name = "drovnar strongbrew", zone = "arathi highlands",   mapID = 1417, x = 0.464, y = 0.470, faction = "alliance" },
     },
     [6057] = { -- Recipe: Nature Protection Potion
-        { name = "glyx brewright", zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.780, faction = "neutral" },
-        { name = "bronk", zone = "feralas", mapID = 1444, x = 0.760, y = 0.434, faction = "horde" },
-        { name = "logannas", zone = "feralas", mapID = 1444, x = 0.326, y = 0.438, faction = "alliance" },
-        { name = "alchemist pestlezugg", zone = "tanaris", mapID = 1446, x = 0.508, y = 0.270, faction = "neutral" },
+        { name = "glyx brewright",       zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.780, faction = "neutral" },
+        { name = "bronk",                zone = "feralas",            mapID = 1444, x = 0.760, y = 0.434, faction = "horde" },
+        { name = "logannas",             zone = "feralas",            mapID = 1444, x = 0.326, y = 0.438, faction = "alliance" },
+        { name = "alchemist pestlezugg", zone = "tanaris",            mapID = 1446, x = 0.508, y = 0.270, faction = "neutral" },
     },
     [6068] = { -- Recipe: Shadow Oil
-        { name = "bliztik", zone = "duskwood", mapID = 1431, x = 0.180, y = 0.544, faction = "neutral" },
+        { name = "bliztik", zone = "duskwood",         mapID = 1431, x = 0.180, y = 0.544, faction = "neutral" },
         { name = "montarr", zone = "thousand needles", mapID = 1441, x = 0.452, y = 0.506, faction = "horde" },
     },
     [9300] = { -- Recipe: Potion of Demon Slaying
-        { name = "raxikl", zone = "swamp of sorrows", mapID = 1435, x = 0.448, y = 0.566, faction = "horde" },
-        { name = "nina lightbrew", zone = "blasted lands", mapID = 1419, x = 0.668, y = 0.184, faction = "alliance" },
+        { name = "raxikl",         zone = "swamp of sorrows", mapID = 1435, x = 0.448, y = 0.566, faction = "horde" },
+        { name = "nina lightbrew", zone = "blasted lands",    mapID = 1419, x = 0.668, y = 0.184, faction = "alliance" },
     },
     [9301] = { -- Recipe: Elixir of Shadow Power
-        { name = "algernon", zone = "undercity", mapID = 1458, x = 0.518, y = 0.746, faction = "horde" },
+        { name = "algernon",     zone = "undercity",      mapID = 1458, x = 0.518, y = 0.746, faction = "horde" },
         { name = "maria lumere", zone = "stormwind city", mapID = 1453, x = 0.556, y = 0.858, faction = "alliance" },
     },
     [9302] = { -- Recipe: Ghost Dye
-        { name = "bronk", zone = "feralas", mapID = 1444, x = 0.760, y = 0.434, faction = "horde" },
+        { name = "bronk",    zone = "feralas", mapID = 1444, x = 0.760, y = 0.434, faction = "horde" },
         { name = "logannas", zone = "feralas", mapID = 1444, x = 0.326, y = 0.438, faction = "alliance" },
     },
     [12958] = { -- Recipe: Transmute Arcanite
@@ -375,11 +377,11 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
     },
     [13477] = { -- Recipe: Superior Mana Potion
         { name = "algernon", zone = "undercity", mapID = 1458, x = 0.518, y = 0.746, faction = "horde" },
-        { name = "ulthir", zone = "darnassus", mapID = 1457, x = 0.560, y = 0.246, faction = "alliance" },
+        { name = "ulthir",   zone = "darnassus", mapID = 1457, x = 0.560, y = 0.246, faction = "alliance" },
     },
     [13478] = { -- Recipe: Elixir of Superior Defense
-        { name = "soolie berryfizz", zone = "ironforge", mapID = 1455, x = 0.666, y = 0.544, faction = "alliance" },
-        { name = "kor'jus", zone = "the barrens", mapID = 1413, x = 0.522, y = 0.318, faction = "horde" },
+        { name = "soolie berryfizz", zone = "ironforge",   mapID = 1455, x = 0.666, y = 0.544, faction = "alliance" },
+        { name = "kor'jus",          zone = "the barrens", mapID = 1413, x = 0.522, y = 0.318, faction = "horde" },
     },
     [14634] = { -- Recipe: Frost Oil
         { name = "bro'kin", zone = "alterac mountains", mapID = 1416, x = 0.384, y = 0.388, faction = "neutral" },
@@ -387,103 +389,103 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
 
     -- Tailoring
     [4355] = { -- Pattern: Icy Cloak
-        { name = "qia", zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
+        { name = "qia",    zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
         { name = "himmik", zone = "winterspring", mapID = 1452, x = 0.614, y = 0.390, faction = "neutral" },
     },
     [5771] = { -- Pattern: Red Linen Bag
-        { name = "ralen", zone = "the barrens", mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
-        { name = "mahu", zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
-        { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
-        { name = "jennabink powerseam", zone = "wetlands", mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
-        { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
+        { name = "ralen",               zone = "the barrens",   mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
+        { name = "mahu",                zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
+        { name = "millie gregorian",    zone = "undercity",     mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
+        { name = "jennabink powerseam", zone = "wetlands",      mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
+        { name = "outfitter eric",      zone = "ironforge",     mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
     },
     [5772] = { -- Pattern: Red Woolen Bag
-        { name = "ralen", zone = "the barrens", mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
-        { name = "mahu", zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
-        { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
-        { name = "jennabink powerseam", zone = "wetlands", mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
-        { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
+        { name = "ralen",               zone = "the barrens",   mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
+        { name = "mahu",                zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
+        { name = "millie gregorian",    zone = "undercity",     mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
+        { name = "jennabink powerseam", zone = "wetlands",      mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
+        { name = "outfitter eric",      zone = "ironforge",     mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
     },
     [6270] = { -- Pattern: Blue Linen Vest
-        { name = "ralen", zone = "the barrens", mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
-        { name = "jennabink powerseam", zone = "wetlands", mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
-        { name = "alexandra bolero", zone = "stormwind city", mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
+        { name = "ralen",               zone = "the barrens",    mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
+        { name = "borya",               zone = "orgrimmar",      mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "jennabink powerseam", zone = "wetlands",       mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
+        { name = "alexandra bolero",    zone = "stormwind city", mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
     },
     [6272] = { -- Pattern: Blue Linen Robe
-        { name = "mahu", zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
-        { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
-        { name = "alexandra bolero", zone = "stormwind city", mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
-        { name = "wenna silkbeard", zone = "wetlands", mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
-        { name = "zixil", zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
+        { name = "mahu",             zone = "thunder bluff",       mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
+        { name = "millie gregorian", zone = "undercity",           mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
+        { name = "alexandra bolero", zone = "stormwind city",      mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
+        { name = "wenna silkbeard",  zone = "wetlands",            mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
+        { name = "zixil",            zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
     },
     [6274] = { -- Pattern: Blue Overalls
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
-        { name = "ralen", zone = "the barrens", mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
-        { name = "valdemar stormseeker", zone = "loch modan", mapID = 1439, x = 0.436, y = 0.500, faction = "alliance" },
+        { name = "borya",                zone = "orgrimmar",   mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "ralen",                zone = "the barrens", mapID = 1413, x = 0.450, y = 0.594, faction = "horde" },
+        { name = "valdemar stormseeker", zone = "loch modan",  mapID = 1439, x = 0.436, y = 0.500, faction = "alliance" },
     },
     [6275] = { -- Pattern: Greater Adept's Robe
-        { name = "mahu", zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
-        { name = "veena", zone = "stonetalon mountains", mapID = 1442, x = 0.476, y = 0.614, faction = "horde" },
-        { name = "jennabink powerseam", zone = "wetlands", mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
-        { name = "wenna silkbeard", zone = "wetlands", mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
-        { name = "sheri zipstitch", zone = "duskwood", mapID = 1431, x = 0.756, y = 0.454, faction = "alliance" },
-        { name = "ranik", zone = "the barrens", mapID = 1413, x = 0.618, y = 0.388, faction = "neutral" },
+        { name = "mahu",                zone = "thunder bluff",        mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
+        { name = "veena",               zone = "stonetalon mountains", mapID = 1442, x = 0.476, y = 0.614, faction = "horde" },
+        { name = "jennabink powerseam", zone = "wetlands",             mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
+        { name = "wenna silkbeard",     zone = "wetlands",             mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
+        { name = "sheri zipstitch",     zone = "duskwood",             mapID = 1431, x = 0.756, y = 0.454, faction = "alliance" },
+        { name = "ranik",               zone = "the barrens",          mapID = 1413, x = 0.618, y = 0.388, faction = "neutral" },
     },
     [6401] = { -- Pattern: Dark Silk Shirt
-        { name = "mallory", zone = "silverpine forest", mapID = 1421, x = 0.432, y = 0.408, faction = "horde" },
-        { name = "sherman femmel", zone = "duskwood", mapID = 1431, x = 0.758, y = 0.460, faction = "alliance" },
-        { name = "lyranne feathersong", zone = "ashenvale", mapID = 1440, x = 0.348, y = 0.496, faction = "alliance" },
+        { name = "mallory",             zone = "silverpine forest", mapID = 1421, x = 0.432, y = 0.408, faction = "horde" },
+        { name = "sherman femmel",      zone = "duskwood",          mapID = 1431, x = 0.758, y = 0.460, faction = "alliance" },
+        { name = "lyranne feathersong", zone = "ashenvale",         mapID = 1440, x = 0.348, y = 0.496, faction = "alliance" },
     },
     [7087] = { -- Pattern: Crimson Silk Cloak
-        { name = "mahu", zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
-        { name = "jennabink powerseam", zone = "wetlands", mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
-        { name = "viznik goldgrubber", zone = "thousand needles", mapID = 1441, x = 0.782, y = 0.756, faction = "neutral" },
+        { name = "mahu",                zone = "thunder bluff",    mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
+        { name = "jennabink powerseam", zone = "wetlands",         mapID = 1437, x = 0.080, y = 0.558, faction = "alliance" },
+        { name = "viznik goldgrubber",  zone = "thousand needles", mapID = 1441, x = 0.782, y = 0.756, faction = "neutral" },
     },
     [7088] = { -- Pattern: Crimson Silk Robe
-        { name = "super-seller 680", zone = "desolace", mapID = 1443, x = 0.406, y = 0.792, faction = "neutral" },
-        { name = "xizk goodstitch", zone = "stranglethorn vale", mapID = 1434, x = 0.286, y = 0.768, faction = "neutral" },
-        { name = "vizzklick", zone = "tanaris", mapID = 1446, x = 0.510, y = 0.274, faction = "neutral" },
+        { name = "super-seller 680", zone = "desolace",           mapID = 1443, x = 0.406, y = 0.792, faction = "neutral" },
+        { name = "xizk goodstitch",  zone = "stranglethorn vale", mapID = 1434, x = 0.286, y = 0.768, faction = "neutral" },
+        { name = "vizzklick",        zone = "tanaris",            mapID = 1446, x = 0.510, y = 0.274, faction = "neutral" },
     },
     [7089] = { -- Pattern: Azure Silk Cloak
-        { name = "jun'ha", zone = "arathi highlands", mapID = 1417, x = 0.728, y = 0.364, faction = "horde" },
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
-        { name = "alexandra bolero", zone = "stormwind city", mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
-        { name = "wenna silkbeard", zone = "wetlands", mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
+        { name = "jun'ha",           zone = "arathi highlands", mapID = 1417, x = 0.728, y = 0.364, faction = "horde" },
+        { name = "borya",            zone = "orgrimmar",        mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "alexandra bolero", zone = "stormwind city",   mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
+        { name = "wenna silkbeard",  zone = "wetlands",         mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
     },
     [7114] = { -- Pattern: Azure Silk Gloves
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "borya",            zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
         { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
-        { name = "wenna silkbeard", zone = "wetlands", mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
-        { name = "eylenaa", zone = "darnassus", mapID = 1457, x = 0.642, y = 0.214, faction = "alliance" },
+        { name = "wenna silkbeard",  zone = "wetlands",  mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
+        { name = "eylenaa",          zone = "darnassus", mapID = 1457, x = 0.642, y = 0.214, faction = "alliance" },
     },
     [10311] = { -- Pattern: Orange Martial Shirt
-        { name = "mahu", zone = "thunder bluff", mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
-        { name = "kireena", zone = "desolace", mapID = 1443, x = 0.510, y = 0.534, faction = "horde" },
+        { name = "mahu",             zone = "thunder bluff",  mapID = 1456, x = 0.438, y = 0.446, faction = "horde" },
+        { name = "kireena",          zone = "desolace",       mapID = 1443, x = 0.510, y = 0.534, faction = "horde" },
         { name = "alexandra bolero", zone = "stormwind city", mapID = 1453, x = 0.534, y = 0.816, faction = "alliance" },
     },
     [10314] = { -- Pattern: Lavender Mageweave Shirt
         { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "borya",          zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
     },
     [10317] = { -- Pattern: Pink Mageweave Shirt
         { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "borya",          zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
     },
     [10321] = { -- Pattern: Tuxedo Shirt
-        { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
+        { name = "outfitter eric",   zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
         { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
     },
     [10323] = { -- Pattern: Tuxedo Pants
-        { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
+        { name = "outfitter eric",   zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
         { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
     },
     [10325] = { -- Pattern: White Wedding Dress
-        { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
+        { name = "outfitter eric",   zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
         { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
     },
     [10326] = { -- Pattern: Tuxedo Jacket
-        { name = "outfitter eric", zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
+        { name = "outfitter eric",   zone = "ironforge", mapID = 1455, x = 0.432, y = 0.290, faction = "alliance" },
         { name = "millie gregorian", zone = "undercity", mapID = 1458, x = 0.706, y = 0.302, faction = "horde" },
     },
     [14468] = { -- Pattern: Runecloth Bag
@@ -512,18 +514,18 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
     },
     [14630] = { -- Pattern: Enchanter's Cowl
         { name = "xizk goodstitch", zone = "stranglethorn vale", mapID = 1434, x = 0.286, y = 0.768, faction = "neutral" },
-        { name = "vizzklick", zone = "tanaris", mapID = 1446, x = 0.510, y = 0.274, faction = "neutral" },
+        { name = "vizzklick",       zone = "tanaris",            mapID = 1446, x = 0.510, y = 0.274, faction = "neutral" },
     },
     [21358] = { -- Pattern: Soul Pouch
         { name = "qia", zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
     },
     [22307] = { -- Pattern: Enchanted Mageweave Pouch
-        { name = "borya", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
+        { name = "borya",   zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.512, faction = "horde" },
         { name = "eylenaa", zone = "darnassus", mapID = 1457, x = 0.642, y = 0.214, faction = "alliance" },
     },
     [22308] = { -- Pattern: Enchanted Runecloth Bag
         { name = "vi'el", zone = "winterspring", mapID = 1452, x = 0.588, y = 0.598, faction = "neutral" },
-        { name = "qia", zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
+        { name = "qia",   zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
     },
 
     -- Blacksmithing
@@ -531,51 +533,51 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
         { name = "krinkle goodsteel", zone = "tanaris", mapID = 1446, x = 0.514, y = 0.288, faction = "neutral" },
     },
     [7995] = { -- Plans: Mithril Scale Bracers
-        { name = "harggan", zone = "the hinterlands", mapID = 1425, x = 0.134, y = 0.440, faction = "alliance" },
+        { name = "harggan", zone = "the hinterlands",  mapID = 1425, x = 0.134, y = 0.440, faction = "alliance" },
         { name = "gharash", zone = "swamp of sorrows", mapID = 1435, x = 0.470, y = 0.546, faction = "horde" },
     },
     [10858] = { -- Plans: Solid Iron Maul
-        { name = "muuran", zone = "desolace", mapID = 1443, x = 0.556, y = 0.566, faction = "horde" },
+        { name = "muuran",          zone = "desolace",         mapID = 1443, x = 0.556, y = 0.566, faction = "horde" },
         { name = "jannos ironwill", zone = "arathi highlands", mapID = 1417, x = 0.460, y = 0.476, faction = "alliance" },
-        { name = "fradd swiftgear", zone = "wetlands", mapID = 1437, x = 0.264, y = 0.258, faction = "alliance" },
-        { name = "jazzrik", zone = "badlands", mapID = 1418, x = 0.424, y = 0.528, faction = "neutral" },
+        { name = "fradd swiftgear", zone = "wetlands",         mapID = 1437, x = 0.264, y = 0.258, faction = "alliance" },
+        { name = "jazzrik",         zone = "badlands",         mapID = 1418, x = 0.424, y = 0.528, faction = "neutral" },
     },
     [12162] = { -- Plans: Hardened Iron Shortsword
-        { name = "kzixx", zone = "duskwood", mapID = 1431, x = 0.818, y = 0.198, faction = "neutral" },
+        { name = "kzixx",            zone = "duskwood",           mapID = 1431, x = 0.818, y = 0.198, faction = "neutral" },
         { name = "jaquilina dramet", zone = "stranglethorn vale", mapID = 1434, x = 0.358, y = 0.106, faction = "neutral" },
-        { name = "zarena cromwind", zone = "stranglethorn vale", mapID = 1434, x = 0.276, y = 0.778, faction = "neutral" },
-        { name = "grizzlowe", zone = "thousand needles", mapID = 1441, x = 0.780, y = 0.770, faction = "neutral" },
-        { name = "janet hommers", zone = "desolace", mapID = 1443, x = 0.662, y = 0.066, faction = "alliance" },
+        { name = "zarena cromwind",  zone = "stranglethorn vale", mapID = 1434, x = 0.276, y = 0.778, faction = "neutral" },
+        { name = "grizzlowe",        zone = "thousand needles",   mapID = 1441, x = 0.780, y = 0.770, faction = "neutral" },
+        { name = "janet hommers",    zone = "desolace",           mapID = 1443, x = 0.662, y = 0.066, faction = "alliance" },
     },
     [12163] = { -- Plans: Moonsteel Broadsword
         { name = "zarena cromwind", zone = "stranglethorn vale", mapID = 1434, x = 0.276, y = 0.778, faction = "neutral" },
     },
     [12164] = { -- Plans: Massive Iron Axe
-        { name = "vharr", zone = "stranglethorn vale", mapID = 1434, x = 0.322, y = 0.278, faction = "horde" },
+        { name = "vharr",            zone = "stranglethorn vale", mapID = 1434, x = 0.322, y = 0.278, faction = "horde" },
         { name = "jaquilina dramet", zone = "stranglethorn vale", mapID = 1434, x = 0.358, y = 0.106, faction = "neutral" },
     },
     [12698] = { -- Plans: Dawn's Edge
-        { name = "harggan", zone = "the hinterlands", mapID = 1425, x = 0.134, y = 0.440, faction = "alliance" },
-        { name = "uthrk", zone = "stranglethorn vale", mapID = 1434, x = 0.316, y = 0.280, faction = "horde" },
+        { name = "harggan", zone = "the hinterlands",    mapID = 1425, x = 0.134, y = 0.440, faction = "alliance" },
+        { name = "uthrk",   zone = "stranglethorn vale", mapID = 1434, x = 0.316, y = 0.280, faction = "horde" },
     },
 
     -- Engineering
     [7560] = { -- Schematic: Gnomish Universal Remote
-        { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "jinky twizzlefixxit", zone = "thousand needles", mapID = 1441, x = 0.776, y = 0.778, faction = "neutral" },
+        { name = "gearcutter cogspinner", zone = "ironforge",        mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
+        { name = "jinky twizzlefixxit",   zone = "thousand needles", mapID = 1441, x = 0.776, y = 0.778, faction = "neutral" },
     },
     [7561] = { -- Schematic: Goblin Jumper Cables
-        { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "sovik", zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
-        { name = "gnaz blunderflame", zone = "stranglethorn vale", mapID = 1434, x = 0.510, y = 0.352, faction = "neutral" },
+        { name = "gearcutter cogspinner", zone = "ironforge",          mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
+        { name = "sovik",                 zone = "orgrimmar",          mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
+        { name = "gnaz blunderflame",     zone = "stranglethorn vale", mapID = 1434, x = 0.510, y = 0.352, faction = "neutral" },
     },
     [7742] = { -- Schematic: Gnomish Cloaking Device
         { name = "zan shivsproket", zone = "alterac mountains", mapID = 1416, x = 0.858, y = 0.806, faction = "neutral" },
     },
     [10602] = { -- Schematic: Deadly Scope
-        { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "sovik", zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
-        { name = "crazk sparks", zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.766, faction = "neutral" },
+        { name = "gearcutter cogspinner", zone = "ironforge",          mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
+        { name = "sovik",                 zone = "orgrimmar",          mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
+        { name = "crazk sparks",          zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.766, faction = "neutral" },
     },
     [10607] = { -- Schematic: Deepdive Helmet
         { name = "jubie gadgetspring", zone = "azshara", mapID = 1447, x = 0.452, y = 0.908, faction = "neutral" },
@@ -584,42 +586,42 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
         { name = "ruppo zipcoil", zone = "the hinterlands", mapID = 1425, x = 0.344, y = 0.378, faction = "neutral" },
     },
     [13308] = { -- Schematic: Ice Deflector
-        { name = "kireena", zone = "desolace", mapID = 1443, x = 0.510, y = 0.534, faction = "horde" },
+        { name = "kireena",               zone = "desolace",  mapID = 1443, x = 0.510, y = 0.534, faction = "horde" },
         { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "super-seller 680", zone = "desolace", mapID = 1443, x = 0.406, y = 0.792, faction = "neutral" },
+        { name = "super-seller 680",      zone = "desolace",  mapID = 1443, x = 0.406, y = 0.792, faction = "neutral" },
     },
     [13309] = { -- Schematic: Lovingly Crafted Boomstick
         { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "fradd swiftgear", zone = "wetlands", mapID = 1437, x = 0.264, y = 0.258, faction = "alliance" },
-        { name = "sovik", zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
+        { name = "fradd swiftgear",       zone = "wetlands",  mapID = 1437, x = 0.264, y = 0.258, faction = "alliance" },
+        { name = "sovik",                 zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
     },
     [13310] = { -- Schematic: Accurate Scope
-        { name = "mazk snipeshot", zone = "stranglethorn vale", mapID = 1434, x = 0.284, y = 0.752, faction = "neutral" },
-        { name = "vendor-tron 1000", zone = "desolace", mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
+        { name = "mazk snipeshot",   zone = "stranglethorn vale", mapID = 1434, x = 0.284, y = 0.752, faction = "neutral" },
+        { name = "vendor-tron 1000", zone = "desolace",           mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
     },
     [13311] = { -- Schematic: Mechanical Dragonling
         { name = "gnaz blunderflame", zone = "stranglethorn vale", mapID = 1434, x = 0.510, y = 0.352, faction = "neutral" },
     },
     [14639] = { -- Schematic: Minor Recombobulator
-        { name = "ranik", zone = "the barrens", mapID = 1413, x = 0.618, y = 0.388, faction = "neutral" },
-        { name = "sheri zipstitch", zone = "duskwood", mapID = 1431, x = 0.756, y = 0.454, faction = "alliance" },
-        { name = "veena", zone = "stonetalon mountains", mapID = 1442, x = 0.476, y = 0.614, faction = "horde" },
+        { name = "ranik",           zone = "the barrens",          mapID = 1413, x = 0.618, y = 0.388, faction = "neutral" },
+        { name = "sheri zipstitch", zone = "duskwood",             mapID = 1431, x = 0.756, y = 0.454, faction = "alliance" },
+        { name = "veena",           zone = "stonetalon mountains", mapID = 1442, x = 0.476, y = 0.614, faction = "horde" },
     },
     [16041] = { -- Schematic: Thorium Grenade
-        { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "sovik", zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
-        { name = "xizzer fizzbolt", zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
+        { name = "gearcutter cogspinner", zone = "ironforge",    mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
+        { name = "sovik",                 zone = "orgrimmar",    mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
+        { name = "xizzer fizzbolt",       zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
     },
     [16042] = { -- Schematic: Thorium Widget
-        { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "sovik", zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
-        { name = "xizzer fizzbolt", zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
+        { name = "gearcutter cogspinner", zone = "ironforge",    mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
+        { name = "sovik",                 zone = "orgrimmar",    mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
+        { name = "xizzer fizzbolt",       zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
     },
     [16046] = { -- Schematic: Masterwork Target Dummy
         { name = "xizzer fizzbolt", zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
     },
     [16047] = { -- Schematic: Thorium Tube
-        { name = "xizzer fizzbolt", zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
+        { name = "xizzer fizzbolt",     zone = "winterspring",   mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
         { name = "wizbang cranktoggle", zone = "un'goro crater", mapID = 1449, x = 0.438, y = 0.088, faction = "neutral" },
     },
     [16050] = { -- Schematic: Delicate Arcanite Converter
@@ -627,15 +629,15 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
     },
     [18648] = { -- Schematic: Green Firework
         { name = "crazk sparks", zone = "stranglethorn vale", mapID = 1434, x = 0.282, y = 0.766, faction = "neutral" },
-        { name = "sly garrett", zone = "undercity", mapID = 1458, x = 0.680, y = 0.380, faction = "horde" },
+        { name = "sly garrett",  zone = "undercity",          mapID = 1458, x = 0.680, y = 0.380, faction = "horde" },
     },
     [18649] = { -- Schematic: Blue Firework
-        { name = "gearcutter cogspinner", zone = "ironforge", mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
-        { name = "jinky twizzlefixxit", zone = "thousand needles", mapID = 1441, x = 0.776, y = 0.778, faction = "neutral" },
+        { name = "gearcutter cogspinner", zone = "ironforge",        mapID = 1455, x = 0.678, y = 0.430, faction = "alliance" },
+        { name = "jinky twizzlefixxit",   zone = "thousand needles", mapID = 1441, x = 0.776, y = 0.778, faction = "neutral" },
     },
     [18650] = { -- Schematic: EZ-Thro Dynamite II
         { name = "gnaz blunderflame", zone = "stranglethorn vale", mapID = 1434, x = 0.510, y = 0.352, faction = "neutral" },
-        { name = "sovik", zone = "orgrimmar", mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
+        { name = "sovik",             zone = "orgrimmar",          mapID = 1454, x = 0.756, y = 0.252, faction = "horde" },
     },
     [18652] = { -- Schematic: Gyrofreeze Ice Reflector
         { name = "xizzer fizzbolt", zone = "winterspring", mapID = 1452, x = 0.608, y = 0.386, faction = "neutral" },
@@ -646,63 +648,63 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
 
     -- Leatherworking
     [5786] = { -- Pattern: Murloc Scale Belt
-        { name = "mallenali", zone = "loch modan", mapID = 1439, x = 0.442, y = 0.494, faction = "alliance" },
-        { name = "naal mistsong", zone = "thunder bluff", mapID = 1456, x = 0.510, y = 0.526, faction = "horde" },
-        { name = "zixil", zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
+        { name = "mallenali",     zone = "loch modan",          mapID = 1439, x = 0.442, y = 0.494, faction = "alliance" },
+        { name = "naal mistsong", zone = "thunder bluff",       mapID = 1456, x = 0.510, y = 0.526, faction = "horde" },
+        { name = "zixil",         zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
     },
     [5787] = { -- Pattern: Murloc Scale Breastplate
-        { name = "mallenali", zone = "loch modan", mapID = 1439, x = 0.442, y = 0.494, faction = "alliance" },
-        { name = "zixil", zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
+        { name = "mallenali", zone = "loch modan",          mapID = 1439, x = 0.442, y = 0.494, faction = "alliance" },
+        { name = "zixil",     zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
     },
     [5788] = { -- Pattern: Thick Murloc Armor
-        { name = "clyde ranthal", zone = "redridge mountains", mapID = 1433, x = 0.838, y = 0.708, faction = "alliance" },
-        { name = "michalii", zone = "hillsbrad foothills", mapID = 1424, x = 0.624, y = 0.200, faction = "horde" },
+        { name = "clyde ranthal", zone = "redridge mountains",  mapID = 1433, x = 0.838, y = 0.708, faction = "alliance" },
+        { name = "michalii",      zone = "hillsbrad foothills", mapID = 1424, x = 0.624, y = 0.200, faction = "horde" },
     },
     [5789] = { -- Pattern: Murloc Scale Bracers
-        { name = "blizrik buckshot", zone = "tanaris", mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
-        { name = "haren kanmae", zone = "stranglethorn vale", mapID = 1434, x = 0.284, y = 0.744, faction = "neutral" },
+        { name = "blizrik buckshot", zone = "tanaris",            mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
+        { name = "haren kanmae",     zone = "stranglethorn vale", mapID = 1434, x = 0.284, y = 0.744, faction = "neutral" },
     },
     [5973] = { -- Pattern: Barbaric Leggings
-        { name = "kriggon talsone", zone = "westfall", mapID = 1436, x = 0.362, y = 0.900, faction = "alliance" },
-        { name = "muuran", zone = "desolace", mapID = 1443, x = 0.556, y = 0.566, faction = "horde" },
-        { name = "vzars", zone = "thousand needles", mapID = 1441, x = 0.456, y = 0.512, faction = "horde" },
+        { name = "kriggon talsone", zone = "westfall",         mapID = 1436, x = 0.362, y = 0.900, faction = "alliance" },
+        { name = "muuran",          zone = "desolace",         mapID = 1443, x = 0.556, y = 0.566, faction = "horde" },
+        { name = "vzars",           zone = "thousand needles", mapID = 1441, x = 0.456, y = 0.512, faction = "horde" },
     },
     [7289] = { -- Pattern: Black Whelp Cloak
         { name = "clyde ranthal", zone = "redridge mountains", mapID = 1433, x = 0.838, y = 0.708, faction = "alliance" },
     },
     [7451] = { -- Pattern: Green Whelp Bracers
         { name = "george candarte", zone = "hillsbrad foothills", mapID = 1424, x = 0.918, y = 0.382, faction = "horde" },
-        { name = "tamar", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.454, faction = "horde" },
-        { name = "wenna silkbeard", zone = "wetlands", mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
+        { name = "tamar",           zone = "orgrimmar",           mapID = 1454, x = 0.630, y = 0.454, faction = "horde" },
+        { name = "wenna silkbeard", zone = "wetlands",            mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
     },
     [7613] = { -- Pattern: Green Leather Armor
         { name = "george candarte", zone = "hillsbrad foothills", mapID = 1424, x = 0.918, y = 0.382, faction = "horde" },
-        { name = "tamar", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.454, faction = "horde" },
-        { name = "wenna silkbeard", zone = "wetlands", mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
+        { name = "tamar",           zone = "orgrimmar",           mapID = 1454, x = 0.630, y = 0.454, faction = "horde" },
+        { name = "wenna silkbeard", zone = "wetlands",            mapID = 1437, x = 0.256, y = 0.258, faction = "alliance" },
     },
     [8385] = { -- Pattern: Turtle Scale Gloves
-        { name = "androd fadran", zone = "arathi highlands", mapID = 1417, x = 0.450, y = 0.468, faction = "alliance" },
-        { name = "tunkk", zone = "arathi highlands", mapID = 1417, x = 0.748, y = 0.344, faction = "horde" },
-        { name = "vendor-tron 1000", zone = "desolace", mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
+        { name = "androd fadran",    zone = "arathi highlands", mapID = 1417, x = 0.450, y = 0.468, faction = "alliance" },
+        { name = "tunkk",            zone = "arathi highlands", mapID = 1417, x = 0.748, y = 0.344, faction = "horde" },
+        { name = "vendor-tron 1000", zone = "desolace",         mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
     },
     [8409] = { -- Pattern: Nightscape Shoulders
-        { name = "jandia", zone = "thousand needles", mapID = 1441, x = 0.460, y = 0.514, faction = "horde" },
-        { name = "pratt mcgrubben", zone = "feralas", mapID = 1444, x = 0.306, y = 0.428, faction = "alliance" },
+        { name = "jandia",          zone = "thousand needles", mapID = 1441, x = 0.460, y = 0.514, faction = "horde" },
+        { name = "pratt mcgrubben", zone = "feralas",          mapID = 1444, x = 0.306, y = 0.428, faction = "alliance" },
     },
     [14635] = { -- Pattern: Gem-studded Leather Belt
-        { name = "blizrik buckshot", zone = "tanaris", mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
-        { name = "rikqiz", zone = "stranglethorn vale", mapID = 1434, x = 0.284, y = 0.760, faction = "neutral" },
+        { name = "blizrik buckshot", zone = "tanaris",            mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
+        { name = "rikqiz",           zone = "stranglethorn vale", mapID = 1434, x = 0.284, y = 0.760, faction = "neutral" },
     },
     [15725] = { -- Pattern: Wicked Leather Gauntlets
-        { name = "leonard porter", zone = "western plaguelands", mapID = 1422, x = 0.430, y = 0.844, faction = "alliance" },
-        { name = "werg thickblade", zone = "tirisfal glades", mapID = 1420, x = 0.832, y = 0.686, faction = "horde" },
+        { name = "leonard porter",  zone = "western plaguelands", mapID = 1422, x = 0.430, y = 0.844, faction = "alliance" },
+        { name = "werg thickblade", zone = "tirisfal glades",     mapID = 1420, x = 0.832, y = 0.686, faction = "horde" },
     },
     [15726] = { -- Pattern: Green Dragonscale Breastplate
         { name = "masat t'andr", zone = "swamp of sorrows", mapID = 1435, x = 0.264, y = 0.316, faction = "alliance" },
     },
     [15734] = { -- Pattern: Living Shoulders
         { name = "jangdor swiftstrider", zone = "feralas", mapID = 1444, x = 0.744, y = 0.428, faction = "horde" },
-        { name = "pratt mcgrubben", zone = "feralas", mapID = 1444, x = 0.306, y = 0.428, faction = "alliance" },
+        { name = "pratt mcgrubben",      zone = "feralas", mapID = 1444, x = 0.306, y = 0.428, faction = "alliance" },
     },
     [15735] = { -- Pattern: Ironfeather Shoulders
         { name = "gigget zipcoil", zone = "the hinterlands", mapID = 1425, x = 0.346, y = 0.384, faction = "neutral" },
@@ -711,8 +713,8 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
         { name = "qia", zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
     },
     [15741] = { -- Pattern: Stormshroud Pants
-        { name = "leonard porter", zone = "western plaguelands", mapID = 1422, x = 0.430, y = 0.844, faction = "alliance" },
-        { name = "werg thickblade", zone = "tirisfal glades", mapID = 1420, x = 0.832, y = 0.686, faction = "horde" },
+        { name = "leonard porter",  zone = "western plaguelands", mapID = 1422, x = 0.430, y = 0.844, faction = "alliance" },
+        { name = "werg thickblade", zone = "tirisfal glades",     mapID = 1420, x = 0.832, y = 0.686, faction = "horde" },
     },
     [15756] = { -- Pattern: Runic Leather Headband
         { name = "jase farlane", zone = "eastern plaguelands", mapID = 1423, x = 0.748, y = 0.518, faction = "neutral" },
@@ -722,58 +724,58 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
     },
     [18731] = { -- Pattern: Heavy Leather Ball
         { name = "bombus finesindle", zone = "ironforge", mapID = 1455, x = 0.604, y = 0.336, faction = "alliance" },
-        { name = "tamar", zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.454, faction = "horde" },
+        { name = "tamar",             zone = "orgrimmar", mapID = 1454, x = 0.630, y = 0.454, faction = "horde" },
     },
     [18949] = { -- Pattern: Barbaric Bracers
         { name = "harklan moongrove", zone = "ashenvale", mapID = 1440, x = 0.508, y = 0.670, faction = "alliance" },
-        { name = "whuut", zone = "desolace", mapID = 1443, x = 0.562, y = 0.598, faction = "horde" },
-        { name = "vendor-tron 1000", zone = "desolace", mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
+        { name = "whuut",             zone = "desolace",  mapID = 1443, x = 0.562, y = 0.598, faction = "horde" },
+        { name = "vendor-tron 1000",  zone = "desolace",  mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
     },
 
     -- Enchanting
     [6342] = { -- Formula: Enchant Chest - Minor Intellect
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "nata dawnstrider", zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
-        { name = "lilly", zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
-        { name = "tharynn bouden", zone = "elwynn forest", mapID = 1429, x = 0.420, y = 0.672, faction = "alliance" },
-        { name = "tilli thistlefuzz", zone = "ironforge", mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
+        { name = "kithas",            zone = "orgrimmar",         mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "nata dawnstrider",  zone = "thunder bluff",     mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
+        { name = "lilly",             zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
+        { name = "tharynn bouden",    zone = "elwynn forest",     mapID = 1429, x = 0.420, y = 0.672, faction = "alliance" },
+        { name = "tilli thistlefuzz", zone = "ironforge",         mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
     },
     [6346] = { -- Formula: Enchant Chest - Lesser Intellect
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "nata dawnstrider", zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
-        { name = "lilly", zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
-        { name = "gina macgregor", zone = "westfall", mapID = 1436, x = 0.576, y = 0.540, faction = "alliance" },
-        { name = "tilli thistlefuzz", zone = "ironforge", mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
+        { name = "kithas",            zone = "orgrimmar",         mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "nata dawnstrider",  zone = "thunder bluff",     mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
+        { name = "lilly",             zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
+        { name = "gina macgregor",    zone = "westfall",          mapID = 1436, x = 0.576, y = 0.540, faction = "alliance" },
+        { name = "tilli thistlefuzz", zone = "ironforge",         mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
     },
     [6349] = { -- Formula: Enchant 2H Weapon - Lesser Intellect
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "nata dawnstrider", zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
-        { name = "leo sarn", zone = "silverpine forest", mapID = 1421, x = 0.538, y = 0.822, faction = "horde" },
-        { name = "tilli thistlefuzz", zone = "ironforge", mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
+        { name = "kithas",            zone = "orgrimmar",         mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "nata dawnstrider",  zone = "thunder bluff",     mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
+        { name = "leo sarn",          zone = "silverpine forest", mapID = 1421, x = 0.538, y = 0.822, faction = "horde" },
+        { name = "tilli thistlefuzz", zone = "ironforge",         mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
     },
     [6377] = { -- Formula: Enchant Boots - Minor Agility
-        { name = "nata dawnstrider", zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
-        { name = "zixil", zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
+        { name = "nata dawnstrider", zone = "thunder bluff",       mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
+        { name = "zixil",            zone = "hillsbrad foothills", mapID = 1424, x = 0.504, y = 0.508, faction = "neutral" },
     },
     [11039] = { -- Formula: Enchant Cloak - Minor Agility
         { name = "kulwia", zone = "stonetalon mountains", mapID = 1442, x = 0.454, y = 0.594, faction = "horde" },
-        { name = "dalria", zone = "ashenvale", mapID = 1440, x = 0.350, y = 0.520, faction = "alliance" },
+        { name = "dalria", zone = "ashenvale",            mapID = 1440, x = 0.350, y = 0.520, faction = "alliance" },
     },
     [11101] = { -- Formula: Enchant Bracer - Lesser Strength
         { name = "kulwia", zone = "stonetalon mountains", mapID = 1442, x = 0.454, y = 0.594, faction = "horde" },
-        { name = "dalria", zone = "ashenvale", mapID = 1440, x = 0.350, y = 0.520, faction = "alliance" },
+        { name = "dalria", zone = "ashenvale",            mapID = 1440, x = 0.350, y = 0.520, faction = "alliance" },
     },
     [11163] = { -- Formula: Enchant Bracer - Lesser Deflection
-        { name = "keena", zone = "arathi highlands", mapID = 1417, x = 0.740, y = 0.326, faction = "horde" },
+        { name = "keena",              zone = "arathi highlands", mapID = 1417, x = 0.740, y = 0.326, faction = "horde" },
         { name = "drovnar strongbrew", zone = "arathi highlands", mapID = 1417, x = 0.464, y = 0.470, faction = "alliance" },
     },
     [11223] = { -- Formula: Enchant Bracer - Deflection
-        { name = "blizrik buckshot", zone = "tanaris", mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
-        { name = "hula'mahi", zone = "the barrens", mapID = 1413, x = 0.486, y = 0.584, faction = "horde" },
+        { name = "blizrik buckshot", zone = "tanaris",     mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
+        { name = "hula'mahi",        zone = "the barrens", mapID = 1413, x = 0.486, y = 0.584, faction = "horde" },
     },
     [16217] = { -- Formula: Enchant Shield - Greater Stamina
         { name = "daniel bartlett", zone = "undercity", mapID = 1458, x = 0.642, y = 0.376, faction = "horde" },
-        { name = "mythrin'dir", zone = "darnassus", mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
+        { name = "mythrin'dir",     zone = "darnassus", mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
     },
     [16221] = { -- Formula: Enchant Chest - Major Stamina
         { name = "qia", zone = "winterspring", mapID = 1452, x = 0.612, y = 0.372, faction = "neutral" },
@@ -785,53 +787,53 @@ sfui.recipes.CURATED_LIMITED_VENDORS = {
         { name = "lorelae wintersong", zone = "moonglade", mapID = 1450, x = 0.484, y = 0.400, faction = "neutral" },
     },
     [20752] = { -- Formula: Minor Mana Oil
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "lilly", zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
-        { name = "tharynn bouden", zone = "elwynn forest", mapID = 1429, x = 0.420, y = 0.672, faction = "alliance" },
-        { name = "dawn brightstar", zone = "stormwind city", mapID = 1453, x = 0.428, y = 0.642, faction = "alliance" },
+        { name = "kithas",          zone = "orgrimmar",         mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "lilly",           zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
+        { name = "tharynn bouden",  zone = "elwynn forest",     mapID = 1429, x = 0.420, y = 0.672, faction = "alliance" },
+        { name = "dawn brightstar", zone = "stormwind city",    mapID = 1453, x = 0.428, y = 0.642, faction = "alliance" },
     },
     [20753] = { -- Formula: Lesser Wizard Oil
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "nata dawnstrider", zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
-        { name = "daniel bartlett", zone = "undercity", mapID = 1458, x = 0.642, y = 0.376, faction = "horde" },
-        { name = "tilli thistlefuzz", zone = "ironforge", mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
-        { name = "mythrin'dir", zone = "darnassus", mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
+        { name = "kithas",            zone = "orgrimmar",     mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "nata dawnstrider",  zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
+        { name = "daniel bartlett",   zone = "undercity",     mapID = 1458, x = 0.642, y = 0.376, faction = "horde" },
+        { name = "tilli thistlefuzz", zone = "ironforge",     mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
+        { name = "mythrin'dir",       zone = "darnassus",     mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
     },
     [20754] = { -- Formula: Lesser Mana Oil
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "hagrus", zone = "orgrimmar", mapID = 1454, x = 0.468, y = 0.460, faction = "horde" },
+        { name = "kithas",      zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "hagrus",      zone = "orgrimmar", mapID = 1454, x = 0.468, y = 0.460, faction = "horde" },
         { name = "mythrin'dir", zone = "darnassus", mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
     },
     [20755] = { -- Formula: Wizard Oil
-        { name = "kulwia", zone = "stonetalon mountains", mapID = 1442, x = 0.454, y = 0.594, faction = "horde" },
-        { name = "dalria", zone = "ashenvale", mapID = 1440, x = 0.350, y = 0.520, faction = "alliance" },
-        { name = "blizrik buckshot", zone = "tanaris", mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
+        { name = "kulwia",           zone = "stonetalon mountains", mapID = 1442, x = 0.454, y = 0.594, faction = "horde" },
+        { name = "dalria",           zone = "ashenvale",            mapID = 1440, x = 0.350, y = 0.520, faction = "alliance" },
+        { name = "blizrik buckshot", zone = "tanaris",              mapID = 1446, x = 0.508, y = 0.276, faction = "neutral" },
     },
     [20758] = { -- Formula: Minor Wizard Oil
-        { name = "kithas", zone = "orgrimmar", mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
-        { name = "nata dawnstrider", zone = "thunder bluff", mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
-        { name = "daniel bartlett", zone = "undercity", mapID = 1458, x = 0.642, y = 0.376, faction = "horde" },
-        { name = "lilly", zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
-        { name = "tharynn bouden", zone = "elwynn forest", mapID = 1429, x = 0.420, y = 0.672, faction = "alliance" },
-        { name = "dawn brightstar", zone = "stormwind city", mapID = 1453, x = 0.428, y = 0.642, faction = "alliance" },
-        { name = "tilli thistlefuzz", zone = "ironforge", mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
-        { name = "mythrin'dir", zone = "darnassus", mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
+        { name = "kithas",            zone = "orgrimmar",         mapID = 1454, x = 0.538, y = 0.380, faction = "horde" },
+        { name = "nata dawnstrider",  zone = "thunder bluff",     mapID = 1456, x = 0.466, y = 0.388, faction = "horde" },
+        { name = "daniel bartlett",   zone = "undercity",         mapID = 1458, x = 0.642, y = 0.376, faction = "horde" },
+        { name = "lilly",             zone = "silverpine forest", mapID = 1421, x = 0.430, y = 0.508, faction = "horde" },
+        { name = "tharynn bouden",    zone = "elwynn forest",     mapID = 1429, x = 0.420, y = 0.672, faction = "alliance" },
+        { name = "dawn brightstar",   zone = "stormwind city",    mapID = 1453, x = 0.428, y = 0.642, faction = "alliance" },
+        { name = "tilli thistlefuzz", zone = "ironforge",         mapID = 1455, x = 0.608, y = 0.442, faction = "alliance" },
+        { name = "mythrin'dir",       zone = "darnassus",         mapID = 1457, x = 0.606, y = 0.190, faction = "alliance" },
     },
 
     -- First Aid
     [16112] = { -- Manual: Heavy Silk Bandage
-        { name = "deneb walker", zone = "arathi highlands", mapID = 1417, x = 0.270, y = 0.588, faction = "alliance" },
-        { name = "malygen", zone = "felwood", mapID = 1448, x = 0.622, y = 0.256, faction = "alliance" },
-        { name = "zen'balai", zone = "swamp of sorrows", mapID = 1435, x = 0.466, y = 0.570, faction = "horde" },
-        { name = "bale", zone = "felwood", mapID = 1448, x = 0.348, y = 0.532, faction = "horde" },
+        { name = "deneb walker",     zone = "arathi highlands",   mapID = 1417, x = 0.270, y = 0.588, faction = "alliance" },
+        { name = "malygen",          zone = "felwood",            mapID = 1448, x = 0.622, y = 0.256, faction = "alliance" },
+        { name = "zen'balai",        zone = "swamp of sorrows",   mapID = 1435, x = 0.466, y = 0.570, faction = "horde" },
+        { name = "bale",             zone = "felwood",            mapID = 1448, x = 0.348, y = 0.532, faction = "horde" },
         { name = "jaquilina dramet", zone = "stranglethorn vale", mapID = 1434, x = 0.358, y = 0.106, faction = "neutral" },
-        { name = "vendor-tron 1000", zone = "desolace", mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
+        { name = "vendor-tron 1000", zone = "desolace",           mapID = 1443, x = 0.602, y = 0.382, faction = "neutral" },
     },
     [16113] = { -- Manual: Mageweave Bandage
         { name = "deneb walker", zone = "arathi highlands", mapID = 1417, x = 0.270, y = 0.588, faction = "alliance" },
-        { name = "malygen", zone = "felwood", mapID = 1448, x = 0.622, y = 0.256, faction = "alliance" },
-        { name = "zen'balai", zone = "swamp of sorrows", mapID = 1435, x = 0.466, y = 0.570, faction = "horde" },
-        { name = "bale", zone = "felwood", mapID = 1448, x = 0.348, y = 0.532, faction = "horde" },
+        { name = "malygen",      zone = "felwood",          mapID = 1448, x = 0.622, y = 0.256, faction = "alliance" },
+        { name = "zen'balai",    zone = "swamp of sorrows", mapID = 1435, x = 0.466, y = 0.570, faction = "horde" },
+        { name = "bale",         zone = "felwood",          mapID = 1448, x = 0.348, y = 0.532, faction = "horde" },
     },
 }
 
@@ -896,11 +898,7 @@ function sfui.recipes.GetRecipe(id)
         end
     end
 
-    local C_Spell = _G.C_Spell
-    local spellName = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
-    if not spellName and _G.GetSpellInfo then
-        spellName = _G.GetSpellInfo(id)
-    end
+    local spellName = sfui.common.get_spell_name(id)
     if spellName then
         return {
             id        = id,
@@ -909,18 +907,15 @@ function sfui.recipes.GetRecipe(id)
         }
     end
 
-    local C_Item = _G.C_Item
-    if C_Item and C_Item.GetItemInfoInstant then
-        local itemID, _, _, _, _, classID = C_Item.GetItemInfoInstant(id)
-        if itemID then
-            local itemName = (C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (_G.GetItemInfo and _G.GetItemInfo(id))
-            return {
-                name         = itemName or ("item #" .. id),
-                recipeItemID = (classID == 9) and id or nil,
-                output       = (classID ~= 9) and id or nil,
-                isDynamic    = true,
-            }
-        end
+    local itemID, _, _, _, _, classID = sfui.items.get_item_instant_info(id)
+    if itemID then
+        local itemName = sfui.items.get_item_info(id)
+        return {
+            name         = itemName or ("item #" .. id),
+            recipeItemID = (classID == 9) and id or nil,
+            output       = (classID ~= 9) and id or nil,
+            isDynamic    = true,
+        }
     end
 
     return nil
@@ -1067,7 +1062,6 @@ function sfui.recipes.GetSource(id, skipBlizzardText)
 
     -- 1. Prioritize Live Sightings (SfuiDB.contacts via reverse indices)
     if SfuiDB and SfuiDB.contacts then
-
         -- Check Live Vendors (O(1) lookup)
         if recipe.recipeItemID and itemToLiveVendors and itemToLiveVendors[recipe.recipeItemID] then
             for _, npcID in ipairs(itemToLiveVendors[recipe.recipeItemID]) do
@@ -1114,7 +1108,8 @@ function sfui.recipes.GetSource(id, skipBlizzardText)
                 for _, npcID in ipairs(trainerNpcIDs) do
                     local trainer = SfuiDB.contacts.trainers[npcID]
                     if trainer and trainer.spells then
-                        local trSp = trainer.spells[spellID] or (recipe.name and (trainer.spells[recipe.name:lower()] or trainer.spells[recipe.name]))
+                        local trSp = trainer.spells[spellID] or
+                        (recipe.name and (trainer.spells[recipe.name:lower()] or trainer.spells[recipe.name]))
                         local key = "trainer:" .. tostring(npcID)
                         if not seenKeys[key] then
                             seenKeys[key] = true
@@ -1208,17 +1203,17 @@ function sfui.recipes.GetSource(id, skipBlizzardText)
                         seenKeys[key] = true
                         if nameKey then seenKeys[nameKey] = true end
                         table_insert(result.sources, {
-                            type     = "vendor",
-                            name     = v.name,
-                            npcID    = v.npcID,
-                            zone     = v.zone,
-                            mapID    = v.mapID,
-                            x        = v.x,
-                            y        = v.y,
-                            cost     = v.cost,
-                            limited  = true,
-                            faction  = v.faction,
-                            isLive   = false,
+                            type    = "vendor",
+                            name    = v.name,
+                            npcID   = v.npcID,
+                            zone    = v.zone,
+                            mapID   = v.mapID,
+                            x       = v.x,
+                            y       = v.y,
+                            cost    = v.cost,
+                            limited = true,
+                            faction = v.faction,
+                            isLive  = false,
                         })
                     end
                 end
@@ -1228,11 +1223,14 @@ function sfui.recipes.GetSource(id, skipBlizzardText)
 
     -- 3. Merge Static Baseline Database (sfui.recipes_camelot)
     if recipe.sources then
-        local isLimItem = (recipe.recipeItemID and sfui.recipes.LIMITED_RECIPE_ITEMS and sfui.recipes.LIMITED_RECIPE_ITEMS[recipe.recipeItemID]) and true or nil
+        local isLimItem = (recipe.recipeItemID and sfui.recipes.LIMITED_RECIPE_ITEMS and sfui.recipes.LIMITED_RECIPE_ITEMS[recipe.recipeItemID]) and
+        true or nil
         for _, s in ipairs(recipe.sources) do
-            local isGenericDrop = (s.type == "drop") and ((not s.name) or s.name == "world / creature drop" or s.name == "zone drop")
+            local isGenericDrop = (s.type == "drop") and
+            ((not s.name) or s.name == "world / creature drop" or s.name == "zone drop")
             local isHostile = sfui.recipes.IsSourceHostile(s)
-            local isGenericVendorWithCurated = (s.type == "vendor") and ((not s.name) or s.name == "vendor") and (#result.sources > 0)
+            local isGenericVendorWithCurated = (s.type == "vendor") and ((not s.name) or s.name == "vendor") and
+            (#result.sources > 0)
             if not isHostile and not (isGenericDrop and #result.sources > 0) and not isGenericVendorWithCurated then
                 local key = (s.type or "other") .. ":" .. tostring(s.npcID or s.questID or s.name or s.desc)
                 local nameKey = (s.type == "vendor" and s.name) and ("vendor_name:" .. s.name:lower()) or nil
@@ -1313,7 +1311,9 @@ function sfui.recipes.GetAllNonHostileSources(r, skipBlizzardText)
     local seen = {}
     for _, s in ipairs(sources) do
         if not sfui.recipes.IsSourceHostile(s) then
-            local key = (s.type or "") .. ":" .. (s.name or s.desc or "") .. ":" .. (s.zone or "") .. ":" .. tostring(s.x or "") .. ":" .. tostring(s.y or "")
+            local key = (s.type or "") ..
+            ":" ..
+            (s.name or s.desc or "") .. ":" .. (s.zone or "") .. ":" .. tostring(s.x or "") .. ":" .. tostring(s.y or "")
             if not seen[key] then
                 seen[key] = true
                 table_insert(list, s)
@@ -1334,7 +1334,6 @@ function sfui.recipes.GetFirstNonHostileSource(r)
     return list and list[1] or nil
 end
 
-
 --- Format a single source entry for tooltip rendering (strictly lowercase)
 --- @param s table
 --- @param recipe table?
@@ -1353,7 +1352,8 @@ function sfui.recipes.FormatSourceLine(s, recipe)
 
     if st == "trainer" then
         local nameStr = s.name
-        local isGeneric = (not nameStr) or (nameStr:lower():find("trainer")) or (s.desc and s.desc:lower():find("trainer"))
+        local isGeneric = (not nameStr) or (nameStr:lower():find("trainer")) or
+        (s.desc and s.desc:lower():find("trainer"))
         local moneyStr = s.cost and FormatMoney(s.cost)
         local costStr = moneyStr and (" - " .. moneyStr) or ""
         local reqStr = s.reqSkill and (" (requires " .. s.reqSkill .. ")") or ""
@@ -1374,7 +1374,8 @@ function sfui.recipes.FormatSourceLine(s, recipe)
         elseif itemID then
             isLim, limCount = sfui.recipes.IsLimitedStock(itemID, s.npcID)
         end
-        local limStr = isLim and (limCount and string.format(" (limited stock: %d)", limCount) or " (limited stock)") or ""
+        local limStr = isLim and (limCount and string.format(" (limited stock: %d)", limCount) or " (limited stock)") or
+        ""
 
         local repFaction = s.faction or (recipe and recipe.faction)
         local repStanding = s.standing or (recipe and recipe.standing)
@@ -1466,4 +1467,3 @@ function sfui.recipes.GetProfessionName(skillID)
     skillID = tonumber(skillID)
     return skillID and SKILL_ID_TO_CANONICAL_NAME[skillID] or nil
 end
-

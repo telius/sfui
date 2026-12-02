@@ -1,10 +1,10 @@
-local addonName, addon = ...
+local addonName, addon       = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.actionbars = sfui.actionbars or {}
-sfui.actionbars.presets = sfui.actionbars.presets or {}
+sfui                         = sfui or {}
+sfui.actionbars              = sfui.actionbars or {}
+sfui.actionbars.presets      = sfui.actionbars.presets or {}
 
-local presets = sfui.actionbars.presets
+local presets                = sfui.actionbars.presets
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/actionbars/presets.lua
@@ -12,63 +12,63 @@ local presets = sfui.actionbars.presets
 --  Compatible with Retail (12.1.0+) and Camelot / Classic Forever (1.60.1+)
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local _G                  = _G
-local type                = _G.type
-local pairs               = _G.pairs
-local ipairs              = _G.ipairs
-local next                = _G.next
-local tostring            = _G.tostring
-local tonumber            = _G.tonumber
-local string_byte         = string.byte
-local string_format       = string.format
-local string_lower        = string.lower
-local table_insert        = table.insert
-local table_sort          = table.sort
-local math_floor          = math.floor
-local InCombatLockdown    = _G.InCombatLockdown
-local ClearCursor         = _G.ClearCursor
-local GetCursorInfo       = _G.GetCursorInfo
-local GetActionInfo       = _G.GetActionInfo
-local PickupAction        = _G.PickupAction
-local PlaceAction         = _G.PlaceAction
-local GetTime             = _G.GetTime
-local time                = _G.time
-local UnitGUID            = _G.UnitGUID
-local UnitName            = _G.UnitName
-local GetRealmName        = _G.GetRealmName
-local C_Timer             = _G.C_Timer
-local C_Spell             = _G.C_Spell
-local C_SpellBook         = _G.C_SpellBook
-local C_Item              = _G.C_Item
-local C_EquipmentSet      = _G.C_EquipmentSet
-local C_MountJournal      = _G.C_MountJournal
-local C_PetJournal        = _G.C_PetJournal
-local C_SpecializationInfo = _G.C_SpecializationInfo
-local Enum                = _G.Enum
+local _G                     = _G
+local type                   = _G.type
+local pairs                  = _G.pairs
+local ipairs                 = _G.ipairs
+local next                   = _G.next
+local tostring               = _G.tostring
+local tonumber               = _G.tonumber
+local string_byte            = string.byte
+local string_format          = string.format
+local string_lower           = string.lower
+local table_insert           = table.insert
+local table_sort             = table.sort
+local math_floor             = math.floor
+local InCombatLockdown       = _G.InCombatLockdown
+local ClearCursor            = _G.ClearCursor
+local GetCursorInfo          = _G.GetCursorInfo
+local GetActionInfo          = _G.GetActionInfo
+local PickupAction           = _G.PickupAction
+local PlaceAction            = _G.PlaceAction
+local GetTime                = _G.GetTime
+local time                   = _G.time
+local UnitGUID               = _G.UnitGUID
+local UnitName               = _G.UnitName
+local GetRealmName           = _G.GetRealmName
+local C_Timer                = _G.C_Timer
+local C_Spell                = _G.C_Spell
+local C_SpellBook            = _G.C_SpellBook
+local C_Item                 = _G.C_Item
+local C_EquipmentSet         = _G.C_EquipmentSet
+local C_MountJournal         = _G.C_MountJournal
+local C_PetJournal           = _G.C_PetJournal
+local C_SpecializationInfo   = _G.C_SpecializationInfo
+local Enum                   = _G.Enum
 
-local MAX_ACTION_SLOT       = 120
-local SLOTS_PER_BAR         = 12
-local AUTO_SAVE_DEBOUNCE    = 1.0
+local MAX_ACTION_SLOT        = 120
+local SLOTS_PER_BAR          = 12
+local AUTO_SAVE_DEBOUNCE     = 1.0
 local SPEC_SWAP_SETTLE_DELAY = 0.35
-local SPEC_SWAP_BUMP_DELAY  = 0.25
-local SPEC_SWAP_MAX_WAIT    = 1.0
-local SPEC_RETRY_DELAY      = 0.8
-local RESTORE_ECHO_COOLDOWN = 0.6
+local SPEC_SWAP_BUMP_DELAY   = 0.25
+local SPEC_SWAP_MAX_WAIT     = 1.0
+local SPEC_RETRY_DELAY       = 0.8
+local RESTORE_ECHO_COOLDOWN  = 0.6
 
-local BANK_PLAYER = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 1
-local SPELL_ITEM_TYPE = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell) or 1
-local FLYOUT_ITEM_TYPE = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Flyout) or 3
-local COMP_BOOK_TYPE = _G.BOOKTYPE_SPELL or "spell"
+local BANK_PLAYER            = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 1
+local SPELL_ITEM_TYPE        = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell) or 1
+local FLYOUT_ITEM_TYPE       = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Flyout) or 3
+local COMP_BOOK_TYPE         = _G.BOOKTYPE_SPELL or "spell"
 
-local isRestoring          = false
-local specSwapInProgress   = false
-local restoreCooldownUntil = 0
-local swapStartedAt        = 0
-local autoSaveGen          = 0
-local specRestoreGen       = 0
-local lastSeenSpec         = nil
-local pendingRestore       = nil
-local cursorWatchActive    = false
+local isRestoring            = false
+local specSwapInProgress     = false
+local restoreCooldownUntil   = 0
+local swapStartedAt          = 0
+local autoSaveGen            = 0
+local specRestoreGen         = 0
+local lastSeenSpec           = nil
+local pendingRestore         = nil
+local cursorWatchActive      = false
 
 local function is_secret(v)
     if sfui.common and sfui.common.issecretvalue then
@@ -150,7 +150,7 @@ end
 
 function presets.GetActiveSpecIndex()
     if sfui.isRetail then
-        local idx = _G.GetSpecialization and _G.GetSpecialization()
+        local idx = sfui.talents and sfui.talents.get_current_spec_index and sfui.talents.get_current_spec_index()
         if type(idx) == "number" and idx >= 1 then
             return idx
         end
@@ -196,18 +196,8 @@ end
 -- ── Slot Capture, Matching & Pickup ───────────────────────────────────────────
 local function get_spell_name(spellID)
     if not spellID then return nil end
-    if sfui.common and sfui.common.get_spell_name then
-        local n = sfui.common.get_spell_name(spellID)
-        if type(n) == "string" and not is_secret(n) and n ~= "" then return n end
-    end
-    if C_Spell and C_Spell.GetSpellName then
-        local n = C_Spell.GetSpellName(spellID)
-        if type(n) == "string" and not is_secret(n) and n ~= "" then return n end
-    end
-    if _G.GetSpellInfo then
-        local n = _G.GetSpellInfo(spellID)
-        if type(n) == "string" and not is_secret(n) and n ~= "" then return n end
-    end
+    local n = sfui.common.get_spell_name(spellID)
+    if type(n) == "string" and not is_secret(n) and n ~= "" then return n end
     return nil
 end
 

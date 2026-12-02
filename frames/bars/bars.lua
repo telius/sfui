@@ -407,8 +407,7 @@ do
         end
 
         -- Vanilla / Camelot: Hunter Ammo Count Remaining (anchored to the left)
-        local isClassicOrCamelot = sfui.isClassic or sfui.isCamelot or
-            (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic or sfui.compat.is_classic_era))
+        local isClassicOrCamelot = sfui.isClassicClient
         local pClass = (common.get_player_class and common.get_player_class()) or
             (UnitClass and select(2, UnitClass("player")))
         if isClassicOrCamelot and pClass == "HUNTER" then
@@ -478,8 +477,7 @@ do
         local now = GetTime()
         local remaining = fsrEndTime - now
 
-        local isClassic = sfui.isClassic or sfui.isCamelot or
-            (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
+        local isClassic = sfui.isClassicClient
         local resource = common.get_primary_resource()
         if resource == nil and UnitPowerType then
             resource = UnitPowerType("player")
@@ -501,8 +499,7 @@ do
     end
 
     function start_fsr_timer()
-        local isClassic = sfui.isClassic or sfui.isCamelot or
-            (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
+        local isClassic = sfui.isClassicClient
         if not isClassic then return end
 
         local resource = common.get_primary_resource()
@@ -1543,23 +1540,11 @@ do
         update_bar_positions()
     end
 
-    local talentStateTimer = nil
     local function debounced_talent_state_change()
-        if talentStateTimer then
-            talentStateTimer:Cancel()
-            talentStateTimer = nil
-        end
-        local C_Timer = _G.C_Timer
-        if C_Timer and C_Timer.NewTimer then
-            talentStateTimer = C_Timer.NewTimer(0.15, function()
-                talentStateTimer = nil
-                invalidate_dragonflying_cache()
-                sfui.bars:on_state_changed()
-            end)
-        else
+        sfui.common.debounce("bars_talent_state", 0.15, function()
             invalidate_dragonflying_cache()
             sfui.bars:on_state_changed()
-        end
+        end)
     end
 
     local function on_event(event, unit, ...)
@@ -1613,8 +1598,7 @@ do
 
     local function on_spellcast(event, unit, castGUID, spellID)
         if unit ~= "player" then return end
-        local isClassic = sfui.isClassic or sfui.isCamelot or
-            (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_classic_era or sfui.compat.is_classic))
+        local isClassic = sfui.isClassicClient
         if not isClassic then return end
 
         local resource = common.get_primary_resource()
@@ -1708,8 +1692,7 @@ do
     sfui.events.RegisterEvent("UPDATE_SHAPESHIFT_FORM", on_event)
     sfui.events.RegisterEvent("UPDATE_SHAPESHIFT_FORMS", on_event)
 
-    local isClassicOrCamelot = sfui.isClassic or sfui.isCamelot or
-        (sfui.compat and (sfui.compat.is_camelot or sfui.compat.is_classic or sfui.compat.is_classic_era))
+    local isClassicOrCamelot = sfui.isClassicClient
     local pClassBars = (common.get_player_class and common.get_player_class()) or
         (UnitClass and select(2, UnitClass("player")))
     if isClassicOrCamelot and pClassBars == "HUNTER" then

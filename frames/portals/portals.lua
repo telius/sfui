@@ -4,63 +4,63 @@
 -- Clicking uses Scotty's InsecureActionButtonTemplate overlay pattern:
 --   one shared action button moves onto each icon/row on hover.
 
-local addonName, addon  = ...
-sfui                    = sfui or {}
-sfui.portals            = sfui.portals or {}
+local addonName, addon         = ...
+sfui                           = sfui or {}
+sfui.portals                   = sfui.portals or {}
 
-local cfg               = sfui.config
+local cfg                      = sfui.config
 
 -- ========================
 -- Localization (upvalue globals for faster access)
 -- ========================
-local str_format        = string.format
-local CreateFrame       = _G.CreateFrame
-local UIParent          = _G.UIParent
-local C_Spell           = _G.C_Spell
-local C_ToyBox          = _G.C_ToyBox
-local C_Item            = _G.C_Item
-local GetProfessions    = _G.GetProfessions
-local GetProfessionInfo = _G.GetProfessionInfo
-local PlayerHasToy      = _G.PlayerHasToy
-local GameTooltip       = sfui.common.get_tooltip()
-local GetTime           = _G.GetTime
-local select            = _G.select
-local unpack            = _G.unpack
-local GetInstanceInfo   = _G.GetInstanceInfo
-local C_ChallengeMode   = _G.C_ChallengeMode
-local C_Secrets         = _G.C_Secrets
-local C_MythicPlus      = _G.C_MythicPlus
-local InCombatLockdown  = _G.InCombatLockdown
-local issecretvalue = sfui.common.issecretvalue
+local str_format               = string.format
+local CreateFrame              = _G.CreateFrame
+local UIParent                 = _G.UIParent
+local C_Spell                  = _G.C_Spell
+local C_ToyBox                 = _G.C_ToyBox
+local C_Item                   = _G.C_Item
+local GetProfessions           = _G.GetProfessions
+local GetProfessionInfo        = _G.GetProfessionInfo
+local PlayerHasToy             = _G.PlayerHasToy
+local GameTooltip              = sfui.common.get_tooltip()
+local GetTime                  = _G.GetTime
+local select                   = _G.select
+local unpack                   = _G.unpack
+local GetInstanceInfo          = _G.GetInstanceInfo
+local C_ChallengeMode          = _G.C_ChallengeMode
+local C_Secrets                = _G.C_Secrets
+local C_MythicPlus             = _G.C_MythicPlus
+local InCombatLockdown         = _G.InCombatLockdown
+local issecretvalue            = sfui.common.issecretvalue
 
 -- ========================
 -- Shared Backdrop Tables
 -- ========================
-local BACKDROP_ICON = {
+local BACKDROP_ICON            = {
     edgeFile = "Interface\\Buttons\\WHITE8x8",
     edgeSize = 1,
     insets   = { left = 0, right = 0, top = 0, bottom = 0 },
 }
-local BACKDROP_ROW  = sfui.widgets.FLAT_BACKDROP
-local BACKDROP_MENU = sfui.widgets.FLAT_BACKDROP
+local BACKDROP_ROW             = sfui.widgets.FLAT_BACKDROP
+local BACKDROP_MENU            = sfui.widgets.FLAT_BACKDROP
 
-sfui.portals.BACKDROP_ICON = BACKDROP_ICON
-sfui.portals.BACKDROP_ROW  = BACKDROP_ROW
-sfui.portals.BACKDROP_MENU = BACKDROP_MENU
+sfui.portals.BACKDROP_ICON     = BACKDROP_ICON
+sfui.portals.BACKDROP_ROW      = BACKDROP_ROW
+sfui.portals.BACKDROP_MENU     = BACKDROP_MENU
 
 -- ========================
 -- Layout Constants
 -- ========================
-local ICON_SIZE         = 48
-local ICON_SPACING_X    = 4
-local ICON_SPACING_Y    = 18
-local ICONS_PER_ROW     = 4
-local FRAME_WIDTH       = ICONS_PER_ROW * (ICON_SIZE + ICON_SPACING_X) + ICON_SPACING_X + 10 -- ~222
+local ICON_SIZE                = 48
+local ICON_SPACING_X           = 4
+local ICON_SPACING_Y           = 18
+local ICONS_PER_ROW            = 4
+local FRAME_WIDTH              = ICONS_PER_ROW * (ICON_SIZE + ICON_SPACING_X) + ICON_SPACING_X + 10 -- ~222
 
-local TOY_ICON_SIZE     = 32
-local TOY_ICON_SPACING  = 4
-local TOY_ICONS_PER_ROW = 6
-local TOY_X_OFFSET      = 5
+local TOY_ICON_SIZE            = 32
+local TOY_ICON_SPACING         = 4
+local TOY_ICONS_PER_ROW        = 6
+local TOY_X_OFFSET             = 5
 
 sfui.portals.ICON_SIZE         = ICON_SIZE
 sfui.portals.ICON_SPACING_X    = ICON_SPACING_X
@@ -72,14 +72,14 @@ sfui.portals.TOY_ICON_SPACING  = TOY_ICON_SPACING
 sfui.portals.TOY_ICONS_PER_ROW = TOY_ICONS_PER_ROW
 sfui.portals.TOY_X_OFFSET      = TOY_X_OFFSET
 
-local portalFrame = nil
-local currentlyClicking = false
-local currentHoverFrame = nil
+local portalFrame              = nil
+local currentlyClicking        = false
+local currentHoverFrame        = nil
 
 -- ========================
 -- Shared overlay action button (InsecureActionButtonTemplate pattern)
 -- ========================
-local actionBtn = CreateFrame("Button", "SfuiPortalsActionBtn", UIParent, "InsecureActionButtonTemplate")
+local actionBtn                = CreateFrame("Button", "SfuiPortalsActionBtn", UIParent, "InsecureActionButtonTemplate")
 actionBtn:RegisterForClicks("AnyDown", "AnyUp")
 actionBtn:SetFrameStrata("TOOLTIP")
 actionBtn:EnableMouseWheel(true)
@@ -181,7 +181,7 @@ sfui.portals.arm_spell  = arm_spell
 sfui.portals.arm_toy    = arm_toy
 sfui.portals.arm_item   = arm_item
 
-local isDisarming = false
+local isDisarming       = false
 local function disarm()
     if currentlyClicking or isDisarming then return end
     isDisarming = true
@@ -268,8 +268,8 @@ local function toy_is_usable(toyID)
 end
 sfui.portals.toy_is_usable = toy_is_usable
 
-local lastRestrictedTime = -1
-local lastRestrictedVal  = false
+local lastRestrictedTime   = -1
+local lastRestrictedVal    = false
 
 local function is_restricted_content()
     local now = GetTime()
@@ -328,7 +328,7 @@ local function item_cd_remaining(itemID)
     end
     return 0
 end
-local toy_cd_remaining = item_cd_remaining
+local toy_cd_remaining         = item_cd_remaining
 sfui.portals.item_cd_remaining = item_cd_remaining
 sfui.portals.toy_cd_remaining  = toy_cd_remaining
 
@@ -430,7 +430,8 @@ local function show_tooltip(owner, spellID, toyID, label, portalID, cdRem, extra
         for _, line in ipairs(extraLines) do
             if type(line) == "table" then
                 if line.right then
-                    GameTooltip:AddDoubleLine(line.left or "", line.right, line.lr or 1, line.lg or 1, line.lb or 1, line.rr or 1, line.rg or 1, line.rb or 1)
+                    GameTooltip:AddDoubleLine(line.left or "", line.right, line.lr or 1, line.lg or 1, line.lb or 1,
+                        line.rr or 1, line.rg or 1, line.rb or 1)
                 else
                     GameTooltip:AddLine(line.text or line[1], line.r or 1, line.g or 1, line.b or 1)
                 end
@@ -707,14 +708,9 @@ local function make_action_row(parent, spellID, portalID, toyID, name, icon, yPo
         if not iconID and spellID then
             iconID = sfui.common.get_spell_icon(spellID)
         elseif not iconID and toyID then
-            iconID = (sfui.api.GetItemIconByID and sfui.api.GetItemIconByID(toyID))
-                or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(toyID))
-                or (GetItemIcon and GetItemIcon(toyID))
+            iconID = sfui.items.get_item_icon(toyID)
         elseif not iconID and itemID then
-            iconID = (sfui.api.GetItemIcon and sfui.api.GetItemIcon(itemID))
-                or (sfui.api.GetItemIconByID and sfui.api.GetItemIconByID(itemID))
-                or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID))
-                or (GetItemIcon and GetItemIcon(itemID))
+            iconID = sfui.items.get_item_icon(itemID)
         end
         if iconID then
             ic:SetTexture(iconID)
@@ -823,7 +819,7 @@ local function make_toy_icon(parent, toyID, label, x, y)
         wrapLabel    = true,
         cropOnCreate = true,
         updateIcon   = function(tex)
-            local iconID = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(toyID)
+            local iconID = sfui.items.get_item_icon(toyID)
             if iconID then tex:SetTexture(iconID) end
         end,
         getRemaining = function()
@@ -899,7 +895,8 @@ local function create_base_frame(name)
 
     f:ClearAllPoints()
     if SfuiDB and SfuiDB.portals_point and SfuiDB.portals_x and SfuiDB.portals_y then
-        f:SetPoint(SfuiDB.portals_point, UIParent, SfuiDB.portals_relativePoint or "CENTER", SfuiDB.portals_x, SfuiDB.portals_y)
+        f:SetPoint(SfuiDB.portals_point, UIParent, SfuiDB.portals_relativePoint or "CENTER", SfuiDB.portals_x,
+            SfuiDB.portals_y)
     elseif SfuiDB and SfuiDB.portals_x and SfuiDB.portals_y then
         f:SetPoint("CENTER", UIParent, "CENTER", SfuiDB.portals_x, SfuiDB.portals_y)
     else
@@ -1015,13 +1012,13 @@ local function invalidate_portals_frame()
     end
 end
 sfui.portals.invalidate_portals_frame = invalidate_portals_frame
-sfui.portals.InvalidateFrame         = invalidate_portals_frame
+sfui.portals.InvalidateFrame          = invalidate_portals_frame
 
 -- ========================
 -- Public API
 -- ========================
-local lastToggleTime = 0
-local isToggling = false
+local lastToggleTime                  = 0
+local isToggling                      = false
 
 function sfui.portals.Toggle()
     local now = GetTime()

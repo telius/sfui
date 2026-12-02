@@ -37,25 +37,8 @@ local updateTimer = nil
 local needsUpdateAfterCombat = false
 local DeferBoonsUpdate
 
-local function issecretvalue(val)
-    if sfui.common and sfui.common.issecretvalue then
-        return sfui.common.issecretvalue(val)
-    end
-    if _G.issecretvalue then
-        return _G.issecretvalue(val)
-    end
-    return false
-end
-
--- ─── Tooltip Scanner Fallback ────────────────────────────────────────────────
-local function GetOrCreateScanner()
-    return sfui.common.get_scan_tooltip()
-end
-
-local function AreAurasSecret()
-    local cSecrets = _G.C_Secrets
-    return cSecrets and cSecrets.ShouldAurasBeSecret and cSecrets.ShouldAurasBeSecret() or false
-end
+local issecretvalue = sfui.safety.issecretvalue
+local AreAurasSecret = sfui.safety.are_auras_secret
 
 -- ─── Aura Lookup ─────────────────────────────────────────────────────────────
 local function FindBoonsAura()
@@ -120,6 +103,16 @@ end
 local _boonsRawLines = {}
 local _boonsStats = {}
 
+local function append_clean_boon_lines(rawLines, txt)
+    if not txt or txt == "" or issecretvalue(txt) then return end
+    for line in txt:gmatch("[^\r\n]+") do
+        local clean = line:gsub("^%s+", ""):gsub("%s+$", "")
+        if clean ~= "" and not IsSpellIDLine(clean) then
+            table_insert(rawLines, clean)
+        end
+    end
+end
+
 local function GetBoonsLines(aura)
     table_wipe(_boonsRawLines)
     local rawLines = _boonsRawLines
@@ -133,63 +126,33 @@ local function GetBoonsLines(aura)
             local data = getter("player", aura.auraInstanceID)
             if data and data.lines then
                 for _, l in ipairs(data.lines) do
-                    local txt = l.leftText
-                    if txt and txt ~= "" and not issecretvalue(txt) then
-                        for line in txt:gmatch("[^\r\n]+") do
-                            local clean = line:gsub("^%s+", ""):gsub("%s+$", "")
-                            if clean ~= "" and not IsSpellIDLine(clean) then
-                                table_insert(rawLines, clean)
-                            end
-                        end
-                    end
+                    append_clean_boon_lines(rawLines, l.leftText)
                 end
             end
         end
     end
 
     -- 2. Fallback: GameTooltip Scanner using SetUnitBuffByAuraInstanceID
-    if #rawLines == 0 and hasPlainInstanceID then
-        local scanner = GetOrCreateScanner()
-        scanner:ClearLines()
-        local setter = scanner.SetUnitBuffByAuraInstanceID or scanner.SetUnitAuraByAuraInstanceID
-        if setter then
-            setter(scanner, "player", aura.auraInstanceID)
-            local num = scanner:NumLines() or 0
-            for i = 1, num do
-                local fs = _G[scanner:GetName() .. "TextLeft" .. i]
-                local txt = fs and fs:GetText()
-                if txt and txt ~= "" and not issecretvalue(txt) then
-                    for line in txt:gmatch("[^\r\n]+") do
-                        local clean = line:gsub("^%s+", ""):gsub("%s+$", "")
-                        if clean ~= "" and not IsSpellIDLine(clean) then
-                            table_insert(rawLines, clean)
-                        end
-                    end
-                end
+    if #rawLines == 0 and hasPlainInstanceID and sfui.common.scan_tooltip_lines then
+        sfui.common.scan_tooltip_lines(function(tip)
+            local setter = tip.SetUnitBuffByAuraInstanceID or tip.SetUnitAuraByAuraInstanceID
+            if setter then
+                setter(tip, "player", aura.auraInstanceID)
             end
-        end
+        end, function(txt)
+            append_clean_boon_lines(rawLines, txt)
+        end)
     end
 
     -- 3. Fallback: Classic UnitBuff scanner
-    if #rawLines == 0 and aura.index then
-        local scanner = GetOrCreateScanner()
-        scanner:ClearLines()
-        if scanner.SetUnitBuff then
-            scanner:SetUnitBuff("player", aura.index)
-        end
-        local num = scanner:NumLines() or 0
-        for i = 1, num do
-            local fs = _G[scanner:GetName() .. "TextLeft" .. i]
-            local txt = fs and fs:GetText()
-            if txt and txt ~= "" and not issecretvalue(txt) then
-                for line in txt:gmatch("[^\r\n]+") do
-                    local clean = line:gsub("^%s+", ""):gsub("%s+$", "")
-                    if clean ~= "" and not IsSpellIDLine(clean) then
-                        table_insert(rawLines, clean)
-                    end
-                end
+    if #rawLines == 0 and aura.index and sfui.common.scan_tooltip_lines then
+        sfui.common.scan_tooltip_lines(function(tip)
+            if tip.SetUnitBuff then
+                tip:SetUnitBuff("player", aura.index)
             end
-        end
+        end, function(txt)
+            append_clean_boon_lines(rawLines, txt)
+        end)
     end
 
     -- 4. Fallback: Spell ID description if aura tooltip was completely empty

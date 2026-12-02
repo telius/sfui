@@ -16,7 +16,8 @@ sfui.fishing.hud = sfui.fishing.hud or {}
 
 local HUD = sfui.fishing.hud
 local common = sfui.common
-local set_square_icon_coords = (common and common.set_square_icon_coords)
+local set_square_icon_coords = (sfui.widgets and sfui.widgets.set_square_icon_coords)
+    or (common and common.set_square_icon_coords)
     or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
 local theme = sfui.theme
 local events = sfui.events
@@ -259,7 +260,8 @@ local function RefreshBagCountsAndGoals()
                 end
             elseif count >= goal and not goalNotified[itemID] then
                 goalNotified[itemID] = true
-                local disp = (data and data.GetSpeciesDisplay and data.GetSpeciesDisplay(itemID, true)) or ("item:" .. itemID)
+                local disp = (data and data.GetSpeciesDisplay and data.GetSpeciesDisplay(itemID, true)) or
+                ("item:" .. itemID)
                 if common and common.print then
                     common.print(string_format("fishing goal reached: %s (%d/%d)!", disp, count, goal))
                 end
@@ -320,7 +322,8 @@ local function OnHudEnter(self)
         local statusColor = (totalSkill >= reqSkill) and "|cff00ff880% getaways|r" or "|cffff4444fish can escape|r"
         tip:AddDoubleLine("required skill:", string_format("%d (%s)", reqSkill, statusColor), 0.8, 0.8, 0.8, 1, 1, 1)
         if subArea and reqSkill < (subArea.skill or 0) then
-            tip:AddDoubleLine("sub-area requirement:", string_format("%s (|cffffd100%d|r)", subArea.area, subArea.skill), 0.8, 0.8, 0.8, 1, 1, 1)
+            tip:AddDoubleLine("sub-area requirement:", string_format("%s (|cffffd100%d|r)", subArea.area, subArea.skill),
+                0.8, 0.8, 0.8, 1, 1, 1)
         end
     else
         tip:AddDoubleLine("required skill:", "|cff888888unknown|r", 0.8, 0.8, 0.8, 1, 1, 1)
@@ -336,18 +339,22 @@ local function OnHudEnter(self)
         tip:AddDoubleLine("water habitat:", "|cff44bbff[coast]|r & |cff66dd88[inland]|r waters", 0.8, 0.8, 0.8, 1, 1, 1)
     end
 
-    tip:AddDoubleLine("your fishing skill:", string_format("%d / %d (|cff00ffff+%d bonus|r = %d)", rank, maxRank, mod, totalSkill), 0.8, 0.8, 0.8, 1, 1, 1)
+    tip:AddDoubleLine("your fishing skill:",
+        string_format("%d / %d (|cff00ffff+%d bonus|r = %d)", rank, maxRank, mod, totalSkill), 0.8, 0.8, 0.8, 1, 1, 1)
 
     if data.GetActiveMilestone then
         local playerLevel = _G.UnitLevel and _G.UnitLevel("player")
         local m, st = data.GetActiveMilestone(rank, maxRank, playerLevel)
         if m and st then
             if st == "capped" then
-                tip:AddDoubleLine("trainer milestone:", string_format("|cffff4444[capped at %d]|r %s", maxRank, m.text), 1, 0.4, 0.4, 1, 0.82, 0.5)
+                tip:AddDoubleLine("trainer milestone:", string_format("|cffff4444[capped at %d]|r %s", maxRank, m.text),
+                    1, 0.4, 0.4, 1, 0.82, 0.5)
             elseif st == "available" then
-                tip:AddDoubleLine("trainer milestone:", string_format("|cffffaa00[ready]|r %s", m.text), 0.9, 0.82, 0.5, 1, 1, 1)
+                tip:AddDoubleLine("trainer milestone:", string_format("|cffffaa00[ready]|r %s", m.text), 0.9, 0.82, 0.5,
+                    1, 1, 1)
             elseif st == "level_locked" then
-                tip:AddDoubleLine("trainer milestone:", string_format("|cffffaa00[need lvl %d]|r %s", m.reqLevel or 0, m.text), 0.9, 0.82, 0.5, 0.8, 0.8, 0.8)
+                tip:AddDoubleLine("trainer milestone:",
+                    string_format("|cffffaa00[need lvl %d]|r %s", m.reqLevel or 0, m.text), 0.9, 0.82, 0.5, 0.8, 0.8, 0.8)
             end
         end
     end
@@ -356,11 +363,15 @@ local function OnHudEnter(self)
     if session then
         tip:AddLine(" ")
         tip:AddLine("current session:", 0.9, 0.82, 0.5)
-        tip:AddDoubleLine("catches / casts:", string_format("%d / %d", session.catches or 0, session.casts or 0), 0.8, 0.8, 0.8, 1, 1, 1)
-        tip:AddDoubleLine("current streak:", string_format("%d in a row", session.streak or 0), 0.8, 0.8, 0.8, 0.2, 1, 0.4)
+        tip:AddDoubleLine("catches / casts:", string_format("%d / %d", session.catches or 0, session.casts or 0), 0.8,
+            0.8, 0.8, 1, 1, 1)
+        tip:AddDoubleLine("current streak:", string_format("%d in a row", session.streak or 0), 0.8, 0.8, 0.8, 0.2, 1,
+            0.4)
         local expected = data.GetExpectedCatchesForSkillup and data.GetExpectedCatchesForSkillup(rank)
         if expected and rank > 0 and rank < maxRank and rank < 300 then
-            tip:AddDoubleLine("next skillup:", string_format("%d / ~%d catches", session.catchesSinceSkillup or 0, expected), 0.8, 0.8, 0.8, 0.53, 0.87, 1)
+            tip:AddDoubleLine("next skillup:",
+                string_format("%d / ~%d catches", session.catchesSinceSkillup or 0, expected), 0.8, 0.8, 0.8, 0.53, 0.87,
+                1)
         end
     end
 
@@ -388,13 +399,16 @@ local function OnLureEnter(self)
     local bestLure = data.FindBestLureInBags and data.FindBestLureInBags(rank)
     if self._hasLure and self._expSec and self._expSec > 0 then
         local remColor = (self._expSec <= 60) and "|cffff4444" or "|cff00ff88"
-        tip:AddDoubleLine("active lure:", string_format("%s%s remaining|r", remColor, FormatDuration(self._expSec)), 0.8, 0.8, 0.8, 1, 1, 1)
+        tip:AddDoubleLine("active lure:", string_format("%s%s remaining|r", remColor, FormatDuration(self._expSec)), 0.8,
+            0.8, 0.8, 1, 1, 1)
     else
         tip:AddDoubleLine("active lure:", "|cffffaa00none|r", 0.8, 0.8, 0.8, 1, 1, 1)
     end
 
     if bestLure then
-        tip:AddDoubleLine("best in bags:", string_format("|cff00ffff%s|r (+%d skill, %d in bags)", (bestLure.name or "lure"):lower(), bestLure.bonus or 0, bestLure.count or 1), 0.8, 0.8, 0.8, 1, 1, 1)
+        tip:AddDoubleLine("best in bags:",
+            string_format("|cff00ffff%s|r (+%d skill, %d in bags)", (bestLure.name or "lure"):lower(),
+                bestLure.bonus or 0, bestLure.count or 1), 0.8, 0.8, 0.8, 1, 1, 1)
         if (not self._hasLure or (self._expSec or 0) <= 60) then
             if InCombatLockdown and InCombatLockdown() then
                 tip:AddLine("|cff888888[combat locked]|r", 0.6, 0.6, 0.6)
@@ -464,7 +478,8 @@ local function OnRowEnter(self)
         local ahPrice, ahSrc, ahAge, ahOutlier = prices.GetAHPrice(itemID)
         if ahPrice and ahPrice > 0 then
             local fmtPrice = (prices.FormatCompact and prices.FormatCompact(ahPrice)) or tostring(ahPrice)
-            local ageTxt = (sfui.crafting and sfui.crafting.FormatAge and ahAge) and (" " .. sfui.crafting.FormatAge(ahAge)) or ""
+            local ageTxt = (sfui.crafting and sfui.crafting.FormatAge and ahAge) and
+            (" " .. sfui.crafting.FormatAge(ahAge)) or ""
             local warn = ahOutlier and " |cffffaa33!|r" or ""
             tip:AddDoubleLine(
                 "ah price:",
@@ -474,7 +489,10 @@ local function OnRowEnter(self)
             if rowData.share and rowData.share > 0 then
                 local ev = ahPrice * (rowData.share / 100)
                 if ev >= 1 then
-                    tip:AddDoubleLine("expected / cast:", "|cffe0e0e0" .. ((prices.FormatCompact and prices.FormatCompact(ev)) or tostring(math_floor(ev))) .. "|r", 0.7, 0.85, 1, 1, 1, 1)
+                    tip:AddDoubleLine("expected / cast:",
+                        "|cffe0e0e0" ..
+                        ((prices.FormatCompact and prices.FormatCompact(ev)) or tostring(math_floor(ev))) .. "|r", 0.7,
+                        0.85, 1, 1, 1, 1)
                 end
             end
         end
@@ -486,16 +504,19 @@ local function OnRowEnter(self)
         if best and best.name and type(best.net) == "number" then
             local signed = (prices and prices.FormatSigned and prices.FormatSigned(best.net)) or tostring(best.net)
             if best.net > 0 then
-                tip:AddDoubleLine("best craft:", string_format("|cff40e070%s (%s)|r", best.name, signed), 0.7, 0.85, 1, 1, 1, 1)
+                tip:AddDoubleLine("best craft:", string_format("|cff40e070%s (%s)|r", best.name, signed), 0.7, 0.85, 1, 1,
+                    1, 1)
             else
-                tip:AddDoubleLine("best craft:", string_format("|cffffaa33sell raw beats %s (%s)|r", best.name, signed), 0.7, 0.85, 1, 1, 1, 1)
+                tip:AddDoubleLine("best craft:", string_format("|cffffaa33sell raw beats %s (%s)|r", best.name, signed),
+                    0.7, 0.85, 1, 1, 1, 1)
             end
         end
     end
 
     tip:AddDoubleLine(
         "session / zone / total / bags:",
-        string_format("|cffffffff%d|r / |cffffffff%d|r / |cffffffff%d|r / |cff00ffff%d|r", rowData.sessionCount or 0, rowData.zoneTotal or 0, rowData.totalCount or 0, rowData.bagCount or 0),
+        string_format("|cffffffff%d|r / |cffffffff%d|r / |cffffffff%d|r / |cff00ffff%d|r", rowData.sessionCount or 0,
+            rowData.zoneTotal or 0, rowData.totalCount or 0, rowData.bagCount or 0),
         0.8, 0.8, 0.8, 1, 1, 1
     )
 
@@ -504,7 +525,8 @@ local function OnRowEnter(self)
         if (rowData.bagCount or 0) >= rowData.goal then
             gStr = string_format("|cff00ff88%d/%d (complete!)|r", rowData.bagCount or 0, rowData.goal)
         elseif rowData.etaSec then
-            gStr = string_format("|cff80d8ff%d/%d (eta ~%s)|r", rowData.bagCount or 0, rowData.goal, FormatDurationEta(rowData.etaSec) or "--")
+            gStr = string_format("|cff80d8ff%d/%d (eta ~%s)|r", rowData.bagCount or 0, rowData.goal,
+                FormatDurationEta(rowData.etaSec) or "--")
         else
             gStr = string_format("|cff80d8ff%d/%d|r", rowData.bagCount or 0, rowData.goal)
         end
@@ -518,13 +540,15 @@ local function OnRowEnter(self)
             tip:AddLine(string_format("caught across accounts (%d):", totalCaught), 0, 1, 1)
             for i = 1, math.min(#anglers, 8) do
                 local a = anglers[i]
-                tip:AddDoubleLine("  " .. (a.coloredName or a.name or "?") .. (a.accountTag or ""), tostring(a.count or 0), 1, 1, 1, 0, 1, 0.53)
+                tip:AddDoubleLine("  " .. (a.coloredName or a.name or "?") .. (a.accountTag or ""),
+                    tostring(a.count or 0), 1, 1, 1, 0, 1, 0.53)
             end
         end
     end
 
     tip:AddLine(" ")
-    tip:AddLine("|cff888888click: atlas • ctrl-click: recipes • shift-click: link • alt-click/scroll: goal|r", 0.5, 0.5, 0.5)
+    tip:AddLine("|cff888888click: atlas • ctrl-click: recipes • shift-click: link • alt-click/scroll: goal|r", 0.5, 0.5,
+        0.5)
     tip:Show()
 end
 
@@ -807,8 +831,8 @@ local function CreateHudFrame()
         tip:AddLine("trophy & rare filter", 1, 0.82, 0)
         tip:AddLine(
             cfg.hideTrophies
-                and "currently showing main zone species (hiding <1% trophies unless caught or targeted)."
-                or "currently showing all species including <1% rare trophies.",
+            and "currently showing main zone species (hiding <1% trophies unless caught or targeted)."
+            or "currently showing all species including <1% rare trophies.",
             0.8, 0.8, 0.8, true
         )
         tip:AddLine("|cff888888left-click to toggle|r", 0.6, 0.6, 0.6)
@@ -990,7 +1014,8 @@ local function CreateHudFrame()
     f.speciesRows = speciesRows
 
     local footerText = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    footerText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -(HEADER_HEIGHT + COL_HEADER_HEIGHT + (MAX_HUD_ROWS * ROW_HEIGHT) + 2))
+    footerText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8,
+        -(HEADER_HEIGHT + COL_HEADER_HEIGHT + (MAX_HUD_ROWS * ROW_HEIGHT) + 2))
     footerText:SetPoint("RIGHT", overlay, "RIGHT", -8, 0)
     footerText:SetJustifyH("LEFT")
     footerText:Hide()
@@ -1064,7 +1089,8 @@ UpdateHeaderRightLayout = function()
     if cfg.collapsed then
         hudFrame.trophyBtn:Hide()
     else
-        SetTextIfChanged(hudFrame.trophyBtn.text, cfg.hideTrophies and "|cff88ccff[main]|r" or "|cffffd100[all]|r", "_lastTrophyText")
+        SetTextIfChanged(hudFrame.trophyBtn.text, cfg.hideTrophies and "|cff88ccff[main]|r" or "|cffffd100[all]|r",
+            "_lastTrophyText")
         hudFrame.trophyBtn:Show()
     end
 
@@ -1149,7 +1175,8 @@ local function UpdateContainerButton()
         containerBtn:SetAttribute("*item1", container.bag .. " " .. container.slot)
         containerBtn:SetAttribute("target-slot", nil)
         containerBtn.icon:SetTexture(container.icon or "Interface\\Icons\\INV_Box_01")
-        containerBtn.countText:SetText((container.totalCount and container.totalCount > 1) and tostring(container.totalCount) or "")
+        containerBtn.countText:SetText((container.totalCount and container.totalCount > 1) and
+        tostring(container.totalCount) or "")
         containerBtn:Show()
     else
         containerBtn._container = nil
@@ -1323,23 +1350,27 @@ local function UpdateSession()
             if eta then
                 goalStr = string_format(" • |cff80d8ffgoal eta: %s|r", eta)
             else
-                goalStr = string_format(" • |cff80d8ffgoal: %d/%d|r", activeZoneGoal.bagCount or 0, activeZoneGoal.goal or 0)
+                goalStr = string_format(" • |cff80d8ffgoal: %d/%d|r", activeZoneGoal.bagCount or 0,
+                    activeZoneGoal.goal or 0)
             end
         end
         local goldStr = ""
         local prices = sfui.prices
         local sessValue = GetSessionGoldValue(s)
         if sessValue >= 1 then
-            local valTxt = (prices and prices.FormatCompact and prices.FormatCompact(sessValue)) or tostring(math_floor(sessValue))
+            local valTxt = (prices and prices.FormatCompact and prices.FormatCompact(sessValue)) or
+            tostring(math_floor(sessValue))
             if elapsed and elapsed >= 60 and goalStr == "" then
                 local gph = sessValue / (elapsed / 3600)
-                local gphTxt = (prices and prices.FormatCompact and prices.FormatCompact(gph)) or tostring(math_floor(gph))
+                local gphTxt = (prices and prices.FormatCompact and prices.FormatCompact(gph)) or
+                tostring(math_floor(gph))
                 goldStr = string_format(" • |cffffd100%s|r |cff888888(%s/hr)|r", valTxt, gphTxt)
             else
                 goldStr = string_format(" • |cffffd100%s|r", valTxt)
             end
         end
-        sessionStr = string_format("catches: |cffffffff%d|r (|cffffd100%d/hr|r)%s%s%s", s.catches or 0, fph, goldStr, streakStr, goalStr)
+        sessionStr = string_format("catches: |cffffffff%d|r (|cffffd100%d/hr|r)%s%s%s", s.catches or 0, fph, goldStr,
+            streakStr, goalStr)
     else
         sessionStr = "catches: |cffffffff0|r"
     end
@@ -1445,7 +1476,8 @@ UpdateSpeciesList = function()
                 end
             end
 
-            local isDimmed = ((activeHabitat and spHab and spHab ~= activeHabitat) or (biteState == "off")) and true or false
+            local isDimmed = ((activeHabitat and spHab and spHab ~= activeHabitat) or (biteState == "off")) and true or
+            false
             local etaSec = nil
             if goal and goal > bagCount then
                 local rem = goal - bagCount
@@ -1522,7 +1554,8 @@ UpdateSpeciesList = function()
     end
 
     hudFrame.drawer:Show()
-    SetTextIfChanged(hudFrame.colSpecies, string_format("zone species (%d/%d)", knownCaughtKinds, totalFishKinds), "_lastColSpecies")
+    SetTextIfChanged(hudFrame.colSpecies, string_format("zone species (%d/%d)", knownCaughtKinds, totalFishKinds),
+        "_lastColSpecies")
     local prices = sfui.prices
     local usePriceCol = cfg.showPriceCol and prices and prices.HasAnyPriceSource and prices.HasAnyPriceSource()
     SetTextIfChanged(hudFrame.colTotal, usePriceCol and "ah" or "total", "_lastColTotal")

@@ -270,14 +270,7 @@ function sfui.merchant.update_currency_display(frame)
         if data.displayText then
             displayText = data.displayText
         else
-            local count = data.count or 0
-            if count >= 1000000 then
-                displayText = string.format("%.1fM", count / 1000000)
-            elseif count >= 1000 then
-                displayText = string.format("%.1fK", count / 1000)
-            else
-                displayText = tostring(count)
-            end
+            displayText = sfui.safety.format_number_short(data.count or 0, 1)
         end
         display.text:SetText(displayText)
 
@@ -430,7 +423,9 @@ function sfui.merchant.create_utility_bar(frame)
             local issecret = (sfui.common and sfui.common.issecretvalue) or _G.issecretvalue
             if npcName and issecret and issecret(npcName) then npcName = nil end
             if npcName then
-                GameTooltip:AddLine("click to open the recipe catalogue filtered to recipes sold by " .. npcName:lower() .. ".", 0.2, 0.8, 1, true)
+                GameTooltip:AddLine(
+                "click to open the recipe catalogue filtered to recipes sold by " .. npcName:lower() .. ".", 0.2, 0.8, 1,
+                    true)
             else
                 GameTooltip:AddLine("click to open the recipe catalogue.", 0.2, 0.8, 1, true)
             end
@@ -453,7 +448,8 @@ function sfui.merchant.create_utility_bar(frame)
     common.set_color(buyReagentsBtn, cfg.button_colors.normal)
 
     local function ScanVendorReagentPurchases()
-        local deficits = sfui.recipes and sfui.recipes.GetPinnedReagentDeficits and sfui.recipes.GetPinnedReagentDeficits()
+        local deficits = sfui.recipes and sfui.recipes.GetPinnedReagentDeficits and
+        sfui.recipes.GetPinnedReagentDeficits()
         if not deficits or not next(deficits) then return nil, 0 end
         local getNum = (_G.C_MerchantFrame and _G.C_MerchantFrame.GetNumMerchantItems) or _G.GetMerchantNumItems
         local totalMerchant = (getNum and getNum()) or 0
@@ -507,7 +503,8 @@ function sfui.merchant.create_utility_bar(frame)
         local money = (_G.GetMoney and _G.GetMoney()) or 0
         if totalCopper > money then
             if sfui.print then
-                sfui.print("|cffff5555not enough gold to buy pinned reagents (" .. common.SafeGetCoinTextureString(totalCopper) .. ").|r")
+                sfui.print("|cffff5555not enough gold to buy pinned reagents (" ..
+                common.SafeGetCoinTextureString(totalCopper) .. ").|r")
             end
             return
         end
@@ -549,9 +546,11 @@ function sfui.merchant.create_utility_bar(frame)
                     )
                 end
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddDoubleLine("total cost:", common.SafeGetCoinTextureString(totalCopper), 0.85, 0.85, 0.85, 1, 0.82, 0)
+                GameTooltip:AddDoubleLine("total cost:", common.SafeGetCoinTextureString(totalCopper), 0.85, 0.85, 0.85,
+                    1, 0.82, 0)
             else
-                GameTooltip:AddLine("auto-buys missing vendor reagents for your tracked/pinned recipes.", 0.7, 0.7, 0.7, true)
+                GameTooltip:AddLine("auto-buys missing vendor reagents for your tracked/pinned recipes.", 0.7, 0.7, 0.7,
+                    true)
                 GameTooltip:AddLine("no missing vendor reagents at this merchant.", 0.5, 0.5, 0.5)
             end
             GameTooltip:Show()
@@ -704,7 +703,7 @@ function sfui.merchant.create_utility_bar(frame)
 
     sfui.merchant.update_repair_buttons = update_repair_buttons
     sfui.events.RegisterEvent("UPDATE_INVENTORY_DURABILITY", update_repair_buttons)
-    sfui.events.RegisterEvent("MERCHANT_SHOW",               update_repair_buttons)
+    sfui.events.RegisterEvent("MERCHANT_SHOW", update_repair_buttons)
 
     return utilityBar
 end

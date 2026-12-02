@@ -1,13 +1,13 @@
-local addonName, addon = ...
+local addonName, addon       = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.sync = sfui.sync or {}
-sfui.sync.trade = sfui.sync.trade or {}
+sfui                         = sfui or {}
+sfui.sync                    = sfui.sync or {}
+sfui.sync.trade              = sfui.sync.trade or {}
 
-local sync     = sfui.sync
-local multibox = sfui.sync.multibox
-local trade    = sfui.sync.trade
-local common   = sfui.common
+local sync                   = sfui.sync
+local multibox               = sfui.sync.multibox
+local trade                  = sfui.sync.trade
+local common                 = sfui.common
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/sync/trade.lua
@@ -23,33 +23,33 @@ local common   = sfui.common
 --       with a synced character.
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local type = _G.type
-local pairs = _G.pairs
-local ipairs = _G.ipairs
-local tonumber = _G.tonumber
-local select = _G.select
-local string_lower = string.lower
-local string_format = string.format
-local table_insert = table.insert
-local table_sort = table.sort
-local table_concat = table.concat
-local C_Container = _G.C_Container
-local C_Timer = _G.C_Timer
-local UnitGUID = _G.UnitGUID
-local IsShiftKeyDown = _G.IsShiftKeyDown
-local ClearCursor = _G.ClearCursor
-local CursorHasItem = _G.CursorHasItem
-local ClickTradeButton = _G.ClickTradeButton
+local type                   = _G.type
+local pairs                  = _G.pairs
+local ipairs                 = _G.ipairs
+local tonumber               = _G.tonumber
+local select                 = _G.select
+local string_lower           = string.lower
+local string_format          = string.format
+local table_insert           = table.insert
+local table_sort             = table.sort
+local table_concat           = table.concat
+local C_Container            = _G.C_Container
+local C_Timer                = _G.C_Timer
+local UnitGUID               = _G.UnitGUID
+local IsShiftKeyDown         = _G.IsShiftKeyDown
+local ClearCursor            = _G.ClearCursor
+local CursorHasItem          = _G.CursorHasItem
+local ClickTradeButton       = _G.ClickTradeButton
 local GetTradePlayerItemInfo = _G.GetTradePlayerItemInfo
 
-local TRADE_SLOTS     = (_G.MAX_TRADE_ITEMS and (_G.MAX_TRADE_ITEMS - 1)) or 6
-local isActive        = false
-local currentPartner  = nil
-local currentAltGUID  = nil
-local giveMatsBtn     = nil
-local dumpJunkBtn     = nil
+local TRADE_SLOTS            = (_G.MAX_TRADE_ITEMS and (_G.MAX_TRADE_ITEMS - 1)) or 6
+local isActive               = false
+local currentPartner         = nil
+local currentAltGUID         = nil
+local giveMatsBtn            = nil
+local dumpJunkBtn            = nil
 
-local REASON_LABELS = {
+local REASON_LABELS          = {
     assigned_item              = "assigned item",
     disenchant_boe             = "disenchant boe",
     wishlist                   = "wishlist",
@@ -81,7 +81,8 @@ local function resolve_partner_alt(partnerGUID, partnerName)
         for guid, alt in pairs(SfuiDB.alts) do
             local sameRuleset = not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
             if type(alt) == "table" and sameRuleset then
-                local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt.name
+                local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt
+                .name
                 if multibox.SameChar(disp, partnerName) or multibox.SameChar(alt.name, partnerName) then
                     return guid
                 end
@@ -105,8 +106,8 @@ end
 
 local function match_profession_fallback(itemID, itemLink, partnerProfs, myProfs, manual)
     if not next(partnerProfs) then return nil end
-    local GetItemInfo = (common and common.get_item_info) or _G.GetItemInfo
-    local GetItemInfoInstant = (common and common.get_item_instant_info) or _G.GetItemInfoInstant
+    local GetItemInfo = sfui.items.get_item_info
+    local GetItemInfoInstant = sfui.items.get_item_instant_info
     local itemName, _, quality, _, _, _, _, _, _, _, _, classID, subclassID, bindType = GetItemInfo(itemLink or itemID)
     if (not classID or not subclassID) and GetItemInfoInstant and itemID then
         local _, _, _, _, _, cID, scID = GetItemInfoInstant(itemID)
@@ -115,10 +116,10 @@ local function match_profession_fallback(itemID, itemLink, partnerProfs, myProfs
     end
     if not classID then return nil end
 
-    local tradeClass  = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Tradegoods) or 7
-    local gemClass    = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Gem) or 3
-    local weaponClass = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Weapon) or 2
-    local armorClass  = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Armor) or 4
+    local tradeClass          = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Tradegoods) or 7
+    local gemClass            = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Gem) or 3
+    local weaponClass         = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Weapon) or 2
+    local armorClass          = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Armor) or 4
 
     local prof1, prof2, label = nil, nil, nil
 
@@ -193,7 +194,8 @@ local function scan_routed_items_for_partner(partnerAltGUID, partnerName, manual
 
                     -- 2. Check sfui.alts.mail routing rules (pass pre-built candidateAlts & info)
                     if not matchedLabel and mail and mail.FindDestinationForBagItem then
-                        local destGUID, destName, _, reason = mail.FindDestinationForBagItem(bag, slot, candidateAlts, info, true)
+                        local destGUID, destName, _, reason = mail.FindDestinationForBagItem(bag, slot, candidateAlts,
+                            info, true)
                         if destGUID or destName then
                             if (partnerAltGUID and destGUID == partnerAltGUID)
                                 or (partnerName and destName and multibox.SameChar(destName, partnerName)) then
@@ -206,7 +208,8 @@ local function scan_routed_items_for_partner(partnerAltGUID, partnerName, manual
 
                     -- 2. Fallback to synced profession matching if not routed to another alt
                     if not matchedLabel and not routedElsewhere then
-                        local profLabel, keptShared = match_profession_fallback(info.itemID, info.hyperlink, partnerProfs, myProfs, manual)
+                        local profLabel, keptShared = match_profession_fallback(info.itemID, info.hyperlink, partnerProfs,
+                            myProfs, manual)
                         if profLabel then
                             matchedLabel = profLabel
                         elseif keptShared then
@@ -274,7 +277,8 @@ function trade.FillRoutedTrade(manual)
             common.print(string_format("sync: no routed or profession items found for |cff00ffff%s|r.",
                 string_lower(multibox.CommandName(currentPartner))))
         elseif keptShared > 0 and common and common.print then
-            common.print(string_format("sync: kept %d shared profession stack(s) — click |cff00ffffgive mats|r on the trade frame to hand them over.",
+            common.print(string_format(
+                "sync: kept %d shared profession stack(s) — click |cff00ffffgive mats|r on the trade frame to hand them over.",
                 keptShared))
         end
         return
@@ -355,13 +359,15 @@ local function ensure_trade_buttons()
         trade.FillRoutedTrade(true)
     end)
     giveMatsBtn:SetPoint("BOTTOMRIGHT", _G.TradeFrame, "TOPRIGHT", 0, 2)
-    giveMatsBtn.tooltip = "places items routed to this character (from alt mail routing & professions) into the trade window, including shared profession mats."
+    giveMatsBtn.tooltip =
+    "places items routed to this character (from alt mail routing & professions) into the trade window, including shared profession mats."
 
     dumpJunkBtn = common.create_flat_button(_G.TradeFrame, "dump junk", 76, 20, function()
         trade.FillVendorJunkTrade()
     end)
     dumpJunkBtn:SetPoint("RIGHT", giveMatsBtn, "LEFT", -4, 0)
-    dumpJunkBtn.tooltip = "places tradable grey/junk vendor items into the trade window so one character with bag space can sell them."
+    dumpJunkBtn.tooltip =
+    "places tradable grey/junk vendor items into the trade window so one character with bag space can sell them."
 end
 
 local function set_buttons_shown(shown)
@@ -431,4 +437,3 @@ end
 if multibox and multibox.RegisterPartySubmodule then
     multibox.RegisterPartySubmodule(trade)
 end
-

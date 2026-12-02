@@ -9,9 +9,9 @@ sfui.tracker.blocks              = sfui.tracker.blocks or {}
 -- ══════════════════════════════════════════════════════════════════════════════
 
 local _G                         = _G
-local CreateFrame = _G.CreateFrame
+local CreateFrame                = _G.CreateFrame
 local table_insert, table_remove = _G.table.insert, _G.table.remove
-local ipairs = _G.ipairs
+local ipairs                     = _G.ipairs
 
 local Blocks                     = sfui.tracker.blocks
 
@@ -30,11 +30,7 @@ Blocks.ICONS                     = {
 }
 
 -- ─── Helpers ────────────────────────────────────────────────────────────────
-local function GetFont(size, flags)
-    local f = (sfui.config and sfui.config.fonts and sfui.config.fonts.regular)
-        or sfui.common.get_font_file()
-    return f, size or 12, flags or ""
-end
+local GetFont                    = sfui.common.get_font
 
 local function Tracker_OnMouseWheel(self, delta)
     sfui.tracker.OnMouseWheel(self, delta)

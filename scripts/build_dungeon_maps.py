@@ -49,14 +49,51 @@ DXT5_MAPS = {"DalaranCityMap", "DalaranUnderbellyMap"}
 
 FDJ_TO_SFUI_DUNGEON = {
     "Blackfathom Deeps": "blackfathom_deeps",
+    "Dire Maul: North": "dire_maul_north",
     "Gnomeregan": "gnomeregan",
+    "Maraudon": "maraudon",
     "Ragefire Chasm": "ragefire_chasm",
     "Razorfen Kraul": "razorfen_kraul",
     "Scarlet Monastery: Graveyard": "scarlet_monastery_graveyard",
     "Shadowfang Keep": "shadowfang_keep",
+    "Stratholme: Living": "stratholme_main",
+    "Stratholme: Undead": "stratholme_main",
     "The Deadmines": "the_deadmines",
     "The Stockade": "the_stockade",
 }
+
+FDJ_MAP_ALL_TO_SFUI = {
+    **FDJ_TO_SFUI_DUNGEON,
+    "Alcaz Prison": "alcaz_prison",
+    "Blackmaw Hold": "blackmaw_hold",
+    "Blackrock Depths": "blackrock_depths",
+    "City of Dalaran": "city_of_dalaran",
+    "Dire Maul: East": "dire_maul_east",
+    "Dire Maul: West": "dire_maul_west",
+    "Excavation Site: Wetlands": "excavation_site_wetlands",
+    "Hall of Thanes": "hall_of_thanes",
+    "Krol'dok Stronghold": "kroldok_stronghold",
+    "Razorfen Downs": "razorfen_downs",
+    "Ruins of Lordaeron": "ruins_of_lordaeron",
+    "Scarlet Monastery: Armory": "scarlet_monastery_armory",
+    "Scarlet Monastery: Cathedral": "scarlet_monastery_cathedral",
+    "Scarlet Monastery: Library": "scarlet_monastery_library",
+    "Scholomance": "scholomance",
+    "Shaper's Terrace": "shapers_terrace",
+    "Sunken Temple": "sunken_temple",
+    "The Drowned City": "the_drowned_city",
+    "Uldaman": "uldaman",
+    "Upper Blackrock Spire": "upper_blackrock_spire",
+    "Wailing Caverns": "wailing_caverns",
+    "Zul'Farrak": "zul_farrak",
+}
+
+EXTRA_UTILITY_TGAS = [
+    ("gate", "MapGate", "dxt5"),
+    ("linkArrow", "MapLinkArrow", "dxt5"),
+    ("uldamanCommon", "UldamanCommonHallMinimap", "auto"),
+    ("uldamanExcavation", "UldamanExcavationMinimap", "auto"),
+]
 
 
 def encode_blp2(out_path: Path, im: Image.Image, fmt: str) -> None:
@@ -189,7 +226,8 @@ def parse_fdj_patches():
         floor_chunks = re.findall(r'\{\s*uiMapID\s*=.*?(?=\n\s*\{\s*uiMapID\s*=|\Z)', fl_body, re.S)
         assert floor_chunks, f"no floor chunks matched for {dname}"
 
-        floor_patches = {}
+        floor_offset = 1 if dname == "Stratholme: Undead" else 0
+        floor_patches = result.setdefault(did, {})
         patch_item_re = re.compile(
             r'\{\s*tex\s*=\s*"[^"]*MapPatches\\\\([^"]+)"\s*,'
             r'\s*x0\s*=\s*([0-9.]+)\s*,\s*y0\s*=\s*([0-9.]+)\s*,'
@@ -203,10 +241,46 @@ def parse_fdj_patches():
                 used_names.add(pname)
                 plist.append((pname, float(x0), float(y0), float(x1), float(y1), float(alpha) if alpha else None))
             if plist:
-                floor_patches[fi] = plist
-        if floor_patches:
-            result[did] = floor_patches
+                target_fi = fi + floor_offset
+                floor_patches.setdefault(target_fi, []).extend(plist)
+        if not floor_patches:
+            result.pop(did, None)
     return result, used_names
+
+
+def parse_fdj_patrols():
+    """Parse in-dungeon boss walk/patrol paths from FDJ Core/Journal.lua."""
+    src = FDJ_JOURNAL.read_text(encoding="utf-8")
+    start = src.index("FDJ.DUNGEON_MAPS = {")
+    end = src.index("FDJ.RenderMapLinks =", start)
+    block = src[start:end]
+
+    patrols = {}
+    entries = list(re.finditer(r'^\s{4}\["([^"]+)"\]\s*=\s*\{', block, re.M))
+    walk_re = re.compile(
+        r'name\s*=\s*"([^"]+)"[^}]*?floor\s*=\s*(\d+)[^}]*?walk\s*=\s*\{([^}]+)\}',
+        re.S,
+    )
+    for idx, m in enumerate(entries):
+        dname = m.group(1)
+        did = FDJ_MAP_ALL_TO_SFUI.get(dname)
+        if not did:
+            continue
+        seg = block[m.end():(entries[idx + 1].start() if idx + 1 < len(entries) else len(block))]
+        if "walk =" not in seg:
+            continue
+        floor_offset = 1 if dname == "Stratholme: Undead" else 0
+        for wm in walk_re.finditer(seg):
+            bname, fl, coords_raw = wm.groups()
+            nums = [float(x) for x in re.findall(r'-?[0-9]+(?:\.[0-9]+)?', coords_raw)]
+            pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            if len(pts) >= 2:
+                patrols.setdefault(did, []).append({
+                    "boss": bname,
+                    "floor": int(fl) + floor_offset,
+                    "points": pts,
+                })
+    return patrols
 
 
 def main():
@@ -291,6 +365,39 @@ def main():
         patch_dst_bytes += dst.stat().st_size
     print(f"patch {len(used_names)} files                        {patch_src_bytes:9,d} -> {patch_dst_bytes:7,d}")
 
+    # 3b. Encode utility & minimap TGAs from FDJ Media/
+    extra_tex_meta = {}
+    for key, stem, mode in EXTRA_UTILITY_TGAS:
+        src = FDJ_ROOT / "Media" / f"{stem}.tga"
+        dst = MEDIA_OUT / f"{stem}.blp"
+        if src.exists():
+            with Image.open(src) as im:
+                w, h = im.size
+                if mode == "auto":
+                    use_dxt5 = ("A" in im.mode) and (im.getchannel("A").getextrema()[0] < 255)
+                    fmt = "dxt5" if use_dxt5 else "dxt1"
+                else:
+                    fmt = mode
+                pw = 1 << (w - 1).bit_length()
+                ph = 1 << (h - 1).bit_length()
+                if (pw, ph) != (w, h):
+                    canvas = Image.new("RGBA" if fmt == "dxt5" else "RGB", (pw, ph), (0, 0, 0, 0) if fmt == "dxt5" else (0, 0, 0))
+                    canvas.paste(im.convert("RGBA" if fmt == "dxt5" else "RGB"), (0, 0))
+                    encode_blp2(dst, canvas, fmt)
+                else:
+                    encode_blp2(dst, im, fmt)
+            validate_blp2(dst, pw, ph)
+            total_src += src.stat().st_size
+            total_dst += dst.stat().st_size
+            extra_tex_meta[key] = (stem, w / pw, h / ph)
+            print(f"util  {stem:32s} {fmt.upper():4s} {src.stat().st_size:9,d} -> {dst.stat().st_size:7,d}")
+        else:
+            assert dst.exists(), f"missing FDJ utility TGA and built BLP: {dst}"
+            extra_tex_meta[key] = (stem, 1.0, 1.0)
+
+    # 3c. Parse boss patrol paths
+    patrols_by_dungeon = parse_fdj_patrols()
+
     # 4. Generate sfui_dungeon_maps/data/dungeon_maps_camelot.lua
     DATA_OUT.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -300,8 +407,17 @@ def main():
         "sfui.dungeon_maps_pack = {",
         '    texBase = "Interface\\\\AddOns\\\\sfui_dungeon_maps\\\\media\\\\",',
         '    patchBase = "Interface\\\\AddOns\\\\sfui_dungeon_maps\\\\media\\\\patches\\\\",',
-        "    patches = {",
+        "    extraTex = {",
     ]
+    for key, (stem, tr, tb) in extra_tex_meta.items():
+        if tr == 1.0 and tb == 1.0:
+            lines.append(f'        {key} = "Interface\\\\AddOns\\\\sfui_dungeon_maps\\\\media\\\\{stem}",')
+        else:
+            lines.append(f'        {key} = {{ tex = "Interface\\\\AddOns\\\\sfui_dungeon_maps\\\\media\\\\{stem}", texRight = {tr:.6f}, texBottom = {tb:.6f} }},')
+    lines.extend([
+        "    },",
+        "    patches = {",
+    ])
     for did in sorted(patches_by_dungeon):
         lines.append(f"        {did} = {{")
         for fidx in sorted(patches_by_dungeon[did]):
@@ -313,6 +429,15 @@ def main():
                 else:
                     items.append(f'{{ "{pname}", {x0:.4f}, {y0:.4f}, {x1:.4f}, {y1:.4f} }}')
             lines.append(f"            [{fidx}] = {{ {', '.join(items)} }},")
+        lines.append("        },")
+    lines.append("    },")
+    lines.append("    patrols = {")
+    for did in sorted(patrols_by_dungeon):
+        lines.append(f"        {did} = {{")
+        for p in patrols_by_dungeon[did]:
+            pts_str = ", ".join(f"{{ {x:.4f}, {y:.4f} }}" for x, y in p["points"])
+            b_escaped = p["boss"].replace('"', '\\"')
+            lines.append(f'            {{ boss = "{b_escaped}", floor = {p["floor"]}, points = {{ {pts_str} }} }},')
         lines.append("        },")
     lines.append("    },")
     lines.append("}")

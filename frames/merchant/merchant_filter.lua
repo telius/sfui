@@ -117,10 +117,8 @@ local function EnsureMoneyInCache()
     if isClassicOrCamelot then
         tMoney.displayText = string.format("%d,%02d,%02d", gold, silver, copper)
     else
-        if gold >= 1000000 then
-            tMoney.displayText = string.format("%.1fM", gold / 1000000)
-        elseif gold >= 1000 then
-            tMoney.displayText = string.format("%.1fK", gold / 1000)
+        if gold >= 1000 then
+            tMoney.displayText = sfui.safety.format_number_short(gold)
         elseif silver > 0 or copper > 0 then
             tMoney.displayText = string.format("%d,%02d,%02d", gold, silver, copper)
         else
@@ -246,23 +244,25 @@ function sfui.merchant.get_grimoire_spell_info(itemLink)
                 end
             end
         end
-    elseif common.get_scan_tooltip then
-        local tip, tipName = common.get_scan_tooltip()
-        if tip and tip.SetHyperlink then
-            tip:SetHyperlink(itemLink)
-            local numLines = (tip.NumLines and tip:NumLines()) or 0
-            for i = 1, numLines do
-                local fs = _G[tipName .. "TextLeft" .. i]
-                local text = fs and fs:GetText()
-                if text and type(text) == "string" then
-                    local spellAndRank = text:match("[Tt]eaches your %a+%s+([^%.]+)")
-                        or text:match("[Ll]ehrt %a+%s+([^%.]+)")
-                        or text:match("[Aa]pprend [àa] votre %a+%s+([^%.]+)")
-                    if spellAndRank then
-                        return extract_spell_and_rank(spellAndRank)
-                    end
+    elseif common.scan_tooltip_lines then
+        local foundSpell, foundRank
+        local matched = common.scan_tooltip_lines(function(tip)
+            if tip.SetHyperlink then
+                tip:SetHyperlink(itemLink)
+            end
+        end, function(text)
+            if text ~= "" then
+                local spellAndRank = text:match("[Tt]eaches your %a+%s+([^%.]+)")
+                    or text:match("[Ll]ehrt %a+%s+([^%.]+)")
+                    or text:match("[Aa]pprend [àa] votre %a+%s+([^%.]+)")
+                if spellAndRank then
+                    foundSpell, foundRank = extract_spell_and_rank(spellAndRank)
+                    return true
                 end
             end
+        end)
+        if matched then
+            return foundSpell, foundRank
         end
     end
 
@@ -628,46 +628,39 @@ function sfui.merchant.get_item_lock_status(index, itemID, isUsable)
             reason = table.concat(reasons, ", ")
         end
         releaseTable(reasons)
-    elseif common.get_scan_tooltip then
-        local scanTip, tipName = common.get_scan_tooltip()
-        if scanTip then
+    elseif common.scan_tooltip_lines then
+        local reasons = getTable()
+        common.scan_tooltip_lines(function(scanTip)
             if sfui.merchant.mode == "buyback" and scanTip.SetBuybackItem then
                 scanTip:SetBuybackItem(index)
             elseif scanTip.SetMerchantItem then
                 scanTip:SetMerchantItem(index)
             end
-            local numLines = (scanTip.NumLines and scanTip:NumLines()) or 0
-            if numLines > 0 then
-                local reasons = getTable()
-                for i = 1, numLines do
-                    local fs = _G[tipName .. "TextLeft" .. i]
-                    local text = fs and fs:GetText()
-                    if text then
-                        if text == knownStr or text:find(knownStr, 1, true) or text:find("Already known", 1, true) then
-                            alreadyKnown = true
-                            if itemID and sfui.recipes and sfui.recipes.IsRecipe and sfui.recipes.IsRecipe(itemID) and sfui.recipes.RecordKnownRecipeForChar then
-                                sfui.recipes.RecordKnownRecipeForChar(itemID)
-                            end
-                        else
-                            local r, g, b = fs:GetTextColor()
-                            if r and g and b and r > 0.9 and g < 0.2 and b < 0.2 then
-                                text = text:gsub("Requires", "R"):gsub("Rank ", ""):gsub("Defeat ", ""):gsub(
-                                    "Reputation ", "")
-                                table.insert(reasons, text)
-                                locked = true
-                            end
-                        end
+        end, function(text, _, _, fs)
+            if text ~= "" then
+                if text == knownStr or text:find(knownStr, 1, true) or text:find("Already known", 1, true) then
+                    alreadyKnown = true
+                    if itemID and sfui.recipes and sfui.recipes.IsRecipe and sfui.recipes.IsRecipe(itemID) and sfui.recipes.RecordKnownRecipeForChar then
+                        sfui.recipes.RecordKnownRecipeForChar(itemID)
+                    end
+                elseif fs then
+                    local r, g, b = fs:GetTextColor()
+                    if r and g and b and r > 0.9 and g < 0.2 and b < 0.2 then
+                        text = text:gsub("Requires", "R"):gsub("Rank ", ""):gsub("Defeat ", ""):gsub(
+                            "Reputation ", "")
+                        table.insert(reasons, text)
+                        locked = true
                     end
                 end
-                if alreadyKnown then
-                    locked = true
-                    reason = "already known"
-                elseif #reasons > 0 then
-                    reason = table.concat(reasons, ", ")
-                end
-                releaseTable(reasons)
             end
+        end)
+        if alreadyKnown then
+            locked = true
+            reason = "already known"
+        elseif #reasons > 0 then
+            reason = table.concat(reasons, ", ")
         end
+        releaseTable(reasons)
     end
 
     if not alreadyKnown and isWarlockCamelot and sfui.merchant.mode ~= "buyback" then

@@ -21,36 +21,36 @@ if sfui.isRetail then
     return
 end
 
-local _G = _G
-local CreateFrame = _G.CreateFrame
-local UIParent = _G.UIParent
-local C_QuestLog = _G.C_QuestLog
-local C_Timer = _G.C_Timer
-local C_Item = _G.C_Item
-local C_Map = _G.C_Map
-local UnitLevel = _G.UnitLevel
-local UnitFactionGroup = _G.UnitFactionGroup
-local IsShiftKeyDown = _G.IsShiftKeyDown
+local _G                     = _G
+local CreateFrame            = _G.CreateFrame
+local UIParent               = _G.UIParent
+local C_QuestLog             = _G.C_QuestLog
+local C_Timer                = _G.C_Timer
+local C_Item                 = _G.C_Item
+local C_Map                  = _G.C_Map
+local UnitLevel              = _G.UnitLevel
+local UnitFactionGroup       = _G.UnitFactionGroup
+local IsShiftKeyDown         = _G.IsShiftKeyDown
 
 local ipairs, type, tonumber = _G.ipairs, _G.type, _G.tonumber
-local math_max = math.max
-local string_format = string.format
+local math_max               = math.max
+local string_format          = string.format
 
-local common = sfui.common or {}
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+local common                 = sfui.common or {}
+local issecretvalue          = (sfui.safety and sfui.safety.issecretvalue)
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
 
 -- ─── Constants ────────────────────────────────────────────────────────────────
-local ONYXIA_ICON         = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
-local DRAKEFIRE_AMULET_ID = 16309
-local TOAST_DURATION_SEC  = 12
-local FADE_OUT_SEC        = 0.5
+local ONYXIA_ICON            = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
+local DRAKEFIRE_AMULET_ID    = 16309
+local TOAST_DURATION_SEC     = 12
+local FADE_OUT_SEC           = 0.5
 
-local toastFrame = nil
-local toastTickerActive = false
-local headerBtn = nil
+local toastFrame             = nil
+local toastTickerActive      = false
+local headerBtn              = nil
 
 local function StopToastTicker()
     if toastTickerActive then
@@ -95,26 +95,12 @@ local function StartToastTicker()
 end
 
 -- ─── Safe Helpers ─────────────────────────────────────────────────────────────
-local function SafeNum(v)
-    if v == nil or issecretvalue(v) then return nil end
-    return tonumber(v)
-end
-
-local function SafeStr(v)
-    if v == nil or issecretvalue(v) or type(v) ~= "string" then return nil end
-    if v == "" then return nil end
-    return v
-end
-
-local function GetFont(size, flags)
-    if common.get_font_file then
-        return common.get_font_file(), size or 12, flags or ""
-    end
-    return _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size or 12, flags or ""
-end
+local SafeNum = sfui.safety.safe_num
+local SafeStr = sfui.safety.safe_str
+local GetFont = sfui.common.get_font
 
 local function GetTooltip()
-    return (common.get_tooltip and common.get_tooltip()) or _G.GameTooltip
+    return sfui.common.get_tooltip()
 end
 
 local function GetPlayerFaction()
@@ -123,20 +109,11 @@ local function GetPlayerFaction()
 end
 
 local function IsQuestCompleted(questID)
-    if not questID then return false end
-    if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
-        local done = C_QuestLog.IsQuestFlaggedCompleted(questID)
-        if not issecretvalue(done) and done == true then
-            return true
-        end
+    if not questID or issecretvalue(questID) then return false end
+    if sfui.queststate and sfui.queststate.IsCompleted then
+        return sfui.queststate.IsCompleted(questID) == true
     end
-    if _G.IsQuestFlaggedCompleted then
-        local done = _G.IsQuestFlaggedCompleted(questID)
-        if not issecretvalue(done) and done == true then
-            return true
-        end
-    end
-    return false
+    return (sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)) == true
 end
 
 local function IsQuestOnLog(questID)
@@ -345,11 +322,7 @@ local function BuildToast()
     ico:SetSize(38, 38)
     ico:SetPoint("LEFT", f, "LEFT", 10, 0)
     ico:SetTexture(ONYXIA_ICON)
-    if common.set_square_icon_coords then
-        common.set_square_icon_coords(ico)
-    elseif ico.SetTexCoord then
-        ico:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    end
+    sfui.widgets.set_square_icon_coords(ico)
     f.icon = ico
 
     local title = f:CreateFontString(nil, "OVERLAY")
@@ -479,11 +452,7 @@ function sfui.dungeonjournal.onyxia.AttachHeaderButton(parentFrame, anchorBtn)
     ico:SetSize(14, 14)
     ico:SetPoint("LEFT", b, "LEFT", 5, 0)
     ico:SetTexture(ONYXIA_ICON)
-    if common.set_square_icon_coords then
-        common.set_square_icon_coords(ico)
-    elseif ico.SetTexCoord then
-        ico:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    end
+    sfui.widgets.set_square_icon_coords(ico)
 
     local label = b:CreateFontString(nil, "OVERLAY")
     local ff, _ = GetFont(11, "")
@@ -587,7 +556,7 @@ end
 
 local _onyDebug = {}
 function sfui.dungeonjournal.onyxia.GetDebugInfo()
-    local st = sfui.dungeonjournal.onyxia.GetStatus()
+    local st             = sfui.dungeonjournal.onyxia.GetStatus()
     _onyDebug.eligible   = st.eligible
     _onyDebug.attuned    = st.attuned
     _onyDebug.completed  = st.completedCount

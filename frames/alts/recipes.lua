@@ -1,7 +1,7 @@
-local addonName, addon = ...
+local addonName, addon               = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.recipes = sfui.recipes or {}
+sfui                                 = sfui or {}
+sfui.recipes                         = sfui.recipes or {}
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/alts/recipes.lua
@@ -15,54 +15,56 @@ sfui.recipes = sfui.recipes or {}
 -- ══════════════════════════════════════════════════════════════════════════════
 
 -- Localized APIs
-local UnitGUID                      = _G.UnitGUID
-local UnitName                      = _G.UnitName
-local GetRealmName                  = _G.GetNormalizedRealmName or _G.GetRealmName
-local C_Item                        = _G.C_Item or {}
-local C_Item_GetItemInfo            = (sfui.common and sfui.common.get_item_info) or C_Item.GetItemInfo or _G.GetItemInfo
-local C_Item_GetItemInfoInstant     = (sfui.common and sfui.common.get_item_instant_info) or C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
-local C_Item_GetItemSubClassInfo    = C_Item.GetItemSubClassInfo or _G.GetItemSubClassInfo
-local C_Item_RequestLoadItemDataByID= C_Item.RequestLoadItemDataByID
-local C_TooltipInfo                 = _G.C_TooltipInfo
-local TooltipDataProcessor          = _G.TooltipDataProcessor
-local TooltipUtil                   = _G.TooltipUtil
-local C_ClassColor                  = _G.C_ClassColor
-local RAID_CLASS_COLORS             = _G.RAID_CLASS_COLORS
-local Enum                          = _G.Enum or {}
-local ITEM_SPELL_KNOWN              = _G.ITEM_SPELL_KNOWN or "Already known"
-local ITEM_MIN_SKILL                = _G.ITEM_MIN_SKILL or "Requires %s (%d)"
-local ITEM_REQ_SKILL                = _G.ITEM_REQ_SKILL or "Requires %s"
-local C_Timer                       = _G.C_Timer
-local table                         = _G.table
-local string                        = _G.string
-local pairs                         = _G.pairs
-local ipairs                        = _G.ipairs
-local select                        = _G.select
-local tonumber                      = _G.tonumber
-local type                          = _G.type
-local wipe                          = _G.wipe
+local UnitGUID                       = _G.UnitGUID
+local UnitName                       = _G.UnitName
+local GetRealmName                   = _G.GetNormalizedRealmName or _G.GetRealmName
+local C_Item                         = _G.C_Item or {}
+local C_Item_GetItemInfo             = (sfui.common and sfui.common.get_item_info) or C_Item.GetItemInfo or
+_G.GetItemInfo
+local C_Item_GetItemInfoInstant      = (sfui.common and sfui.common.get_item_instant_info) or C_Item.GetItemInfoInstant or
+_G.GetItemInfoInstant
+local C_Item_GetItemSubClassInfo     = C_Item.GetItemSubClassInfo or _G.GetItemSubClassInfo
+local C_Item_RequestLoadItemDataByID = C_Item.RequestLoadItemDataByID
+local C_TooltipInfo                  = _G.C_TooltipInfo
+local TooltipDataProcessor           = _G.TooltipDataProcessor
+local TooltipUtil                    = _G.TooltipUtil
+local C_ClassColor                   = _G.C_ClassColor
+local RAID_CLASS_COLORS              = _G.RAID_CLASS_COLORS
+local Enum                           = _G.Enum or {}
+local ITEM_SPELL_KNOWN               = _G.ITEM_SPELL_KNOWN or "Already known"
+local ITEM_MIN_SKILL                 = _G.ITEM_MIN_SKILL or "Requires %s (%d)"
+local ITEM_REQ_SKILL                 = _G.ITEM_REQ_SKILL or "Requires %s"
+local C_Timer                        = _G.C_Timer
+local table                          = _G.table
+local string                         = _G.string
+local pairs                          = _G.pairs
+local ipairs                         = _G.ipairs
+local select                         = _G.select
+local tonumber                       = _G.tonumber
+local type                           = _G.type
+local wipe                           = sfui.safety.wipe
 local InCombatLockdown               = _G.InCombatLockdown
-local ItemRefTooltip                = _G.ItemRefTooltip
+local ItemRefTooltip                 = _G.ItemRefTooltip
 
 -- Recipe item class constant (9 = Recipe)
-local ITEM_CLASS_RECIPE = (Enum.ItemClass and Enum.ItemClass.Recipe) or 9
+local ITEM_CLASS_RECIPE              = (Enum.ItemClass and Enum.ItemClass.Recipe) or 9
 
 -- Map of Recipe Subclass IDs to English profession names and standard skillLine IDs
-local RECIPE_SUBCLASS_MAP = {
+local RECIPE_SUBCLASS_MAP            = {
     [1]  = { name = "Leatherworking", skillID = 165 },
-    [2]  = { name = "Tailoring",      skillID = 197 },
-    [3]  = { name = "Engineering",    skillID = 202 },
-    [4]  = { name = "Blacksmithing",  skillID = 164 },
-    [5]  = { name = "Cooking",        skillID = 185, secKey = "cooking" },
-    [6]  = { name = "Alchemy",        skillID = 171 },
-    [7]  = { name = "First Aid",      skillID = 129, secKey = "firstAid" },
-    [8]  = { name = "Enchanting",     skillID = 333 },
-    [9]  = { name = "Fishing",        skillID = 356, secKey = "fishing" },
-    [10] = { name = "Jewelcrafting",  skillID = 755 },
-    [11] = { name = "Inscription",   skillID = 773 },
+    [2]  = { name = "Tailoring", skillID = 197 },
+    [3]  = { name = "Engineering", skillID = 202 },
+    [4]  = { name = "Blacksmithing", skillID = 164 },
+    [5]  = { name = "Cooking", skillID = 185, secKey = "cooking" },
+    [6]  = { name = "Alchemy", skillID = 171 },
+    [7]  = { name = "First Aid", skillID = 129, secKey = "firstAid" },
+    [8]  = { name = "Enchanting", skillID = 333 },
+    [9]  = { name = "Fishing", skillID = 356, secKey = "fishing" },
+    [10] = { name = "Jewelcrafting", skillID = 755 },
+    [11] = { name = "Inscription", skillID = 773 },
 }
 
-local SKILL_ID_TO_NAME = {
+local SKILL_ID_TO_NAME               = {
     [165] = "Leatherworking",
     [197] = "Tailoring",
     [202] = "Engineering",
@@ -135,12 +137,12 @@ local function GetCanonicalRealmForChar(altData, guid)
 end
 
 -- ── Fast Caching Tables & Scratch Buffers ─────────────────────────────────────
-local isRecipeCache          = {}  -- [itemID] = boolean (immutable item class)
-local recipeReqCache         = {}  -- [itemID] = { prof = string, rank = number } (immutable per recipe)
-local recipeStatusCache      = {}  -- [itemID] = status string (session cache, invalidated on changes)
-local formattedNameCache     = {}  -- [key] = string (memoized class-colored alt names)
-local recipeOutputCache      = {}  -- [recipeID] = outputItemID (memoized output item ID)
-local cacheCounts            = {}
+local isRecipeCache      = {}     -- [itemID] = boolean (immutable item class)
+local recipeReqCache     = {}     -- [itemID] = { prof = string, rank = number } (immutable per recipe)
+local recipeStatusCache  = {}     -- [itemID] = status string (session cache, invalidated on changes)
+local formattedNameCache = {}     -- [key] = string (memoized class-colored alt names)
+local recipeOutputCache  = {}     -- [recipeID] = outputItemID (memoized output item ID)
+local cacheCounts        = {}
 
 local function EnsurePlayerContext()
     SanitizeRecipeDB()
@@ -199,11 +201,11 @@ local function CachePut(cacheTbl, key, val, maxEntries)
 end
 
 -- Pre-allocated scratch tables for zero-allocation tooltip rendering
-local scratchCrafterList     = {}
-local scratchKnownList       = {}
-local scratchKnownGUIDs      = {}
-local scratchCanLearnList    = {}
-local scratchLowSkillList    = {}
+local scratchCrafterList  = {}
+local scratchKnownList    = {}
+local scratchKnownGUIDs   = {}
+local scratchCanLearnList = {}
+local scratchLowSkillList = {}
 
 local function InvalidateRecipeStatusCache()
     wipe(recipeStatusCache)
@@ -427,7 +429,8 @@ local function GetColoredCharacterName(name, className, realm, altData, guid)
         displayName = name or "Unknown"
     end
 
-    local cacheKey = (guid or displayName) .. ":" .. displayName .. ":" .. (className or "") .. ":" .. (isCamelotNames and "" or (realm or ""))
+    local cacheKey = (guid or displayName) ..
+    ":" .. displayName .. ":" .. (className or "") .. ":" .. (isCamelotNames and "" or (realm or ""))
     local cached = formattedNameCache[cacheKey]
     if cached then
         return cached
@@ -449,9 +452,6 @@ local function GetColoredCharacterName(name, className, realm, altData, guid)
 end
 
 -- ── Tooltip Line Scanner (Universal fallback) ─────────────────────────────────
-local function GetOrCreateScanTooltip()
-    return sfui.common.get_scan_tooltip()
-end
 
 --- Scan tooltip lines and spellbook for an item link or item ID to check if active player knows it
 --- @param itemID number
@@ -507,17 +507,18 @@ local function CheckActivePlayerKnownStatus(itemID)
     end
 
     -- Method 2: Legacy Hidden Tooltip Scanner (Classic Era fallback)
-    local tip, tipName = GetOrCreateScanTooltip()
-    tip:SetHyperlink(itemLink)
-    local numLines = tip:NumLines()
-    if numLines and numLines > 0 then
-        for i = 1, numLines do
-            local fontString = _G[tipName .. "TextLeft" .. i]
-            local leftText = fontString and fontString:GetText()
-            if leftText and (leftText == ITEM_SPELL_KNOWN or leftText:find(ITEM_SPELL_KNOWN, 1, true)) then
-                return true, true
-            end
+    local hasLines = false
+    local isKnown = sfui.common.scan_tooltip_lines(function(tip)
+        tip:SetHyperlink(itemLink)
+    end, function(leftText)
+        hasLines = true
+        if leftText == ITEM_SPELL_KNOWN or leftText:find(ITEM_SPELL_KNOWN, 1, true) then
+            return true
         end
+    end)
+    if isKnown then
+        return true, true
+    elseif hasLines then
         return false, true
     end
 
@@ -680,17 +681,19 @@ local function CheckAltEligibility(altData, reqProf, reqRank, subclassID, explic
     if not altData then return false, false, nil end
 
     local profKey = subclassID and RECIPE_SUBCLASS_MAP[subclassID] and RECIPE_SUBCLASS_MAP[subclassID].secKey
-    local skillID = explicitSkillID or (subclassID and RECIPE_SUBCLASS_MAP[subclassID] and RECIPE_SUBCLASS_MAP[subclassID].skillID)
+    local skillID = explicitSkillID or
+    (subclassID and RECIPE_SUBCLASS_MAP[subclassID] and RECIPE_SUBCLASS_MAP[subclassID].skillID)
     if not reqProf and skillID and SKILL_ID_TO_NAME[skillID] then
         reqProf = SKILL_ID_TO_NAME[skillID]
     end
-    local subclassName = (subclassID and RECIPE_SUBCLASS_MAP[subclassID] and RECIPE_SUBCLASS_MAP[subclassID].name) or reqProf
+    local subclassName = (subclassID and RECIPE_SUBCLASS_MAP[subclassID] and RECIPE_SUBCLASS_MAP[subclassID].name) or
+    reqProf
 
     -- 1. Check altData.professions (Classic/Camelot & Standardized Retail)
     if altData.professions then
         local entry = (subclassName and altData.professions[subclassName]) or
-                      (reqProf and altData.professions[reqProf]) or
-                      (profKey and altData.professions[profKey])
+            (reqProf and altData.professions[reqProf]) or
+            (profKey and altData.professions[profKey])
 
         if not entry and skillID then
             for _, p in pairs(altData.professions) do
@@ -725,8 +728,8 @@ local function CheckAltEligibility(altData, reqProf, reqRank, subclassID, explic
             if type(pData) == "table" then
                 local pName = pData.name
                 if (pName and subclassName and pName:lower() == subclassName:lower()) or
-                   (pName and reqProf and pName:lower() == reqProf:lower()) or
-                   (skillID and sLine == skillID) then
+                    (pName and reqProf and pName:lower() == reqProf:lower()) or
+                    (skillID and sLine == skillID) then
                     local rank = pData.skill or 0
                     if not reqRank or rank >= reqRank then
                         return true, true, rank
@@ -814,8 +817,8 @@ local function GetRecipeStatus(itemID)
 
     -- 2. Check if any alt knows it
     local isKnownAlt = IsRecipeKnownByAnyAltInDB(itemID, myGUID)
-                    or (spellID and IsRecipeKnownByAnyAltInDB(spellID, myGUID))
-                    or false
+        or (spellID and IsRecipeKnownByAnyAltInDB(spellID, myGUID))
+        or false
     if not isKnownAlt and outputItemID and SfuiDB.crafts and type(SfuiDB.crafts[outputItemID]) == "table" then
         for guid, known in pairs(SfuiDB.crafts[outputItemID]) do
             if known and guid ~= myGUID and IsAltInCurrentScope(guid) then
@@ -1222,7 +1225,8 @@ function sfui.recipes.AddAltKnowledgeLines(tooltip, itemOrRecipe)
     -- Determine if itemID is an actual recipe scroll (Pattern, Recipe, Plans, Schematic)
     local isRecipeScroll = false
     if itemID then
-        isRecipeScroll = IsRecipe(itemID) or (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID] ~= nil)
+        isRecipeScroll = IsRecipe(itemID) or
+        (sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID] ~= nil)
     end
 
     -- If only itemID is given, perform O(1) lookup in pre-indexed sfui.recipes_camelot maps
@@ -1355,10 +1359,10 @@ function sfui.recipes.AddAltKnowledgeLines(tooltip, itemOrRecipe)
     -- 0. Check if active player knows it directly
     if myGUID then
         if (spellID and IsSpellKnownByActivePlayer(spellID))
-        or (recipeItemID and IsRecipeKnownInDB(recipeItemID, myGUID))
-        or (itemID and IsRecipeKnownInDB(itemID, myGUID))
-        or (spellID and IsRecipeKnownInDB(spellID, myGUID))
-        or (craftTarget and SfuiDB.crafts and SfuiDB.crafts[craftTarget] and SfuiDB.crafts[craftTarget][myGUID]) then
+            or (recipeItemID and IsRecipeKnownInDB(recipeItemID, myGUID))
+            or (itemID and IsRecipeKnownInDB(itemID, myGUID))
+            or (spellID and IsRecipeKnownInDB(spellID, myGUID))
+            or (craftTarget and SfuiDB.crafts and SfuiDB.crafts[craftTarget] and SfuiDB.crafts[craftTarget][myGUID]) then
             scratchKnownGUIDs[myGUID] = true
         elseif isRecipeScroll and itemID then
             local kNow, kReady = CheckActivePlayerKnownStatus(itemID)
@@ -1433,20 +1437,23 @@ function sfui.recipes.AddAltKnowledgeLines(tooltip, itemOrRecipe)
             local myData = SfuiDB.alts[myGUID]
             local hasProf, meetsRank, currentRank = CheckAltEligibility(myData, profName, minSkill, subclassID, skillID)
             if hasProf then
-                local formatted = GetColoredCharacterName(myData.name or myName, myData.class or myClass, myData.realm or myRealm, myData, myGUID)
+                local formatted = GetColoredCharacterName(myData.name or myName, myData.class or myClass,
+                    myData.realm or myRealm, myData, myGUID)
                 if meetsRank then
                     if showCanLearn then
                         table.insert(scratchCanLearnList, formatted)
                     end
                 elseif showNeedsSkill then
-                    local lowFormatted = string.format("%s |cff888888(%d/%d)|r", formatted, currentRank or 0, minSkill or 0)
+                    local lowFormatted = string.format("%s |cff888888(%d/%d)|r", formatted, currentRank or 0,
+                        minSkill or 0)
                     table.insert(scratchLowSkillList, lowFormatted)
                 end
             end
         end
         for guid, altData in pairs(SfuiDB.alts) do
             if guid ~= myGUID and not scratchKnownGUIDs[guid] and IsAltInCurrentScope(guid, altData) then
-                local hasProf, meetsRank, currentRank = CheckAltEligibility(altData, profName, minSkill, subclassID, skillID)
+                local hasProf, meetsRank, currentRank = CheckAltEligibility(altData, profName, minSkill, subclassID,
+                    skillID)
                 if hasProf then
                     local formatted = GetColoredCharacterName(altData.name, altData.class, altData.realm, altData, guid)
                     if meetsRank then
@@ -1454,7 +1461,8 @@ function sfui.recipes.AddAltKnowledgeLines(tooltip, itemOrRecipe)
                             table.insert(scratchCanLearnList, formatted)
                         end
                     elseif showNeedsSkill then
-                        local lowFormatted = string.format("%s |cff888888(%d/%d)|r", formatted, currentRank or 0, minSkill or 0)
+                        local lowFormatted = string.format("%s |cff888888(%d/%d)|r", formatted, currentRank or 0,
+                            minSkill or 0)
                         table.insert(scratchLowSkillList, lowFormatted)
                     end
                 end
@@ -1514,7 +1522,8 @@ local function RenderAltInventorySummary(tooltip, itemID)
     for i = 1, math.min(count, maxAlts) do
         local entry = summary.alts[i]
         if entry.bank and entry.bank > 0 and entry.bags and entry.bags > 0 then
-            _altInvScratch[#_altInvScratch + 1] = string.format("%s |cffaaaaaa(%d+%db)|r", entry.coloredName, entry.bags, entry.bank)
+            _altInvScratch[#_altInvScratch + 1] = string.format("%s |cffaaaaaa(%d+%db)|r", entry.coloredName, entry.bags,
+                entry.bank)
         elseif entry.bank and entry.bank > 0 then
             _altInvScratch[#_altInvScratch + 1] = string.format("%s |cffaaaaaa(%db)|r", entry.coloredName, entry.bank)
         else
@@ -1525,7 +1534,9 @@ local function RenderAltInventorySummary(tooltip, itemID)
     if count > maxAlts then
         line = string.format("%s, |cffaaaaaa+%d more|r", line, count - maxAlts)
     end
-    tooltip:AddLine(string.format("|cff88ccffalt bags:|r %s |cff888888(total: %d)|r", line, summary.totalAlts or summary.total or 0), 1, 1, 1, true)
+    tooltip:AddLine(
+    string.format("|cff88ccffalt bags:|r %s |cff888888(total: %d)|r", line, summary.totalAlts or summary.total or 0), 1,
+        1, 1, true)
 end
 
 local function SetItemTooltip(tooltip, ctxOrData)
@@ -1722,7 +1733,8 @@ function sfui.recipes.FindBestAltForRecipe(itemID)
 
     local subclassID = C_Item_GetItemInfoInstant and select(7, C_Item_GetItemInfoInstant(itemID))
     local spellID = sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID]
-    local r = spellID and sfui.recipes_camelot and sfui.recipes_camelot.recipes and sfui.recipes_camelot.recipes[spellID]
+    local r = spellID and sfui.recipes_camelot and sfui.recipes_camelot.recipes and sfui.recipes_camelot.recipes
+    [spellID]
     local skillID = r and r.skillID
     local minSkill = r and (r.minSkill or (r.colors and r.colors[1]))
     local outputItemID = r and r.output

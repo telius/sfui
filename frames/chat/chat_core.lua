@@ -17,42 +17,35 @@ local type = _G.type
 local math_max = math.max
 local math_min = math.min
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
-local unpack_color = (sfui.colors and sfui.colors.unpack_color)
-    or function(c, dr, dg, db, da)
-        if not c then return dr or 1, dg or 1, db or 1, da or 1 end
-        return c[1] or c.r or dr or 1, c[2] or c.g or dg or 1, c[3] or c.b or db or 1, c[4] or c.a or da or 1
-    end
-local rgb_to_hex = (sfui.colors and sfui.colors.rgb_to_hex)
-    or function(r, g, b)
-        return string.format("%02x%02x%02x", math.floor((r or 1) * 255 + 0.5), math.floor((g or 1) * 255 + 0.5), math.floor((b or 1) * 255 + 0.5))
-    end
+local issecretvalue = sfui.safety.issecretvalue
+local unpack_color = sfui.colors.unpack_color
+local rgb_to_hex = sfui.colors.rgb_to_hex
 
 chat.issecretvalue = issecretvalue
 
 local DEFAULTS = {
     bg_alpha            = 0.0,
     border_alpha        = 0.0,
-    use_theme           = true,       -- native sfui.theme chrome (disable for neutral flat dark chrome)
-    font_override       = false,      -- non-intrusive default: preserve Blizzard font until enabled
+    use_theme           = true,  -- native sfui.theme chrome (disable for neutral flat dark chrome)
+    font_override       = false, -- non-intrusive default: preserve Blizzard font until enabled
     font_size           = 13,
     combatlog_font_size = 14,
-    font_outline        = "OUTLINE",  -- "", "OUTLINE", "THICKOUTLINE", "MONOCHROMEOUTLINE"
-    frame_font_sizes    = nil,        -- optional per-window sizes set via Blizzard tab menu or slider ({ [id] = size } / { ["*"] = size })
-    editbox_pos         = "bottom",   -- "bottom" | "top"
-    ghost_tabs          = true,       -- clean flat ghost tabs over GeneralDockManager
-    tab_autofade        = true,       -- fade chat tabs when not hovered, typing, or alerting
-    custom_scrollbar    = true,       -- slim 3px flat thumb (hidden while at bottom)
-    url_links           = true,       -- clickable URL copy links
-    hover_tooltips      = true,       -- item/spell/quest hyperlink hover tooltips
-    copy_button         = "hover",    -- "hover" | "always" | "hidden"
-    copy_keep_colors    = false,      -- plain text by default in copy popup
-    idle_fade           = false,      -- opt-in idle chrome fade
-    idle_fade_delay     = 15,         -- seconds of inactivity before fading chrome
-    idle_fade_alpha     = 0.0,        -- faded chrome alpha (0.0 - 0.5)
-    width               = 0,          -- 0 = Blizzard native width
-    height              = 0,          -- 0 = Blizzard native height
-    position            = nil,        -- nil = Blizzard native position until moved via sfui.movers
+    font_outline        = "OUTLINE", -- "", "OUTLINE", "THICKOUTLINE", "MONOCHROMEOUTLINE"
+    frame_font_sizes    = nil,       -- optional per-window sizes set via Blizzard tab menu or slider ({ [id] = size } / { ["*"] = size })
+    editbox_pos         = "bottom",  -- "bottom" | "top"
+    ghost_tabs          = true,      -- clean flat ghost tabs over GeneralDockManager
+    tab_autofade        = true,      -- fade chat tabs when not hovered, typing, or alerting
+    custom_scrollbar    = true,      -- slim 3px flat thumb (hidden while at bottom)
+    url_links           = true,      -- clickable URL copy links
+    hover_tooltips      = true,      -- item/spell/quest hyperlink hover tooltips
+    copy_button         = "hover",   -- "hover" | "always" | "hidden"
+    copy_keep_colors    = false,     -- plain text by default in copy popup
+    idle_fade           = false,     -- opt-in idle chrome fade
+    idle_fade_delay     = 15,        -- seconds of inactivity before fading chrome
+    idle_fade_alpha     = 0.0,       -- faded chrome alpha (0.0 - 0.5)
+    width               = 0,         -- 0 = Blizzard native width
+    height              = 0,         -- 0 = Blizzard native height
+    position            = nil,       -- nil = Blizzard native position until moved via sfui.movers
 }
 chat.DEFAULTS = DEFAULTS
 
@@ -74,15 +67,15 @@ end
 chat.PAD = { l = 8, r = 8, t = 6, b = 8 }
 
 chat.POINT_FRAC = {
-    BOTTOMLEFT  = { 0,   0 },
+    BOTTOMLEFT  = { 0, 0 },
     BOTTOM      = { 0.5, 0 },
-    BOTTOMRIGHT = { 1,   0 },
-    LEFT        = { 0,   0.5 },
+    BOTTOMRIGHT = { 1, 0 },
+    LEFT        = { 0, 0.5 },
     CENTER      = { 0.5, 0.5 },
-    RIGHT       = { 1,   0.5 },
-    TOPLEFT     = { 0,   1 },
+    RIGHT       = { 1, 0.5 },
+    TOPLEFT     = { 0, 1 },
     TOP         = { 0.5, 1 },
-    TOPRIGHT    = { 1,   1 },
+    TOPRIGHT    = { 1, 1 },
 }
 
 -- Raw C region methods bypass EditMode ChatFrame1 anchor Lua overrides cleanly.
@@ -259,7 +252,8 @@ local function onGlobalMouseUp()
     local dockList = dock and dock.DOCKED_CHAT_FRAMES
     local count = type(dockList) == "table" and #dockList or 0
     local sel = chat.GetActiveChatFrame()
-    local emShown = (_G.EditModeManagerFrame and _G.EditModeManagerFrame.IsShown and _G.EditModeManagerFrame:IsShown()) and true or false
+    local emShown = (_G.EditModeManagerFrame and _G.EditModeManagerFrame.IsShown and _G.EditModeManagerFrame:IsShown()) and
+    true or false
     if count ~= lastDockCount or sel ~= lastSelectedCF or emShown ~= lastEditModeShown then
         lastDockCount = count
         lastSelectedCF = sel

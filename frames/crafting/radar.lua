@@ -15,41 +15,40 @@ sfui.crafting = sfui.crafting or {}
 
 if sfui.isRetail then return end
 
-local _G                 = _G
-local pairs              = _G.pairs
-local ipairs             = _G.ipairs
-local type               = _G.type
-local tonumber           = _G.tonumber
-local tostring           = _G.tostring
-local wipe               = _G.wipe
-local table_sort         = table.sort
-local table_concat       = table.concat
-local math_floor         = math.floor
-local math_min           = math.min
-local math_max           = math.max
-local math_huge          = math.huge
-local string_format      = string.format
+local _G                = _G
+local pairs             = _G.pairs
+local ipairs            = _G.ipairs
+local type              = _G.type
+local tonumber          = _G.tonumber
+local tostring          = _G.tostring
+local wipe              = sfui.safety.wipe
+local table_sort        = table.sort
+local table_concat      = table.concat
+local math_floor        = math.floor
+local math_min          = math.min
+local math_max          = math.max
+local math_huge         = math.huge
+local string_format     = string.format
 
-local common             = sfui.common or {}
-local theme              = sfui.theme or {}
-local issecretvalue      = common.issecretvalue or function() return false end
-local set_square_coords  = (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local common            = sfui.common or {}
+local theme             = sfui.theme or {}
+local issecretvalue     = sfui.safety.issecretvalue
+local set_square_coords = sfui.widgets.set_square_icon_coords
 
-local C                  = sfui.crafting
-local P                  = C.prices
-local E                  = C.engine
-local R                  = {}
-C.radar                  = R
+local C                 = sfui.crafting
+local P                 = C.prices
+local E                 = C.engine
+local R                 = {}
+C.radar                 = R
 
-local FRAME_W            = 790
-local FRAME_H            = 510
-local ROW_H              = 26
-local ROW_PAD            = 2
-local VISIBLE_ROWS       = 13
-local SLICE_BUDGET_MS    = 4.0
+local FRAME_W           = 790
+local FRAME_H           = 510
+local ROW_H             = 26
+local ROW_PAD           = 2
+local VISIBLE_ROWS      = 13
+local SLICE_BUDGET_MS   = 4.0
 
-local PROF_DEFS          = {
+local PROF_DEFS         = {
     { skillID = nil, label = "all",            short = "all" },
     { skillID = 171, label = "alchemy",        short = "alch" },
     { skillID = 164, label = "blacksmithing",  short = "bs" },
@@ -61,43 +60,43 @@ local PROF_DEFS          = {
     { skillID = 129, label = "first aid",      short = "first aid" },
 }
 
-local DEFAULT_SORT_ASC   = { name = true, crafter = true }
+local DEFAULT_SORT_ASC  = { name = true, crafter = true }
 
-local state              = {
-    frame             = nil,
-    hostFrame         = nil,
-    isMounted         = false,
-    visibleRows       = VISIBLE_ROWS,
-    listContainer     = nil,
-    profBar           = nil,
-    searchBox         = nil,
-    clearSearchBtn    = nil,
-    resetBtn          = nil,
-    marginSortBtn     = nil,
-    scrollFrame       = nil,
-    rows              = {},
-    profButtons       = {},
-    profCounts        = {},
-    profProfitCounts  = {},
-    colHeaders        = {},
-    selectedSkillID   = nil,
-    searchText        = "",
-    profitableOnly    = true,
-    craftableOnly     = false,
-    hideRawBetter     = false,
-    vendorBasis       = false,
-    sortMode          = "profit",
-    sortAsc           = false,
-    records           = {}, -- all scanned records
-    filtered          = {}, -- displayed filtered & sorted entries
-    filteredPool      = {}, -- pooled entry tables to avoid GC churn
-    profitableCount   = 0,
-    craftableCount    = 0,
-    scanActive        = false,
-    scanToken         = 0,
-    dirty             = true,
-    altBags           = {}, -- [itemID] = count across other same-ruleset alts
-    ownedCache        = {}, -- [itemID] = total count (altBags + player bags/bank)
+local state             = {
+    frame            = nil,
+    hostFrame        = nil,
+    isMounted        = false,
+    visibleRows      = VISIBLE_ROWS,
+    listContainer    = nil,
+    profBar          = nil,
+    searchBox        = nil,
+    clearSearchBtn   = nil,
+    resetBtn         = nil,
+    marginSortBtn    = nil,
+    scrollFrame      = nil,
+    rows             = {},
+    profButtons      = {},
+    profCounts       = {},
+    profProfitCounts = {},
+    colHeaders       = {},
+    selectedSkillID  = nil,
+    searchText       = "",
+    profitableOnly   = true,
+    craftableOnly    = false,
+    hideRawBetter    = false,
+    vendorBasis      = false,
+    sortMode         = "profit",
+    sortAsc          = false,
+    records          = {},  -- all scanned records
+    filtered         = {},  -- displayed filtered & sorted entries
+    filteredPool     = {},  -- pooled entry tables to avoid GC churn
+    profitableCount  = 0,
+    craftableCount   = 0,
+    scanActive       = false,
+    scanToken        = 0,
+    dirty            = true,
+    altBags          = {},  -- [itemID] = count across other same-ruleset alts
+    ownedCache       = {},  -- [itemID] = total count (altBags + player bags/bank)
 }
 
 local function IsPanelVisible()
@@ -253,7 +252,8 @@ local function EvaluateEntry(entry)
 
     local craftable = ComputeCraftableCount(eco)
     local crafterSortKey = entry.hasMe and " you"
-        or ((entry.crafters and entry.crafters[1] and entry.crafters[1].crafterName and entry.crafters[1].crafterName:lower()) or "~")
+        or
+        ((entry.crafters and entry.crafters[1] and entry.crafters[1].crafterName and entry.crafters[1].crafterName:lower()) or "~")
     return {
         recipeID       = entry.recipeID,
         skillID        = entry.skillID,
@@ -719,7 +719,8 @@ local function RenderRows()
             f.emptyText:SetText("no learned recipes found\nopen your professions once to scan")
             f.emptyText:Show()
         elseif num == 0 then
-            f.emptyText:SetText(string_format("0 of %d recipes match current filters\nclick reset or adjust filters above", #state.records))
+            f.emptyText:SetText(string_format(
+            "0 of %d recipes match current filters\nclick reset or adjust filters above", #state.records))
             f.emptyText:Show()
         else
             f.emptyText:Hide()
@@ -938,10 +939,13 @@ local function OnRowEnter(row)
             .. string_format(" |cff777788[%s %s]|r", eco.source or "?", C.FormatAge(eco.age)), 0.75, 0.75, 0.8, 1, 1, 1)
     end
     if item.net ~= nil then
-        tt:AddDoubleLine("net profit:", C.FormatProfitTag(item.net, item.margin, rec.isOutlier, "both"), 0.75, 0.75, 0.8, 1, 1, 1)
+        tt:AddDoubleLine("net profit:", C.FormatProfitTag(item.net, item.margin, rec.isOutlier, "both"), 0.75, 0.75, 0.8,
+            1, 1, 1)
     end
     if rec.sellRawBetter and eco and eco.rawMatsAHValue then
-        tt:AddLine(string_format("|cffffaa33raw mats resell %s (beats crafting)|r", C.FormatMoneyCompact(eco.rawMatsAHValue)), 1, 0.7, 0.25)
+        tt:AddLine(
+        string_format("|cffffaa33raw mats resell %s (beats crafting)|r", C.FormatMoneyCompact(eco.rawMatsAHValue)), 1,
+            0.7, 0.25)
     end
     if rec.isOutlier and eco and eco.outlierNote then
         tt:AddLine("|cffffaa33! outlier: " .. eco.outlierNote .. "|r", 1, 0.7, 0.25)
@@ -973,12 +977,13 @@ local function CreateRow(parent, idx)
     ahBtn:SetPoint("RIGHT", row, "RIGHT", -5, 0)
     row.ahBtn = ahBtn
 
-    local pinBtn = CreateFilterPill(row, "pin", 38, 18, "pin recipe", "track or unpin this recipe on your screen.", function()
-        if row._item and sfui.recipes and sfui.recipes.TogglePinRecipe then
-            sfui.recipes.TogglePinRecipe(row._item.rec.recipeID)
-            RenderRows()
-        end
-    end)
+    local pinBtn = CreateFilterPill(row, "pin", 38, 18, "pin recipe", "track or unpin this recipe on your screen.",
+        function()
+            if row._item and sfui.recipes and sfui.recipes.TogglePinRecipe then
+                sfui.recipes.TogglePinRecipe(row._item.rec.recipeID)
+                RenderRows()
+            end
+        end)
     pinBtn:SetPoint("RIGHT", ahBtn, "LEFT", -4, 0)
     row.pinBtn = pinBtn
 

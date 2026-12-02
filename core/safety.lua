@@ -1077,6 +1077,12 @@ function sfui.safety.is_server_realm_name(name)
 end
 sfui.common.is_server_realm_name = sfui.safety.is_server_realm_name
 
+--- Returns true when a value is non-nil and not a secret value.
+function sfui.safety.is_public_value(val)
+    return val ~= nil and not issecretvalue(val)
+end
+sfui.common.is_public_value = sfui.safety.is_public_value
+
 --- Secret-safe lowercase string coercer.
 function sfui.safety.safe_lower(val, fallback)
     if val == nil or issecretvalue(val) or type(val) ~= "string" then

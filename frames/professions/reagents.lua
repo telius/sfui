@@ -28,45 +28,45 @@ sfui.recipes = sfui.recipes or {}
 
 if sfui.isRetail then return end
 
-local _G             = _G
-local pairs          = _G.pairs
-local ipairs         = _G.ipairs
-local type           = _G.type
-local tonumber       = _G.tonumber
-local tostring       = _G.tostring
-local wipe           = _G.wipe
-local string_format  = string.format
-local table_sort     = table.sort
-local math_min       = math.min
-local UnitGUID       = _G.UnitGUID
-local IsShiftKeyDown = _G.IsShiftKeyDown
+local _G                = _G
+local pairs             = _G.pairs
+local ipairs            = _G.ipairs
+local type              = _G.type
+local tonumber          = _G.tonumber
+local tostring          = _G.tostring
+local wipe              = _G.wipe
+local string_format     = string.format
+local table_sort        = table.sort
+local math_min          = math.min
+local UnitGUID          = _G.UnitGUID
+local IsShiftKeyDown    = _G.IsShiftKeyDown
 
-local DEFAULT_MAX_LINES = 4   -- recipe rows per profession (collapsed)
-local SHIFT_MAX_LINES   = 30  -- recipe rows per profession (shift held)
-local MAX_ROW_NAMES     = 2   -- character names on a single recipe row
-local MAX_HEADER_NAMES  = 3   -- character names on a profession header
+local DEFAULT_MAX_LINES = 4  -- recipe rows per profession (collapsed)
+local SHIFT_MAX_LINES   = 30 -- recipe rows per profession (shift held)
+local MAX_ROW_NAMES     = 2  -- character names on a single recipe row
+local MAX_HEADER_NAMES  = 3  -- character names on a profession header
 local ICON_FMT          = "|T%s:14:14:0:0:64:64:5:59:5:59|t"
 local FALLBACK_ICON     = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 -- trade skill difficulty colors (orange, yellow, green, gray)
-local DIFFICULTY_HEX = {
+local DIFFICULTY_HEX    = {
     [0] = "ff8040",
     [1] = "ffff00",
     [2] = "40bf40",
     [3] = "808080",
 }
-local HEX_UNKNOWN = "9d9d9d"
-local HEX_DIM     = "888888"
+local HEX_UNKNOWN       = "9d9d9d"
+local HEX_DIM           = "888888"
 
 local STATE_KNOWN       = 1
 local STATE_LEARNABLE   = 2
 local STATE_NEEDS_SKILL = 3
 
-local R = {}
-sfui.recipes.reagents = R
+local R                 = {}
+sfui.recipes.reagents   = R
 
 -- ── 1. Reverse Reagent Index (lazy) ───────────────────────────────────────────
-local reagentIndex = nil -- [itemID] = { spellID, ... }
+local reagentIndex      = nil -- [itemID] = { spellID, ... }
 
 local function BuildReagentIndex()
     reagentIndex = {}
@@ -147,7 +147,8 @@ local function BuildRoster()
     local myGUID = UnitGUID and UnitGUID("player")
     local includeAlts = not (SfuiDB and SfuiDB.recipesReagentShowAlts == false)
     for guid, alt in pairs(alts) do
-        local sameRuleset = (guid == myGUID) or not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
+        local sameRuleset = (guid == myGUID) or not (sfui.alts and sfui.alts.IsSameRuleset) or
+        sfui.alts.IsSameRuleset(alt, guid)
         if type(alt) == "table" and alt.professions and sameRuleset and (guid == myGUID or (includeAlts and not alt.isHidden)) then
             for skillID in pairs(bySkill) do
                 local hasProf, _, rank = checkAlt(alt, nil, nil, nil, skillID)
@@ -296,7 +297,8 @@ local function BuildLines(itemID, expanded)
                 end
             end
 
-            entry.state = (#entry.known > 0 and STATE_KNOWN) or (#entry.learn > 0 and STATE_LEARNABLE) or STATE_NEEDS_SKILL
+            entry.state = (#entry.known > 0 and STATE_KNOWN) or (#entry.learn > 0 and STATE_LEARNABLE) or
+            STATE_NEEDS_SKILL
             entry.diff = GetDifficulty(r.colors, bestRank) or 4
 
             if useProfit and (entry.state == STATE_KNOWN or entry.state == STATE_LEARNABLE) then
@@ -355,7 +357,8 @@ local function BuildLines(itemID, expanded)
             holderNames[i] = string_format("%s |cff%s%d|r", h.label, HEX_DIM, h.rank)
         end
         lines[#lines + 1] = {
-            string_format("%s |cffffd100%s|r |cff%s%d/%d|r", string_format(ICON_FMT, g.meta.icon), g.meta.name, HEX_DIM, g.knownCount, #g.entries),
+            string_format("%s |cffffd100%s|r |cff%s%d/%d|r", string_format(ICON_FMT, g.meta.icon), g.meta.name, HEX_DIM,
+                g.knownCount, #g.entries),
             JoinNames(holderNames, MAX_HEADER_NAMES),
         }
 
@@ -392,11 +395,14 @@ local function BuildLines(itemID, expanded)
             lines[#lines + 1] = { string_format("|cff%sraw ah price beats known crafts|r", HEX_DIM), "" }
         end
     end
-    local isFishSpecies = sfui.fishing_data and sfui.fishing_data.GetAllSpecies and sfui.fishing_data.GetAllSpecies()[itemID] ~= nil
+    local isFishSpecies = sfui.fishing_data and sfui.fishing_data.GetAllSpecies and
+    sfui.fishing_data.GetAllSpecies()[itemID] ~= nil
     local db = sfui.recipes_camelot
-    local hasKnownRecipeObj = db and ((db.items and db.items[itemID]) or (db.outputs and db.outputs[itemID]) or (db.recipes and db.recipes[itemID]))
+    local hasKnownRecipeObj = db and
+        ((db.items and db.items[itemID]) or (db.outputs and db.outputs[itemID]) or (db.recipes and db.recipes[itemID]))
         or (sfui.recipes and sfui.recipes.HasLiveVendorItem and sfui.recipes.HasLiveVendorItem(itemID))
-    local hasRecipeSource = hasKnownRecipeObj and sfui.recipes and sfui.recipes.GetSource and sfui.recipes.GetSource(itemID)
+    local hasRecipeSource = hasKnownRecipeObj and sfui.recipes and sfui.recipes.GetSource and
+    sfui.recipes.GetSource(itemID)
     if not isFishSpecies and not (hasRecipeSource and hasRecipeSource.sources and #hasRecipeSource.sources > 0) then
         lines[#lines + 1] = { "|cff80c0ffctrl-click to open recipe browser|r", "" }
     end
@@ -411,6 +417,7 @@ function R.InvalidateCache()
     wipe(lineCache)
     roster = nil
 end
+
 sfui.recipes.InvalidateReagentCache = R.InvalidateCache
 
 --- Append the "used in" reagent section to an item tooltip

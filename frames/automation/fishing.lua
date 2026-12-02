@@ -1,5 +1,5 @@
-sfui                                = sfui or {}
-sfui.fishing                        = sfui.fishing or {}
+sfui                          = sfui or {}
+sfui.fishing                  = sfui.fishing or {}
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/automation/fishing.lua
@@ -10,25 +10,25 @@ sfui.fishing                        = sfui.fishing or {}
 -- ══════════════════════════════════════════════════════════════════════════════
 
 -- Localize frequently-called globals for execution performance
-local CreateFrame                   = _G.CreateFrame
-local InCombatLockdown              = _G.InCombatLockdown
-local SetOverrideBinding            = _G.SetOverrideBinding
-local SetOverrideBindingSpell       = _G.SetOverrideBindingSpell
-local ClearOverrideBindings         = _G.ClearOverrideBindings
-local SetBinding                    = _G.SetBinding
-local SaveBindings                  = _G.SaveBindings
-local GetCurrentBindingSet          = _G.GetCurrentBindingSet
-local C_KeyBindings                 = _G.C_KeyBindings
-local GetBindingKey                 = _G.GetBindingKey
-local GetTime                       = _G.GetTime
-local tostring                      = _G.tostring
-local GetNumLootItems               = _G.GetNumLootItems
-local LootSlot                      = _G.LootSlot
-local GetProfessions                = _G.GetProfessions
-local GetProfessionInfo             = _G.GetProfessionInfo
-local C_SpellBook                   = _G.C_SpellBook
-local ipairs, pairs                 = _G.ipairs, _G.pairs
-local wipe                          = (sfui.common and sfui.common.wipe) or _G.wipe or table.wipe
+local CreateFrame             = _G.CreateFrame
+local InCombatLockdown        = _G.InCombatLockdown
+local SetOverrideBinding      = _G.SetOverrideBinding
+local SetOverrideBindingSpell = _G.SetOverrideBindingSpell
+local ClearOverrideBindings   = _G.ClearOverrideBindings
+local SetBinding              = _G.SetBinding
+local SaveBindings            = _G.SaveBindings
+local GetCurrentBindingSet    = _G.GetCurrentBindingSet
+local C_KeyBindings           = _G.C_KeyBindings
+local GetBindingKey           = _G.GetBindingKey
+local GetTime                 = _G.GetTime
+local tostring                = _G.tostring
+local GetNumLootItems         = _G.GetNumLootItems
+local LootSlot                = _G.LootSlot
+local GetProfessions          = _G.GetProfessions
+local GetProfessionInfo       = _G.GetProfessionInfo
+local C_SpellBook             = _G.C_SpellBook
+local ipairs, pairs           = _G.ipairs, _G.pairs
+local wipe                    = (sfui.common and sfui.common.wipe) or _G.wipe or table.wipe
 
 local function EquipItemByName(itemInfo, slotID)
     if not itemInfo then return end
@@ -48,11 +48,11 @@ local function EquipItemByName(itemInfo, slotID)
 end
 
 -- Global keybind identifiers
-_G["BINDING_NAME_SFUI_FISHING"]     = "cast & catch fishing"
+_G["BINDING_NAME_SFUI_FISHING"] = "cast & catch fishing"
 
-local SECURE_BUTTON_NAME            = "SfuiFishingButton"
+local SECURE_BUTTON_NAME        = "SfuiFishingButton"
 
-local FishingIDs                    = {
+local FishingIDs                = {
     [131474]  = true, -- Live/MoP base fishing
     [131490]  = true, -- MoP+ with pole equipped
     [131476]  = true, -- Live/MoP without pole equipped
@@ -74,7 +74,7 @@ local FishingIDs                    = {
     [1224771] = true, -- Void Fishing
 }
 
-local SoundCVars                    = {
+local SoundCVars                = {
     "Sound_MasterVolume",
     "Sound_SFXVolume",
     "Sound_EnableAmbience",
@@ -84,7 +84,7 @@ local SoundCVars                    = {
     "Sound_EnableSFX",
 }
 
-local SoftTargetCVars               = {
+local SoftTargetCVars           = {
     "SoftTargetInteract",
     "SoftTargetInteractArc",
     "SoftTargetInteractRange",
@@ -100,7 +100,7 @@ local SoftTargetCVars               = {
 }
 
 -- Module State
-local _state                        = {
+local _state                    = {
     secureButton = nil,
     isFishing = false,
     wasFishing = false,
@@ -119,7 +119,7 @@ local _state                        = {
 }
 
 -- Register module defaults with sfui.db
-local defaults                      = {
+local defaults                  = {
     enabled            = true,
     autoLoot           = true,
     enhanceSounds      = true,
@@ -181,9 +181,11 @@ local function find_fishing_spell_in_spellbook()
     if C_SpellBook and C_SpellBook.GetSpellBookItemType and C_SpellBook.GetSpellBookItemName then
         local maxSpells = 200
         for slot = 1, maxSpells do
-            local itemType, actionID, spellID = C_SpellBook.GetSpellBookItemType(slot, Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 1)
+            local itemType, actionID, spellID = C_SpellBook.GetSpellBookItemType(slot,
+                Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 1)
             if not itemType then break end
-            local name = C_SpellBook.GetSpellBookItemName(slot, Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 1)
+            local name = C_SpellBook.GetSpellBookItemName(slot,
+                Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 1)
             if name and (name == "Fishing" or name:lower():find("fishing")) then
                 return spellID or actionID
             end
@@ -222,7 +224,8 @@ local function get_known_fishing_id(forceRefresh)
             local pName, _, _, _, numSpells, spellOffset = GetProfessionInfo(fishIdx)
             if numSpells and numSpells >= 1 and spellOffset then
                 if C_SpellBook and C_SpellBook.GetSpellBookItemType then
-                    local _, actionID, spellID = C_SpellBook.GetSpellBookItemType(spellOffset + 1, Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 1)
+                    local _, actionID, spellID = C_SpellBook.GetSpellBookItemType(spellOffset + 1,
+                        Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 1)
                     local id = spellID or actionID
                     if id and id > 0 then
                         cachedFishingID = id
@@ -476,7 +479,8 @@ end
 
 local function resolve_angler_meta(guid, cData)
     local alt = (SfuiDB and SfuiDB.alts and SfuiDB.alts[guid]) or nil
-    local altDisp = alt and ((sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt.name) or nil
+    local altDisp = alt and
+    ((sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt.name) or nil
     local rawName = (not sfui.isRetail and altDisp and altDisp:find(" ", 1, true) and altDisp)
         or (cData and cData.name)
         or altDisp
@@ -484,7 +488,8 @@ local function resolve_angler_meta(guid, cData)
     local shortName = sfui.common.short_name(rawName):lower()
 
     local classToken = (cData and cData.class) or (alt and alt.class)
-    local coloredName = (sfui.common and sfui.common.class_color_name and sfui.common.class_color_name(shortName, classToken)) or shortName
+    local coloredName = (sfui.common and sfui.common.class_color_name and sfui.common.class_color_name(shortName, classToken)) or
+    shortName
 
     local myGUID = _G.UnitGUID and _G.UnitGUID("player")
     local myAcctID = (SfuiDB and SfuiDB.sync and SfuiDB.sync.accountID) or ""
@@ -531,7 +536,8 @@ function sfui.fishing.GetSpeciesCharBreakdown(itemID)
     local myGUID = _G.UnitGUID and _G.UnitGUID("player")
     local chars = SfuiDB and SfuiDB.fishing and SfuiDB.fishing.chars
     local savedSp = SfuiDB and SfuiDB.fishing and SfuiDB.fishing.species and SfuiDB.fishing.species[itemID]
-    local fallbackTotal = (savedSp and savedSp.n) or (SfuiDB and SfuiDB.fishing and SfuiDB.fishing.catches and SfuiDB.fishing.catches[itemID]) or 0
+    local fallbackTotal = (savedSp and savedSp.n) or
+    (SfuiDB and SfuiDB.fishing and SfuiDB.fishing.catches and SfuiDB.fishing.catches[itemID]) or 0
 
     if type(chars) ~= "table" or next(chars) == nil then
         return fallbackTotal, fallbackTotal, {}
@@ -557,7 +563,8 @@ function sfui.fishing.GetSpeciesCharBreakdown(itemID)
                 if myGUID and guid == myGUID then
                     myCount = cnt
                 end
-                local shortName, coloredName, acctLabel, isRemoteAccount, isSelf, accountTag = resolve_angler_meta(guid, cData)
+                local shortName, coloredName, acctLabel, isRemoteAccount, isSelf, accountTag = resolve_angler_meta(guid,
+                    cData)
                 anglers[#anglers + 1] = {
                     guid            = guid,
                     name            = shortName,
@@ -657,7 +664,8 @@ function sfui.fishing.GetSyncedAnglers()
 
             local skill = tonumber(cData.skill) or 0
             local maxSkill = tonumber(cData.maxSkill) or 0
-            local shortName, coloredName, acctLabel, isRemoteAccount, isSelf, accountTag = resolve_angler_meta(guid, cData)
+            local shortName, coloredName, acctLabel, isRemoteAccount, isSelf, accountTag = resolve_angler_meta(guid,
+                cData)
             if isSelf then
                 local r, mr = get_fishing_skill()
                 if r and r > 0 then
@@ -703,7 +711,8 @@ function sfui.fishing.RebuildAggregates(forceResetRecords)
     if type(SfuiDB.fishing.chars) == "table" and type(SfuiDB.alts) == "table" and next(SfuiDB.alts) ~= nil then
         local myGUID = _G.UnitGUID and _G.UnitGUID("player")
         local bcs = _G.Blizzard_Console_SavedVars
-        local msFishing = type(bcs) == "table" and type(bcs.sfui_sync) == "table" and type(bcs.sfui_sync.fishing_chars) == "table" and bcs.sfui_sync.fishing_chars or nil
+        local msFishing = type(bcs) == "table" and type(bcs.sfui_sync) == "table" and
+        type(bcs.sfui_sync.fishing_chars) == "table" and bcs.sfui_sync.fishing_chars or nil
         for guid in pairs(SfuiDB.fishing.chars) do
             if guid ~= myGUID and not SfuiDB.alts[guid] then
                 SfuiDB.fishing.chars[guid] = nil
@@ -939,7 +948,6 @@ function sfui.fishing.RecordGetaway(mapID)
         sfui.events.SendMessage("SFUI_FISHING_GETAWAY_RECORDED", mapID)
     end
 end
-
 
 -- ─── Deferred Execution for Combat Safety ────────────────────────────────────
 
@@ -1966,33 +1974,33 @@ _G["SFUI_FISHING_RUN"] = sfui.fishing.RunKeybind
 
 local _fishDebug = {}
 function sfui.fishing_debug_info()
-    local hud = sfui.fishing.hud
-    local atlas = sfui.fishing.atlas
-    local s = sfui.fishing.session
-    _fishDebug.enabled         = get_setting("enabled", true)
-    _fishDebug.hasSkill        = get_known_fishing_id() ~= nil
-    _fishDebug.knownSpellID    = get_known_fishing_id()
-    _fishDebug.boundKeys       = get_all_bound_keys()
-    _fishDebug.autoLoot        = get_setting("autoLoot", true)
-    _fishDebug.enhanceSounds   = get_setting("enhanceSounds", true)
-    _fishDebug.softTarget      = get_setting("softTarget", true)
-    _fishDebug.isFishing       = _state.isFishing or false
-    _fishDebug.sessionActive   = _state.sessionActive or false
-    _fishDebug.poleEquipped    = is_fishing_pole_equipped()
-    _fishDebug.soundsEnhanced  = _state.soundsEnhanced
-    _fishDebug.pendingCount    = #_state.pendingTasks
-    _fishDebug.hudCreated      = (hud and hud.GetFrame and hud.GetFrame() ~= nil) or false
-    _fishDebug.hudShown        = (hud and hud.GetFrame and hud.GetFrame() and hud.GetFrame():IsShown()) or false
-    _fishDebug.hudLocked       = (hud and hud.IsLocked and hud.IsLocked()) or false
-    _fishDebug.atlasCreated    = (atlas and atlas.GetFrame and atlas.GetFrame() ~= nil) or false
-    _fishDebug.atlasShown      = (atlas and atlas.IsPanelVisible and atlas.IsPanelVisible())
+    local hud                      = sfui.fishing.hud
+    local atlas                    = sfui.fishing.atlas
+    local s                        = sfui.fishing.session
+    _fishDebug.enabled             = get_setting("enabled", true)
+    _fishDebug.hasSkill            = get_known_fishing_id() ~= nil
+    _fishDebug.knownSpellID        = get_known_fishing_id()
+    _fishDebug.boundKeys           = get_all_bound_keys()
+    _fishDebug.autoLoot            = get_setting("autoLoot", true)
+    _fishDebug.enhanceSounds       = get_setting("enhanceSounds", true)
+    _fishDebug.softTarget          = get_setting("softTarget", true)
+    _fishDebug.isFishing           = _state.isFishing or false
+    _fishDebug.sessionActive       = _state.sessionActive or false
+    _fishDebug.poleEquipped        = is_fishing_pole_equipped()
+    _fishDebug.soundsEnhanced      = _state.soundsEnhanced
+    _fishDebug.pendingCount        = #_state.pendingTasks
+    _fishDebug.hudCreated          = (hud and hud.GetFrame and hud.GetFrame() ~= nil) or false
+    _fishDebug.hudShown            = (hud and hud.GetFrame and hud.GetFrame() and hud.GetFrame():IsShown()) or false
+    _fishDebug.hudLocked           = (hud and hud.IsLocked and hud.IsLocked()) or false
+    _fishDebug.atlasCreated        = (atlas and atlas.GetFrame and atlas.GetFrame() ~= nil) or false
+    _fishDebug.atlasShown          = (atlas and atlas.IsPanelVisible and atlas.IsPanelVisible())
         or (atlas and atlas.GetFrame and atlas.GetFrame() and atlas.GetFrame():IsShown())
         or false
-    _fishDebug.atlasPools      = (atlas and atlas.GetPoolStats and atlas.GetPoolStats()) or nil
-    _fishDebug.sessionCatches  = (s and s.catches) or 0
-    _fishDebug.sessionCasts    = (s and s.casts) or 0
-    _fishDebug.sessionStreak   = (s and s.streak) or 0
-    _fishDebug.sessionGetaways = (s and s.getaways) or 0
+    _fishDebug.atlasPools          = (atlas and atlas.GetPoolStats and atlas.GetPoolStats()) or nil
+    _fishDebug.sessionCatches      = (s and s.catches) or 0
+    _fishDebug.sessionCasts        = (s and s.casts) or 0
+    _fishDebug.sessionStreak       = (s and s.streak) or 0
+    _fishDebug.sessionGetaways     = (s and s.getaways) or 0
     _fishDebug.catchesSinceSkillup = (s and s.catchesSinceSkillup) or 0
     return _fishDebug
 end

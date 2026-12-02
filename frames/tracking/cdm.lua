@@ -32,10 +32,7 @@ local PANEL_NAME_PLACEHOLDER = "new panel name"
 
 -- ─── Theme helpers ────────────────────────────────────────────────────────────
 -- colours come from the active sfui.theme palette (modern = purple/cyan, camelot = gold)
-local function get_palette()
-    local theme = sfui.theme
-    return (theme and theme.GetPalette and theme.GetPalette()) or cfg.appearance
-end
+local get_palette = sfui.theme.GetPalette
 
 local function pal_highlight()
     return get_palette().highlightColor or cfg.appearance.highlightColor
@@ -75,23 +72,23 @@ local function IsValidID(id)
 end
 
 -- Layout Constants
-local ICON_SIZE          = 30
+local ICON_SIZE           = 30
 
 -- Main Container
-local cdmFrame           = nil
+local cdmFrame            = nil
 
 -- Data Storage for Dragging
-local draggedInfo        = nil
-local selectedPanelIndex = nil -- Index of panel being edited in settings below
-local selectedPanelData  = nil -- Data of selected panel (or true for Tracked Bars)
+local draggedInfo         = nil
+local selectedPanelIndex  = nil -- Index of panel being edited in settings below
+local selectedPanelData   = nil -- Data of selected panel (or true for Tracked Bars)
 
 -- Frame Pools (avoid GC churn on refresh)
-local zoneIconFrames     = {}
-local zoneIconCount      = 0
-local zoneFramePool      = {}
-local zoneFrameCount     = 0
-local previewBarPool     = {}
-local previewBarCount    = 0
+local zoneIconFrames      = {}
+local zoneIconCount       = 0
+local zoneFramePool       = {}
+local zoneFrameCount      = 0
+local previewBarPool      = {}
+local previewBarCount     = 0
 
 -- Forward Declarations (must be before AcquirePoolIcon closures)
 local RefreshZones
@@ -240,10 +237,12 @@ sfui.tracking.SPELL_CATEGORY_METADATA = SPELL_CATEGORY_METADATA
 local function ResolveCooldownMetadata(cdID, entry)
     local meta = {
         id = (type(entry) == "table" and entry.id) or (type(cdID) == "table" and cdID.id) or cdID,
-        cooldownID = (type(entry) == "table" and entry.cooldownID) or (type(cdID) == "table" and cdID.cooldownID) or (type(cdID) == "number" and cdID) or nil,
+        cooldownID = (type(entry) == "table" and entry.cooldownID) or (type(cdID) == "table" and cdID.cooldownID) or
+        (type(cdID) == "number" and cdID) or nil,
         type = (type(entry) == "table" and entry.type) or (type(cdID) == "table" and cdID.type) or "spell",
         equipSlot = (type(entry) == "table" and entry.equipSlot) or (type(cdID) == "table" and cdID.equipSlot) or nil,
-        spellCategoryID = (type(entry) == "table" and entry.spellCategoryID) or (type(cdID) == "table" and cdID.spellCategoryID) or nil,
+        spellCategoryID = (type(entry) == "table" and entry.spellCategoryID) or
+        (type(cdID) == "table" and cdID.spellCategoryID) or nil,
         itemID = (type(entry) == "table" and entry.itemID) or (type(cdID) == "table" and cdID.itemID) or nil,
         spellID = (type(entry) == "table" and entry.spellID) or (type(cdID) == "table" and cdID.spellID) or nil,
         name = nil,
@@ -292,7 +291,8 @@ local function ResolveCooldownMetadata(cdID, entry)
     if meta.spellCategoryID then
         meta.type = "item"
         local catData = SPELL_CATEGORY_METADATA[meta.spellCategoryID]
-        local catItemID = (cdInfo and cdInfo.lastItemIDForCategory) or (catData and catData.fallbackItemID) or meta.itemID
+        local catItemID = (cdInfo and cdInfo.lastItemIDForCategory) or (catData and catData.fallbackItemID) or
+        meta.itemID
         if catItemID and catItemID > 0 then
             meta.itemID = catItemID
             meta.name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(catItemID)
@@ -312,13 +312,13 @@ local function ResolveCooldownMetadata(cdID, entry)
         local itID = meta.itemID or meta.id
         meta.type = "item"
         meta.name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itID) or ("item " .. tostring(itID))
-        meta.icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itID) or 134400
+        meta.icon = sfui.items.get_item_icon(itID) or 134400
         return meta
     end
 
     local spID = meta.spellID or meta.id
-    meta.name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spID) or ("spell " .. tostring(spID))
-    meta.icon = C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spID) or 134400
+    meta.name = sfui.common.get_spell_name(spID) or ("spell " .. tostring(spID))
+    meta.icon = sfui.common.get_spell_icon(spID) or 134400
     return meta
 end
 
@@ -1260,7 +1260,9 @@ local function AcquireZoneFrame(parent, name, yPos, xPos, width, panelData, isTr
         zone:SetBackdropBorderColor(0, 0, 0, 0)
         local isBuiltIn = (name == "CENTER" or name == "UTILITY" or name == "Left" or name == "Right")
         if name and (name == "CAT" or name == "BEAR" or name == "MOONKIN" or name == "STEALTH"
-            or name == "BATTLE" or name == "DEFENSIVE" or name == "BERSERKER") then isBuiltIn = true end
+                or name == "BATTLE" or name == "DEFENSIVE" or name == "BERSERKER") then
+            isBuiltIn = true
+        end
 
         local displayName = name or "Unnamed Panel"
         zone.label:SetText(displayName)
@@ -1630,7 +1632,7 @@ RefreshZones = function()
     local ROW_GAP  = 8
     local ZONE_W   = PANEL_LIST_W - 22 -- leave room for scroll bar
 
-    local panels = common.get_cooldown_panels()
+    local panels   = common.get_cooldown_panels()
     if type(selectedPanelIndex) == "number" then
         if not panels or not panels[selectedPanelIndex] then
             selectedPanelIndex = nil
@@ -1928,7 +1930,8 @@ OnZoneReceiveDrag = function(zoneFrame, panelData, isTrackedBars)
                 entry.equipSlot = (draggedInfo.info and draggedInfo.info.equipSlot) or (meta and meta.equipSlot)
             end
             if not entry.spellCategoryID and ((draggedInfo.info and draggedInfo.info.spellCategoryID) or (meta and meta.spellCategoryID)) then
-                entry.spellCategoryID = (draggedInfo.info and draggedInfo.info.spellCategoryID) or (meta and meta.spellCategoryID)
+                entry.spellCategoryID = (draggedInfo.info and draggedInfo.info.spellCategoryID) or
+                (meta and meta.spellCategoryID)
             end
             if sfui.tracking and sfui.tracking.entry and sfui.tracking.entry.NormalizeEntry then
                 sfui.tracking.entry.NormalizeEntry(entry, draggedInfo.info)
@@ -2046,9 +2049,9 @@ HandleExternalDrop = function(zoneFrame, panelData, isTrackedBars)
                                 foundCooldownInfo = cdInfo
                                 break
                             elseif draggedItemID and (cdInfo.itemID == draggedItemID
-                                or (cdInfo.equipSlot and GetInventoryItemID and GetInventoryItemID("player", cdInfo.equipSlot) == draggedItemID)
-                                or (cdInfo.lastItemIDForCategory and cdInfo.lastItemIDForCategory == draggedItemID)
-                                or (cdInfo.spellCategoryID and SPELL_CATEGORY_METADATA[cdInfo.spellCategoryID] and SPELL_CATEGORY_METADATA[cdInfo.spellCategoryID].fallbackItemID == draggedItemID)) then
+                                    or (cdInfo.equipSlot and GetInventoryItemID and GetInventoryItemID("player", cdInfo.equipSlot) == draggedItemID)
+                                    or (cdInfo.lastItemIDForCategory and cdInfo.lastItemIDForCategory == draggedItemID)
+                                    or (cdInfo.spellCategoryID and SPELL_CATEGORY_METADATA[cdInfo.spellCategoryID] and SPELL_CATEGORY_METADATA[cdInfo.spellCategoryID].fallbackItemID == draggedItemID)) then
                                 foundCooldownID = cid
                                 foundCooldownInfo = cdInfo
                                 break
@@ -2254,7 +2257,8 @@ end
 
 sfui.events.RegisterEvent("PLAYER_REGEN_DISABLED", function() sfui.cdm.UpdateVisibility("PLAYER_REGEN_DISABLED") end)
 sfui.events.RegisterEvent("PLAYER_REGEN_ENABLED", function() sfui.cdm.UpdateVisibility("PLAYER_REGEN_ENABLED") end)
-sfui.events.RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED", function() sfui.cdm.UpdateVisibility("PLAYER_MOUNT_DISPLAY_CHANGED") end)
+sfui.events.RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED",
+    function() sfui.cdm.UpdateVisibility("PLAYER_MOUNT_DISPLAY_CHANGED") end)
 
 local _cdmDebug = {}
 function sfui.cdm_debug_info()

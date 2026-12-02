@@ -28,12 +28,12 @@ local GetShapeshiftFormID = GetShapeshiftFormID
 local IsStealthed = IsStealthed
 local UnitHasVehicleUI = UnitHasVehicleUI
 local UnitInVehicle = UnitInVehicle
-local wipe = wipe or table.wipe
+local wipe = sfui.safety.wipe
 local pairs = pairs
 local ipairs = ipairs
 local tonumber = tonumber
 local type = type
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue = sfui.safety.issecretvalue
 local IsValidTexture = sfui.common.is_valid_texture or function(tex)
     if issecretvalue(tex) then return true end
     return tex ~= nil and tex ~= 0 and tex ~= ""
@@ -112,7 +112,7 @@ local function GetIconValue(entrySettings, panelConfig, key, default)
     else
         local pName = panelConfig and panelConfig.name and string.upper(panelConfig.name)
         local pDef = (pName == "CENTER" or pName == "CAT" or pName == "BEAR" or pName == "MOONKIN" or pName == "STEALTH"
-            or pName == "BATTLE" or pName == "DEFENSIVE" or pName == "BERSERKER")
+                or pName == "BATTLE" or pName == "DEFENSIVE" or pName == "BERSERKER")
             and sfui.config and sfui.config.cooldown_panel_defaults and sfui.config.cooldown_panel_defaults.center_panel
         if not pDef and pName == "UTILITY" then
             pDef = sfui.config and sfui.config.cooldown_panel_defaults and sfui.config.cooldown_panel_defaults.utility
@@ -208,7 +208,8 @@ local function SyncIconAuraWatchlist()
             for i = 1, #panel.icons do
                 local icon = panel.icons[i]
                 if icon and icon.id and icon.entry then
-                    local desc = entryHelper.CompileDescriptor(icon, panel.config, GetIconValue, sfui.trackedicons.GetIconTexture)
+                    local desc = entryHelper.CompileDescriptor(icon, panel.config, GetIconValue,
+                        sfui.trackedicons.GetIconTexture)
                     if desc.wantsAura or desc.trackBuffs or desc.glowWhenMissing then
                         _watchlistScratch[#_watchlistScratch + 1] = desc
                     end
@@ -351,7 +352,8 @@ function sfui.trackedicons.GetIconTexture(id, iconType, entry, preFetchedCdInfo)
 
     local equipSlot = entry and entry.equipSlot
     local spellCategoryID = entry and entry.spellCategoryID
-    local cdID = entry and (entry.cooldownID or (iconType == "cooldown" and id)) or (iconType == "cooldown" and id) or nil
+    local cdID = entry and (entry.cooldownID or (iconType == "cooldown" and id)) or (iconType == "cooldown" and id) or
+    nil
     local cdInfo = preFetchedCdInfo or (cdID and SafeGetCooldownViewerCooldownInfo(cdID)) or nil
 
     if not equipSlot and not spellCategoryID and cdInfo then
@@ -389,7 +391,8 @@ function sfui.trackedicons.GetIconTexture(id, iconType, entry, preFetchedCdInfo)
     if spellCategoryID then
         resolvedType = "item"
         local catData = (sfui.tracking and sfui.tracking.SPELL_CATEGORY_METADATA and sfui.tracking.SPELL_CATEGORY_METADATA[spellCategoryID])
-        activeID = (cdInfo and cdInfo.lastItemIDForCategory) or (entry and entry.itemID) or (catData and catData.fallbackItemID) or id
+        activeID = (cdInfo and cdInfo.lastItemIDForCategory) or (entry and entry.itemID) or
+        (catData and catData.fallbackItemID) or id
         if catData and IsValidTexture(catData.icon) then
             iconTexture = catData.icon
         elseif activeID and not issecretvalue(activeID) and type(activeID) == "number" and activeID > 0 then
@@ -569,7 +572,8 @@ local function CreateIconFrame(parent, id, entry, panelConfig)
             local desc = self._desc
             local equipSlot = (desc and desc.equipSlot) or (self.entry and self.entry.equipSlot)
             local spellCategoryID = (desc and desc.spellCategoryID) or (self.entry and self.entry.spellCategoryID)
-            local cdID = (desc and desc.cooldownID) or (self.entry and (self.entry.cooldownID or (self.entry.type == "cooldown" and self.id))) or nil
+            local cdID = (desc and desc.cooldownID) or
+            (self.entry and (self.entry.cooldownID or (self.entry.type == "cooldown" and self.id))) or nil
 
             if not equipSlot and not spellCategoryID and cdID then
                 local cdInfo = SafeGetCooldownViewerCooldownInfo(cdID)
@@ -587,7 +591,8 @@ local function CreateIconFrame(parent, id, entry, panelConfig)
                 end
             elseif spellCategoryID then
                 local catData = (sfui.tracking and sfui.tracking.SPELL_CATEGORY_METADATA and sfui.tracking.SPELL_CATEGORY_METADATA[spellCategoryID])
-                local itemID = (self.entry and self.entry.itemID) or (catData and catData.fallbackItemID) or self._lastActiveID
+                local itemID = (self.entry and self.entry.itemID) or (catData and catData.fallbackItemID) or
+                self._lastActiveID
                 if itemID and itemID > 0 then
                     tip:SetItemByID(itemID)
                 elseif catData and catData.tooltipTitle then
@@ -1720,10 +1725,10 @@ function sfui.trackedicons.initialize()
             if panel.icons then
                 for _, icon in pairs(panel.icons) do
                     if icon:IsShown() and (
-                        (icon._desc and icon._desc._iconCold)
-                        or not IsValidTexture(icon._currentTexture)
-                        or (icon.texture and not IsValidTexture(icon.texture:GetTexture()))
-                    ) then
+                            (icon._desc and icon._desc._iconCold)
+                            or not IsValidTexture(icon._currentTexture)
+                            or (icon.texture and not IsValidTexture(icon.texture:GetTexture()))
+                        ) then
                         hasColdIcon = true
                         break
                     end

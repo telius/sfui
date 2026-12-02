@@ -17,7 +17,7 @@ local GetServerTime = _G.GetServerTime
 local GetMoney = _G.GetMoney
 local table = _G.table
 local math = _G.math
-local wipe = _G.wipe
+local wipe = sfui.safety.wipe
 local C_Timer = _G.C_Timer
 local unpack = _G.unpack or table.unpack
 local tostring = _G.tostring
@@ -40,28 +40,20 @@ local StaticPopup_Show = _G.StaticPopup_Show
 -- Frame & Table Pooling
 local columnPool = {}
 local cellPool = {}
-local tablePool = {}
+local tablePool = sfui.pool.create_table_pool()
 
 local function AcquireTable()
-    local t = table.remove(tablePool) or {}
+    local t = tablePool:Acquire()
     t.isDynamic = true
     return t
 end
 
 local function ReleaseTable(t)
-    if not t then return end
-    wipe(t)
-    tablePool[#tablePool + 1] = t
+    tablePool:Release(t)
 end
 
 local function ReleaseTableRecursive(t)
-    if not t then return end
-    for k, v in pairs(t) do
-        if type(v) == "table" then
-            ReleaseTableRecursive(v)
-        end
-    end
-    ReleaseTable(t)
+    tablePool:ReleaseDeep(t)
 end
 
 local function AcquireColumn(parent)
@@ -1775,8 +1767,7 @@ local function HeaderCell_OnEnter(self)
     local guid = self._guid
     if not d or not guid then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local cc = RAID_CLASS_COLORS[d.class] or NORMAL_FONT_COLOR
-    GameTooltip:AddLine(string.format("|c%s%s|r", cc.colorStr or "ffffffff", sfui.alts.GetDisplayName(d, guid)), 1, 1, 1)
+    GameTooltip:AddLine(sfui.colors.class_color_name(sfui.alts.GetDisplayName(d, guid), d.class), 1, 1, 1)
     if IsCamelotNameSystem() then
         local altRs = GetAltRuleset(d, guid) or "normal"
         local rgb = RULESET_RGB[altRs] or RULESET_RGB.normal
@@ -2251,11 +2242,10 @@ function sfui.alts.initialize()
             end
         end
 
-        local getInstant = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
-        local issecret = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue
+        local getInstant = sfui.items.get_item_instant
+        local issecret = sfui.safety.issecretvalue
         local function recordBankGearLink(lnk, itemID)
-            if type(lnk) ~= "string" or lnk == "" or (issecret and issecret(lnk)) then return end
-            if not getInstant then return end
+            if type(lnk) ~= "string" or lnk == "" or issecret(lnk) then return end
             local _, _, _, _, _, classID = getInstant(lnk or itemID)
             if classID ~= 2 and classID ~= 4 then return end
             local cnt = linkCopyCounts[lnk] or 0
@@ -2410,7 +2400,7 @@ function sfui.alts_debug_info()
     end
     _altsDebug.columnPool   = #columnPool
     _altsDebug.cellPool     = #cellPool
-    _altsDebug.tablePool    = #tablePool
+    _altsDebug.tablePool    = tablePool:Count()
     _altsDebug.trackedAlts  = altCount
     _altsDebug.frameCreated = frame ~= nil
     _altsDebug.frameShown   = frame and frame:IsShown() or false

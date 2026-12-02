@@ -7,48 +7,47 @@ if sfui.isRetail then
     return
 end
 
-local common = sfui.common
-local _G = _G
-local CreateFrame = _G.CreateFrame
-local InCombatLockdown = _G.InCombatLockdown
-local C_Timer = _G.C_Timer
-local C_Container = _G.C_Container
-local GetInventoryItemID = _G.GetInventoryItemID
+local common                     = sfui.common
+local _G                         = _G
+local CreateFrame                = _G.CreateFrame
+local InCombatLockdown           = _G.InCombatLockdown
+local C_Timer                    = _G.C_Timer
+local C_Container                = _G.C_Container
+local GetInventoryItemID         = _G.GetInventoryItemID
 local GetInventoryItemDurability = _G.GetInventoryItemDurability
-local PickupInventoryItem = _G.PickupInventoryItem
-local ClearCursor = _G.ClearCursor
-local CursorHasItem = _G.CursorHasItem
-local IsInventoryItemLocked = _G.IsInventoryItemLocked
-local ipairs = _G.ipairs
-local pairs = _G.pairs
-local table = _G.table
-local math = _G.math
-local tonumber = _G.tonumber
-local tostring = _G.tostring
-local type = _G.type
-local string = _G.string
-local IsShiftKeyDown = _G.IsShiftKeyDown
-local wipe = (sfui.common and sfui.common.wipe) or _G.wipe or table.wipe
+local PickupInventoryItem        = _G.PickupInventoryItem
+local ClearCursor                = _G.ClearCursor
+local CursorHasItem              = _G.CursorHasItem
+local IsInventoryItemLocked      = _G.IsInventoryItemLocked
+local ipairs                     = _G.ipairs
+local pairs                      = _G.pairs
+local table                      = _G.table
+local math                       = _G.math
+local tonumber                   = _G.tonumber
+local tostring                   = _G.tostring
+local type                       = _G.type
+local string                     = _G.string
+local IsShiftKeyDown             = _G.IsShiftKeyDown
+local wipe                       = (sfui.common and sfui.common.wipe) or _G.wipe or table.wipe
 
-local show_tooltip = sfui.gear.show_tooltip -- defined in engine.lua
+local show_tooltip               = sfui.gear.show_tooltip -- defined in engine.lua
 
-local hide_tooltip = sfui.common.hide_tooltip
-local set_square_icon_coords = (sfui.common and sfui.common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local hide_tooltip               = sfui.common.hide_tooltip
+local set_square_icon_coords     = sfui.widgets.set_square_icon_coords
 
 -- -------------------------------------------------------------------------
 -- CENTRALIZED DOCK & LAYOUT PARAMETERS (Option C)
 -- -------------------------------------------------------------------------
-local DOCK_ICON_SIZE    = 26
-local DOCK_ICON_SPACING = 3
-local ROLE_ICON_SIZE    = DOCK_ICON_SIZE
-local ROLE_ICON_SPACING = DOCK_ICON_SPACING
-local ROLE_ICON_Y       = -56
+local DOCK_ICON_SIZE             = 26
+local DOCK_ICON_SPACING          = 3
+local ROLE_ICON_SIZE             = DOCK_ICON_SIZE
+local ROLE_ICON_SPACING          = DOCK_ICON_SPACING
+local ROLE_ICON_Y                = -56
 
-sfui.gear.HasQuickDock      = true
-sfui.gear.ROLE_ICON_SIZE    = ROLE_ICON_SIZE
-sfui.gear.ROLE_ICON_SPACING = ROLE_ICON_SPACING
-sfui.gear.ROLE_ICON_Y       = ROLE_ICON_Y
+sfui.gear.HasQuickDock           = true
+sfui.gear.ROLE_ICON_SIZE         = ROLE_ICON_SIZE
+sfui.gear.ROLE_ICON_SPACING      = ROLE_ICON_SPACING
+sfui.gear.ROLE_ICON_Y            = ROLE_ICON_Y
 
 function sfui.gear.GetHeaderHeight()
     return 34
@@ -523,13 +522,13 @@ function sfui.gear.GetLockSlots(specID)
     end
 
     local slots = {
-        { label = "t1", slot = 13, name = "trinket 1" },
-        { label = "t2", slot = 14, name = "trinket 2" },
-        { label = "r1", slot = 11, name = "ring 1" },
-        { label = "r2", slot = 12, name = "ring 2" },
-        { label = "nk", slot = 2,  name = "neck" },
-        { label = "w1", slot = 16, name = "main hand" },
-        { label = "w2", slot = 17, name = "off hand" },
+        { label = "t1",       slot = 13, name = "trinket 1" },
+        { label = "t2",       slot = 14, name = "trinket 2" },
+        { label = "r1",       slot = 11, name = "ring 1" },
+        { label = "r2",       slot = 12, name = "ring 2" },
+        { label = "nk",       slot = 2,  name = "neck" },
+        { label = "w1",       slot = 16, name = "main hand" },
+        { label = "w2",       slot = 17, name = "off hand" },
         { label = relicLabel, slot = 18, name = relicName },
     }
     local usesAmmo = sfui.api and sfui.api.UnitUsesAmmo and sfui.api.UnitUsesAmmo("player")
@@ -556,7 +555,8 @@ function sfui.gear.SanitizeStatOrder(specID, rawOrder, pool, isTank)
                 or (not isTank and sfui.gear.DEFENSIVE_STATS and sfui.gear.DEFENSIVE_STATS[st])
                 or st == "ArP" or st == "Exp" or st == "ArmorPenetration" or st == "Expertise"
                 or st == "BlockVal" or st == "BlockValue" or st == "blockval"
-                or statAbbrv[st] == "arp" or statAbbrv[st] == "exp" or statAbbrv[st] == "bv" or statAbbrv[st] == "blockval"
+                or statAbbrv[st] == "arp" or statAbbrv[st] == "exp" or statAbbrv[st] == "bv" or
+                statAbbrv[st] == "blockval"
             if isInvalid or seen[st] then
                 dirty = true
             elseif #clean < numStats then
@@ -662,8 +662,10 @@ local ROLE_LABELS = {
 
 local function getRoleDescription(rLow)
     return (rLow == "tank" and "configure stat priority, defensive stats, and armor item level prioritization for tanking.")
-        or (rLow == "prot" and "configure stat priority, defensive stats, and armor item level prioritization for protection tanking.")
-        or (rLow == "bear" and "configure stat priority, defensive stats, and armor item level prioritization for bear form tanking.")
+        or
+        (rLow == "prot" and "configure stat priority, defensive stats, and armor item level prioritization for protection tanking.")
+        or
+        (rLow == "bear" and "configure stat priority, defensive stats, and armor item level prioritization for bear form tanking.")
         or (rLow == "heal" and "configure stat priority and gear optimization for healing.")
         or (rLow == "resto" and "configure stat priority and gear optimization for restoration healing.")
         or (rLow == "holy" and "configure stat priority and gear optimization for holy healing.")
@@ -927,7 +929,8 @@ local function resolveActiveSpecTable()
     local specID = common and common.get_current_spec_id and common.get_current_spec_id()
     if not specID or not SfuiDB or not SfuiDB.gear then return specID, nil end
     local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
-    local sdb = SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID])
+    local sdb = SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or
+    (b and b.classID and SfuiDB.gear[b.classID])
     return specID, sdb
 end
 
@@ -977,7 +980,8 @@ function sfui.gear.GetRoleConfig(roleKey, create, specID)
         if not create then
             -- Fallback: if active spec already uses this role, return it read-only
             local curSpec, sdb = resolveActiveSpecTable()
-            local curRole = sdb and ((sdb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)))
+            local curRole = sdb and
+            ((sdb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)))
             if curRole and curRole:lower() == rLower then
                 return sdb
             end
@@ -990,7 +994,8 @@ function sfui.gear.GetRoleConfig(roleKey, create, specID)
     local cfg = roles[storeKey]
     if not cfg then
         local curSpec, sdb = resolveActiveSpecTable()
-        local curRole = sdb and ((sdb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)))
+        local curRole = sdb and
+        ((sdb.classic_role) or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(curSpec, sdb)))
         local matchesActive = curRole and curRole:lower() == rLower
         if not create then
             return matchesActive and sdb or nil
@@ -1012,7 +1017,8 @@ function sfui.gear.SyncActiveSpecToRoleConfig(specID)
     if not SfuiDB or not SfuiDB.gear then return end
     local id = specID or (common and common.get_current_spec_id and common.get_current_spec_id())
     local b = id and sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[id]
-    local sdb = id and (SfuiDB.gear[id] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+    local sdb = id and
+    (SfuiDB.gear[id] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
     if not sdb then return end
     local rKey = sdb.classic_role or (sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(id, sdb))
     if type(rKey) ~= "string" or rKey == "" then return end
@@ -1197,7 +1203,8 @@ function sfui.gear.SelectClassicRole(specID, rKey)
     applyRoleConfigToSpecTable(sdb, roleCfg, rKey, defOrder)
     sfui.gear.SyncActiveSpecToRoleConfig(specID)
 
-    local bridge = sfui.talents and sfui.talents.SPEC_BRIDGE and (sfui.talents.SPEC_BRIDGE[specID] or sfui.talents.SPEC_BRIDGE[numID])
+    local bridge = sfui.talents and sfui.talents.SPEC_BRIDGE and
+    (sfui.talents.SPEC_BRIDGE[specID] or sfui.talents.SPEC_BRIDGE[numID])
     if bridge then
         if bridge.camelotID and bridge.camelotID ~= specID then
             SfuiDB.gear[bridge.camelotID] = SfuiDB.gear[bridge.camelotID] or {}
@@ -1298,8 +1305,8 @@ local function createDockRoleButton(dock, gearFrame, classID, rKey)
         local tracked = sfui.gear.IsRoleTracked and sfui.gear.IsRoleTracked(capturedRole)
         local title = rLabel .. (tracked and " [tracked]" or "")
         show_tooltip(b, "ANCHOR_TOP", title, {
-            { desc, 0.8, 0.8, 0.8, true },
-            { "left-click: equip role", 0.4, 0.8, 1.0, true },
+            { desc,                                                        0.8, 0.8, 0.8,  true },
+            { "left-click: equip role",                                    0.4, 0.8, 1.0,  true },
             { "shift-click or right-click: track for tooltips & upgrades", 0.7, 0.7, 0.75, true },
         })
     end)
@@ -1390,8 +1397,10 @@ local function createDockResistButton(dock, gearFrame, def)
             local shown = 0
             for _, sw in ipairs(summary.swaps) do
                 if shown >= 6 then break end
-                local slotName = (common and common.get_slot_name and common.get_slot_name(sw.slotID) or ("slot " .. tostring(sw.slotID))):lower()
-                local newName = sw.newLink and ((common.get_item_info and select(1, common.get_item_info(sw.newLink))) or sw.newLink) or "empty"
+                local slotName = (common and common.get_slot_name and common.get_slot_name(sw.slotID) or ("slot " .. tostring(sw.slotID)))
+                :lower()
+                local newName = sw.newLink and
+                ((common.get_item_info and select(1, common.get_item_info(sw.newLink))) or sw.newLink) or "empty"
                 if type(newName) == "string" then
                     newName = sfui.common.strip_colors(newName):lower()
                 else
@@ -1410,7 +1419,8 @@ local function createDockResistButton(dock, gearFrame, def)
         end
 
         lines[#lines + 1] = {
-            isActive and "left-click: unlock & restore normal gear" or ("left-click: equip max " .. capturedDef.label .. " resist & lock"),
+            isActive and "left-click: unlock & restore normal gear" or
+            ("left-click: equip max " .. capturedDef.label .. " resist & lock"),
             0.4, 0.8, 1.0, true,
         }
         lines[#lines + 1] = { "shift-click: track / untrack for tooltips & upgrades", 0.7, 0.7, 0.75, true }
@@ -1448,8 +1458,8 @@ local function createDockNakedButton(dock)
         local title = isNaked and "naked (active - auto-equip paused)" or "naked (unequip gear)"
         show_tooltip(b, "ANCHOR_TOP", title, {
             { isNaked and "click to resume auto-equip and re-equip your gear." or "unequips all weapons and armor into your bags.", 0.8, 0.8, 0.8, true },
-            { "leaves non-durability items (jewelry, relics/totems, shirt, tabard) equipped.", 0.6, 0.9, 0.6, true },
-            { "pauses gear manager auto-equip until clicked again or role/pve/pvp/resist is clicked.", 0.4, 0.8, 1.0, true },
+            { "leaves non-durability items (jewelry, relics/totems, shirt, tabard) equipped.",                                      0.6, 0.9, 0.6, true },
+            { "pauses gear manager auto-equip until clicked again or role/pve/pvp/resist is clicked.",                              0.4, 0.8, 1.0, true },
         })
     end)
     btnNaked:SetScript("OnLeave", function(b)
@@ -1626,6 +1636,7 @@ function sfui.gear.BuildCardModifiers(card, ui, specID, curLockX)
     function offArmorBtn:UpdateState(enabled)
         styleOffArmorButton(self, enabled)
     end
+
     offArmorBtn:SetScript("OnClick", function()
         if sfui.gear.SetResistOffArmorEnabled and sfui.gear.IsResistOffArmorEnabled then
             sfui.gear.SetResistOffArmorEnabled(not sfui.gear.IsResistOffArmorEnabled())
@@ -1638,11 +1649,12 @@ function sfui.gear.BuildCardModifiers(card, ui, specID, curLockX)
             if b.SetBackdropColor then b:SetBackdropColor(0, 0, 0, 0) end
         else
             local p = sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()
-            local hl = (p and p.highlightColor) or (sfui.config and sfui.config.colors and sfui.config.colors.cyan) or { 0, 1, 1 }
+            local hl = (p and p.highlightColor) or (sfui.config and sfui.config.colors and sfui.config.colors.cyan) or
+            { 0, 1, 1 }
             b:SetBackdropBorderColor(hl[1], hl[2], hl[3], 1)
         end
         show_tooltip(b, "ANCHOR_TOP", "off-armor resist gear", {
-            { "on: include lower wearable armor types in bags (e.g. leather or mail for plate classes).", 0.8, 0.8, 0.8, true },
+            { "on: include lower wearable armor types in bags (e.g. leather or mail for plate classes).",        0.8, 0.8, 0.8, true },
             { "off: restrict resist gear to your primary armor class (neck, rings, trinkets, cloak unchanged).", 0.8, 0.8, 0.8, true },
         })
     end)
@@ -1763,7 +1775,8 @@ local function get_skill_line_info_by_id(targetSkillID, slotID, fallbackSubClass
     end
 
     local slotRank, slotMod = get_classic_slot_attack_skill(slotID)
-    local subClassName = fallbackSubClassID and C_Item and C_Item.GetItemSubClassInfo and C_Item.GetItemSubClassInfo(2, fallbackSubClassID)
+    local subClassName = fallbackSubClassID and C_Item and C_Item.GetItemSubClassInfo and
+    C_Item.GetItemSubClassInfo(2, fallbackSubClassID)
     if _G.GetNumSkillLines and _G.GetSkillLineInfo and subClassName then
         local count = _G.GetNumSkillLines() or 0
         local targetLower = subClassName:lower()
@@ -1835,13 +1848,10 @@ function sfui.gear.get_equipped_weapon_info(slotID)
     end
 
     local link = _G.GetInventoryItemLink and _G.GetInventoryItemLink("player", slotID)
-    local itemName = link and (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(link)) or (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(itemID))
-    local itemClassID, itemSubClassID
-    if C_Item and C_Item.GetItemInfoInstant then
-        _, _, _, _, _, itemClassID, itemSubClassID = C_Item.GetItemInfoInstant(itemID)
-    end
-    if not itemClassID and _G.GetItemInfo then
-        local _, _, _, _, _, _, _, _, _, _, _, cID, scID = _G.GetItemInfo(itemID)
+    local itemName = sfui.items.get_item_info(link or itemID)
+    local _, _, _, _, _, itemClassID, itemSubClassID = sfui.items.get_item_instant_info(itemID)
+    if not itemClassID then
+        local _, _, _, _, _, _, _, _, _, _, _, cID, scID = sfui.items.get_item_info(itemID)
         itemClassID = cID
         itemSubClassID = scID
     end
@@ -1861,7 +1871,8 @@ function sfui.gear.get_equipped_weapon_info(slotID)
     end
 
     targetTable.name = itemName and itemName:lower() or "weapon"
-    targetTable.skillName = (resolvedSkillName and resolvedSkillName:lower()) or (itemSubClassID and "weapon") or "unarmed"
+    targetTable.skillName = (resolvedSkillName and resolvedSkillName:lower()) or (itemSubClassID and "weapon") or
+    "unarmed"
     targetTable.skill = totalSkill
     targetTable.baseSkill = rank or baseSkill
     targetTable.skillMod = modifier or 0

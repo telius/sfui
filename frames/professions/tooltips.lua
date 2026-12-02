@@ -21,8 +21,8 @@ local TooltipDataProcessor = _G.TooltipDataProcessor
 local Enum                 = _G.Enum or {}
 local hooksecurefunc       = _G.hooksecurefunc
 local IsControlKeyDown     = _G.IsControlKeyDown
-local tonumber = _G.tonumber
-local ipairs = _G.ipairs
+local tonumber             = _G.tonumber
+local ipairs               = _G.ipairs
 local min                  = math.min
 
 local MAX_SOURCE_LINES     = 3
@@ -63,8 +63,8 @@ local function ShouldSuppressSourceTooltip(itemID, res)
     end
     if playerGUID and recMod.IsRecipeKnownInDB then
         if (spellID and recMod.IsRecipeKnownInDB(spellID, playerGUID))
-        or (recipeItemID and recMod.IsRecipeKnownInDB(recipeItemID, playerGUID))
-        or (isRecipeScroll and itemID and recMod.IsRecipeKnownInDB(itemID, playerGUID)) then
+            or (recipeItemID and recMod.IsRecipeKnownInDB(recipeItemID, playerGUID))
+            or (isRecipeScroll and itemID and recMod.IsRecipeKnownInDB(itemID, playerGUID)) then
             return true
         end
     end
@@ -115,11 +115,12 @@ local function OnItemTooltip(tooltip, ctxOrData)
     if not itemID then return end
 
     local db = sfui.recipes_camelot
-    local isKnown = db and ((db.items and db.items[itemID]) or (db.outputs and db.outputs[itemID]) or (db.recipes and db.recipes[itemID]))
+    local isKnown = db and
+    ((db.items and db.items[itemID]) or (db.outputs and db.outputs[itemID]) or (db.recipes and db.recipes[itemID]))
     if not isKnown then
         local hasLive = sfui.recipes.HasLiveVendorItem and sfui.recipes.HasLiveVendorItem(itemID)
         if not hasLive then
-            local classID = _G.C_Item and _G.C_Item.GetItemInfoInstant and select(6, _G.C_Item.GetItemInfoInstant(itemID))
+            local classID = select(6, sfui.items.get_item_instant_info(itemID))
             if classID ~= 9 then return end
         end
     end
@@ -163,7 +164,8 @@ local function OnItemTooltip(tooltip, ctxOrData)
         tooltip:AddLine(string.format("  |cff888888+%d more locations|r", #res.sources - MAX_SOURCE_LINES), 0.6, 0.6, 0.6)
     end
 
-    local isRecipeScroll = sfui.recipes_camelot and sfui.recipes_camelot.items and sfui.recipes_camelot.items[itemID] ~= nil
+    local isRecipeScroll = sfui.recipes_camelot and sfui.recipes_camelot.items and
+    sfui.recipes_camelot.items[itemID] ~= nil
     local isDressable = (_G.C_Item and _G.C_Item.IsDressableItemByID and _G.C_Item.IsDressableItemByID(itemID)) or false
     if isRecipeScroll or not isDressable then
         tooltip:AddLine("|cff80c0ffctrl-click to open recipe browser|r", 0.5, 0.8, 1)

@@ -55,12 +55,42 @@ local function to_json(v)
     return "null"
 end
 
-print(to_json({
-    dungeons = sfui.dj_camelot.dungeons,
-    raids = sfui.dj_camelot.raids,
-    questCoords = sfui.dj_camelot.questCoords,
-    encounterBosses = sfui.dj_camelot.encounterBosses,
-}))
+print(to_json((function()
+    local function force_lazy(tbl)
+        if type(tbl) ~= "table" then return tbl end
+        local mt = getmetatable(tbl)
+        if mt and type(mt.__index) == "function" and debug and debug.getupvalue then
+            for idx = 1, 5 do
+                local uname, uval = debug.getupvalue(mt.__index, idx)
+                if not uname then break end
+                if type(uval) == "table" then
+                    local ks = {}
+                    for k in pairs(uval) do ks[#ks + 1] = k end
+                    for _, k in ipairs(ks) do local _ = tbl[k] end
+                end
+            end
+        end
+        return tbl
+    end
+    for _, listName in ipairs({ "dungeons", "raids" }) do
+        for _, d in ipairs(sfui.dj_camelot[listName] or {}) do
+            local _ = d.entrance
+            local __ = d.extraEntrances
+            local ___ = d.bosses
+            local ____ = d.quests
+        end
+    end
+    return {
+        dungeons = sfui.dj_camelot.dungeons,
+        raids = sfui.dj_camelot.raids,
+        questCoords = force_lazy(sfui.dj_camelot.questCoords),
+        encounterBosses = sfui.dj_camelot.encounterBosses,
+        boxContents = force_lazy(sfui.dj_camelot.boxContents),
+        bossSummonHowto = force_lazy(sfui.dj_camelot.bossSummonHowto),
+        sharedLoot = force_lazy(sfui.dj_camelot.sharedLoot),
+        questChains = force_lazy(sfui.dj_camelot.questChains),
+    }
+end)()))
 """
 
 
@@ -85,7 +115,7 @@ def lua_val(v) -> str:
     if isinstance(v, dict):
         items = []
         for k, val in v.items():
-            if k.isdigit():
+            if k.isdigit() or (k.startswith("-") and k[1:].isdigit()):
                 items.append(f"[{int(k)}] = {lua_val(val)}")
             elif k.isidentifier():
                 items.append(f"{k} = {lua_val(val)}")
@@ -161,7 +191,7 @@ def pack_entrance(e: dict) -> str:
 
 
 def pack_boss(b: dict) -> str:
-    # { name, displayId, npcID, level, items, dropRates, rare }
+    # { name, displayId, npcID, level, items, dropRates, rare, isTrash, factionOnly, summonItem, spawnQuest, summonChain }
     dr = b.get("dropRates")
     if isinstance(dr, list) and not dr:
         dr = None
@@ -173,6 +203,11 @@ def pack_boss(b: dict) -> str:
         b.get("items") or [],
         dr,
         b.get("rare"),
+        b.get("isTrash") or None,
+        b.get("factionOnly"),
+        b.get("summonItem"),
+        b.get("spawnQuest"),
+        b.get("summonChain"),
     ]
     while arr and arr[-1] is None:
         arr.pop()
@@ -180,10 +215,14 @@ def pack_boss(b: dict) -> str:
 
 
 def pack_quest(q: dict) -> str:
-    # 1..18 positional:
+    # 1..22 positional:
     # 1:id, 2:name, 3:level, 4:minLevel, 5:faction, 6:pickup, 7:turnin,
     # 8:pickedUpInDungeon, 9:shareable, 10:objective, 11:rewardItems, 12:rewardSummary,
-    # 13:hasPrereq, 14:prereqId, 15:prereqText, 16:chain, 17:chainStart, 18:races
+    # 13:hasPrereq, 14:prereqId, 15:prereqText, 16:chain, 17:chainStart, 18:races,
+    # 19:note, 20:xp, 21:breadcrumbs, 22:minimapTex
+    bc = q.get("breadcrumbs")
+    if isinstance(bc, list) and not bc:
+        bc = None
     arr = [
         q.get("id"),
         q.get("name"),
@@ -203,6 +242,10 @@ def pack_quest(q: dict) -> str:
         "CHAIN" if q.get("chain") else None,
         "CHAINSTART" if q.get("chainStart") else None,
         q.get("races"),
+        q.get("note"),
+        q.get("xp"),
+        bc,
+        q.get("minimapTex"),
     ]
     while arr and arr[-1] is None:
         arr.pop()
@@ -311,13 +354,18 @@ def generate_lua(data: dict) -> str:
         "",
         "local function decode_boss(b)",
         "    return {",
-        "        name      = b[1],",
-        "        displayId = b[2],",
-        "        npcID     = b[3],",
-        "        level     = b[4],",
-        "        items     = b[5],",
-        "        dropRates = b[6],",
-        "        rare      = b[7],",
+        "        name        = b[1],",
+        "        displayId   = b[2],",
+        "        npcID       = b[3],",
+        "        level       = b[4],",
+        "        items       = b[5],",
+        "        dropRates   = b[6],",
+        "        rare        = b[7],",
+        "        isTrash     = b[8],",
+        "        factionOnly = b[9],",
+        "        summonItem  = b[10],",
+        "        spawnQuest  = b[11],",
+        "        summonChain = b[12],",
         "    }",
         "end",
         "",
@@ -348,6 +396,10 @@ def generate_lua(data: dict) -> str:
         "        chain             = chain,",
         "        chainStart        = decode_chain_start(q[17]),",
         "        races             = q[18],",
+        "        note              = q[19],",
+        "        xp                = q[20],",
+        "        breadcrumbs       = q[21],",
+        "        minimapTex        = q[22],",
         "    }",
         "end",
         "",
@@ -452,6 +504,32 @@ def generate_lua(data: dict) -> str:
     lines.append("}")
     lines.append("")
 
+    # Extra lazy-loaded FDJ tables (boxContents, bossSummonHowto, sharedLoot, questChains)
+    def emit_lazy_table(key_name: str, val_dict) -> None:
+        if not val_dict:
+            lines.append(f"sfui.dj_camelot.{key_name} = {{}}")
+            lines.append("")
+            return
+        raw_name = f"RAW_{key_name.upper()}"
+        lines.append(f"local {raw_name} = {lua_val(val_dict)}")
+        lines.extend([
+            f"sfui.dj_camelot.{key_name} = setmetatable({{}}, {{",
+            "    __index = function(t, k)",
+            f"        local v = {raw_name}[k]",
+            "        if v == nil then return nil end",
+            "        rawset(t, k, v)",
+            f"        {raw_name}[k] = nil",
+            "        return v",
+            "    end,",
+            "})",
+            "",
+        ])
+
+    emit_lazy_table("boxContents", data.get("boxContents") or {})
+    emit_lazy_table("bossSummonHowto", data.get("bossSummonHowto") or {})
+    emit_lazy_table("sharedLoot", data.get("sharedLoot") or {})
+    emit_lazy_table("questChains", data.get("questChains") or {})
+
     # Reverse Lookup & Query Helpers (scan RAW_DETAILS without forcing full dungeon decoding until needed!)
     lines.extend([
         "-- ══════════════════════════════════════════════════════════════════════════════",
@@ -513,14 +591,15 @@ def generate_lua(data: dict) -> str:
         "            local raw = RAW_DETAILS[did]",
         "            if raw and raw.b then",
         "                for bIdx = 1, #raw.b do",
+        "                    local isTrash = raw.b[bIdx][8] == true",
         "                    local items = raw.b[bIdx][5]",
         "                    if items then",
         "                        for k = 1, #items do",
         "                            local itemID = items[k]",
         "                            local rawID = type(itemID) == 'table' and (itemID.id or itemID[1]) or itemID",
         "                            local numID = tonumber(rawID)",
-        "                            if numID and not itemDungeonIndex[numID] then",
-        "                                itemDungeonIndex[numID] = { did, bIdx }",
+        "                            if numID and (not itemDungeonIndex[numID] or (not isTrash and itemDungeonIndex[numID][3])) then",
+        "                                itemDungeonIndex[numID] = { did, bIdx, isTrash }",
         "                            end",
         "                        end",
         "                    end",
@@ -528,13 +607,14 @@ def generate_lua(data: dict) -> str:
         "            else",
         "                local bosses = rawget(dungeon, 'bosses') or {}",
         "                for bIdx = 1, #bosses do",
+        "                    local isTrash = bosses[bIdx].isTrash == true",
         "                    local items = bosses[bIdx].items or {}",
         "                    for k = 1, #items do",
         "                        local itemID = items[k]",
         "                        local rawID = type(itemID) == 'table' and (itemID.id or itemID[1]) or itemID",
         "                        local numID = tonumber(rawID)",
-        "                        if numID and not itemDungeonIndex[numID] then",
-        "                            itemDungeonIndex[numID] = { did, bIdx }",
+        "                        if numID and (not itemDungeonIndex[numID] or (not isTrash and itemDungeonIndex[numID][3])) then",
+        "                            itemDungeonIndex[numID] = { did, bIdx, isTrash }",
         "                        end",
         "                    end",
         "                end",
@@ -768,6 +848,26 @@ end
 -- Check helper behavior BEFORE full decoding triggers
 for qid in pairs(orig.questCoords) do
     eq(orig.GetQuestCoords(qid), packed.GetQuestCoords(qid), "questCoords["..qid.."]")
+end
+if debug and debug.getupvalue then
+    local function check_lazy(name)
+        local t = orig[name]
+        local mt = t and getmetatable(t)
+        if mt and type(mt.__index) == "function" then
+            local _, raw = debug.getupvalue(mt.__index, 1)
+            if type(raw) == "table" then
+                local ks = {{}}
+                for k in pairs(raw) do ks[#ks + 1] = k end
+                for _, k in ipairs(ks) do eq(t[k], packed[name][k], name.."["..tostring(k).."]") end
+            end
+        elseif type(t) == "table" then
+            eq(t, packed[name], name)
+        end
+    end
+    check_lazy("boxContents")
+    check_lazy("bossSummonHowto")
+    check_lazy("sharedLoot")
+    check_lazy("questChains")
 end
 assert(packed.IsDungeonQuest(96395) == true, "IsDungeonQuest should match 96395")
 assert(packed.IsDungeonQuest(99999999) == false, "IsDungeonQuest false check")

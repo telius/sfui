@@ -5,7 +5,7 @@ sfui.buffs.data = {}
 
 local _G = _G
 local pairs = _G.pairs
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 
 local playerClass = sfui.common.get_player_class()
 sfui.buffs.playerClass = playerClass
@@ -468,7 +468,8 @@ function sfui.buffs.data.GetBestShamanShield()
             if name then
                 return name, icon, id
             end
-            return ResolveSpellName(info.ids[#info.ids], info.name), ResolveTexture(info.ids[#info.ids], info.icon), info.ids[#info.ids]
+            return ResolveSpellName(info.ids[#info.ids], info.name), ResolveTexture(info.ids[#info.ids], info.icon),
+                info.ids[#info.ids]
         end
     end
 
@@ -555,7 +556,7 @@ end
 sfui.buffs.pets = sfui.buffs.pets or {}
 
 local HUNTER_PET_SPELLS = {
-    { id = 883, fallbackName = "call pet", fallbackIcon = "Interface\\Icons\\Ability_Hunter_Pet_Cat", index = 1, minLevel = 10 },
+    { id = 883,   fallbackName = "call pet",   fallbackIcon = "Interface\\Icons\\Ability_Hunter_Pet_Cat", index = 1, minLevel = 10 },
     { id = 83242, fallbackName = "call pet 2", fallbackIcon = "Interface\\Icons\\Ability_Hunter_Pet_Cat", index = 2, minLevel = 18 },
     { id = 83243, fallbackName = "call pet 3", fallbackIcon = "Interface\\Icons\\Ability_Hunter_Pet_Cat", index = 3, minLevel = 42 },
     { id = 83244, fallbackName = "call pet 4", fallbackIcon = "Interface\\Icons\\Ability_Hunter_Pet_Cat", index = 4, minLevel = 62 },
@@ -563,11 +564,11 @@ local HUNTER_PET_SPELLS = {
 }
 
 local WARLOCK_PET_SPELLS = {
-    { id = 688, fallbackName = "summon imp", cleanName = "imp", fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonImp", minLevel = 1 },
-    { id = 697, fallbackName = "summon voidwalker", cleanName = "voidwalker", fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker", minLevel = 8 },
-    { id = 712, fallbackName = "summon succubus", cleanName = "succubus", fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonSuccubus", minLevel = 20 },
-    { id = 691, fallbackName = "summon felhunter", cleanName = "felhunter", fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonFelHunter", minLevel = 30 },
-    { id = 30146, fallbackName = "summon felguard", cleanName = "felguard", fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonFelGuard", minLevel = 10, demonologyOnly = true },
+    { id = 688,   fallbackName = "summon imp",        cleanName = "imp",        fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonImp",        minLevel = 1 },
+    { id = 697,   fallbackName = "summon voidwalker", cleanName = "voidwalker", fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker", minLevel = 8 },
+    { id = 712,   fallbackName = "summon succubus",   cleanName = "succubus",   fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonSuccubus",   minLevel = 20 },
+    { id = 691,   fallbackName = "summon felhunter",  cleanName = "felhunter",  fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonFelHunter",  minLevel = 30 },
+    { id = 30146, fallbackName = "summon felguard",   cleanName = "felguard",   fallbackIcon = "Interface\\Icons\\Spell_Shadow_SummonFelGuard",   minLevel = 10, demonologyOnly = true },
 }
 
 local function IsDemonologyWarlock()
@@ -580,12 +581,6 @@ local function IsDemonologyWarlock()
             return true
         end
         local specIdx = talents.get_current_spec_index and talents.get_current_spec_index()
-        if specIdx == 2 then
-            return true
-        end
-    end
-    if _G.GetSpecialization then
-        local specIdx = _G.GetSpecialization()
         if specIdx == 2 then
             return true
         end
@@ -996,7 +991,8 @@ function sfui.buffs.paladin.GetPartyPaladinRank()
         local key = (type(guid) == "string" and guid ~= "" and guid) or (type(nm) == "string" and nm:lower()) or u
         _paladinSortScratch[#_paladinSortScratch + 1] = {
             key      = key,
-            isPlayer = (u == "player") or (sfui.safety and sfui.safety.SafeUnitIsUnit and sfui.safety.SafeUnitIsUnit(u, "player")) or false,
+            isPlayer = (u == "player") or
+            (sfui.safety and sfui.safety.SafeUnitIsUnit and sfui.safety.SafeUnitIsUnit(u, "player")) or false,
         }
     end
     addUnit("player")
@@ -1219,7 +1215,8 @@ local function GetBestCastSpell(entry, activeEnchantName)
 
     if entry.isFishingLure then
         local skillRank = (sfui.fishing and sfui.fishing.GetSkill and sfui.fishing.GetSkill()) or 0
-        local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and sfui.fishing_data.FindBestLureInBags(skillRank)
+        local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and
+        sfui.fishing_data.FindBestLureInBags(skillRank)
         if bestLure then
             local icon = (sfui.common and sfui.common.get_item_instant_info and select(5, sfui.common.get_item_instant_info(bestLure.itemID)))
                 or (_G.C_Item and _G.C_Item.GetItemIconByID and _G.C_Item.GetItemIconByID(bestLure.itemID))
@@ -1382,6 +1379,7 @@ function sfui.buffs.data.IsActivePetSacrificeTarget(target)
     end
     return false
 end
+
 -- Entry fields:
 --   key: unique string identifier
 --   name: display label for tooltips
@@ -1413,12 +1411,12 @@ local CLASS_BUFFS = {
             spellIDs = {
                 465, 10290, 643, 10291, 10292, 10293, 27149, -- Devotion
                 7294, 10298, 10299, 10300, 10301, 27150,     -- Retribution
-                19746,                                         -- Concentration
-                19876, 19895, 19896, 27151,                   -- Shadow Res
-                19888, 19897, 19898, 27152,                   -- Frost Res
-                19891, 19899, 19900, 27153,                   -- Fire Res
-                20218,                                         -- Sanctity
-                32223,                                         -- Crusader
+                19746,                                       -- Concentration
+                19876, 19895, 19896, 27151,                  -- Shadow Res
+                19888, 19897, 19898, 27152,                  -- Frost Res
+                19891, 19899, 19900, 27153,                  -- Fire Res
+                20218,                                       -- Sanctity
+                32223,                                       -- Crusader
             },
             names = {
                 "Devotion Aura", "Retribution Aura", "Concentration Aura",
@@ -1435,10 +1433,10 @@ local CLASS_BUFFS = {
             spellIDs = {
                 19740, 19834, 19835, 19836, 19837, 19838, 25291, 27140, 25782, 25916, -- Might
                 19742, 19850, 19852, 19853, 19854, 25290, 27142, 25894, 25918, 27143, -- Wisdom
-                20217, 25898,                                                           -- Kings
-                20911, 20912, 20913, 20914, 27168, 25899, 27169,                       -- Sanctuary
-                19977, 19978, 19979, 27144, 25890, 27145,                               -- Light
-                1038, 25895,                                                            -- Salvation
+                20217, 25898,                                                         -- Kings
+                20911, 20912, 20913, 20914, 27168, 25899, 27169,                      -- Sanctuary
+                19977, 19978, 19979, 27144, 25890, 27145,                             -- Light
+                1038, 25895,                                                          -- Salvation
             },
             names = {
                 "Blessing of Might", "Greater Blessing of Might",
@@ -1475,12 +1473,12 @@ local CLASS_BUFFS = {
             type = "aura_group",
             spellIDs = {
                 13165, 14318, 14319, 14320, 14321, 14322, 25296, 27044, -- Hawk
-                13163,                                                   -- Monkey
-                13159,                                                   -- Pack
-                5118,                                                    -- Cheetah
-                13161,                                                   -- Beast
-                20043, 20190, 27045,                                     -- Wild
-                34074,                                                   -- Viper
+                13163,                                                  -- Monkey
+                13159,                                                  -- Pack
+                5118,                                                   -- Cheetah
+                13161,                                                  -- Beast
+                20043, 20190, 27045,                                    -- Wild
+                34074,                                                  -- Viper
             },
             names = {
                 "Aspect of the Hawk", "Aspect of the Monkey", "Aspect of the Pack",
@@ -1591,7 +1589,7 @@ local CLASS_BUFFS = {
             type = "aura_group",
             spellIDs = {
                 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472, -- Lightning Shield
-                24398, 33736, 33737, 52127, 408510,                    -- Water Shield
+                24398, 33736, 33737, 52127, 408510,                   -- Water Shield
             },
             names = { "Lightning Shield", "Water Shield" },
             threshold = 60,
@@ -1694,7 +1692,7 @@ local CLASS_BUFFS = {
             type = "aura_group",
             spellIDs = {
                 687, 696, 706, 1086, 11733, 11734, 11735, 27260, -- Demon Skin / Demon Armor
-                28176, 28189,                                      -- Fel Armor
+                28176, 28189,                                    -- Fel Armor
             },
             names = { "Demon Skin", "Demon Armor", "Fel Armor" },
             threshold = 300,
@@ -1953,7 +1951,8 @@ if P and P.Register then
         scanType = "weapon_enchant",
         resolveAction = function()
             local skillRank = (sfui.fishing and sfui.fishing.GetSkill and sfui.fishing.GetSkill()) or 0
-            local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and sfui.fishing_data.FindBestLureInBags(skillRank)
+            local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and
+            sfui.fishing_data.FindBestLureInBags(skillRank)
             if bestLure and bestLure.itemID then
                 return "item", "item:" .. bestLure.itemID, 16, nil
             end
@@ -1962,10 +1961,13 @@ if P and P.Register then
         populateTooltip = function(tip, rec)
             P.AddStatusHeader(tip, rec)
             local skillRank = (sfui.fishing and sfui.fishing.GetSkill and sfui.fishing.GetSkill()) or 0
-            local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and sfui.fishing_data.FindBestLureInBags(skillRank)
+            local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and
+            sfui.fishing_data.FindBestLureInBags(skillRank)
             if bestLure then
                 local lureName = (bestLure.name or "lure"):lower()
-                tip:AddLine(string_format("best lure: |cff00ffff%s|r (+%d skill, %d in bags)", lureName, bestLure.bonus or 0, bestLure.count or 1), 0.8, 0.8, 0.8)
+                tip:AddLine(
+                string_format("best lure: |cff00ffff%s|r (+%d skill, %d in bags)", lureName, bestLure.bonus or 0,
+                    bestLure.count or 1), 0.8, 0.8, 0.8)
                 if _G.InCombatLockdown and _G.InCombatLockdown() then
                     tip:AddLine("|cff888888[combat locked]|r", 0.6, 0.6, 0.6)
                 else
@@ -2055,7 +2057,8 @@ if P and P.Register then
             if selectedPet then
                 P.AddStatusHeader(tip, rec, selectedPet.displayName)
                 tip:AddLine("summon your active pet", 0.6, 0.6, 0.6)
-                local castLabel = (selectedPet.cleanName or selectedPet.displayName or selectedPet.spellName:gsub("^[Ss][Uu][Mm][Mm][Oo][Nn]%s+", "")):lower()
+                local castLabel = (selectedPet.cleanName or selectedPet.displayName or selectedPet.spellName:gsub("^[Ss][Uu][Mm][Mm][Oo][Nn]%s+", ""))
+                :lower()
                 P.AddClickPrompt(tip, "summon", castLabel, isTestMode)
                 P.AddSpellChoiceList(tip, "scroll wheel to select pet:", allPets, "id", selectedPet.id)
             else
@@ -2151,11 +2154,13 @@ if P and P.Register then
             local target = sfui.buffs.data.GetDemonicSacrificeTarget and sfui.buffs.data.GetDemonicSacrificeTarget()
             if target then
                 P.AddStatusHeader(tip, rec, "demonic sacrifice (" .. target.label .. ")")
-                local readyToSac = sfui.buffs.data.IsActivePetSacrificeTarget and sfui.buffs.data.IsActivePetSacrificeTarget(target)
+                local readyToSac = sfui.buffs.data.IsActivePetSacrificeTarget and
+                sfui.buffs.data.IsActivePetSacrificeTarget(target)
                 if readyToSac then
                     tip:AddLine("sacrifice " .. target.label .. " for " .. target.buffLowerName, 0.6, 0.6, 0.6)
                 else
-                    tip:AddLine("summon " .. target.label .. " first to sacrifice for " .. target.buffLowerName, 0.6, 0.6, 0.6)
+                    tip:AddLine("summon " .. target.label .. " first to sacrifice for " .. target.buffLowerName, 0.6, 0.6,
+                        0.6)
                 end
                 local castSpell = GetBestCastSpell(rec and rec.entry, rec and rec.activeEnchant)
                 P.AddClickPrompt(tip, "cast", castSpell and castSpell:lower(), isTestMode)
@@ -2165,5 +2170,3 @@ if P and P.Register then
         end,
     })
 end
-
-

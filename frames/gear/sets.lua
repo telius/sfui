@@ -36,7 +36,7 @@ end
 local common = sfui.common
 local theme = sfui.theme
 local colors = sfui.colors
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 
 local S = sfui.sets
 local DATA = function() return sfui.sets_camelot end
@@ -55,8 +55,8 @@ local ROLE_ORDER = { melee = 1, tank = 2, caster = 3, healer = 4 }
 local CAT_ORDER = { t0 = 1, t05 = 2, dungeon = 3 }
 
 local DEFAULTS = {
-    category     = "all",   -- "all" | "t0" | "t05" | "dungeon"
-    classFilter  = "mine",  -- "mine" | "all" | classToken
+    category     = "all",  -- "all" | "t0" | "t05" | "dungeon"
+    classFilter  = "mine", -- "mine" | "all" | classToken
     wearableOnly = true,
     missingOnly  = false,
 }
@@ -79,17 +79,8 @@ local function DB()
     return db
 end
 
-local function SafeLower(v)
-    if v == nil or issecretvalue(v) then return "" end
-    return tostring(v):lower()
-end
-
-local function SafeFontPath()
-    if common and common.get_font_file then
-        return common.get_font_file()
-    end
-    return "Fonts\\FRIZQT__.TTF"
-end
+local SafeLower = sfui.safety.safe_lower
+local SafeFontPath = sfui.common.get_font_file
 
 local function GetPlayerClassToken()
     if sfui.talents and sfui.talents.get_player_class then
@@ -130,21 +121,15 @@ local function GetItemMeta(itemID)
     if issecretvalue(icon) then icon = nil end
 
     if not icon then
-        if common and common.get_item_instant_info then
-            local _, _, _, _, tex = common.get_item_instant_info(itemID)
-            if not issecretvalue(tex) then icon = tex end
-        elseif C_Item and C_Item.GetItemInfoInstant then
-            local _, _, _, _, tex = C_Item.GetItemInfoInstant(itemID)
-            if not issecretvalue(tex) then icon = tex end
-        end
+        local _, _, _, _, tex = sfui.items.get_item_instant_info(itemID)
+        if not issecretvalue(tex) then icon = tex end
     end
-    if not name and common and common.request_item_load then
-        common.request_item_load(itemID)
-    elseif not name and C_Item and C_Item.RequestLoadItemDataByID then
-        C_Item.RequestLoadItemDataByID(itemID)
+    if not name then
+        sfui.items.request_item_load(itemID)
     end
 
-    return name and SafeLower(name) or nil, link or ("item:" .. tostring(itemID)), tonumber(quality) or 3, icon or FALLBACK_ICON
+    return name and SafeLower(name) or nil, link or ("item:" .. tostring(itemID)), tonumber(quality) or 3,
+        icon or FALLBACK_ICON
 end
 
 local function GetQualityRGB(quality)
@@ -161,18 +146,16 @@ local function GetQualityRGB(quality)
 end
 
 local function IsSetWishlisted(itemID)
-    return sfui.dungeonjournal and sfui.dungeonjournal.IsWishlisted and sfui.dungeonjournal.IsWishlisted(itemID) and true or false
+    return sfui.dungeonjournal and sfui.dungeonjournal.IsWishlisted and sfui.dungeonjournal.IsWishlisted(itemID) and true or
+    false
 end
 
 local function IsQuestCompleted(questID)
     if not questID then return false end
-    if common and common.is_quest_completed then
-        return common.is_quest_completed(questID) == true
+    if sfui.queststate and sfui.queststate.IsCompleted then
+        return sfui.queststate.IsCompleted(questID) == true
     end
-    if _G.C_QuestLog and _G.C_QuestLog.IsQuestFlaggedCompleted then
-        return _G.C_QuestLog.IsQuestFlaggedCompleted(questID) == true
-    end
-    return false
+    return (common and common.is_quest_completed and common.is_quest_completed(questID)) == true
 end
 
 local function GetTSMPriceText(itemID)
@@ -224,31 +207,17 @@ local function GetBagCount(itemID)
             return c
         end
     end
-    if C_Item and C_Item.GetItemCount then
-        local c = C_Item.GetItemCount(itemID, false, false, false, false)
-        if type(c) == "number" and not issecretvalue(c) then
-            return c
-        end
-    elseif _G.GetItemCount then
-        local c = _G.GetItemCount(itemID, false)
-        if type(c) == "number" and not issecretvalue(c) then
-            return c
-        end
+    local c = sfui.items.get_item_count(itemID, false)
+    if type(c) == "number" and not issecretvalue(c) then
+        return c
     end
     return 0
 end
 
 local function GetLiveBankCount(itemID, bagCount)
-    if C_Item and C_Item.GetItemCount then
-        local withBank = C_Item.GetItemCount(itemID, true, false, false, false)
-        if type(withBank) == "number" and not issecretvalue(withBank) then
-            return math_max(0, withBank - (bagCount or 0))
-        end
-    elseif _G.GetItemCount then
-        local withBank = _G.GetItemCount(itemID, true)
-        if type(withBank) == "number" and not issecretvalue(withBank) then
-            return math_max(0, withBank - (bagCount or 0))
-        end
+    local withBank = sfui.items.get_item_count(itemID, true)
+    if type(withBank) == "number" and not issecretvalue(withBank) then
+        return math_max(0, withBank - (bagCount or 0))
     end
     return 0
 end
@@ -257,7 +226,8 @@ local function GetPieceOwnership(itemID)
     local isEq = equippedMap[itemID] == true
     local bags = GetBagCount(itemID)
     local bank = GetLiveBankCount(itemID, bags)
-    local altSummary = sfui.alts and sfui.alts.GetAccountItemSummary and sfui.alts.GetAccountItemSummary(itemID, true) or nil
+    local altSummary = sfui.alts and sfui.alts.GetAccountItemSummary and sfui.alts.GetAccountItemSummary(itemID, true) or
+    nil
 
     -- When away from the bank frame, pull stored current-character bank count if saved by sfui.alts
     if bank == 0 and sfui.alts and sfui.alts.GetAccountItemSummary and SfuiDB and type(SfuiDB.alts) == "table" then
@@ -364,7 +334,8 @@ local function ApplySetCardTheme(card)
         common.apply_flat_backdrop(card, c, b)
     end
     if card.divider and pal and pal.borderColor then
-        card.divider:SetColorTexture(pal.borderColor[1] or 0.3, pal.borderColor[2] or 0.3, pal.borderColor[3] or 0.35, 0.55)
+        card.divider:SetColorTexture(pal.borderColor[1] or 0.3, pal.borderColor[2] or 0.3, pal.borderColor[3] or 0.35,
+            0.55)
     end
 end
 
@@ -477,7 +448,8 @@ local function ShowPieceTooltip(btn)
             local t0Srcs = sc.GetPieceSources(t0ID)
             if t0Srcs and t0Srcs[1] then
                 local s1 = t0Srcs[1]
-                tip:AddLine("t0 drops: " .. (s1.displayBoss or "unknown") .. " · " .. (s1.dungeonName or ""), 0.65, 0.75, 0.85)
+                tip:AddLine("t0 drops: " .. (s1.displayBoss or "unknown") .. " · " .. (s1.dungeonName or ""), 0.65, 0.75,
+                    0.85)
             end
         end
         if st then
@@ -525,22 +497,13 @@ local function EnsureTileWidget(card, idx)
     local icoFrame = CreateFrame("Frame", nil, tile, "BackdropTemplate")
     icoFrame:SetSize(34, 34)
     icoFrame:SetPoint("TOP", tile, "TOP", 0, -1)
-    if common and common.apply_flat_backdrop then
-        common.apply_flat_backdrop(icoFrame, { 0.04, 0.04, 0.06, 0.95 }, { 0.35, 0.35, 0.40, 0.85 })
-    elseif icoFrame.SetBackdrop then
-        icoFrame:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8x8",
-            edgeFile = "Interface\\Buttons\\WHITE8x8",
-            edgeSize = 1,
-        })
-        icoFrame:SetBackdropColor(0.04, 0.04, 0.06, 0.95)
-    end
+    sfui.widgets.apply_flat_backdrop(icoFrame, { 0.04, 0.04, 0.06, 0.95 }, { 0.35, 0.35, 0.40, 0.85 })
     tile.icoFrame = icoFrame
 
     local icon = icoFrame:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", icoFrame, "TOPLEFT", 2, -2)
     icon:SetPoint("BOTTOMRIGHT", icoFrame, "BOTTOMRIGHT", -2, 2)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    sfui.widgets.set_square_icon_coords(icon)
     tile.icon = icon
 
     local hl = icoFrame:CreateTexture(nil, "HIGHLIGHT")
@@ -655,8 +618,19 @@ local function EnsureCard(idx)
     end)
     card.tryBtn = tryBtn
 
+    local chainBtn = common.create_flat_button(card, "chain", 48, 18)
+    chainBtn:SetPoint("RIGHT", tryBtn, "LEFT", -4, 0)
+    chainBtn:SetScript("OnClick", function()
+        if sfui.dj_chains and sfui.dj_chains.Open then
+            sfui.dj_chains.Open("tier05")
+        end
+    end)
+    chainBtn:Hide()
+    card.chainBtn = chainBtn
+
     wishBtn._card = card
     tryBtn._card = card
+    chainBtn._card = card
 
     local divider = card:CreateTexture(nil, "ARTWORK")
     divider:SetHeight(1)
@@ -722,7 +696,8 @@ local function FormatTileLines(set, pieceIdx, itemID, own, upgPct)
             local t0Srcs = sc.GetPieceSources(t0ID)
             local s1 = t0Srcs and t0Srcs[1]
             if s1 then
-                local who = (s1.trash and "trash") or (common and common.shorten_name and common.shorten_name(s1.displayBoss, 10)) or s1.displayBoss
+                local who = (s1.trash and "trash") or
+                (common and common.shorten_name and common.shorten_name(s1.displayBoss, 10)) or s1.displayBoss
                 local dShort = sc.GetDungeonDisplayName(s1.dungeonID, true)
                 line2Text = "|cffcc7777t0:" .. SafeLower(who) .. "·" .. SafeLower(dShort) .. "|r"
             else
@@ -751,7 +726,8 @@ local function FormatTileLines(set, pieceIdx, itemID, own, upgPct)
             if s1.trash then
                 line2Text = dShort and (dShort .. " trash") or SafeLower(s1.displayBoss)
             elseif s1.displayBoss and dShort then
-                local shortBoss = (common and common.shorten_name and common.shorten_name(s1.displayBoss, 11)) or s1.displayBoss
+                local shortBoss = (common and common.shorten_name and common.shorten_name(s1.displayBoss, 11)) or
+                s1.displayBoss
                 line2Text = SafeLower(shortBoss) .. "·" .. SafeLower(dShort)
             else
                 line2Text = SafeLower(s1.displayBoss or dShort or "")
@@ -855,7 +831,9 @@ local function RenderRunNextBar(filteredSets)
                 local tip = (common and common.get_tooltip and common.get_tooltip()) or GameTooltip
                 if not (tip and self._dungeonID) then return end
                 tip:SetOwner(self, "ANCHOR_BOTTOM")
-                tip:SetText((sc and sc.GetDungeonDisplayName(self._dungeonID, false) or self._dungeonID) .. " — missing pieces", 1, 0.82, 0.2)
+                tip:SetText(
+                (sc and sc.GetDungeonDisplayName(self._dungeonID, false) or self._dungeonID) .. " — missing pieces", 1,
+                    0.82, 0.2)
                 for _, entry in ipairs(self._details or {}) do
                     local iName = GetItemMeta(entry.itemID) or ("item #" .. tostring(entry.itemID))
                     tip:AddLine("  • " .. iName .. " (" .. SafeLower(entry.label) .. ")", 0.92, 0.92, 0.95)
@@ -894,7 +872,8 @@ local function ComputeFilteredSets()
     local db = DB()
     local playerClass = GetPlayerClassToken()
     local playerRole = GetPlayerRole()
-    local targetClass = (db.classFilter == "mine") and playerClass or ((db.classFilter ~= "all") and db.classFilter or nil)
+    local targetClass = (db.classFilter == "mine") and playerClass or
+    ((db.classFilter ~= "all") and db.classFilter or nil)
     local q = SafeLower(ui.filterText):gsub("^%s*(.-)%s*$", "%1")
     local list = {}
 
@@ -963,7 +942,8 @@ function S.Refresh()
     for i, e in ipairs(entries) do rawSets[i] = e.set end
     RenderRunNextBar(rawSets)
 
-    local cardWidth = math_max(720, ((ui.scrollFrame and ui.scrollFrame.GetWidth and ui.scrollFrame:GetWidth()) or (PANEL_W - 28)) - 4)
+    local cardWidth = math_max(720,
+        ((ui.scrollFrame and ui.scrollFrame.GetWidth and ui.scrollFrame:GetWidth()) or (PANEL_W - 28)) - 4)
     local sc = DATA()
 
     for i = 1, #entries do
@@ -996,9 +976,11 @@ function S.Refresh()
         local totalPieces = #(s.pieces or {})
         local countColor = (entry.ownedCount >= totalPieces) and "|cff44ee77" or "|cffdddddd"
         local progStr = string_format("  %s%d/%d|r", countColor, entry.ownedCount, totalPieces)
-        local dLabel = s.dungeonID and sc and ("  |cff778899· " .. SafeLower(sc.GetDungeonDisplayName(s.dungeonID, false)) .. "|r") or ""
+        local dLabel = s.dungeonID and sc and
+        ("  |cff778899· " .. SafeLower(sc.GetDungeonDisplayName(s.dungeonID, false)) .. "|r") or ""
 
-        card.title:SetText(string_format("|cff88aacc%s|r  %s%s%s%s%s", tagText, nameDisplay, roleStr, lvlStr, progStr, dLabel))
+        card.title:SetText(string_format("|cff88aacc%s|r  %s%s%s%s%s", tagText, nameDisplay, roleStr, lvlStr, progStr,
+            dLabel))
 
         if #entry.missingIDs == 0 then
             card.wishBtn:Hide()
@@ -1015,6 +997,12 @@ function S.Refresh()
                 theme.SetButtonSelected(card.wishBtn, allWished)
             end
             card.wishBtn:Show()
+        end
+
+        if card.chainBtn then
+            card.chainBtn:SetShown(s.category == "t05" and sfui.dj_chains ~= nil)
+            card.chainBtn:ClearAllPoints()
+            card.chainBtn:SetPoint("RIGHT", card.tryBtn, "LEFT", -4, 0)
         end
 
         local pieces = s.pieces or {}
@@ -1396,9 +1384,9 @@ if sfui.events and sfui.events.RegisterMessage then
 end
 
 S._internals = {
-    GetPieceOwnership = GetPieceOwnership,
-    GetTSMPriceText   = GetTSMPriceText,
+    GetPieceOwnership   = GetPieceOwnership,
+    GetTSMPriceText     = GetTSMPriceText,
     ComputeFilteredSets = ComputeFilteredSets,
-    RenderRunNextBar  = RenderRunNextBar,
-    ui                = ui,
+    RenderRunNextBar    = RenderRunNextBar,
+    ui                  = ui,
 }

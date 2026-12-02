@@ -259,13 +259,6 @@ function sfui.items.get_item_icon(item)
 end
 sfui.common.get_item_icon = sfui.items.get_item_icon
 
-if sfui.api then
-    sfui.api.GetItemInfo      = sfui.items.get_item_info
-    sfui.api.GetItemCount     = sfui.items.get_item_count
-    sfui.api.GetItemIconByID  = sfui.items.get_item_icon
-    sfui.api.GetItemIcon      = sfui.items.get_item_icon
-end
-
 function sfui.items.get_inventory_item_link(unit, slotID)
     if not slotID then return nil end
     unit = unit or "player"
@@ -1210,14 +1203,22 @@ function sfui.items.request_item_load(item)
 end
 sfui.common.request_item_load = sfui.items.request_item_load
 
-function sfui.items.get_item_count(item, includeBank)
+function sfui.items.get_item_count(item, includeBank, includeCharges)
+    item = normalize_item_arg(item)
     if not item then return 0 end
     if C_Item_GetItemCount then
-        return C_Item_GetItemCount(item, includeBank) or 0
+        return C_Item_GetItemCount(item, includeBank, includeCharges) or 0
     end
     return 0
 end
 sfui.common.get_item_count = sfui.items.get_item_count
+
+if sfui.api then
+    sfui.api.GetItemInfo      = sfui.items.get_item_info
+    sfui.api.GetItemCount     = sfui.items.get_item_count
+    sfui.api.GetItemIconByID  = sfui.items.get_item_icon
+    sfui.api.GetItemIcon      = sfui.items.get_item_icon
+end
 
 function sfui.items.get_item_spec_info(itemLinkOrID)
     if not itemLinkOrID then return nil end

@@ -17,47 +17,47 @@ sfui.rankup = {}
 
 if not (sfui.isCamelot or sfui.isClassic) then return end
 
-local _G               = _G
-local InCombatLockdown = _G.InCombatLockdown
-local ClearCursor      = _G.ClearCursor
-local PlaceAction      = _G.PlaceAction
-local GetActionInfo    = _G.GetActionInfo
-local GetCursorInfo    = _G.GetCursorInfo
-local UnitGUID         = _G.UnitGUID
-local UnitCreatureFamily = _G.UnitCreatureFamily
-local UnitName         = _G.UnitName
-local C_Spell          = _G.C_Spell
-local C_SpellBook      = _G.C_SpellBook
-local C_ActionBar      = _G.C_ActionBar
-local C_Timer          = _G.C_Timer
-local Enum             = _G.Enum
-local tonumber         = _G.tonumber
-local string_format    = _G.string.format
-local string_lower     = _G.string.lower
-local string_match     = _G.string.match
-local next, pairs      = _G.next, _G.pairs
+local _G                    = _G
+local InCombatLockdown      = _G.InCombatLockdown
+local ClearCursor           = _G.ClearCursor
+local PlaceAction           = _G.PlaceAction
+local GetActionInfo         = _G.GetActionInfo
+local GetCursorInfo         = _G.GetCursorInfo
+local UnitGUID              = _G.UnitGUID
+local UnitCreatureFamily    = _G.UnitCreatureFamily
+local UnitName              = _G.UnitName
+local C_Spell               = _G.C_Spell
+local C_SpellBook           = _G.C_SpellBook
+local C_ActionBar           = _G.C_ActionBar
+local C_Timer               = _G.C_Timer
+local Enum                  = _G.Enum
+local tonumber              = _G.tonumber
+local string_format         = _G.string.format
+local string_lower          = _G.string.lower
+local string_match          = _G.string.match
+local next, pairs           = _G.next, _G.pairs
 
-local MAX_ACTION_SLOT  = 180
-local SCAN_DEBOUNCE    = 0.15
+local MAX_ACTION_SLOT       = 180
+local SCAN_DEBOUNCE         = 0.15
 
-local BANK_PLAYER = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 1
-local BANK_PET    = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet) or 2
-local SPELL_ITEM_TYPE = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell) or 1
+local BANK_PLAYER           = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 1
+local BANK_PET              = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet) or 2
+local SPELL_ITEM_TYPE       = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell) or 1
 
-local hasModernLowRank = (C_SpellBook
+local hasModernLowRank      = (C_SpellBook
     and C_SpellBook.IsSpellBookItemLowRank
     and C_SpellBook.GetNumSpellBookSkillLines
     and C_SpellBook.GetSpellBookSkillLineInfo
     and C_SpellBook.GetSpellBookItemInfo) and true or false
 local hasIsHighestSpellRank = (C_ActionBar and _G.type(C_ActionBar.IsHighestSpellRank) == "function") and true or false
 
-local pendingPlayer = {} -- oldSpellID -> newSpellID
-local pendingPet    = {} -- oldSpellID -> newSpellID
-local petSlots      = {} -- petSpellID -> pet spellbook slotIndex
-local scanTimer     = nil
-local petDirty      = false
-local active        = false
-local cursorRegistered = false
+local pendingPlayer         = {} -- oldSpellID -> newSpellID
+local pendingPet            = {} -- oldSpellID -> newSpellID
+local petSlots              = {} -- petSpellID -> pet spellbook slotIndex
+local isScanning            = false
+local petDirty              = false
+local active                = false
+local cursorRegistered      = false
 local OnRankupEvent
 
 local function GetAccentPrefix()
@@ -66,11 +66,7 @@ local function GetAccentPrefix()
 end
 
 local function GetSpellNameSafe(spellID)
-    if not spellID then return nil end
-    if sfui.common and sfui.common.get_spell_name then
-        return sfui.common.get_spell_name(spellID)
-    end
-    return C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+    return sfui.common.get_spell_name(spellID)
 end
 
 local function GetSpellSubtextSafe(spellID)
@@ -461,12 +457,9 @@ end
 
 local function RequestScan(forceAll)
     if _G.SfuiDB and _G.SfuiDB.autoRankUp == false then return end
-    if scanTimer then
-        scanTimer:Cancel()
-        scanTimer = nil
-    end
-    scanTimer = C_Timer.NewTimer(SCAN_DEBOUNCE, function()
-        scanTimer = nil
+    isScanning = true
+    sfui.common.debounce("rankup_scan", SCAN_DEBOUNCE, function()
+        isScanning = false
         sfui.rankup.ScanAndUpgrade(forceAll)
     end)
 end
@@ -488,10 +481,8 @@ local function SetActive(enable)
             sfui.events.UnregisterEvent("PET_BAR_UPDATE", OnRankupEvent)
         end
         UnregisterCursorWatch()
-        if scanTimer then
-            scanTimer:Cancel()
-            scanTimer = nil
-        end
+        isScanning = false
+        sfui.common.cancel_debounce("rankup_scan")
         for k in pairs(pendingPlayer) do pendingPlayer[k] = nil end
         for k in pairs(pendingPet) do pendingPet[k] = nil end
         petDirty = false
@@ -548,11 +539,12 @@ end
 local _rankDebug = {}
 function sfui.rankup_debug_info()
     _rankDebug.enabled = (_G.SfuiDB and _G.SfuiDB.autoRankUp ~= false) or false
-    _rankDebug.isScanning = (scanTimer ~= nil)
+    _rankDebug.isScanning = isScanning
     _rankDebug.modernAPI = hasModernLowRank
     _rankDebug.hasIsHighestSpellRank = hasIsHighestSpellRank
     return _rankDebug
 end
+
 sfui.rankup.GetDebugInfo = sfui.rankup_debug_info
 
 sfui.RegisterModule("rankup", sfui.rankup)

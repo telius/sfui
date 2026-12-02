@@ -22,7 +22,9 @@ local type = _G.type
 local tonumber = _G.tonumber
 local string_lower = string.lower
 local table_remove = table.remove
-local wipe = _G.wipe
+local wipe = sfui.safety.wipe
+local issecretvalue = sfui.safety.issecretvalue
+local IsSafeValue = sfui.safety.is_public_value
 
 local UnitExists = _G.UnitExists
 local UnitIsConnected = _G.UnitIsConnected
@@ -39,13 +41,8 @@ local IsInRaid = _G.IsInRaid
 local C_UnitAuras = _G.C_UnitAuras
 local C_Secrets = _G.C_Secrets
 local C_SpecializationInfo = _G.C_SpecializationInfo
-local issecretvalue = sfui.common.issecretvalue
 
 local PARTY_UNITS = { "party1", "party2", "party3", "party4" }
-
-local function IsSafeValue(v)
-    return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
 
 local function IsUnitAuraRestricted(unit, index)
     if not C_Secrets then return false end
@@ -65,23 +62,49 @@ end
 -- ──────────────────────────────────────────────────────────────────────────────
 local BLESSING_SPELL_TO_KEY = {
     -- Blessing of Might + Greater Blessing of Might
-    [19740] = "might", [19834] = "might", [19835] = "might", [19836] = "might",
-    [19837] = "might", [19838] = "might", [25291] = "might", [27140] = "might",
-    [25782] = "might", [25916] = "might", [27141] = "might",
+    [19740] = "might",
+    [19834] = "might",
+    [19835] = "might",
+    [19836] = "might",
+    [19837] = "might",
+    [19838] = "might",
+    [25291] = "might",
+    [27140] = "might",
+    [25782] = "might",
+    [25916] = "might",
+    [27141] = "might",
     -- Blessing of Wisdom + Greater Blessing of Wisdom
-    [19742] = "wisdom", [19850] = "wisdom", [19852] = "wisdom", [19853] = "wisdom",
-    [19854] = "wisdom", [25290] = "wisdom", [27142] = "wisdom",
-    [25894] = "wisdom", [25918] = "wisdom", [27143] = "wisdom",
+    [19742] = "wisdom",
+    [19850] = "wisdom",
+    [19852] = "wisdom",
+    [19853] = "wisdom",
+    [19854] = "wisdom",
+    [25290] = "wisdom",
+    [27142] = "wisdom",
+    [25894] = "wisdom",
+    [25918] = "wisdom",
+    [27143] = "wisdom",
     -- Blessing of Kings + Greater Blessing of Kings
-    [20217] = "kings", [25898] = "kings",
+    [20217] = "kings",
+    [25898] = "kings",
     -- Blessing of Sanctuary + Greater Blessing of Sanctuary
-    [20911] = "sanctuary", [20912] = "sanctuary", [20913] = "sanctuary",
-    [20914] = "sanctuary", [27168] = "sanctuary", [25899] = "sanctuary", [27169] = "sanctuary",
+    [20911] = "sanctuary",
+    [20912] = "sanctuary",
+    [20913] = "sanctuary",
+    [20914] = "sanctuary",
+    [27168] = "sanctuary",
+    [25899] = "sanctuary",
+    [27169] = "sanctuary",
     -- Blessing of Light + Greater Blessing of Light
-    [19977] = "light", [19978] = "light", [19979] = "light", [27144] = "light",
-    [25890] = "light", [27145] = "light",
+    [19977] = "light",
+    [19978] = "light",
+    [19979] = "light",
+    [27144] = "light",
+    [25890] = "light",
+    [27145] = "light",
     -- Blessing of Salvation + Greater Blessing of Salvation
-    [1038] = "salvation", [25895] = "salvation",
+    [1038] = "salvation",
+    [25895] = "salvation",
 }
 
 local BLESSING_NAME_TO_KEY = {
@@ -108,33 +131,33 @@ local SPEC_ID_ARCHETYPES = {
     -- Paladin
     [65]    = { archetype = "healer", label = "holy" },
     [14861] = { archetype = "healer", label = "holy" },
-    [66]    = { archetype = "tank",   label = "protection" },
-    [14862] = { archetype = "tank",   label = "protection" },
-    [70]    = { archetype = "melee",  label = "retribution" },
-    [14863] = { archetype = "melee",  label = "retribution" },
+    [66]    = { archetype = "tank", label = "protection" },
+    [14862] = { archetype = "tank", label = "protection" },
+    [70]    = { archetype = "melee", label = "retribution" },
+    [14863] = { archetype = "melee", label = "retribution" },
     -- Shaman
     [262]   = { archetype = "caster", label = "elemental" },
     [14891] = { archetype = "caster", label = "elemental" },
-    [263]   = { archetype = "melee",  label = "enhancement" },
-    [14892] = { archetype = "melee",  label = "enhancement" },
+    [263]   = { archetype = "melee", label = "enhancement" },
+    [14892] = { archetype = "melee", label = "enhancement" },
     [264]   = { archetype = "healer", label = "restoration" },
     [14893] = { archetype = "healer", label = "restoration" },
     -- Druid
     [102]   = { archetype = "caster", label = "balance" },
     [14841] = { archetype = "caster", label = "balance" },
-    [103]   = { archetype = "melee",  label = "feral" },
-    [14842] = { archetype = "melee",  label = "feral" },
-    [104]   = { archetype = "tank",   label = "guardian" },
-    [14844] = { archetype = "tank",   label = "guardian" },
+    [103]   = { archetype = "melee", label = "feral" },
+    [14842] = { archetype = "melee", label = "feral" },
+    [104]   = { archetype = "tank", label = "guardian" },
+    [14844] = { archetype = "tank", label = "guardian" },
     [105]   = { archetype = "healer", label = "restoration" },
     [14843] = { archetype = "healer", label = "restoration" },
     -- Warrior
-    [71]    = { archetype = "melee",  label = "arms" },
-    [14911] = { archetype = "melee",  label = "arms" },
-    [72]    = { archetype = "melee",  label = "fury" },
-    [14912] = { archetype = "melee",  label = "fury" },
-    [73]    = { archetype = "tank",   label = "protection" },
-    [14913] = { archetype = "tank",   label = "protection" },
+    [71]    = { archetype = "melee", label = "arms" },
+    [14911] = { archetype = "melee", label = "arms" },
+    [72]    = { archetype = "melee", label = "fury" },
+    [14912] = { archetype = "melee", label = "fury" },
+    [73]    = { archetype = "tank", label = "protection" },
+    [14913] = { archetype = "tank", label = "protection" },
     -- Priest
     [256]   = { archetype = "healer", label = "discipline" },
     [14871] = { archetype = "healer", label = "discipline" },
@@ -147,61 +170,61 @@ local SPEC_ID_ARCHETYPES = {
 -- O(1) Active Buff / Shapeshift Form -> Spec Signature Lookup
 local SPEC_SIGNATURE_AURAS = {
     -- Druid Forms & Auras
-    [5487]  = { archetype = "tank",   label = "guardian" },    -- Bear Form
-    [9634]  = { archetype = "tank",   label = "guardian" },    -- Dire Bear Form
-    [768]   = { archetype = "melee",  label = "feral" },       -- Cat Form
-    [17007] = { archetype = "melee",  label = "feral" },       -- Leader of the Pack
-    [24932] = { archetype = "melee",  label = "feral" },       -- Leader of the Pack (Aura)
-    [24858] = { archetype = "caster", label = "balance" },     -- Moonkin Form
-    [24907] = { archetype = "caster", label = "balance" },     -- Moonkin Aura
-    [33891] = { archetype = "healer", label = "restoration" }, -- Tree of Life
-    [34123] = { archetype = "healer", label = "restoration" }, -- Tree of Life (Aura)
+    [5487]   = { archetype = "tank", label = "guardian" },     -- Bear Form
+    [9634]   = { archetype = "tank", label = "guardian" },     -- Dire Bear Form
+    [768]    = { archetype = "melee", label = "feral" },       -- Cat Form
+    [17007]  = { archetype = "melee", label = "feral" },       -- Leader of the Pack
+    [24932]  = { archetype = "melee", label = "feral" },       -- Leader of the Pack (Aura)
+    [24858]  = { archetype = "caster", label = "balance" },    -- Moonkin Form
+    [24907]  = { archetype = "caster", label = "balance" },    -- Moonkin Aura
+    [33891]  = { archetype = "healer", label = "restoration" }, -- Tree of Life
+    [34123]  = { archetype = "healer", label = "restoration" }, -- Tree of Life (Aura)
     -- Paladin Buffs / Seals / Auras
-    [25780] = { archetype = "tank",   label = "protection" },  -- Righteous Fury
-    [20925] = { archetype = "tank",   label = "protection" },  -- Holy Shield R1
-    [20927] = { archetype = "tank",   label = "protection" },  -- Holy Shield R2
-    [20928] = { archetype = "tank",   label = "protection" },  -- Holy Shield R3
-    [27179] = { archetype = "tank",   label = "protection" },  -- Holy Shield R4
-    [20218] = { archetype = "melee",  label = "retribution" }, -- Sanctity Aura
-    [20375] = { archetype = "melee",  label = "retribution" }, -- Seal of Command R1
-    [20915] = { archetype = "melee",  label = "retribution" }, -- Seal of Command R2
-    [20918] = { archetype = "melee",  label = "retribution" }, -- Seal of Command R3
-    [20919] = { archetype = "melee",  label = "retribution" }, -- Seal of Command R4
-    [20920] = { archetype = "melee",  label = "retribution" }, -- Seal of Command R5
-    [27170] = { archetype = "melee",  label = "retribution" }, -- Seal of Command R6
-    [20050] = { archetype = "melee",  label = "retribution" }, -- Vengeance R1
-    [20052] = { archetype = "melee",  label = "retribution" }, -- Vengeance R2
-    [20053] = { archetype = "melee",  label = "retribution" }, -- Vengeance R3
-    [20054] = { archetype = "melee",  label = "retribution" }, -- Vengeance R4
-    [20055] = { archetype = "melee",  label = "retribution" }, -- Vengeance R5
-    [20216] = { archetype = "healer", label = "holy" },        -- Divine Favor
-    [31834] = { archetype = "healer", label = "holy" },        -- Light's Grace
+    [25780]  = { archetype = "tank", label = "protection" },   -- Righteous Fury
+    [20925]  = { archetype = "tank", label = "protection" },   -- Holy Shield R1
+    [20927]  = { archetype = "tank", label = "protection" },   -- Holy Shield R2
+    [20928]  = { archetype = "tank", label = "protection" },   -- Holy Shield R3
+    [27179]  = { archetype = "tank", label = "protection" },   -- Holy Shield R4
+    [20218]  = { archetype = "melee", label = "retribution" }, -- Sanctity Aura
+    [20375]  = { archetype = "melee", label = "retribution" }, -- Seal of Command R1
+    [20915]  = { archetype = "melee", label = "retribution" }, -- Seal of Command R2
+    [20918]  = { archetype = "melee", label = "retribution" }, -- Seal of Command R3
+    [20919]  = { archetype = "melee", label = "retribution" }, -- Seal of Command R4
+    [20920]  = { archetype = "melee", label = "retribution" }, -- Seal of Command R5
+    [27170]  = { archetype = "melee", label = "retribution" }, -- Seal of Command R6
+    [20050]  = { archetype = "melee", label = "retribution" }, -- Vengeance R1
+    [20052]  = { archetype = "melee", label = "retribution" }, -- Vengeance R2
+    [20053]  = { archetype = "melee", label = "retribution" }, -- Vengeance R3
+    [20054]  = { archetype = "melee", label = "retribution" }, -- Vengeance R4
+    [20055]  = { archetype = "melee", label = "retribution" }, -- Vengeance R5
+    [20216]  = { archetype = "healer", label = "holy" },       -- Divine Favor
+    [31834]  = { archetype = "healer", label = "holy" },       -- Light's Grace
     -- Shaman Buffs / Shields / Procs
-    [30802] = { archetype = "melee",  label = "enhancement" }, -- Unleashed Rage
-    [30803] = { archetype = "melee",  label = "enhancement" },
-    [30804] = { archetype = "melee",  label = "enhancement" },
-    [30805] = { archetype = "melee",  label = "enhancement" },
-    [30807] = { archetype = "melee",  label = "enhancement" },
-    [30823] = { archetype = "melee",  label = "enhancement" }, -- Shamanistic Rage
-    [16256] = { archetype = "melee",  label = "enhancement" }, -- Flurry R1
-    [16277] = { archetype = "melee",  label = "enhancement" }, -- Flurry R2
-    [16278] = { archetype = "melee",  label = "enhancement" }, -- Flurry R3
-    [16279] = { archetype = "melee",  label = "enhancement" }, -- Flurry R4
-    [16280] = { archetype = "melee",  label = "enhancement" }, -- Flurry R5
+    [30802]  = { archetype = "melee", label = "enhancement" }, -- Unleashed Rage
+    [30803]  = { archetype = "melee", label = "enhancement" },
+    [30804]  = { archetype = "melee", label = "enhancement" },
+    [30805]  = { archetype = "melee", label = "enhancement" },
+    [30807]  = { archetype = "melee", label = "enhancement" },
+    [30823]  = { archetype = "melee", label = "enhancement" },  -- Shamanistic Rage
+    [16256]  = { archetype = "melee", label = "enhancement" },  -- Flurry R1
+    [16277]  = { archetype = "melee", label = "enhancement" },  -- Flurry R2
+    [16278]  = { archetype = "melee", label = "enhancement" },  -- Flurry R3
+    [16279]  = { archetype = "melee", label = "enhancement" },  -- Flurry R4
+    [16280]  = { archetype = "melee", label = "enhancement" },  -- Flurry R5
     [24398]  = { archetype = "healer", label = "restoration" }, -- Water Shield R1
     [33736]  = { archetype = "healer", label = "restoration" }, -- Water Shield R2
     [52127]  = { archetype = "healer", label = "restoration" }, -- Water Shield R3+
     [408510] = { archetype = "healer", label = "restoration" }, -- Water Shield (Camelot)
-    [16191] = { archetype = "healer", label = "restoration" }, -- Mana Tide
-    [16166] = { archetype = "caster", label = "elemental" },   -- Elemental Mastery
-    [30706] = { archetype = "caster", label = "elemental" },   -- Totem of Wrath
-    [30708] = { archetype = "caster", label = "elemental" },   -- Totem of Wrath (Aura)
-    [16246] = { archetype = "caster", label = "elemental" },   -- Elemental Focus (Clearcasting)
+    [16191]  = { archetype = "healer", label = "restoration" }, -- Mana Tide
+    [16166]  = { archetype = "caster", label = "elemental" },   -- Elemental Mastery
+    [30706]  = { archetype = "caster", label = "elemental" },   -- Totem of Wrath
+    [30708]  = { archetype = "caster", label = "elemental" },   -- Totem of Wrath (Aura)
+    [16246]  = { archetype = "caster", label = "elemental" },   -- Elemental Focus (Clearcasting)
     -- Priest
-    [15473] = { archetype = "caster", label = "shadow" },      -- Shadowform
-    [15286] = { archetype = "caster", label = "shadow" },      -- Vampiric Embrace
+    [15473]  = { archetype = "caster", label = "shadow" },      -- Shadowform
+    [15286]  = { archetype = "caster", label = "shadow" },      -- Vampiric Embrace
     -- Warrior
-    [71]    = { archetype = "tank",   label = "protection" },  -- Defensive Stance
+    [71]     = { archetype = "tank", label = "protection" },    -- Defensive Stance
 }
 
 -- Persistent O(1) per-GUID spec cache: guidSpecCache[guid] = { archetype = ..., label = ... }
@@ -243,7 +266,8 @@ local function ResolvePartyUnitSpec(unit, guid, classFile, auraSignature)
 
     -- Tier 4: Native C_SpecializationInfo.GetInspectSpecialization (if already available in C++)
     if C_SpecializationInfo and C_SpecializationInfo.GetInspectSpecialization then
-        local restrictId = C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret and C_Secrets.ShouldUnitIdentityBeSecret(unit)
+        local restrictId = C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret and
+        C_Secrets.ShouldUnitIdentityBeSecret(unit)
         if not restrictId then
             local inspectSpecID = C_SpecializationInfo.GetInspectSpecialization(unit)
             if IsSafeValue(inspectSpecID) and inspectSpecID > 0 then
@@ -260,7 +284,8 @@ local function ResolvePartyUnitSpec(unit, guid, classFile, auraSignature)
     local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
     if IsSafeValue(role) then
         if role == "TANK" then
-            local label = (classFile == "DRUID" and "guardian") or (classFile == "SHAMAN" and "enhancement") or "protection"
+            local label = (classFile == "DRUID" and "guardian") or (classFile == "SHAMAN" and "enhancement") or
+            "protection"
             return "tank", label
         elseif role == "HEALER" then
             local label = (classFile == "PALADIN" or classFile == "PRIEST") and "holy" or "restoration"
@@ -591,7 +616,8 @@ local function AppendClassPartyAuraReminders(activeResults, count, now, cfg)
                         pEntry.castSpellName = castName
                         pEntry.castSpellID = castID
                         pEntry.castIcon = castIcon
-                        pEntry.name = ((castName and string_lower(castName)) or entry.name or entry.key) .. " -> " .. shortNameLower
+                        pEntry.name = ((castName and string_lower(castName)) or entry.name or entry.key) ..
+                        " -> " .. shortNameLower
 
                         count = count + 1
                         local rec = activeResults[count]
@@ -745,7 +771,8 @@ function sfui.buffs.party.AppendPartyReminders(activeResults, count, now, cfg)
     if not hasOtherPaladin then
         for idx = 1, 4 do
             local u = PARTY_UNITS[idx]
-            local isSelf = (sfui.safety and sfui.safety.SafeUnitIsUnit and sfui.safety.SafeUnitIsUnit(u, "player")) or false
+            local isSelf = (sfui.safety and sfui.safety.SafeUnitIsUnit and sfui.safety.SafeUnitIsUnit(u, "player")) or
+            false
             if UnitExists and UnitExists(u) and not isSelf then
                 local _, uClass = UnitClass(u)
                 if IsSafeValue(uClass) and uClass == "PALADIN" then
@@ -759,7 +786,6 @@ function sfui.buffs.party.AppendPartyReminders(activeResults, count, now, cfg)
     for idx = 1, 4 do
         local unit = PARTY_UNITS[idx]
         if IsEligiblePartyUnit(unit) then
-
             wipe(otherBlessingsScratch)
             local myBlessingKey = nil
             local myDuration = 0
@@ -923,11 +949,13 @@ if P and P.Register then
             if entry.unitClass and sfui.common and sfui.common.class_color_name then
                 coloredUnit = sfui.common.class_color_name(coloredUnit, entry.unitClass)
             end
-            local specSuffix = (entry.unitSpecLabel and entry.unitSpecLabel ~= "") and (" |cffaaaaaa(" .. entry.unitSpecLabel .. ")|r") or ""
+            local specSuffix = (entry.unitSpecLabel and entry.unitSpecLabel ~= "") and
+            (" |cffaaaaaa(" .. entry.unitSpecLabel .. ")|r") or ""
             local bLabel = (entry.castSpellName and entry.castSpellName:lower()) or "blessing"
             P.AddStatusHeader(tip, rec, bLabel .. " -> " .. coloredUnit .. specSuffix)
             P.AddClickPrompt(tip, "cast", bLabel .. " on " .. coloredUnit, isTestMode)
-            local allBlessings = sfui.buffs.paladin and sfui.buffs.paladin.GetAvailableBlessings and sfui.buffs.paladin.GetAvailableBlessings()
+            local allBlessings = sfui.buffs.paladin and sfui.buffs.paladin.GetAvailableBlessings and
+            sfui.buffs.paladin.GetAvailableBlessings()
             P.AddSpellChoiceList(tip, "scroll wheel to override blessing:", allBlessings, "key", entry.blessingKey)
         end,
     })
@@ -946,5 +974,3 @@ if P and P.Register then
         end,
     })
 end
-
-

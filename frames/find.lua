@@ -81,10 +81,7 @@ local OPTION_KEYWORDS = {
     debug        = "diagnostics errors memory cpu profiler",
 }
 
-local function safe_lower(v)
-    if v == nil then return "" end
-    return string_lower(tostring(v))
-end
+local safe_lower = sfui.safety.safe_lower
 
 local function make_entry(cat, title, subtitle, icon, action, itemID, extraKeywords, baseBoost)
     local tLow = safe_lower(title)
@@ -144,72 +141,86 @@ local function build_static_index()
     pendingLootItems = {}
 
     -- 1. Core SFUI Quick Commands & Windows
-    staticIndex[#staticIndex + 1] = make_entry("command", "edit mode (unlock / lock movers)", "/sf edit · drag hud frames & layout profiles", "Interface\\Icons\\INV_Gizmo_02", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "edit mode (unlock / lock movers)",
+        "/sf edit · drag hud frames & layout profiles", "Interface\\Icons\\INV_Gizmo_02", function()
         if sfui.movers and sfui.movers.Toggle then
             sfui.movers.Toggle()
         end
     end, nil, "move movers unlock lock layout grid snap", 25)
 
-    staticIndex[#staticIndex + 1] = make_entry("command", "tracking manager (cdm buffs & bars)", "configure tracked cooldowns, buffs & bars", "Interface\\Icons\\Spell_Holy_BorrowedTime", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "tracking manager (cdm buffs & bars)",
+        "configure tracked cooldowns, buffs & bars", "Interface\\Icons\\Spell_Holy_BorrowedTime", function()
         if sfui.trackedoptions and sfui.trackedoptions.toggle_viewer then
             sfui.trackedoptions.toggle_viewer()
         end
     end, nil, "tracked icons tracked bars cooldown viewer", 22)
 
-    staticIndex[#staticIndex + 1] = make_entry("command", "alts & account inventory", "inspect characters, professions, bags & banks", "Interface\\Icons\\Achievement_Character_Human_Male", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "alts & account inventory",
+        "inspect characters, professions, bags & banks", "Interface\\Icons\\Achievement_Character_Human_Male", function()
         if sfui.nav and sfui.nav.OpenAlts then
             sfui.nav.OpenAlts()
         end
     end, nil, "characters bank gold professions", 22)
 
-    staticIndex[#staticIndex + 1] = make_entry("command", "mail routing configuration", "/sf mail · configure alt mail rules & presets", "Interface\\Icons\\INV_Letter_15", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "mail routing configuration",
+        "/sf mail · configure alt mail rules & presets", "Interface\\Icons\\INV_Letter_15", function()
         if sfui.alts and sfui.alts.ToggleMailConfig then
             sfui.alts.ToggleMailConfig()
         end
     end, nil, "mailbox postal send mats boe", 18)
 
     if not sfui.isRetail and sfui.dungeonjournal then
-        staticIndex[#staticIndex + 1] = make_entry("command", "adventure guide", "open dungeons, raids, upgrades, recipes & fishing", "Interface\\Icons\\INV_Misc_Book_09", function()
+        staticIndex[#staticIndex + 1] = make_entry("command", "adventure guide",
+            "open dungeons, raids, upgrades, recipes & fishing", "Interface\\Icons\\INV_Misc_Book_09", function()
             sfui.dungeonjournal.Toggle()
         end, nil, "dungeon journal atlas lootviewer instances raids upgrades recipes fishing wishlist", 24)
         if sfui.upgrades and sfui.upgrades.Open then
-            staticIndex[#staticIndex + 1] = make_entry("command", "gear upgrades", "/sfupgrades · open adventure guide to gear upgrades", "Interface\\Icons\\INV_Misc_Book_09", function()
+            staticIndex[#staticIndex + 1] = make_entry("command", "gear upgrades",
+                "/sfupgrades · open adventure guide to gear upgrades", "Interface\\Icons\\INV_Misc_Book_09", function()
                 sfui.upgrades.Open()
             end, nil, "upgrades adventure guide gear bis quest dungeon vendor", 23)
         end
     elseif sfui.isRetail and sfui.lootviewer and sfui.lootviewer.Toggle then
-        staticIndex[#staticIndex + 1] = make_entry("command", "loot browser", "open retail encounter loot viewer", "Interface\\Icons\\INV_Misc_Book_09", function()
+        staticIndex[#staticIndex + 1] = make_entry("command", "loot browser", "open retail encounter loot viewer",
+            "Interface\\Icons\\INV_Misc_Book_09", function()
             sfui.lootviewer.Toggle()
         end, nil, "dungeon journal loot", 24)
     end
 
     if not sfui.isRetail and sfui.recipes and sfui.recipes.ToggleBrowser then
-        staticIndex[#staticIndex + 1] = make_entry("command", "recipe catalogue", "/sf recipes · open adventure guide to recipe catalogue", "Interface\\Icons\\INV_Scroll_03", function()
+        staticIndex[#staticIndex + 1] = make_entry("command", "recipe catalogue",
+            "/sf recipes · open adventure guide to recipe catalogue", "Interface\\Icons\\INV_Scroll_03", function()
             sfui.recipes.ToggleBrowser()
         end, nil, "recipe browser crafting professions patterns plans schematics adventure guide", 23)
     end
 
     if not sfui.isRetail and sfui.fishing and sfui.fishing.atlas and sfui.fishing.atlas.Toggle then
-        staticIndex[#staticIndex + 1] = make_entry("command", "fishing atlas", "/sf atlas · open adventure guide to fishing atlas", "Interface\\Icons\\INV_Misc_Fish_02", function()
+        staticIndex[#staticIndex + 1] = make_entry("command", "fishing atlas",
+            "/sf atlas · open adventure guide to fishing atlas", "Interface\\Icons\\INV_Misc_Fish_02", function()
             sfui.fishing.atlas.Toggle()
         end, nil, "waters anglers catch fishing adventure guide", 21)
     end
 
     if sfui.portals and sfui.portals.Toggle then
-        staticIndex[#staticIndex + 1] = make_entry("command", "portals & teleports", "/sf portals · hearthstones, mage portals & toys", "Interface\\Icons\\Spell_Arcane_PortalStormwind", function()
-            sfui.portals.Toggle()
-        end, nil, "teleport tp wormhole", 20)
+        staticIndex[#staticIndex + 1] = make_entry("command", "portals & teleports",
+            "/sf portals · hearthstones, mage portals & toys", "Interface\\Icons\\Spell_Arcane_PortalStormwind",
+            function()
+                sfui.portals.Toggle()
+            end, nil, "teleport tp wormhole", 20)
     end
 
-    staticIndex[#staticIndex + 1] = make_entry("command", "sync all multibox peers now", "/sf sync now · broadcast full state to peers", "Interface\\Icons\\Spell_Shadow_MindTwisting", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "sync all multibox peers now",
+        "/sf sync now · broadcast full state to peers", "Interface\\Icons\\Spell_Shadow_MindTwisting", function()
         if sfui.sync and sfui.sync.SyncAllNow then sfui.sync.SyncAllNow() end
     end, nil, "multibox sync broadcast", 14)
 
-    staticIndex[#staticIndex + 1] = make_entry("command", "form synced party", "/sf party · invite paired multibox characters", "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "form synced party",
+        "/sf party · invite paired multibox characters", "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", function()
         if sfui.sync and sfui.sync.FormSyncedParty then sfui.sync.FormSyncedParty() end
     end, nil, "invite group multibox", 14)
 
-    staticIndex[#staticIndex + 1] = make_entry("command", "memory & diagnostics (/sfmem)", "print sfui module memory & pool telemetry", "Interface\\Icons\\INV_Gizmo_01", function()
+    staticIndex[#staticIndex + 1] = make_entry("command", "memory & diagnostics (/sfmem)",
+        "print sfui module memory & pool telemetry", "Interface\\Icons\\INV_Gizmo_01", function()
         if sfui.mem and sfui.mem.HandleSlash then sfui.mem.HandleSlash("") end
     end, nil, "gc cpu benchmark debug", 12)
 
@@ -269,7 +280,8 @@ local function build_static_index()
                                         "loot",
                                         iName,
                                         safe_lower(bName) .. " · " .. safe_lower(dName),
-                                        iIcon or (common.get_item_icon and common.get_item_icon(itemID)) or "Interface\\Icons\\INV_Misc_Bag_08",
+                                        iIcon or (common.get_item_icon and common.get_item_icon(itemID)) or
+                                        "Interface\\Icons\\INV_Misc_Bag_08",
                                         function()
                                             if sfui.nav and sfui.nav.OpenDungeon then
                                                 sfui.nav.OpenDungeon(dID, "bosses", bName)
@@ -457,7 +469,8 @@ local function rebuild_dynamic_entries()
             local tabID = tabDef.id
             if tabID then
                 local label = tabDef.label or tabDef.title or tabDef.name or tabID
-                local icon = (sfui.options.GetTabIcon and sfui.options.GetTabIcon(tabID)) or "Interface\\Icons\\INV_Misc_Gear_01"
+                local icon = (sfui.options.GetTabIcon and sfui.options.GetTabIcon(tabID)) or
+                "Interface\\Icons\\INV_Misc_Gear_01"
                 local kw = OPTION_KEYWORDS[tabID] or ""
                 dynamicEntries[#dynamicEntries + 1] = make_entry(
                     "option",
@@ -538,7 +551,8 @@ local function rebuild_dynamic_entries()
     if type(altsDB) == "table" then
         for guid, alt in pairs(altsDB) do
             if type(alt) == "table" and alt.name then
-                local dispName = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt.name
+                local dispName = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or
+                alt.name
                 local lvl = alt.level and ("lvl " .. tostring(alt.level)) or ""
                 local cls = safe_lower(alt.class or "")
                 local altRs = sfui.alts and sfui.alts.GetAltRuleset and sfui.alts.GetAltRuleset(alt, guid)
@@ -717,7 +731,8 @@ local function RefreshRows()
         if total == 0 then
             findFrame.statusFs:SetText("no matching entries")
         else
-            findFrame.statusFs:SetText(string_format("%d/%d · up/down select · enter open · esc close", selectedIndex, total))
+            findFrame.statusFs:SetText(string_format("%d/%d · up/down select · enter open · esc close", selectedIndex,
+                total))
         end
     end
 end
@@ -1025,4 +1040,3 @@ function sfui.find_debug_info()
     _findDebug.results     = #matchedResults
     return _findDebug
 end
-

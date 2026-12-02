@@ -24,8 +24,8 @@ local next = next
 local string_lower = string.lower
 local tonumber = tonumber
 local type = type
-local wipe = wipe or table.wipe
-local issecretvalue = sfui.common.issecretvalue
+local wipe = sfui.safety.wipe
+local issecretvalue = sfui.safety.issecretvalue
 
 local BANK_PLAYER = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
 local ITEM_SPELL = (Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell) or 1
@@ -189,7 +189,8 @@ local function EnsureKnownSeals()
     wipe(_knownSealSpellIDs)
     wipe(_knownSealSpellList)
 
-    local numLines = (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetNumSpellBookSkillLines()) or 0
+    local numLines = (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetNumSpellBookSkillLines()) or
+    0
     if C_SpellBook and C_SpellBook.GetSpellBookSkillLineInfo and C_SpellBook.GetSpellBookItemInfo then
         for line = 1, numLines do
             local li = C_SpellBook.GetSpellBookSkillLineInfo(line)
@@ -212,7 +213,8 @@ local function EnsureKnownSeals()
                                 local _, _, numSlots, isFlyoutKnown = getFlyoutInfo(info.actionID)
                                 if isFlyoutKnown and type(numSlots) == "number" and numSlots > 0 then
                                     for fSlot = 1, numSlots do
-                                        local fSpellID, fOverrideID, fIsKnown, fSpellName = getFlyoutSlotInfo(info.actionID, fSlot)
+                                        local fSpellID, fOverrideID, fIsKnown, fSpellName = getFlyoutSlotInfo(
+                                        info.actionID, fSlot)
                                         if fIsKnown then
                                             local fName = ResolveItemSpellName(fSpellID, fSpellName)
                                             if C.IsSealName(fName) then
@@ -317,7 +319,8 @@ function C.GetSealDef(sealKey)
 end
 
 function C.ResolveSealKey(spellID, name, icon)
-    local validSID = (spellID and not issecretvalue(spellID) and type(spellID) == "number" and spellID > 0) and spellID or nil
+    local validSID = (spellID and not issecretvalue(spellID) and type(spellID) == "number" and spellID > 0) and spellID or
+    nil
     if validSID and _sealKeyBySpellID[validSID] then
         return _sealKeyBySpellID[validSID]
     end
@@ -384,7 +387,7 @@ function C.IsCooldownItemKnownFallback(cdInfo, cooldownID)
 
     local linked = cdInfo and cdInfo.linkedSpellIDs
     if linked and #linked > 0 then
-        local getSpellInfo = C_Spell and C_Spell.GetSpellInfo
+        local getSpellInfo = sfui.common.get_spell_info
         for i = 1, #linked do
             local lid = linked[i]
             if lid and not issecretvalue(lid) and lid > 0 then
@@ -552,4 +555,3 @@ if A then
     A.IsSealSpell = C.IsSealSpell
     A.IsForeverSealEntry = C.IsForeverSealEntry
 end
-

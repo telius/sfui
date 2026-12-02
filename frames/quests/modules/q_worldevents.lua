@@ -29,48 +29,42 @@ local issecretvalue          = sfui.common.issecretvalue
 
 -- ─── UIWidget Visualization Type Constants (Retail 12.1.0 & Fallbacks) ────────
 local TYPE_ICON_AND_TEXT     = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.IconAndText) or
-0
+    0
 local TYPE_CAPTURE_BAR       = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.CaptureBar) or
-1
+    1
 local TYPE_STATUS_BAR        = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.StatusBar) or
-2
+    2
 local TYPE_DOUBLE_STATUS_BAR = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.DoubleStatusBar) or
-3
+    3
 local TYPE_TEXT_WITH_STATE   = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.TextWithState) or
-8
+    8
 local TYPE_BULLET_TEXT_LIST  = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.BulletTextList) or
-10
+    10
 local TYPE_TEXTURE_AND_TEXT  = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.TextureAndText) or
-12
+    12
 local TYPE_DISCRETE_STEPS    = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.DiscreteProgressSteps) or
-19
+    19
 local TYPE_SCENARIO_TIMER    = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.ScenarioHeaderTimer) or
-20
+    20
 local TYPE_UNIT_POWER_BAR    = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.UnitPowerBar) or
-23
+    23
 local TYPE_FILL_UP_FRAMES    = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.FillUpFrames) or
-24
+    24
 local TYPE_TEXT_WITH_SUBTEXT = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.TextWithSubtext) or
-25
+    25
 local TYPE_TUG_OF_WAR        = (Enum and Enum.UIWidgetVisualizationType and Enum.UIWidgetVisualizationType.TugOfWar) or
-28
+    28
 
 -- ─── Zero-Allocation Table Pool ─────────────────────────────────────────────
 local MAX_TABLE_POOL         = 60
-local tablePool              = {}
+local tablePool              = sfui.pool.create_table_pool(MAX_TABLE_POOL)
 
 local function AcquireTable()
-    local t = table_remove(tablePool) or {}
-    wipe(t)
-    return t
+    return tablePool:Acquire()
 end
 
 local function ReleaseTable(t)
-    if type(t) ~= "table" then return end
-    wipe(t)
-    if #tablePool < MAX_TABLE_POOL then
-        tablePool[#tablePool + 1] = t
-    end
+    tablePool:Release(t)
 end
 
 -- ─── Module State & Caching ─────────────────────────────────────────────────
@@ -196,11 +190,11 @@ local function ResolvePoiDetails(areaPoiID, displayInfo)
 
     local name         = poiNameCache[areaPoiID]
     local atlas        = (displayInfo and displayInfo.overrideAtlas and not issecretvalue(displayInfo.overrideAtlas) and displayInfo.overrideAtlas) or
-    poiAtlasCache[areaPoiID]
+        poiAtlasCache[areaPoiID]
     local zoneName     = poiZoneCache[areaPoiID]
     local uiMapID      = poiMapCache[areaPoiID]
     local wSet         = (displayInfo and displayInfo.overrideTooltipWidgetSetID and not issecretvalue(displayInfo.overrideTooltipWidgetSetID) and displayInfo.overrideTooltipWidgetSetID) or
-    poiWidgetSetCache[areaPoiID]
+        poiWidgetSetCache[areaPoiID]
 
     -- If name, zoneName, or wSet are missing or unresolved, query C_AreaPoiInfo fresh.
     -- wSet == false means "already queried, no widget set exists" (sentinel): skip re-query.
@@ -239,7 +233,7 @@ local function ResolvePoiDetails(areaPoiID, displayInfo)
 
         if not zoneName then
             zoneName = C_EventScheduler and C_EventScheduler.GetEventZoneName and
-            C_EventScheduler.GetEventZoneName(areaPoiID)
+                C_EventScheduler.GetEventZoneName(areaPoiID)
             if not zoneName and uiMapID then
                 zoneName = sfui.common.get_map_name(uiMapID)
             end
@@ -380,7 +374,7 @@ function sfui.worldevents.UpdateEventsData()
 
                     -- Accurate remaining time via C_AreaPoiInfo.GetAreaPOISecondsLeft (WoW 12.1.0)
                     local secLeft    = C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOISecondsLeft and
-                    C_AreaPoiInfo.GetAreaPOISecondsLeft(pID)
+                        C_AreaPoiInfo.GetAreaPOISecondsLeft(pID)
                     if secLeft and not issecretvalue(secLeft) and secLeft > 0 then
                         item.endTime = now + secLeft
                     else
@@ -402,9 +396,9 @@ function sfui.worldevents.UpdateEventsData()
             end
 
             local sTime                                       = (sEvent.startTime and not issecretvalue(sEvent.startTime) and sEvent.startTime) or
-            now
+                now
             local eTime                                       = (sEvent.endTime and not issecretvalue(sEvent.endTime) and sEvent.endTime) or
-            now
+                now
             local toStart                                     = sTime - now
             local toEnd                                       = eTime - now
             local isCurrentlyActive                           = (toStart <= 0 and toEnd > 0)
@@ -422,7 +416,7 @@ function sfui.worldevents.UpdateEventsData()
                 isEligible = hasReminder or isFocused or isCurrentZone
             else
                 isEligible = hasReminder or isFocused or isCurrentZone or isCurrentlyActive or
-                (toStart > 0 and toStart <= maxUpcomingSec)
+                    (toStart > 0 and toStart <= maxUpcomingSec)
             end
 
             if isEligible and pID and not seenPoi[pID] and name then
@@ -625,21 +619,21 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
 
                                     if sInfo and sInfo.shownState ~= 0 and sInfo.shownState ~= Enum.WidgetShownState.Hidden then
                                         local rawText = (sInfo.text and sInfo.text ~= "" and not issecretvalue(sInfo.text)) and
-                                        sInfo.text or nil
+                                            sInfo.text or nil
                                         local rawTooltip = (sInfo.tooltip and sInfo.tooltip ~= "" and not issecretvalue(sInfo.tooltip)) and
-                                        sInfo.tooltip:match("^[^\n]+") or nil
+                                            sInfo.tooltip:match("^[^\n]+") or nil
                                         local overrideText = (sInfo.overrideBarText and sInfo.overrideBarText ~= "" and not issecretvalue(sInfo.overrideBarText)) and
-                                        sInfo.overrideBarText or nil
+                                            sInfo.overrideBarText or nil
 
                                         local barLabel = rawText
                                         if barLabel and (barLabel:match("^%s*%d+%%%s*$") or barLabel:match("^%s*%d+%s*/%s*%d+%s*$")) then
                                             barLabel = nil
                                         end
                                         barLabel = barLabel or rawTooltip or
-                                        (ev.name and not issecretvalue(ev.name) and ev.name) or "Progress"
+                                            (ev.name and not issecretvalue(ev.name) and ev.name) or "Progress"
 
                                         local isSecret = issecretvalue(sInfo.barValue) or issecretvalue(sInfo.barMin) or
-                                        issecretvalue(sInfo.barMax)
+                                            issecretvalue(sInfo.barMax)
                                         local pObj = Alloc()
                                         pObj.type = "progressbar"
 
@@ -648,7 +642,7 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                             pObj.text = barLabel
                                             pObj.numFulfilled = sInfo.barValue
                                             local maxVal = (sInfo.barMax and not issecretvalue(sInfo.barMax) and sInfo.barMax > 0) and
-                                            sInfo.barMax or 100
+                                                sInfo.barMax or 100
                                             pObj.numRequired = maxVal
                                             pObj.finished = false
                                             pObj.barText = overrideText or ""
@@ -667,7 +661,7 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                                 valText = string_format("%d/%d", curVal, maxVal)
                                             elseif sInfo.barValueTextType == Enum.StatusBarValueTextType.ValueOverMaxNormalized then
                                                 local minVal = (sInfo.barMin and not issecretvalue(sInfo.barMin)) and
-                                                sInfo.barMin or 0
+                                                    sInfo.barMin or 0
                                                 valText = string_format("%d/%d", curVal - minVal, maxVal - minVal)
                                             elseif sInfo.barValueTextType == Enum.StatusBarValueTextType.Value then
                                                 valText = tostring(curVal)
@@ -704,19 +698,19 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                     local dInfo = C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo(wID)
                                     if dInfo and dInfo.shownState ~= 0 and dInfo.shownState ~= Enum.WidgetShownState.Hidden then
                                         local rawText = (dInfo.text and dInfo.text ~= "" and not issecretvalue(dInfo.text)) and
-                                        dInfo.text or nil
+                                            dInfo.text or nil
                                         local rawTooltip = (dInfo.leftBarTooltip and not issecretvalue(dInfo.leftBarTooltip)) and
-                                        dInfo.leftBarTooltip:match("^[^\n]+") or nil
+                                            dInfo.leftBarTooltip:match("^[^\n]+") or nil
 
                                         local lbl = rawText
                                         if lbl and (lbl:match("^%s*%d+%%%s*$") or lbl:match("^%s*%d+%s*/%s*%d+%s*$")) then
                                             lbl = nil
                                         end
                                         lbl = lbl or rawTooltip or (ev.name and not issecretvalue(ev.name) and ev.name) or
-                                        "Progress"
+                                            "Progress"
 
                                         local isSec = issecretvalue(dInfo.leftBarValue) or
-                                        issecretvalue(dInfo.leftBarMin) or issecretvalue(dInfo.leftBarMax)
+                                            issecretvalue(dInfo.leftBarMin) or issecretvalue(dInfo.leftBarMax)
                                         local pObj = Alloc()
                                         pObj.type = "progressbar"
 
@@ -724,7 +718,7 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                             pObj.text = lbl
                                             pObj.numFulfilled = dInfo.leftBarValue
                                             local maxVal = (dInfo.leftBarMax and not issecretvalue(dInfo.leftBarMax) and dInfo.leftBarMax > 0) and
-                                            dInfo.leftBarMax or 100
+                                                dInfo.leftBarMax or 100
                                             if maxVal == 1000 and dInfo.leftBarValue and not issecretvalue(dInfo.leftBarValue) and dInfo.leftBarValue <= 100 then
                                                 maxVal = 100
                                             end
@@ -737,7 +731,7 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
 
                                             pObj.text = string_format("%s (%d%%)", lbl, pct)
                                             pObj.barText = customText and string_format("%s (%d%%)", customText, pct) or
-                                            (tostring(pct) .. "%")
+                                                (tostring(pct) .. "%")
                                             pObj.numFulfilled = pct
                                             pObj.numRequired = 100
                                             pObj.finished = false
@@ -752,17 +746,17 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                     local cbInfo = C_UIWidgetManager.GetCaptureBarWidgetVisualizationInfo(wID)
                                     if cbInfo and cbInfo.shownState ~= 0 and cbInfo.shownState ~= Enum.WidgetShownState.Hidden then
                                         local rawTooltip = (cbInfo.tooltip and cbInfo.tooltip ~= "" and not issecretvalue(cbInfo.tooltip)) and
-                                        cbInfo.tooltip:match("^[^\n]+") or nil
+                                            cbInfo.tooltip:match("^[^\n]+") or nil
                                         local lbl = rawTooltip or "Control Point"
                                         local isSec = issecretvalue(cbInfo.barValue) or issecretvalue(cbInfo.barMinValue) or
-                                        issecretvalue(cbInfo.barMaxValue)
+                                            issecretvalue(cbInfo.barMaxValue)
                                         local pObj = Alloc()
                                         pObj.type = "progressbar"
                                         pObj.text = lbl
                                         if isSec or inCombat then
                                             pObj.numFulfilled = cbInfo.barValue or 50
                                             pObj.numRequired = (cbInfo.barMaxValue and not issecretvalue(cbInfo.barMaxValue) and cbInfo.barMaxValue > 0) and
-                                            cbInfo.barMaxValue or 100
+                                                cbInfo.barMaxValue or 100
                                             pObj.barText = ""
                                             pObj.finished = false
                                         else
@@ -783,12 +777,12 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                     local fInfo = C_UIWidgetManager.GetFillUpFramesWidgetVisualizationInfo(wID)
                                     if fInfo and fInfo.shownState ~= 0 and fInfo.shownState ~= Enum.WidgetShownState.Hidden then
                                         local rawTooltip = (fInfo.tooltip and not issecretvalue(fInfo.tooltip)) and
-                                        fInfo.tooltip:match("^[^\n]+") or nil
+                                            fInfo.tooltip:match("^[^\n]+") or nil
                                         local lbl = rawTooltip or (ev.name and not issecretvalue(ev.name) and ev.name) or
-                                        "Progress"
+                                            "Progress"
                                         local isSec = issecretvalue(fInfo.fillValue) or
-                                        issecretvalue(fInfo.numFullFrames) or issecretvalue(fInfo.fillMax) or
-                                        issecretvalue(fInfo.numTotalFrames)
+                                            issecretvalue(fInfo.numFullFrames) or issecretvalue(fInfo.fillMax) or
+                                            issecretvalue(fInfo.numTotalFrames)
 
                                         local pObj = Alloc()
                                         pObj.type = "progressbar"
@@ -802,11 +796,11 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                             pObj.finished = false
                                             pObj.barText = ""
                                         else
-                                            local fullF                       = fInfo.numFullFrames or 0
-                                            local totalF                      = (fInfo.numTotalFrames and not issecretvalue(fInfo.numTotalFrames) and fInfo.numTotalFrames > 0 and fInfo.numTotalFrames)
+                                            local fullF           = fInfo.numFullFrames or 0
+                                            local totalF          = (fInfo.numTotalFrames and not issecretvalue(fInfo.numTotalFrames) and fInfo.numTotalFrames > 0 and fInfo.numTotalFrames)
                                                 or (fInfo.fillMax and not issecretvalue(fInfo.fillMax) and fInfo.fillMax > 0 and fInfo.fillMax)
                                                 or 0
-                                            local pct                         = 0
+                                            local pct             = 0
 
                                             -- Check tooltip first for explicit percent or fraction
                                             local textPct, tC, tM = CheckStringProgress(rawTooltip)
@@ -850,11 +844,11 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                     local dpInfo = C_UIWidgetManager.GetDiscreteProgressStepsVisualizationInfo(wID)
                                     if dpInfo and dpInfo.shownState ~= 0 and dpInfo.shownState ~= Enum.WidgetShownState.Hidden then
                                         local rawTooltip = (dpInfo.tooltip and not issecretvalue(dpInfo.tooltip)) and
-                                        dpInfo.tooltip:match("^[^\n]+") or nil
+                                            dpInfo.tooltip:match("^[^\n]+") or nil
                                         local lbl = rawTooltip or (ev.name and not issecretvalue(ev.name) and ev.name) or
-                                        "Progress"
+                                            "Progress"
                                         local isSec = issecretvalue(dpInfo.progressVal) or
-                                        issecretvalue(dpInfo.progressMax) or issecretvalue(dpInfo.numSteps)
+                                            issecretvalue(dpInfo.progressMax) or issecretvalue(dpInfo.numSteps)
 
                                         local pObj = Alloc()
                                         pObj.type = "progressbar"
@@ -895,23 +889,23 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                     local towInfo = C_UIWidgetManager.GetTugOfWarWidgetVisualizationInfo(wID)
                                     if towInfo and towInfo.shownState ~= 0 and towInfo.shownState ~= Enum.WidgetShownState.Hidden then
                                         local rawTooltip = (towInfo.tooltip and towInfo.tooltip ~= "" and not issecretvalue(towInfo.tooltip)) and
-                                        towInfo.tooltip:match("^[^\n]+") or nil
+                                            towInfo.tooltip:match("^[^\n]+") or nil
                                         local lbl = rawTooltip or (ev.name and not issecretvalue(ev.name) and ev.name) or
-                                        "Tug of War"
+                                            "Tug of War"
                                         local isSec = issecretvalue(towInfo.currentValue) or
-                                        issecretvalue(towInfo.minValue) or issecretvalue(towInfo.maxValue)
+                                            issecretvalue(towInfo.minValue) or issecretvalue(towInfo.maxValue)
                                         local pObj = Alloc()
                                         pObj.type = "progressbar"
                                         pObj.text = lbl
                                         if isSec or inCombat then
                                             pObj.numFulfilled = towInfo.currentValue or 50
                                             pObj.numRequired = (towInfo.maxValue and not issecretvalue(towInfo.maxValue) and towInfo.maxValue > 0) and
-                                            towInfo.maxValue or 100
+                                                towInfo.maxValue or 100
                                             pObj.finished = false
                                             pObj.barText = ""
                                         else
                                             local pct = ExtractProgressValues(
-                                            towInfo.currentValue, towInfo.minValue, towInfo.maxValue, nil, nil,
+                                                towInfo.currentValue, towInfo.minValue, towInfo.maxValue, nil, nil,
                                                 rawTooltip)
                                             pObj.text = string_format("%s (%d%%)", lbl, pct)
                                             pObj.barText = tostring(pct) .. "%"
@@ -934,7 +928,7 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                             or "Stage Timer"
 
                                         local isSec = issecretvalue(tInfo.timerValue) or issecretvalue(tInfo.timerMin) or
-                                        issecretvalue(tInfo.timerMax)
+                                            issecretvalue(tInfo.timerMax)
                                         local sObj = Alloc()
                                         if isSec or (inCombat and issecretvalue(tInfo.timerValue)) then
                                             sObj.text = lbl
@@ -1031,13 +1025,13 @@ function sfui.worldevents.ScanEvents(targetList, acquireFunc)
                                         table_insert(objs, iObj)
                                     end
                                 end -- wType dispatch
-                            end -- seenWidgets check
-                        end     -- for w
-                    end         -- if widgets
-                end             -- if GetAllWidgetsBySetID
-            end                 -- for wSetID
+                            end     -- seenWidgets check
+                        end         -- for w
+                    end             -- if widgets
+                end                 -- if GetAllWidgetsBySetID
+            end                     -- for wSetID
             ReleaseTable(seenWidgets)
-        end                     -- if #widgetCandidates > 0
+        end                         -- if #widgetCandidates > 0
 
         ReleaseTable(widgetCandidates)
 
@@ -1054,7 +1048,7 @@ function sfui.worldevents_debug_info()
     local poiCount = 0
     for _ in pairs(poiNameCache) do poiCount = poiCount + 1 end
     _weDebug.activeEvents    = #cachedEvents
-    _weDebug.tablePool       = #tablePool
+    _weDebug.tablePool       = tablePool:Count()
     _weDebug.reminders       = reminderCount
     _weDebug.cachedPois      = poiCount
     _weDebug.poiCount        = poiCount
@@ -1198,7 +1192,7 @@ function WorldEventsModule:BuildBlocks(container)
             for _, obj in ipairs(entry.objectives) do
                 if obj.type == "progressbar" and not progressBar then
                     local maxV = (obj.numRequired and not issecretvalue(obj.numRequired) and obj.numRequired > 0) and
-                    obj.numRequired or 100
+                        obj.numRequired or 100
                     local curV = (obj.numFulfilled and not issecretvalue(obj.numFulfilled)) and obj.numFulfilled or 0
                     local barTxt = obj.barText
                     if not barTxt or barTxt == "" then

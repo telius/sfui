@@ -13,103 +13,135 @@ sfui.zonelevels = sfui.zonelevels or {}
 
 if sfui.isRetail then return end
 
-local _G                     = _G
-local CreateFrame            = _G.CreateFrame
-local C_Map                  = _G.C_Map
-local C_AddOns               = _G.C_AddOns
-local C_Spell                = _G.C_Spell
-local Enum                   = _G.Enum
-local UnitLevel              = _G.UnitLevel
+local _G                      = _G
+local CreateFrame             = _G.CreateFrame
+local C_Map                   = _G.C_Map
+local C_AddOns                = _G.C_AddOns
+local C_Spell                 = _G.C_Spell
+local Enum                    = _G.Enum
+local UnitLevel               = _G.UnitLevel
 local GetQuestDifficultyColor = _G.GetQuestDifficultyColor
-local hooksecurefunc         = _G.hooksecurefunc
-local pairs                  = _G.pairs
-local math_floor             = _G.math.floor
-local math_max               = _G.math.max
-local string_format          = _G.string.format
-local string_lower           = _G.string.lower
+local hooksecurefunc          = _G.hooksecurefunc
+local pairs                   = _G.pairs
+local math_floor              = _G.math.floor
+local math_max                = _G.math.max
+local string_format           = _G.string.format
+local string_lower            = _G.string.lower
 
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue           = sfui.common.issecretvalue
     or (sfui.safety and sfui.safety.issecretvalue)
     or _G.issecretvalue
     or function() return false end
 
-local NO_GETAWAY    = 95
-local FISHING_SPELL = 7620
+local NO_GETAWAY              = 95
+local FISHING_SPELL           = 7620
 
 -- uiMapID -> { minLevel, maxLevel }
-local LEVELS = {
+local LEVELS                  = {
     -- Eastern Kingdoms
-    [1426] = { 1, 10 },   -- Dun Morogh
-    [1429] = { 1, 10 },   -- Elwynn Forest
-    [1420] = { 1, 10 },   -- Tirisfal Glades
-    [1432] = { 10, 20 },  -- Loch Modan
-    [1436] = { 10, 20 },  -- Westfall
-    [1421] = { 10, 20 },  -- Silverpine Forest
-    [1433] = { 15, 25 },  -- Redridge Mountains
-    [1431] = { 18, 30 },  -- Duskwood
-    [1437] = { 20, 30 },  -- Wetlands
-    [1424] = { 20, 30 },  -- Hillsbrad Foothills
-    [1416] = { 30, 40 },  -- Alterac Mountains
-    [1417] = { 30, 40 },  -- Arathi Highlands
-    [1434] = { 30, 45 },  -- Stranglethorn Vale
-    [1418] = { 35, 45 },  -- Badlands
-    [1435] = { 35, 45 },  -- Swamp of Sorrows
-    [1425] = { 40, 50 },  -- The Hinterlands
-    [1427] = { 43, 50 },  -- Searing Gorge
-    [1419] = { 45, 55 },  -- Blasted Lands
-    [1428] = { 50, 58 },  -- Burning Steppes
-    [1422] = { 51, 58 },  -- Western Plaguelands
-    [1423] = { 53, 60 },  -- Eastern Plaguelands
-    [1430] = { 55, 60 },  -- Deadwind Pass
-    [2548] = { 35, 45 },  -- Riverglades (Forever)
+    [1426] = { 1, 10 },  -- Dun Morogh
+    [1429] = { 1, 10 },  -- Elwynn Forest
+    [1420] = { 1, 10 },  -- Tirisfal Glades
+    [1432] = { 10, 20 }, -- Loch Modan
+    [1436] = { 10, 20 }, -- Westfall
+    [1421] = { 10, 20 }, -- Silverpine Forest
+    [1433] = { 15, 25 }, -- Redridge Mountains
+    [1431] = { 18, 30 }, -- Duskwood
+    [1437] = { 20, 30 }, -- Wetlands
+    [1424] = { 20, 30 }, -- Hillsbrad Foothills
+    [1416] = { 30, 40 }, -- Alterac Mountains
+    [1417] = { 30, 40 }, -- Arathi Highlands
+    [1434] = { 30, 45 }, -- Stranglethorn Vale
+    [1418] = { 35, 45 }, -- Badlands
+    [1435] = { 35, 45 }, -- Swamp of Sorrows
+    [1425] = { 40, 50 }, -- The Hinterlands
+    [1427] = { 43, 50 }, -- Searing Gorge
+    [1419] = { 45, 55 }, -- Blasted Lands
+    [1428] = { 50, 58 }, -- Burning Steppes
+    [1422] = { 51, 58 }, -- Western Plaguelands
+    [1423] = { 53, 60 }, -- Eastern Plaguelands
+    [1430] = { 55, 60 }, -- Deadwind Pass
+    [2548] = { 35, 45 }, -- Riverglades (Forever)
     -- Kalimdor
-    [1411] = { 1, 10 },   -- Durotar
-    [1412] = { 1, 10 },   -- Mulgore
-    [1438] = { 1, 10 },   -- Teldrassil
-    [1439] = { 10, 20 },  -- Darkshore
-    [1413] = { 10, 25 },  -- The Barrens
-    [1442] = { 15, 27 },  -- Stonetalon Mountains
-    [1440] = { 18, 30 },  -- Ashenvale
-    [1441] = { 25, 35 },  -- Thousand Needles
-    [1443] = { 30, 40 },  -- Desolace
-    [1445] = { 35, 45 },  -- Dustwallow Marsh
-    [1444] = { 40, 50 },  -- Feralas
-    [1446] = { 40, 50 },  -- Tanaris
-    [1447] = { 45, 55 },  -- Azshara
-    [1448] = { 48, 55 },  -- Felwood
-    [1449] = { 48, 55 },  -- Un'Goro Crater
-    [1451] = { 55, 60 },  -- Silithus
-    [1452] = { 55, 60 },  -- Winterspring
-    [2482] = { 55, 60 },  -- Mount Hyjal (Forever)
-    [2652] = { 35, 45 },  -- Shen'dralas (Forever)
+    [1411] = { 1, 10 },  -- Durotar
+    [1412] = { 1, 10 },  -- Mulgore
+    [1438] = { 1, 10 },  -- Teldrassil
+    [1439] = { 10, 20 }, -- Darkshore
+    [1413] = { 10, 25 }, -- The Barrens
+    [1442] = { 15, 27 }, -- Stonetalon Mountains
+    [1440] = { 18, 30 }, -- Ashenvale
+    [1441] = { 25, 35 }, -- Thousand Needles
+    [1443] = { 30, 40 }, -- Desolace
+    [1445] = { 35, 45 }, -- Dustwallow Marsh
+    [1444] = { 40, 50 }, -- Feralas
+    [1446] = { 40, 50 }, -- Tanaris
+    [1447] = { 45, 55 }, -- Azshara
+    [1448] = { 48, 55 }, -- Felwood
+    [1449] = { 48, 55 }, -- Un'Goro Crater
+    [1451] = { 55, 60 }, -- Silithus
+    [1452] = { 55, 60 }, -- Winterspring
+    [2482] = { 55, 60 }, -- Mount Hyjal (Forever)
+    [2652] = { 35, 45 }, -- Shen'dralas (Forever)
     -- Elsewhere
-    [2521] = { 1, 12 },   -- Zephras Isle (Forever)
+    [2521] = { 1, 12 },  -- Zephras Isle (Forever)
 }
 
 -- Fallback 0%-getaway fishing skill caps if sfui.fishing_data is absent.
-local FALLBACK_FISHING_CAPS = {
-    [1426] = 25,  [1429] = 25,  [1420] = 25,
-    [1432] = 75,  [1436] = 75,  [1421] = 75,
-    [1433] = 150, [1431] = 150, [1437] = 150, [1424] = 150,
-    [1416] = 225, [1417] = 225, [1434] = 225, [1435] = 225,
-    [1425] = 300, [1422] = 300,
-    [1423] = 425, [1428] = 425, [1430] = 425,
-    [1453] = 75,  [1455] = 75,  [1458] = 75,
-    [1411] = 25,  [1412] = 25,  [1438] = 25,
-    [1439] = 75,  [1413] = 75,
-    [1442] = 150, [1440] = 150,
-    [1441] = 225, [1443] = 225, [1445] = 225,
-    [1444] = 300, [1446] = 300, [1447] = 300, [1448] = 300, [1449] = 300, [1450] = 300,
-    [1451] = 425, [1452] = 425,
-    [1454] = 75,  [1456] = 75,  [1457] = 75,
-    [2482] = 425, [2521] = 25,  [2548] = 225, [2652] = 300,
+local FALLBACK_FISHING_CAPS   = {
+    [1426] = 25,
+    [1429] = 25,
+    [1420] = 25,
+    [1432] = 75,
+    [1436] = 75,
+    [1421] = 75,
+    [1433] = 150,
+    [1431] = 150,
+    [1437] = 150,
+    [1424] = 150,
+    [1416] = 225,
+    [1417] = 225,
+    [1434] = 225,
+    [1435] = 225,
+    [1425] = 300,
+    [1422] = 300,
+    [1423] = 425,
+    [1428] = 425,
+    [1430] = 425,
+    [1453] = 75,
+    [1455] = 75,
+    [1458] = 75,
+    [1411] = 25,
+    [1412] = 25,
+    [1438] = 25,
+    [1439] = 75,
+    [1413] = 75,
+    [1442] = 150,
+    [1440] = 150,
+    [1441] = 225,
+    [1443] = 225,
+    [1445] = 225,
+    [1444] = 300,
+    [1446] = 300,
+    [1447] = 300,
+    [1448] = 300,
+    [1449] = 300,
+    [1450] = 300,
+    [1451] = 425,
+    [1452] = 425,
+    [1454] = 75,
+    [1456] = 75,
+    [1457] = 75,
+    [2482] = 425,
+    [2521] = 25,
+    [2548] = 225,
+    [2652] = 300,
 }
 
 local byName
 local holder, levelText, fishText, areaName
-local hooked = false
-local hookAttempted = false
-local waiterRegistered = false
+local hooked                  = false
+local hookAttempted           = false
+local waiterRegistered        = false
 
 local function HexColor(r, g, b)
     return "|cff" .. sfui.colors.rgb_to_hex(r, g, b)
@@ -124,7 +156,7 @@ local function IsFishingEnabled()
 end
 
 local function GetFishingSpellLower()
-    local n = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(FISHING_SPELL)
+    local n = sfui.common.get_spell_name(FISHING_SPELL)
     if n and n ~= "" then return string_lower(n) end
     return "fishing"
 end

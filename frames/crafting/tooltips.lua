@@ -16,7 +16,7 @@ local tonumber      = _G.tonumber
 local string_format = string.format
 
 local common        = sfui.common or {}
-local issecretvalue = common.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 
 local C             = sfui.crafting
 local E             = C.engine
@@ -76,10 +76,13 @@ local function OnItemTooltip(tooltip, ctx)
     )
 
     if eco.vendorNet and eco.vendorNet > 0 then
-        tooltip:AddLine(string_format("  |cff40e070vendor net:|r %s", C.FormatMoneySigned(eco.vendorNet)), 0.75, 0.95, 0.75)
+        tooltip:AddLine(string_format("  |cff40e070vendor net:|r %s", C.FormatMoneySigned(eco.vendorNet)), 0.75, 0.95,
+            0.75)
     end
     if eco.sellRawBetter and eco.rawMatsAHValue then
-        tooltip:AddLine(string_format("  |cffffaa33raw mats resell %s (beats craft)|r", C.FormatMoneyCompact(eco.rawMatsAHValue)), 1, 0.75, 0.3)
+        tooltip:AddLine(
+        string_format("  |cffffaa33raw mats resell %s (beats craft)|r", C.FormatMoneyCompact(eco.rawMatsAHValue)), 1,
+            0.75, 0.3)
     elseif eco.isOutlier and eco.outlierNote then
         tooltip:AddLine("  |cffffaa33! price spike: " .. eco.outlierNote .. "|r", 1, 0.75, 0.3)
     end

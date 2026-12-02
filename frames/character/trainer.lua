@@ -56,7 +56,8 @@ local tonumber = _G.tonumber
 local tostring = _G.tostring
 local ipairs = _G.ipairs
 local pairs = _G.pairs
-local wipe = _G.wipe or (_G.table and _G.table.wipe)
+local wipe = sfui.safety.wipe
+local SafeLower = sfui.safety.safe_lower
 
 local common = sfui.common
 local issecretvalue = sfui.common.issecretvalue
@@ -74,7 +75,8 @@ local TRAINER_SCAN_DEBOUNCE_KEY = "sfui_trainer_npc_scan"
 local TRAINER_SCAN_DELAY = 0.15
 
 local BOOK_ICON = "Interface\\Icons\\INV_Misc_Book_09"
-local BANK_PLAYER = (Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player ~= nil and Enum.SpellBookSpellBank.Player) or 0
+local BANK_PLAYER = (Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player ~= nil and Enum.SpellBookSpellBank.Player) or
+0
 local ITEM_TYPE_SPELL = (Enum.SpellBookItemType and Enum.SpellBookItemType.Spell) or 1
 local ITEM_TYPE_FUTURE = (Enum.SpellBookItemType and Enum.SpellBookItemType.FutureSpell) or 2
 local ITEM_TYPE_FLYOUT = (Enum.SpellBookItemType and Enum.SpellBookItemType.Flyout) or 4
@@ -186,13 +188,6 @@ local function IsInCombat()
     return inCombat or (InCombatLockdown and InCombatLockdown())
 end
 
-local function SafeLower(val, fallback)
-    if not val or issecretvalue(val) or type(val) ~= "string" then
-        return fallback or ""
-    end
-    return string_lower(val)
-end
-
 local function ParseRank(subtext)
     if not subtext or issecretvalue(subtext) or type(subtext) ~= "string" or subtext == "" then
         return 0
@@ -234,18 +229,8 @@ end
 
 local function GetSpellNameSafe(spellID)
     if not spellID then return nil end
-    if common and common.get_spell_name then
-        local n = common.get_spell_name(spellID)
-        if n and not issecretvalue(n) and n ~= "" then return n end
-    end
-    if C_Spell and C_Spell.GetSpellName then
-        local n = C_Spell.GetSpellName(spellID)
-        if n and not issecretvalue(n) and n ~= "" then return n end
-    end
-    if _G.GetSpellInfo then
-        local n = _G.GetSpellInfo(spellID)
-        if n and not issecretvalue(n) and n ~= "" then return n end
-    end
+    local n = common.get_spell_name(spellID)
+    if n and not issecretvalue(n) and n ~= "" then return n end
     RequestSpellLoadOnce(spellID)
     return nil
 end
@@ -513,7 +498,8 @@ local function ScanOpenClassTrainer()
                     existing.name = serviceName
                     existing.subName = (serviceSubText and not issecretvalue(serviceSubText)) and serviceSubText or ""
                     existing.icon = (texture and not issecretvalue(texture)) and texture or existing.icon or BOOK_ICON
-                    existing.reqLevel = (reqLevel and not issecretvalue(reqLevel) and reqLevel > 0) and reqLevel or existing.reqLevel or 1
+                    existing.reqLevel = (reqLevel and not issecretvalue(reqLevel) and reqLevel > 0) and reqLevel or
+                    existing.reqLevel or 1
                     existing.category = entryCat or existing.category
                     existing.reqOther = reqOther
                     changed = true
@@ -577,7 +563,8 @@ local function IsSpellEntryAlreadyKnown(lowerName, rank, spellID, exactKey)
     return false
 end
 
-local function RecordKnownSpell(spellID, actionID, spellName, rawSubName, lineCategory, isGeneralLine, isClassTalent, isPassive)
+local function RecordKnownSpell(spellID, actionID, spellName, rawSubName, lineCategory, isGeneralLine, isClassTalent,
+                                isPassive)
     if spellID and not issecretvalue(spellID) then
         scratch.knownSpellIDs[spellID] = true
     end
@@ -626,7 +613,8 @@ local function RecordFlyoutKnownSpells(flyoutID, lineCategory, isGeneralLine)
     end
 end
 
-local function AddFutureTempEntry(spellID, slotIndex, spellBank, spellName, subName, icon, isPassive, lvl, lineCategory, isGeneralLine)
+local function AddFutureTempEntry(spellID, slotIndex, spellBank, spellName, subName, icon, isPassive, lvl, lineCategory,
+                                  isGeneralLine)
     local lowerName = string_lower(spellName)
     local rank = ParseRank(subName)
     local exactKey = BuildExactKey(lowerName, subName)
@@ -734,16 +722,19 @@ local function RebuildCatalog()
                             RecordFlyoutKnownSpells(itemInfo.actionID, lineCategory, isGeneralLine)
                         elseif itemInfo.itemType == ITEM_TYPE_SPELL then
                             local spellName = itemInfo.name or GetSpellNameSafe(spellID)
-                            local isClassTalent = C_SpellBook.IsClassTalentSpellBookItem and C_SpellBook.IsClassTalentSpellBookItem(slot, BANK_PLAYER)
+                            local isClassTalent = C_SpellBook.IsClassTalentSpellBookItem and
+                            C_SpellBook.IsClassTalentSpellBookItem(slot, BANK_PLAYER)
                             local isPassive = (C_SpellBook.IsSpellBookItemPassive and C_SpellBook.IsSpellBookItemPassive(slot, BANK_PLAYER))
                                 or itemInfo.isPassive or false
-                            RecordKnownSpell(spellID, itemInfo.actionID, spellName, itemInfo.subName, lineCategory, isGeneralLine, isClassTalent, isPassive)
+                            RecordKnownSpell(spellID, itemInfo.actionID, spellName, itemInfo.subName, lineCategory,
+                                isGeneralLine, isClassTalent, isPassive)
                         elseif itemInfo.itemType == ITEM_TYPE_FUTURE then
                             local spellName = itemInfo.name or GetSpellNameSafe(spellID)
                             if spellName and not issecretvalue(spellName) and spellName ~= "" then
                                 local isTalentItem = (C_SpellBook.IsClassTalentSpellBookItem and C_SpellBook.IsClassTalentSpellBookItem(slot, BANK_PLAYER))
                                     or (C_SpellBook.IsPvPTalentSpellBookItem and C_SpellBook.IsPvPTalentSpellBookItem(slot, BANK_PLAYER))
-                                local lvl = (C_SpellBook.GetSpellBookItemLevelLearned and C_SpellBook.GetSpellBookItemLevelLearned(slot, BANK_PLAYER)) or 0
+                                local lvl = (C_SpellBook.GetSpellBookItemLevelLearned and C_SpellBook.GetSpellBookItemLevelLearned(slot, BANK_PLAYER)) or
+                                0
                                 if issecretvalue(lvl) or type(lvl) ~= "number" then lvl = 0 end
                                 if not isTalentItem and lvl > 0 then
                                     local subName = GetSpellSubtextSafe(spellID, itemInfo.subName)
@@ -837,7 +828,8 @@ local function RebuildCatalog()
 
                         local futureCat = nil
                         if matchedFuture then
-                            futureCat = matchedFuture.fromGeneralLine and (nameCategoryMap[lowerName] or summary.className) or matchedFuture.category
+                            futureCat = matchedFuture.fromGeneralLine and
+                            (nameCategoryMap[lowerName] or summary.className) or matchedFuture.category
                         end
                         local cat = info.category or futureCat or nameCategoryMap[lowerName] or summary.className
                         if cat == "" or cat == "general" then
@@ -854,7 +846,8 @@ local function RebuildCatalog()
                         entry.rank = rank
                         entry.exactKey = exactKey
                         entry.icon = (matchedFuture and matchedFuture.icon) or info.icon or BOOK_ICON
-                        entry.isPassive = (matchedFuture and matchedFuture.isPassive) or (SafeLower(info.subName, "") == "passive")
+                        entry.isPassive = (matchedFuture and matchedFuture.isPassive) or
+                        (SafeLower(info.subName, "") == "passive")
                         entry.levelLearned = info.reqLevel or (matchedFuture and matchedFuture.levelLearned) or 1
                         entry.category = cat
                         entry.cost = LookupCachedCost(summary.classFile, exactKey, lowerName, rank)
@@ -894,7 +887,8 @@ local function RebuildCatalog()
                     local spellID = levelSpellIDs[j]
                     if spellID and not issecretvalue(spellID) and not seenSpellIDs[spellID] and not knownSpellIDs[spellID] then
                         local isKnown = C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(spellID, BANK_PLAYER)
-                        local isPassive = (C_Spell and C_Spell.IsSpellPassive and C_Spell.IsSpellPassive(spellID)) or false
+                        local isPassive = (C_Spell and C_Spell.IsSpellPassive and C_Spell.IsSpellPassive(spellID)) or
+                        false
                         if not isKnown and not isPassive then
                             local spellName = GetSpellNameSafe(spellID)
                             if spellName and not issecretvalue(spellName) and spellName ~= "" then
@@ -2244,7 +2238,8 @@ local function RenderSingleSbBucket(parentView, bucket, useParchment, themePal, 
             local bdr = card.iconBorder
             bdr:ClearAllPoints()
             if entry.isPassive then
-                local pAtlas = entry.isReady and "talents-node-circle-gray" or "spellbook-item-iconframe-passive-inactive"
+                local pAtlas = entry.isReady and "talents-node-circle-gray" or
+                "spellbook-item-iconframe-passive-inactive"
                 if HasAtlas(pAtlas) then
                     bdr:SetAtlas(pAtlas, false)
                     bdr:SetPoint("TOPLEFT", card.iconHolder, "TOPLEFT", 0, 0)
@@ -2281,7 +2276,8 @@ local function RenderSingleSbBucket(parentView, bucket, useParchment, themePal, 
                 if entry.isReady then
                     card.nameFs:SetTextColor(0.15, 0.09, 0.04, 1.0)
                 else
-                    card.nameFs:SetTextColor(PARCHMENT.INK_UPCOMING[1], PARCHMENT.INK_UPCOMING[2], PARCHMENT.INK_UPCOMING[3], 1.0)
+                    card.nameFs:SetTextColor(PARCHMENT.INK_UPCOMING[1], PARCHMENT.INK_UPCOMING[2],
+                        PARCHMENT.INK_UPCOMING[3], 1.0)
                 end
             else
                 if entry.isReady then
@@ -2369,11 +2365,13 @@ RenderSpellBookTrainerPage = function()
 
     if sbPageFrame.statusTopRight then
         if summary.readyCount > 0 then
-            sbPageFrame.statusTopRight:SetText(string_format("%s - %d ready to train", summary.className, summary.readyCount))
+            sbPageFrame.statusTopRight:SetText(string_format("%s - %d ready to train", summary.className,
+                summary.readyCount))
             local gc = useParchment and PARCHMENT.READY or COLORS.READY
             sbPageFrame.statusTopRight:SetTextColor(gc[1], gc[2], gc[3], 1.0)
         elseif summary.nextLevel then
-            sbPageFrame.statusTopRight:SetText(string_format("%s - next unlock lv %d", summary.className, summary.nextLevel))
+            sbPageFrame.statusTopRight:SetText(string_format("%s - next unlock lv %d", summary.className,
+                summary.nextLevel))
             local dc = useParchment and PARCHMENT.INK_DIM or dim
             sbPageFrame.statusTopRight:SetTextColor(dc[1], dc[2], dc[3], 1.0)
         else
@@ -2419,7 +2417,8 @@ RenderSpellBookTrainerPage = function()
         local firstBucketIdx = (spellBookCurrentPage - 1) * viewsPerSpread + 1
         RenderSingleSbBucket(sbPageFrame.view1, sbPools.buckets[firstBucketIdx], useParchment, themePal, playerMoney)
         if not isMinimized and sbPools.buckets[firstBucketIdx + 1] then
-            RenderSingleSbBucket(sbPageFrame.view2, sbPools.buckets[firstBucketIdx + 1], useParchment, themePal, playerMoney)
+            RenderSingleSbBucket(sbPageFrame.view2, sbPools.buckets[firstBucketIdx + 1], useParchment, themePal,
+                playerMoney)
         end
     end
 
@@ -2485,7 +2484,8 @@ UpdateSpellBookTabVisual = function()
 
     local sbf = psf and psf.SpellBookFrame
     if sbf and sbf.CategoryTabSystem then
-        local anchorTarget = (sbf.NextCategoryIcon and sbf.NextCategoryIcon:IsShown()) and sbf.NextCategoryIcon or sbf.CategoryTabSystem
+        local anchorTarget = (sbf.NextCategoryIcon and sbf.NextCategoryIcon:IsShown()) and sbf.NextCategoryIcon or
+        sbf.CategoryTabSystem
         if sbTabBtn.currentAnchor ~= anchorTarget then
             sbTabBtn.currentAnchor = anchorTarget
             sbTabBtn:ClearAllPoints()
@@ -2557,7 +2557,8 @@ end
 local function CreateSpellBookTrainerPage(sbf)
     if sbPageFrame or not sbf then return sbPageFrame end
 
-    local baseLevel = (sbf.PagedSpellsFrame and sbf.PagedSpellsFrame.GetFrameLevel and sbf.PagedSpellsFrame:GetFrameLevel()) or 101
+    local baseLevel = (sbf.PagedSpellsFrame and sbf.PagedSpellsFrame.GetFrameLevel and sbf.PagedSpellsFrame:GetFrameLevel()) or
+    101
     local page = CreateFrame("Frame", "SfuiSpellBookTrainerPage", sbf)
     page:Hide()
     page:SetPoint("TOPLEFT", sbf, "TOPLEFT", 0, -60)

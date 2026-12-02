@@ -20,8 +20,8 @@ local HasFullControl = HasFullControl
 local NumberFontNormal = NumberFontNormal
 local select = select
 local type = type
-local wipe = wipe or table.wipe
-local issecretvalue = sfui.common.issecretvalue
+local wipe = sfui.safety.wipe
+local issecretvalue = sfui.safety.issecretvalue
 
 local _tempGlowCfg = {}
 local _defaultTextColor = { 1, 1, 1, 1 }
@@ -90,9 +90,11 @@ local function update_item_cd(icon, desc, auraActive)
         enabled = (e ~= 0 and e ~= false)
         onCooldown = apply_plain_item_cooldown(icon, s, d, auraActive)
     elseif spellCategoryID then
-        local catData = sfui.tracking and sfui.tracking.SPELL_CATEGORY_METADATA and sfui.tracking.SPELL_CATEGORY_METADATA[spellCategoryID]
+        local catData = sfui.tracking and sfui.tracking.SPELL_CATEGORY_METADATA and
+        sfui.tracking.SPELL_CATEGORY_METADATA[spellCategoryID]
         if C_Spell and C_Spell.GetLastCategoryCooldownSource then
-            onCooldown, enabled = forward_category_cooldown(icon, auraActive, C_Spell.GetLastCategoryCooldownSource(spellCategoryID))
+            onCooldown, enabled = forward_category_cooldown(icon, auraActive,
+                C_Spell.GetLastCategoryCooldownSource(spellCategoryID))
         end
         local plainItemID = itemID or (catData and catData.fallbackItemID)
         if plainItemID and sfui.api then
@@ -204,7 +206,8 @@ function IC.Evaluate(icon, desc, auraActive)
             local invID = GetInventoryItemID and GetInventoryItemID("player", desc.equipSlot)
             isUsable = (invID ~= nil)
         elseif desc.spellCategoryID then
-            local catData = sfui.tracking and sfui.tracking.SPELL_CATEGORY_METADATA and sfui.tracking.SPELL_CATEGORY_METADATA[desc.spellCategoryID]
+            local catData = sfui.tracking and sfui.tracking.SPELL_CATEGORY_METADATA and
+            sfui.tracking.SPELL_CATEGORY_METADATA[desc.spellCategoryID]
             if catData and not catData.fallbackItemID and count == 0 and not isOnCooldown then
                 isUsable = true
             else

@@ -129,6 +129,8 @@ end
 
 local function IsQuestCompleted(questID)
     if not questID then return false end
+    local qs = sfui.queststate
+    if qs and qs.IsCompleted then return qs.IsCompleted(questID) == true end
     local dj = sfui.dungeonjournal
     if dj and dj.IsQuestCompleted then return dj.IsQuestCompleted(questID) end
     return (sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)) == true
@@ -451,8 +453,13 @@ end
 
 local MapHandlers = {}
 
-function MapHandlers.HideTooltip()
+function MapHandlers.HideTooltip(s)
     GameTooltip:Hide()
+    local ctrl = s and s._ctrl
+    if ctrl and ctrl.hoveredBossName then
+        ctrl.hoveredBossName = nil
+        if ctrl.RenderPatrols then ctrl:RenderPatrols() end
+    end
 end
 
 function MapHandlers.HandleRightClick(ctrl)
@@ -627,6 +634,20 @@ function MapHandlers.BossEnter(s)
         local qID = s._questID or (type(b.quest) == "number" and b.quest)
         local qName = (questEntry and questEntry.name and questEntry.name:lower()) or (qID and ("#" .. tostring(qID))) or "quest"
         GameTooltip:AddLine("quest target: " .. qName, 0.55, 0.85, 1.0)
+    end
+    local ctrl = s._ctrl
+    if ctrl and ctrl.dungeon and sfui.dungeon_maps_pack and sfui.dungeon_maps_pack.patrols then
+        local plist = sfui.dungeon_maps_pack.patrols[ctrl.dungeon.id]
+        if plist then
+            for _, pat in ipairs(plist) do
+                if pat.boss == b.name and (pat.floor or 1) == (ctrl.floorIndex or 1) then
+                    ctrl.hoveredBossName = b.name
+                    if ctrl.RenderPatrols then ctrl:RenderPatrols() end
+                    GameTooltip:AddLine("patrolling boss (route highlighted)", 1.0, 0.65, 0.25)
+                    break
+                end
+            end
+        end
     end
     if wishItems then
         GameTooltip:AddLine(" ")
@@ -805,8 +826,25 @@ local function CreateMapController(parent, isWorldMapOverlay)
         entrancePins = {},
         markerPins = {},
         patchTextures = {},
+        patrolLines = {},
+        patrolShadowLines = {},
+        showPatrols = false,
+        hoveredBossName = nil,
         stepRows = {},
     }
+
+    if parent and parent.HookScript then
+        parent:HookScript("OnHide", function()
+            if sfui.dj_position and sfui.dj_position.Detach then
+                sfui.dj_position.Detach(ctrl)
+            end
+        end)
+        parent:HookScript("OnShow", function()
+            if sfui.dj_position and sfui.dj_position.Attach and not ctrl.showingRoute then
+                sfui.dj_position.Attach(ctrl)
+            end
+        end)
+    end
 
     -- Top toolbar (30px)
     local toolbar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
@@ -886,6 +924,21 @@ local function CreateMapController(parent, isWorldMapOverlay)
     end)
     ctrl.questToggleBtn = questToggleBtn
 
+    local patrolBtn = CreateFrame("Button", nil, toolbar, "BackdropTemplate")
+    patrolBtn:SetSize(72, 20)
+    patrolBtn:SetPoint("RIGHT", questToggleBtn, "LEFT", -6, 0)
+    ApplyBackdrop(patrolBtn, 0.08, 0.08, 0.12, 1.0, 0.22, 0.22, 0.28, 1.0)
+    patrolBtn.label = patrolBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    patrolBtn.label:SetPoint("CENTER")
+    patrolBtn.label:SetText("patrols")
+    patrolBtn:SetScript("OnClick", function()
+        ctrl.showPatrols = not ctrl.showPatrols
+        ctrl:UpdateToolbar()
+        ctrl:RenderPatrols()
+    end)
+    patrolBtn:Hide()
+    ctrl.patrolBtn = patrolBtn
+
     local routeBtn = CreateFrame("Button", nil, toolbar, "BackdropTemplate")
     routeBtn:SetSize(96, 20)
     routeBtn:SetPoint("RIGHT", questToggleBtn, "LEFT", -6, 0)
@@ -895,8 +948,14 @@ local function CreateMapController(parent, isWorldMapOverlay)
     routeBtn.label:SetText("travel route")
     routeBtn.label:SetTextColor(0.85, 0.72, 1.0)
     routeBtn:SetScript("OnClick", function()
-        ctrl.showingRoute = not ctrl.showingRoute
-        ctrl:RefreshView()
+        local hasStaticRoute = ctrl.dungeon and sfui.dj_camelot.routes and sfui.dj_camelot.routes[ctrl.dungeon.id] ~= nil
+        if hasStaticRoute then
+            ctrl.showingRoute = not ctrl.showingRoute
+            ctrl:RefreshView()
+        elseif ctrl.dungeon and ctrl.dungeon.entrance and sfui.dj_travel and sfui.dj_travel.RouteTo then
+            local ent = ctrl.dungeon.entrance
+            sfui.dj_travel.RouteTo(ent.mapID, ent.x, ent.y, (ctrl.dungeon.name or "dungeon") .. " entrance", ent.label)
+        end
     end)
     routeBtn:Hide()
     ctrl.routeBtn = routeBtn
@@ -1055,6 +1114,10 @@ local function CreateMapController(parent, isWorldMapOverlay)
             self.pingFrame:ClearAllPoints()
             self.pingFrame:SetPoint("CENTER", self.holder, "TOPLEFT", self.pingFrame.normX * artW, -(self.pingFrame.normY * artH))
         end
+        if self.RenderPatrols then self:RenderPatrols() end
+        if sfui.dj_position and sfui.dj_position.UpdateDotLayout then
+            sfui.dj_position.UpdateDotLayout(self)
+        end
     end
 
     -- Mousewheel zoom anchored to cursor
@@ -1188,10 +1251,39 @@ local function CreateMapController(parent, isWorldMapOverlay)
             self.questToggleBtn:SetBackdropBorderColor(0.20, 0.20, 0.25, 1.0)
         end
 
-        local hasRoute = self.dungeon and sfui.dj_camelot.routes and sfui.dj_camelot.routes[self.dungeon.id] ~= nil
-        if hasRoute and not self.isWorldMapOverlay then
+        local plist = self.dungeon and sfui.dungeon_maps_pack and sfui.dungeon_maps_pack.patrols and sfui.dungeon_maps_pack.patrols[self.dungeon.id]
+        local hasPatrolOnFloor = false
+        if plist then
+            local fIdx = self.floorIndex or 1
+            for _, p in ipairs(plist) do
+                if (p.floor or 1) == fIdx then hasPatrolOnFloor = true break end
+            end
+        end
+        if hasPatrolOnFloor then
+            self.patrolBtn:Show()
+            self.patrolBtn.label:SetText(self.showPatrols and "patrols: on" or "patrols: off")
+            if self.showPatrols then
+                self.patrolBtn.label:SetTextColor(1.0, 0.65, 0.25)
+                self.patrolBtn:SetBackdropBorderColor(0.65, 0.40, 0.15, 1.0)
+            else
+                self.patrolBtn.label:SetTextColor(0.55, 0.55, 0.62)
+                self.patrolBtn:SetBackdropBorderColor(0.20, 0.20, 0.25, 1.0)
+            end
+        else
+            self.patrolBtn:Hide()
+        end
+
+        local hasStaticRoute = self.dungeon and sfui.dj_camelot.routes and sfui.dj_camelot.routes[self.dungeon.id] ~= nil
+        local hasEntRoute = (not hasStaticRoute) and self.dungeon and self.dungeon.entrance and self.dungeon.entrance.mapID and sfui.dj_travel ~= nil
+        if (hasStaticRoute or hasEntRoute) and not self.isWorldMapOverlay then
+            self.routeBtn:ClearAllPoints()
+            self.routeBtn:SetPoint("RIGHT", hasPatrolOnFloor and self.patrolBtn or self.questToggleBtn, "LEFT", -6, 0)
             self.routeBtn:Show()
-            self.routeBtn.label:SetText(self.showingRoute and "back to map" or "travel route")
+            if hasStaticRoute then
+                self.routeBtn.label:SetText(self.showingRoute and "back to map" or "travel route")
+            else
+                self.routeBtn.label:SetText("route here")
+            end
         else
             self.routeBtn:Hide()
         end
@@ -1595,6 +1687,9 @@ local function CreateMapController(parent, isWorldMapOverlay)
                 local sz = math.max(24, math.floor(self.baseH * 0.068))
                 pin:SetSize(sz, sz)
                 pin:SetFrameLevel(self.holder:GetFrameLevel() + 10)
+                local gateTex = tr.isGate and sfui.dungeon_maps_pack and sfui.dungeon_maps_pack.extraTex and sfui.dungeon_maps_pack.extraTex.gate
+                if type(gateTex) == "table" then gateTex = gateTex.tex end
+                pin.tex:SetTexture(gateTex or LADDER_TEX)
                 local c = type(tr.color) == "table" and tr.color or nil
                 if c then
                     pin.tex:SetVertexColor(c[1], c[2], c[3], 1)
@@ -1940,6 +2035,55 @@ local function CreateMapController(parent, isWorldMapOverlay)
                 pin:Show()
             end
         end
+
+        if self.RenderPatrols then self:RenderPatrols() end
+        if sfui.dj_position and sfui.dj_position.Attach then
+            sfui.dj_position.Attach(self)
+        end
+    end
+
+    function ctrl:RenderPatrols()
+        for _, ln in ipairs(self.patrolLines) do ln:Hide() end
+        for _, ln in ipairs(self.patrolShadowLines) do ln:Hide() end
+        if not self.dungeon or not (self.showPatrols or self.hoveredBossName) then return end
+        local plist = sfui.dungeon_maps_pack and sfui.dungeon_maps_pack.patrols and sfui.dungeon_maps_pack.patrols[self.dungeon.id]
+        if not plist or type(self.holder.CreateLine) ~= "function" then return end
+
+        local fIdx = self.floorIndex or 1
+        local artW = (self.baseW or 600) * (self.zoom or 1)
+        local artH = (self.baseH or 400) * (self.zoom or 1)
+        local used = 0
+
+        for _, pat in ipairs(plist) do
+            if (pat.floor or 1) == fIdx and (self.showPatrols or pat.boss == self.hoveredBossName) then
+                local pts = pat.points or {}
+                for i = 1, #pts - 1 do
+                    local a, b = pts[i], pts[i + 1]
+                    used = used + 1
+                    local sh = self.patrolShadowLines[used]
+                    if not sh then
+                        sh = self.holder:CreateLine(nil, "OVERLAY", nil, 5)
+                        sh:SetColorTexture(0.05, 0.01, 0.01, 0.78)
+                        sh:SetThickness(5)
+                        self.patrolShadowLines[used] = sh
+                    end
+                    sh:SetStartPoint("TOPLEFT", self.holder, a[1] * artW, -(a[2] * artH))
+                    sh:SetEndPoint("TOPLEFT", self.holder, b[1] * artW, -(b[2] * artH))
+                    sh:Show()
+
+                    local ln = self.patrolLines[used]
+                    if not ln then
+                        ln = self.holder:CreateLine(nil, "OVERLAY", nil, 6)
+                        ln:SetColorTexture(1.0, 0.55, 0.15, 0.92)
+                        ln:SetThickness(2.5)
+                        self.patrolLines[used] = ln
+                    end
+                    ln:SetStartPoint("TOPLEFT", self.holder, a[1] * artW, -(a[2] * artH))
+                    ln:SetEndPoint("TOPLEFT", self.holder, b[1] * artW, -(b[2] * artH))
+                    ln:Show()
+                end
+            end
+        end
     end
 
     function ctrl:SetFloor(floorIdx)
@@ -1956,6 +2100,9 @@ local function CreateMapController(parent, isWorldMapOverlay)
     function ctrl:RefreshView()
         self:UpdateToolbar()
         if self.showingRoute then
+            if sfui.dj_position and sfui.dj_position.Detach then
+                sfui.dj_position.Detach(self)
+            end
             self.viewport:Hide()
             self.routeDrawer:Show()
             self:RenderRouteDrawer()

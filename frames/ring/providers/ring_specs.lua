@@ -1,47 +1,65 @@
-local addonName, addon = ...
-sfui = sfui or {}
-sfui.ring = sfui.ring or {}
+local addonName, addon              = ...
+sfui                                = sfui or {}
+sfui.ring                           = sfui.ring or {}
 
-local _G = _G
-local C_SpecializationInfo = _G.C_SpecializationInfo or {}
-local GetNumSpecializations = C_SpecializationInfo.GetNumSpecializations or _G.GetNumSpecializations
-local GetSpecialization     = C_SpecializationInfo.GetSpecialization or _G.GetSpecialization
-local GetSpecializationInfo = C_SpecializationInfo.GetSpecializationInfo or _G.GetSpecializationInfo
-local SetSpecialization     = C_SpecializationInfo.SetSpecialization or _G.SetSpecialization
-local GetNumSpecGroups      = _G.GetNumTalentGroups or C_SpecializationInfo.GetNumSpecGroups
+local _G                            = _G
+local C_SpecializationInfo          = _G.C_SpecializationInfo or {}
+local GetNumSpecializations         = C_SpecializationInfo.GetNumSpecializations or _G.GetNumSpecializations
+local GetSpecialization             = C_SpecializationInfo.GetSpecialization or _G.GetSpecialization
+local GetSpecializationInfo         = C_SpecializationInfo.GetSpecializationInfo or _G.GetSpecializationInfo
+local SetSpecialization             = C_SpecializationInfo.SetSpecialization or _G.SetSpecialization
+local GetNumSpecGroups              = _G.GetNumTalentGroups or C_SpecializationInfo.GetNumSpecGroups
 local GetCombatConfigIDForSpecGroup = C_SpecializationInfo.GetCombatConfigIDForSpecGroup
-local GetActiveSpecGroup    = C_SpecializationInfo.GetActiveSpecGroup or _G.GetActiveSpecGroup or _G.GetActiveTalentGroup
-local SetActiveSpecGroup    = C_SpecializationInfo.SetActiveSpecGroup or _G.SetActiveSpecGroup or _G.SetActiveTalentGroup
-local InCombatLockdown      = _G.InCombatLockdown
-local PlaySound             = _G.PlaySound
-local SOUNDKIT              = _G.SOUNDKIT
-local UnitLevel             = _G.UnitLevel
-local tostring              = _G.tostring
-local wipe                  = _G.wipe
-local string_lower          = string.lower
+local GetActiveSpecGroup            = C_SpecializationInfo.GetActiveSpecGroup or _G.GetActiveSpecGroup or
+_G.GetActiveTalentGroup
+local SetActiveSpecGroup            = C_SpecializationInfo.SetActiveSpecGroup or _G.SetActiveSpecGroup or
+_G.SetActiveTalentGroup
+local InCombatLockdown              = _G.InCombatLockdown
+local PlaySound                     = _G.PlaySound
+local SOUNDKIT                      = _G.SOUNDKIT
+local UnitLevel                     = _G.UnitLevel
+local tostring                      = _G.tostring
+local wipe                          = _G.wipe
+local string_lower                  = string.lower
 
 -- ── Classic & Forever Consumable Lookup Tables ───────────────────────────────
-local HEALTHSTONE_IDS = {
-    [5512] = true, [19004] = true, [19005] = true, -- Minor Healthstone
-    [5511] = true, [19006] = true, [19007] = true, -- Lesser Healthstone
-    [5509] = true, [19008] = true, [19009] = true, -- Healthstone
-    [5510] = true, [19010] = true, [19011] = true, -- Greater Healthstone
-    [9421] = true, [19012] = true, [19013] = true, -- Major Healthstone
-    [22103] = true, [22104] = true, [22105] = true, -- Master Healthstone
-    [36889] = true, [36890] = true, [36891] = true, -- Demonic Healthstone
-    [36892] = true, [36893] = true, [36894] = true, -- Fel Healthstone
+local HEALTHSTONE_IDS               = {
+    [5512] = true,
+    [19004] = true,
+    [19005] = true,                                 -- Minor Healthstone
+    [5511] = true,
+    [19006] = true,
+    [19007] = true,                                 -- Lesser Healthstone
+    [5509] = true,
+    [19008] = true,
+    [19009] = true,                                 -- Healthstone
+    [5510] = true,
+    [19010] = true,
+    [19011] = true,                                 -- Greater Healthstone
+    [9421] = true,
+    [19012] = true,
+    [19013] = true,                                 -- Major Healthstone
+    [22103] = true,
+    [22104] = true,
+    [22105] = true,                                 -- Master Healthstone
+    [36889] = true,
+    [36890] = true,
+    [36891] = true,                                 -- Demonic Healthstone
+    [36892] = true,
+    [36893] = true,
+    [36894] = true,                                 -- Fel Healthstone
 }
 
-local CREATE_HEALTHSTONE_SPELLS = { 6201, 6202, 5699, 11729, 11730, 27230, 47871, 47878 }
-local CONJURE_FOOD_SPELLS       = { 587, 597, 990, 6129, 10144, 10145, 28612, 42955 }
-local CONJURE_WATER_SPELLS      = { 5504, 5505, 5506, 6127, 10138, 10139, 10140, 37420, 27090, 42956 }
+local CREATE_HEALTHSTONE_SPELLS     = { 6201, 6202, 5699, 11729, 11730, 27230, 47871, 47878 }
+local CONJURE_FOOD_SPELLS           = { 587, 597, 990, 6129, 10144, 10145, 28612, 42955 }
+local CONJURE_WATER_SPELLS          = { 5504, 5505, 5506, 6127, 10138, 10139, 10140, 37420, 27090, 42956 }
 
-local _seenItems  = {}
-local _seenSpells = {}
-local _bagCounts  = {}
-local _bagOrder   = {}
-local _bagMeta    = {}
-local _potions    = {}
+local _seenItems                    = {}
+local _seenSpells                   = {}
+local _bagCounts                    = {}
+local _bagOrder                     = {}
+local _bagMeta                      = {}
+local _potions                      = {}
 
 local function get_highest_known_spell(spellList)
     local isKnown = (sfui.buffs and sfui.buffs.data and sfui.buffs.data.IsSpellActuallyKnown)
@@ -89,7 +107,8 @@ local function add_item_slice(out, idPrefix, itemID, name, icon, count, labelPre
     }
 end
 
-local function add_spell_slice(out, idPrefix, spellID, spellToCast, name, icon, labelPrefix, color, selectionColor, extraAttrs)
+local function add_spell_slice(out, idPrefix, spellID, spellToCast, name, icon, labelPrefix, color, selectionColor,
+                               extraAttrs)
     local targetUnit = extraAttrs and extraAttrs.unit
     local baseKey = tostring(spellID or spellToCast)
     local key = (targetUnit and targetUnit ~= "player") and (baseKey .. ":" .. tostring(targetUnit)) or baseKey
@@ -164,8 +183,8 @@ local function build_classic_consumables_and_buffs_ring(out)
     wipe(_bagOrder)
     wipe(_potions)
 
-    local pLevel = (UnitLevel and UnitLevel("player")) or 1
-    local pClass = (sfui.common and sfui.common.get_player_class and sfui.common.get_player_class()) or ""
+    local pLevel            = (UnitLevel and UnitLevel("player")) or 1
+    local pClass            = (sfui.common and sfui.common.get_player_class and sfui.common.get_player_class()) or ""
 
     -- ── 1. Single-pass Bag Scan (Healthstones, Alchemy Potions, Conjured Food/Water) ─
     local bestHealthstone   = nil
@@ -186,9 +205,11 @@ local function build_classic_consumables_and_buffs_ring(out)
                     meta = {}
                     _bagMeta[itemID] = meta
                 end
-                local name, _, _, ilvl, minLevel, _, _, _, _, tex, _, classID, subClassID = sfui.common.get_item_info(itemLink or itemID)
+                local name, _, _, ilvl, minLevel, _, _, _, _, tex, _, classID, subClassID = sfui.common.get_item_info(
+                itemLink or itemID)
                 if (classID == nil or subClassID == nil) and sfui.common.get_item_instant_info then
-                    local _, _, _, _, instantTex, instClassID, instSubClassID = sfui.common.get_item_instant_info(itemLink or itemID)
+                    local _, _, _, _, instantTex, instClassID, instSubClassID = sfui.common.get_item_instant_info(
+                    itemLink or itemID)
                     tex = tex or instantTex
                     classID = classID or instClassID
                     subClassID = subClassID or instSubClassID
@@ -259,7 +280,8 @@ local function build_classic_consumables_and_buffs_ring(out)
     table.sort(_potions, sort_potions)
 
     -- ── 2. Missing & Expiring Buffs from sfui.buffs (Reminders Module) ───────
-    local records = (sfui.buffs and sfui.buffs.scan and sfui.buffs.scan.GetResults and sfui.buffs.scan.GetResults()) or nil
+    local records = (sfui.buffs and sfui.buffs.scan and sfui.buffs.scan.GetResults and sfui.buffs.scan.GetResults()) or
+    nil
     if records and #records > 0 then
         for i = 1, #records do
             local rec = records[i]
@@ -270,23 +292,28 @@ local function build_classic_consumables_and_buffs_ring(out)
                 local selCol = rec.isMissing and { 1.0, 0.30, 0.30 } or { 1.0, 0.80, 0.15 }
 
                 if entry.key == "consumable_food" then
-                    local selectedFood = sfui.buffs.consumables and sfui.buffs.consumables.GetSelectedFood and sfui.buffs.consumables.GetSelectedFood()
+                    local selectedFood = sfui.buffs.consumables and sfui.buffs.consumables.GetSelectedFood and
+                    sfui.buffs.consumables.GetSelectedFood()
                     if selectedFood and selectedFood.itemID and (selectedFood.count or 0) > 0 then
-                        add_item_slice(out, "buff_food", selectedFood.itemID, selectedFood.name, selectedFood.icon, selectedFood.count, prefix, tint, selCol)
+                        add_item_slice(out, "buff_food", selectedFood.itemID, selectedFood.name, selectedFood.icon,
+                            selectedFood.count, prefix, tint, selCol)
                     end
                 elseif entry.isFishingLure then
                     local skillRank = (sfui.fishing and sfui.fishing.GetSkill and sfui.fishing.GetSkill()) or 0
-                    local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and sfui.fishing_data.FindBestLureInBags(skillRank)
+                    local bestLure = sfui.fishing_data and sfui.fishing_data.FindBestLureInBags and
+                    sfui.fishing_data.FindBestLureInBags(skillRank)
                     if bestLure and bestLure.itemID then
                         local lureIcon = (sfui.common and sfui.common.get_item_instant_info and select(5, sfui.common.get_item_instant_info(bestLure.itemID)))
                             or entry.fallbackIcon
-                        add_item_slice(out, "buff_lure", bestLure.itemID, bestLure.name, lureIcon, bestLure.count or 1, prefix, tint, selCol, { ["target-slot"] = 16 })
+                        add_item_slice(out, "buff_lure", bestLure.itemID, bestLure.name, lureIcon, bestLure.count or 1,
+                            prefix, tint, selCol, { ["target-slot"] = 16 })
                     end
                 elseif entry.key == "consumable_flask" then
                     local chosenFlask = (sfui.buffs.consumables and sfui.buffs.consumables.GetSelectedFlask and sfui.buffs.consumables.GetSelectedFlask())
                         or bestFlask
                     if chosenFlask and chosenFlask.itemID and (chosenFlask.count or 0) > 0 then
-                        add_item_slice(out, "buff_flask", chosenFlask.itemID, chosenFlask.name, chosenFlask.icon, chosenFlask.count, prefix, tint, selCol)
+                        add_item_slice(out, "buff_flask", chosenFlask.itemID, chosenFlask.name, chosenFlask.icon,
+                            chosenFlask.count, prefix, tint, selCol)
                     end
                 elseif (entry.key == "consumable_weapon_mh" or entry.key == "consumable_weapon_oh") then
                     local targetSlot = entry.slot or 16
@@ -346,11 +373,13 @@ local function build_classic_consumables_and_buffs_ring(out)
 
     -- ── 3. Healthstones, Well Fed Food, Conjured Food/Water & All Alchemy Potions ─
     if bestHealthstone then
-        add_item_slice(out, "cons_hs", bestHealthstone.itemID, bestHealthstone.name, bestHealthstone.icon, bestHealthstone.count, nil, { 0.45, 1.0, 0.55 }, { 0.25, 0.95, 0.40 })
+        add_item_slice(out, "cons_hs", bestHealthstone.itemID, bestHealthstone.name, bestHealthstone.icon,
+            bestHealthstone.count, nil, { 0.45, 1.0, 0.55 }, { 0.25, 0.95, 0.40 })
     elseif pClass == "WARLOCK" then
         local hsSpellID, hsSpellName, hsSpellIcon = get_highest_known_spell(CREATE_HEALTHSTONE_SPELLS)
         if hsSpellID then
-            add_spell_slice(out, "cons_create_hs", hsSpellID, hsSpellID, hsSpellName or "create healthstone", hsSpellIcon, nil, { 0.45, 1.0, 0.55 }, { 0.25, 0.95, 0.40 })
+            add_spell_slice(out, "cons_create_hs", hsSpellID, hsSpellID, hsSpellName or "create healthstone", hsSpellIcon,
+                nil, { 0.45, 1.0, 0.55 }, { 0.25, 0.95, 0.40 })
         end
     end
 
@@ -361,7 +390,8 @@ local function build_classic_consumables_and_buffs_ring(out)
             selectedWellFed, allWellFed = sfui.buffs.consumables.GetSelectedFood()
         end
         if selectedWellFed and selectedWellFed.itemID and (selectedWellFed.count or 0) > 0 then
-            add_item_slice(out, "cons_wellfed", selectedWellFed.itemID, selectedWellFed.name, selectedWellFed.icon, selectedWellFed.count)
+            add_item_slice(out, "cons_wellfed", selectedWellFed.itemID, selectedWellFed.name, selectedWellFed.icon,
+                selectedWellFed.count)
         end
         if allWellFed then
             for i = 1, #allWellFed do
@@ -375,7 +405,8 @@ local function build_classic_consumables_and_buffs_ring(out)
 
     -- Conjured food & conjured water (normal food/water omitted)
     if bestConjuredFood then
-        add_item_slice(out, "cons_conj_food", bestConjuredFood.itemID, bestConjuredFood.name, bestConjuredFood.icon, bestConjuredFood.count)
+        add_item_slice(out, "cons_conj_food", bestConjuredFood.itemID, bestConjuredFood.name, bestConjuredFood.icon,
+            bestConjuredFood.count)
     elseif pClass == "MAGE" then
         local cfSpellID, cfSpellName, cfSpellIcon = get_highest_known_spell(CONJURE_FOOD_SPELLS)
         if cfSpellID then
@@ -384,7 +415,8 @@ local function build_classic_consumables_and_buffs_ring(out)
     end
 
     if bestConjuredWater then
-        add_item_slice(out, "cons_conj_water", bestConjuredWater.itemID, bestConjuredWater.name, bestConjuredWater.icon, bestConjuredWater.count)
+        add_item_slice(out, "cons_conj_water", bestConjuredWater.itemID, bestConjuredWater.name, bestConjuredWater.icon,
+            bestConjuredWater.count)
     elseif pClass == "MAGE" then
         local cwSpellID, cwSpellName, cwSpellIcon = get_highest_known_spell(CONJURE_WATER_SPELLS)
         if cwSpellID then
@@ -409,7 +441,8 @@ local function build_classic_consumables_and_buffs_ring(out)
         if roleList and #roleList > 1 then
             local sdb = _G.SfuiDB and _G.SfuiDB.gear and (_G.SfuiDB.gear[curSpecID] or _G.SfuiDB.gear[numSpec])
             local activeRole = sdb and sdb.classic_role
-            local iconMap = sfui.gear.CLASSIC_ROLE_ICONS and (sfui.gear.CLASSIC_ROLE_ICONS[curSpecID] or sfui.gear.CLASSIC_ROLE_ICONS[numSpec])
+            local iconMap = sfui.gear.CLASSIC_ROLE_ICONS and
+            (sfui.gear.CLASSIC_ROLE_ICONS[curSpecID] or sfui.gear.CLASSIC_ROLE_ICONS[numSpec])
             for rIdx = 1, #roleList do
                 local rKey = roleList[rIdx]
                 local isRoleActive = (activeRole == rKey)
@@ -454,12 +487,12 @@ local function build_classic_consumables_and_buffs_ring(out)
             or "Interface\\Icons\\Spell_Nature_WispSplode"
 
         out[#out + 1] = {
-            id          = "spec_group_swap_" .. targetGroup,
-            specID      = curSpecID,
-            specIndex   = targetGroup,
-            label       = "swap to " .. string_lower(groupName),
-            icon        = icon,
-            color       = { 0.85, 0.85, 1.0 },
+            id            = "spec_group_swap_" .. targetGroup,
+            specID        = curSpecID,
+            specIndex     = targetGroup,
+            label         = "swap to " .. string_lower(groupName),
+            icon          = icon,
+            color         = { 0.85, 0.85, 1.0 },
             insecure_func = function()
                 if InCombatLockdown and InCombatLockdown() then
                     if _G.UIErrorsFrame and _G.ERR_NOT_IN_COMBAT then
@@ -471,7 +504,8 @@ local function build_classic_consumables_and_buffs_ring(out)
                     SetActiveSpecGroup(targetGroup)
                 end
                 if sfui.events and sfui.events.SendMessage then
-                    sfui.events.SendMessage("SFUI_ROLE_CONTEXT_CHANGED", "spec_group_" .. tostring(targetGroup), curSpecID)
+                    sfui.events.SendMessage("SFUI_ROLE_CONTEXT_CHANGED", "spec_group_" .. tostring(targetGroup),
+                        curSpecID)
                 end
                 if PlaySound and SOUNDKIT and SOUNDKIT.UI_CLASS_TALENT_SPEC_ACTIVATE then
                     PlaySound(SOUNDKIT.UI_CLASS_TALENT_SPEC_ACTIVATE)
@@ -489,7 +523,8 @@ local function build_specs_ring(out)
 
     local numSpecs = (GetNumSpecializations and GetNumSpecializations()) or 0
     if numSpecs and numSpecs > 0 then
-        local currentSpec = (GetSpecialization and GetSpecialization()) or 0
+        local currentSpec = (sfui.talents and sfui.talents.get_current_spec_index and sfui.talents.get_current_spec_index()) or
+        0
         for i = 1, numSpecs do
             local specID, name, _, icon = GetSpecializationInfo(i)
             if specID then
@@ -501,13 +536,13 @@ local function build_specs_ring(out)
 
                 local specIndex = i
                 out[#out + 1] = {
-                    id          = "spec_" .. tostring(specID),
-                    specID      = specID,
-                    specIndex   = specIndex,
-                    label       = labelText,
-                    icon        = icon or "Interface\\Icons\\INV_Misc_QuestionMark",
-                    active      = isActive,
-                    color       = isActive and { 1, 1, 1 } or { 0.8, 0.8, 0.8 },
+                    id            = "spec_" .. tostring(specID),
+                    specID        = specID,
+                    specIndex     = specIndex,
+                    label         = labelText,
+                    icon          = icon or "Interface\\Icons\\INV_Misc_QuestionMark",
+                    active        = isActive,
+                    color         = isActive and { 1, 1, 1 } or { 0.8, 0.8, 0.8 },
                     insecure_func = function()
                         if InCombatLockdown and InCombatLockdown() then
                             if _G.UIErrorsFrame and _G.ERR_NOT_IN_COMBAT then

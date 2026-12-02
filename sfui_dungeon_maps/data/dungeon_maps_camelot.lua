@@ -4,17 +4,29 @@ sfui = sfui or {}
 sfui.dungeon_maps_pack = {
     texBase = "Interface\\AddOns\\sfui_dungeon_maps\\media\\",
     patchBase = "Interface\\AddOns\\sfui_dungeon_maps\\media\\patches\\",
+    extraTex = {
+        gate = "Interface\\AddOns\\sfui_dungeon_maps\\media\\MapGate",
+        linkArrow = "Interface\\AddOns\\sfui_dungeon_maps\\media\\MapLinkArrow",
+        uldamanCommon = "Interface\\AddOns\\sfui_dungeon_maps\\media\\UldamanCommonHallMinimap",
+        uldamanExcavation = "Interface\\AddOns\\sfui_dungeon_maps\\media\\UldamanExcavationMinimap",
+    },
     patches = {
         blackfathom_deeps = {
             [1] = { { "BlackFathomDeeps1_s1", 0.0818, 0.3728, 0.1158, 0.4237 }, { "BlackFathomDeeps1_s2", 0.3114, 0.5793, 0.3453, 0.6302 }, { "BlackFathomDeeps1_s3", 0.5289, 0.5479, 0.5629, 0.5988 }, { "BlackFathomDeeps1_1", 0.2146, 0.0075, 0.4391, 0.1093 }, { "BlackFathomDeeps1_2", 0.4691, 0.0075, 0.8044, 0.1093 }, { "BlackFathomDeeps1_3", 0.4242, 0.0075, 0.4890, 0.0719 } },
             [2] = { { "BlackFathomDeeps2_s1", 0.5090, 0.7934, 0.5429, 0.8443 }, { "BlackFathomDeeps2_s2", 0.8263, 0.8398, 0.8603, 0.8907 } },
             [3] = { { "BlackFathomDeeps3_s1", 0.5569, 0.2799, 0.5908, 0.3308 } },
         },
+        dire_maul_north = {
+            [1] = { { "DireMaul1_s1", 0.5968, 0.6586, 0.6208, 0.7066 } },
+        },
         gnomeregan = {
-            [1] = { { "Gnomeregan1_s1", 0.7595, 0.6452, 0.7934, 0.6961 } },
+            [1] = { { "Gnomeregan1_s1", 0.7595, 0.6452, 0.7934, 0.6961 }, { "Gnomeregan1_s2", 0.3333, 0.5838, 0.3863, 0.6872 }, { "Gnomeregan1_s3", 0.3932, 0.7035, 0.4482, 0.7680 } },
             [2] = { { "Gnomeregan2_s1", 0.7435, 0.4431, 0.7774, 0.4940 }, { "Gnomeregan2_s2", 0.2275, 0.6587, 0.2615, 0.7096 } },
             [3] = { { "Gnomeregan3_s1", 0.4172, 0.8578, 0.4511, 0.9087 } },
             [4] = { { "Gnomeregan4_s1", 0.2984, 0.2740, 0.3323, 0.3249 } },
+        },
+        maraudon = {
+            [1] = { { "Maraudon1_s1", 0.4740, 0.4565, 0.5460, 0.6093 } },
         },
         ragefire_chasm = {
             [1] = { { "Ragefire1_s1", 0.5259, 0.2725, 0.5599, 0.3234 }, { "Ragefire1_s2", 0.3752, 0.5584, 0.4092, 0.6093 }, { "Ragefire1_s3", 0.6806, 0.6213, 0.7146, 0.6722 }, { "Ragefire1_s4", 0.3253, 0.7904, 0.3593, 0.8413 }, { "Ragefire1_1", 0.0150, 0.0120, 0.5948, 0.1497 } },
@@ -28,12 +40,20 @@ sfui.dungeon_maps_pack = {
         shadowfang_keep = {
             [2] = { { "ShadowfangKeep7_s1", 0.5659, 0.8024, 0.5998, 0.8533 } },
         },
+        stratholme_main = {
+            [1] = { { "Stratholme1_s1", 0.2664, 0.3832, 0.3154, 0.4506 }, { "Stratholme1_s2", 0.2425, 0.7260, 0.2895, 0.7980 }, { "Stratholme1_s3", 0.4740, 0.1467, 0.5170, 0.2186 } },
+        },
         the_deadmines = {
-            [1] = { { "TheDeadmines1_s1", 0.3313, 0.5898, 0.3653, 0.6407 }, { "TheDeadmines1_s2", 0.4721, 0.8413, 0.5060, 0.8922 }, { "TheDeadmines1_1", 0.3194, 0.0150, 0.6996, 0.1347 } },
-            [2] = { { "TheDeadmines2_s1", 0.1088, 0.7365, 0.1427, 0.7874 }, { "TheDeadmines2_s2", 0.5908, 0.3428, 0.6248, 0.3937 }, { "TheDeadmines2_s3", 0.5650, 0.4160, 0.6110, 0.4840, 1 } },
+            [1] = { { "TheDeadmines1_s1", 0.3313, 0.5898, 0.3653, 0.6407 }, { "TheDeadmines1_s2", 0.4671, 0.8323, 0.5230, 0.8982 }, { "TheDeadmines1_1", 0.3194, 0.0150, 0.6996, 0.1347 } },
+            [2] = { { "TheDeadmines2_s1", 0.1088, 0.7365, 0.1427, 0.7874 }, { "TheDeadmines2_s2", 0.5908, 0.3428, 0.6248, 0.3937 }, { "TheDeadmines2_s3", 0.5650, 0.4160, 0.6168, 0.4840, 1 } },
         },
         the_stockade = {
             [1] = { { "TheStockade1_s1", 0.7685, 0.4311, 0.8024, 0.4820 } },
+        },
+    },
+    patrols = {
+        the_drowned_city = {
+            { boss = "Gill", floor = 1, points = { { 0.4463, 0.5131 }, { 0.4461, 0.4842 }, { 0.4484, 0.4525 }, { 0.4643, 0.4325 }, { 0.4819, 0.4188 }, { 0.5021, 0.4192 }, { 0.5191, 0.4194 }, { 0.5353, 0.4194 }, { 0.5523, 0.4190 }, { 0.5701, 0.4243 }, { 0.5865, 0.4379 }, { 0.6000, 0.4582 }, { 0.6061, 0.4854 }, { 0.6086, 0.5130 }, { 0.6091, 0.5406 }, { 0.6078, 0.5690 }, { 0.6045, 0.5995 }, { 0.5916, 0.6233 }, { 0.5733, 0.6369 }, { 0.5529, 0.6369 }, { 0.5355, 0.6367 }, { 0.5191, 0.6343 }, { 0.5029, 0.6310 }, { 0.4848, 0.6279 }, { 0.4678, 0.6158 }, { 0.4551, 0.5946 }, { 0.4475, 0.5685 }, { 0.4463, 0.5404 } } },
         },
     },
 }

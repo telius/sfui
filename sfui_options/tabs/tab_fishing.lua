@@ -110,9 +110,10 @@ sfui.options.RegisterTab({
         fishing_sound_cb:SetPoint("LEFT", fishing_soft_cb, "LEFT", COL_OFFSET_X, 0)
 
         if SfuiDB.fishingSoundScale == nil then SfuiDB.fishingSoundScale = 1.0 end
-        local fishing_vol_slider = create_slider_input(p, "sound volume:", "fishingSoundScale", 0.1, 1.0, 0.05, function(val)
-            notify_setting_changed("fishing", "enhanceSoundsScale", val)
-        end, "volume multiplier for fishing splash sound effects.", 220)
+        local fishing_vol_slider = create_slider_input(p, "sound volume:", "fishingSoundScale", 0.1, 1.0, 0.05,
+            function(val)
+                notify_setting_changed("fishing", "enhanceSoundsScale", val)
+            end, "volume multiplier for fishing splash sound effects.", 220)
         fishing_vol_slider:SetPoint("TOPLEFT", fishing_soft_cb, "BOTTOMLEFT", 0, -14)
 
         local sound_reset_btn = CreateFlatButton(p, "restore sound defaults", 150, 20)
@@ -284,7 +285,8 @@ sfui.options.RegisterTab({
             if button == "LeftButton" or button == "RightButton" then
                 stop_listening()
             else
-                local mapped = mouse_button_map[button] or (_G.GetConvertedKeyOrButton and _G.GetConvertedKeyOrButton(button))
+                local mapped = mouse_button_map[button] or
+                (_G.GetConvertedKeyOrButton and _G.GetConvertedKeyOrButton(button))
                 if mapped and mapped ~= "BUTTON1" and mapped ~= "BUTTON2" then
                     local chord = build_key_chord(mapped)
                     if chord and chord ~= "" then
@@ -336,24 +338,11 @@ sfui.options.RegisterTab({
         end)
 
         local function attach_tooltip(btn, title, desc)
-            btn:HookScript("OnEnter", function(self)
-                local tip = sfui.common.get_tooltip()
-                if tip then
-                    tip:SetOwner(self, "ANCHOR_TOP")
-                    tip:SetText(title, 1, 1, 1)
-                    if desc then
-                        tip:AddLine(desc, 0.8, 0.8, 0.8, true)
-                    end
-                    tip:Show()
-                end
-            end)
-            btn:HookScript("OnLeave", function(self)
-                local tip = sfui.common.get_tooltip()
-                if tip then tip:Hide() end
-            end)
+            sfui.widgets.attach_tooltip(btn, title, desc, "ANCHOR_TOP")
         end
 
-        attach_tooltip(bind_btn, "fishing keybind", "left-click: bind a key, button, or wheel scroll.\nright-click: unbind active key.\npress esc while listening to cancel.")
+        attach_tooltip(bind_btn, "fishing keybind",
+            "left-click: bind a key, button, or wheel scroll.\nright-click: unbind active key.\npress esc while listening to cancel.")
         attach_tooltip(unbind_btn, "clear keybind", "removes active fishing keybind.")
         attach_tooltip(keybind_btn, "blizzard keybindings", "opens the standard world of warcraft keybindings interface.")
 

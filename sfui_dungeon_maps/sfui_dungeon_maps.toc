@@ -8,3 +8,5 @@
 ## LoadOnDemand: 1
 ## IconTexture: Interface/AddOns/sfui/icon.png
 data/dungeon_maps_camelot.lua [AllowLoadGameType camelot, classic]
+data/dungeon_position_camelot.lua [AllowLoadGameType camelot, classic]
+data/walknet_camelot.lua [AllowLoadGameType camelot, classic]

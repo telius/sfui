@@ -247,7 +247,8 @@ end
 --- @return table
 function data.GetReputationData()
     local repEnabled = (sfui.db and sfui.db.Get and sfui.db.Get("experience", "repEnabled", nil))
-    local isRepDisabled = (repEnabled == false) or (sfui.db and sfui.db.Get and sfui.db.Get("experience", "repDisabled", false) == true)
+    local isRepDisabled = (repEnabled == false) or
+    (sfui.db and sfui.db.Get and sfui.db.Get("experience", "repDisabled", false) == true)
     if isRepDisabled then
         return EmptyRepData()
     end
@@ -280,7 +281,7 @@ function data.GetReputationData()
                     standingText = "paragon"
                     hasRewardPending = rewardPending or false
                 end
-            -- Check Major Faction / Renown
+                -- Check Major Faction / Renown
             elseif C_Reputation.IsMajorFaction and C_Reputation.IsMajorFaction(factionID) and C_MajorFactions then
                 local majorData = C_MajorFactions.GetMajorFactionData(factionID)
                 if majorData then
@@ -290,7 +291,7 @@ function data.GetReputationData()
                     maxVal = majorData.renownLevelThreshold or 2500
                     standingText = string_format("renown %d", majorData.renownLevel or 1)
                 end
-            -- Check Friendship
+                -- Check Friendship
             elseif C_GossipInfo and C_GossipInfo.GetFriendshipReputation then
                 local friendInfo = C_GossipInfo.GetFriendshipReputation(factionID)
                 if friendInfo and friendInfo.friendshipFactionID and friendInfo.friendshipFactionID > 0 then
@@ -565,7 +566,6 @@ function data.SetWatchedFactionByName(factionName)
     return false
 end
 
-
 -- ─── Session Rate & Time-To-Level Analytics ───────────────────────────────────
 --- Calculate current session metrics
 --- @param remainingXP number
@@ -615,15 +615,7 @@ end
 --- @param val number
 --- @return string
 function data.FormatNumber(val)
-    if not val then return "0" end
-    val = math_floor(val)
-    if val >= 1000000 then
-        return string_format("%.1fm", val / 1000000)
-    elseif val >= 1000 then
-        return string_format("%.1fk", val / 1000)
-    else
-        return tostring(val)
-    end
+    return sfui.safety.format_number_short(val, 1):lower()
 end
 
 --- Format a number with standard commas (e.g. 1,234,567)
@@ -647,7 +639,8 @@ end
 --- @return number alpha
 function data.GetTextAlpha(isHovering)
     local cfg = sfui.config and sfui.config.experience or {}
-    local mode = (sfui.db and sfui.db.Get and sfui.db.Get("experience", "showText", cfg.showText or "MOUSEOVER")) or "MOUSEOVER"
+    local mode = (sfui.db and sfui.db.Get and sfui.db.Get("experience", "showText", cfg.showText or "MOUSEOVER")) or
+    "MOUSEOVER"
     if mode == "ALWAYS" then
         return 1.0
     elseif mode == "MOUSEOVER" then

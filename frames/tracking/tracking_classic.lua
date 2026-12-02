@@ -53,17 +53,9 @@ function sfui.tracking.ResolveClassicSpellID(spellID)
     end
 
     local resolvedID = nil
-    if C_Spell and C_Spell.GetSpellInfo then
-        local info = C_Spell.GetSpellInfo(name)
-        if info and info.spellID and info.spellID > 0 then
-            resolvedID = info.spellID
-        end
-    end
-    if not resolvedID and _G.GetSpellInfo then
-        local _, _, _, _, _, _, rID = _G.GetSpellInfo(name)
-        if rID and rID > 0 then
-            resolvedID = rID
-        end
+    local info = sfui.common.get_spell_info(name)
+    if info and info.spellID and info.spellID > 0 then
+        resolvedID = info.spellID
     end
 
     if resolvedID and resolvedID > 0 then
@@ -124,7 +116,8 @@ local function find_unit_aura(unit, filter, spellID, altSpellID, spellName)
     elseif _G.UnitAura then
         local fallbackAura = nil
         for i = 1, 40 do
-            local name, icon, count, dispelType, duration, expirationTime, source, _, _, sID = _G.UnitAura(unit, i, filter)
+            local name, icon, count, dispelType, duration, expirationTime, source, _, _, sID = _G.UnitAura(unit, i,
+                filter)
             if issecretvalue and (issecretvalue(name) or issecretvalue(sID)) then break end
             if not name then break end
             if (spellID and sID == spellID) or (altSpellID and sID == altSpellID) or (spellName and name == spellName) then
@@ -250,7 +243,8 @@ local function resolve_classic_text_flags(config)
     local showStacks = (config and config.showStacks ~= nil) and config.showStacks or (db.showStacks == true)
     local wantCenteredStacks = isStackMode or showStacksText
     local isTimerAndStacks = wantCenteredStacks and showDurationEnabled
-    return isStackMode, isAttached, showStacksText, showDurationEnabled, showNameEnabled, showStacks, wantCenteredStacks, isTimerAndStacks
+    return isStackMode, isAttached, showStacksText, showDurationEnabled, showNameEnabled, showStacks, wantCenteredStacks,
+        isTimerAndStacks
 end
 
 local function SyncClassicBarData(myBar, config, isStackMode, id, resolvedID, aura)
@@ -258,16 +252,20 @@ local function SyncClassicBarData(myBar, config, isStackMode, id, resolvedID, au
     myBar._config = config
     myBar._classicAura = aura
 
-    local _, isAttached, showStacksText, showDurationEnabled, showNameEnabled, showStacks, wantCenteredStacks, isTimerAndStacks = resolve_classic_text_flags(config)
+    local _, isAttached, showStacksText, showDurationEnabled, showNameEnabled, showStacks, wantCenteredStacks, isTimerAndStacks =
+    resolve_classic_text_flags(config)
 
-    local spellName = (aura and aura.name) or (common.get_spell_name and common.get_spell_name(myBar.spellID)) or ("Spell " .. tostring(id))
+    local spellName = (aura and aura.name) or (common.get_spell_name and common.get_spell_name(myBar.spellID)) or
+    ("Spell " .. tostring(id))
     local spellIcon = (aura and aura.icon) or (common.get_spell_icon and common.get_spell_icon(myBar.spellID)) or 134400
 
     myBar.icon:SetTexture(spellIcon)
     myBar.icon:SetDesaturated(aura == nil)
 
     local needStacks = isStackMode or showStacksText or (showStacks and not isAttached)
-    local maxStacks = isStackMode and ((sfui.trackedbars.GetMaxStacks and sfui.trackedbars.GetMaxStacks(id, config, myBar.spellID)) or 5) or (myBar._maxStacks or 5)
+    local maxStacks = isStackMode and
+    ((sfui.trackedbars.GetMaxStacks and sfui.trackedbars.GetMaxStacks(id, config, myBar.spellID)) or 5) or
+    (myBar._maxStacks or 5)
     myBar._maxStacks = maxStacks
 
     local currentStacks = 0
@@ -454,7 +452,8 @@ function sfui.trackedbars.ClassicUpdateState()
     for id, myBar in pairs(bars) do
         if myBar:IsShown() then
             local config = myBar._config or (sfui.trackedbars.GetConfig and sfui.trackedbars.GetConfig(id))
-            local isStackMode, _, showStacksText, showDurationEnabled, _, _, _, isTimerAndStacks = resolve_classic_text_flags(config)
+            local isStackMode, _, showStacksText, showDurationEnabled, _, _, _, isTimerAndStacks =
+            resolve_classic_text_flags(config)
             local aura = myBar._classicAura
             local duration = (aura and tonumber(aura.duration)) or 0
             local expirationTime = (aura and tonumber(aura.expirationTime)) or 0
@@ -511,13 +510,15 @@ function sfui.trackedbars.ClassicUpdateState()
                 end
             end
 
-            local shouldRecolor = (config and config.pandemicEnabled ~= nil) and config.pandemicEnabled or (tBarsCfg.pandemicRecolor ~= false)
+            local shouldRecolor = (config and config.pandemicEnabled ~= nil) and config.pandemicEnabled or
+            (tBarsCfg.pandemicRecolor ~= false)
             if shouldRecolor then
                 if inPandemic and not wasPandemic then
                     local pColor = (config and config.pandemicColor) or tBarsCfg.pandemicColor or DEFAULT_PANDEMIC_COLOR
                     myBar.status:SetStatusBarColor(common.unpack_color(pColor))
                 elseif wasPandemic and not inPandemic then
-                    local defColor = (sfui.trackedbars.GetBarNormalColor and sfui.trackedbars.GetBarNormalColor(config)) or sfui.config.colors.purple
+                    local defColor = (sfui.trackedbars.GetBarNormalColor and sfui.trackedbars.GetBarNormalColor(config)) or
+                    sfui.config.colors.purple
                     myBar.status:SetStatusBarColor(common.unpack_color(defColor))
                 end
             end
@@ -559,4 +560,3 @@ if sfui.events and sfui.events.RegisterEvent then
         end)
     end
 end
-

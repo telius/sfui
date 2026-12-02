@@ -137,15 +137,44 @@ local function RenderWishlist(tooltip, ctx)
     end
 end
 
+local function RenderBoxContents(tooltip, ctx)
+    if not tooltip or DJ_DB().showItemTooltips == false then return end
+    local itemID = ctx and ctx.itemID
+    if not itemID or tooltip._sfuiBoxAnnotated == itemID then return end
+    local boxes = sfui.dj_camelot and sfui.dj_camelot.boxContents
+    local list = boxes and boxes[itemID]
+    if type(list) ~= "table" or #list == 0 then return end
+
+    tooltip._sfuiBoxAnnotated = itemID
+    local hex = GetAccentHex()
+    tooltip:AddLine(string_format("|cff%scontains:|r", hex), 1, 1, 1, false)
+    for _, innerID in ipairs(list) do
+        local name
+        if _G.C_Item and _G.C_Item.GetItemNameByID then
+            name = _G.C_Item.GetItemNameByID(innerID)
+        end
+        if not name and _G.GetItemInfo then
+            name = _G.GetItemInfo(innerID)
+        end
+        if not name and _G.C_Item and _G.C_Item.RequestLoadItemDataByID then
+            _G.C_Item.RequestLoadItemDataByID(innerID)
+        end
+        local label = (type(name) == "string" and name ~= "") and name:lower() or ("item #" .. tostring(innerID))
+        tooltip:AddLine("  • " .. label, 0.85, 0.85, 0.88, false)
+    end
+end
+
 local function OnTooltipCleared(tooltip)
     if tooltip then
         tooltip._sfuiDJAnnotated = nil
         tooltip._sfuiSetAnnotated = nil
         tooltip._sfuiDJWishAnnotated = nil
+        tooltip._sfuiBoxAnnotated = nil
     end
 end
 
 sfui.tooltips.RegisterItemProvider("drop_source", 20, RenderDropSource)
 sfui.tooltips.RegisterItemProvider("set_info", 25, RenderSetInfo)
+sfui.tooltips.RegisterItemProvider("box_contents", 28, RenderBoxContents)
 sfui.tooltips.RegisterItemProvider("wishlist", 30, RenderWishlist)
 sfui.tooltips.RegisterClearCallback("dj_tooltips", OnTooltipCleared)

@@ -12,25 +12,25 @@ if not (sfui and sfui.isEra) or _G.C_SwingTimer then
     return
 end
 
-sfui.swing = sfui.swing or {}
+sfui.swing                            = sfui.swing or {}
 
-local common = sfui.common
-local GetTime = _G.GetTime
-local UnitGUID = _G.UnitGUID
-local UnitExists = _G.UnitExists
-local UnitCanAttack = _G.UnitCanAttack
-local UnitIsDeadOrGhost = _G.UnitIsDeadOrGhost
-local UnitAttackSpeed = _G.UnitAttackSpeed
-local UnitRangedDamage = _G.UnitRangedDamage
-local C_CombatLog = _G.C_CombatLog
-local C_Spell = _G.C_Spell
-local Enum = _G.Enum
-local issecretvalue = sfui.common.issecretvalue
+local common                          = sfui.common
+local GetTime                         = _G.GetTime
+local UnitGUID                        = _G.UnitGUID
+local UnitExists                      = _G.UnitExists
+local UnitCanAttack                   = _G.UnitCanAttack
+local UnitIsDeadOrGhost               = _G.UnitIsDeadOrGhost
+local UnitAttackSpeed                 = _G.UnitAttackSpeed
+local UnitRangedDamage                = _G.UnitRangedDamage
+local C_CombatLog                     = _G.C_CombatLog
+local C_Spell                         = _G.C_Spell
+local Enum                            = _G.Enum
+local issecretvalue                   = sfui.common.issecretvalue
 local select, pairs, ipairs, tonumber = select, pairs, ipairs, tonumber
 
-local SWING_MAIN_HAND = (Enum and Enum.PlayerSwingType and Enum.PlayerSwingType.MainHand) or 0
-local SWING_OFF_HAND  = (Enum and Enum.PlayerSwingType and Enum.PlayerSwingType.OffHand)  or 1
-local SWING_RANGED    = (Enum and Enum.PlayerSwingType and Enum.PlayerSwingType.Ranged)   or 2
+local SWING_MAIN_HAND                 = (Enum and Enum.PlayerSwingType and Enum.PlayerSwingType.MainHand) or 0
+local SWING_OFF_HAND                  = (Enum and Enum.PlayerSwingType and Enum.PlayerSwingType.OffHand) or 1
+local SWING_RANGED                    = (Enum and Enum.PlayerSwingType and Enum.PlayerSwingType.Ranged) or 2
 
 local function GetCurrentCombatLogEventInfo()
     if C_CombatLog and C_CombatLog.GetCurrentEventInfo then
@@ -45,22 +45,47 @@ end
 -- On-next-swing melee spells that replace the main-hand auto-attack on SPELL_DAMAGE / SPELL_MISSED
 local ON_NEXT_SWING_SPELL_IDS = {
     -- Heroic Strike (Ranks 1-9 + AQ)
-    [78] = true, [284] = true, [285] = true, [1608] = true, [11564] = true,
-    [11565] = true, [11566] = true, [11567] = true, [25286] = true,
+    [78] = true,
+    [284] = true,
+    [285] = true,
+    [1608] = true,
+    [11564] = true,
+    [11565] = true,
+    [11566] = true,
+    [11567] = true,
+    [25286] = true,
     -- Cleave (Ranks 1-5)
-    [845] = true, [7369] = true, [11608] = true, [11609] = true, [20569] = true,
+    [845] = true,
+    [7369] = true,
+    [11608] = true,
+    [11609] = true,
+    [20569] = true,
     -- Maul (Ranks 1-7)
-    [6807] = true, [6808] = true, [6809] = true, [8972] = true, [9745] = true,
-    [9880] = true, [9881] = true,
+    [6807] = true,
+    [6808] = true,
+    [6809] = true,
+    [8972] = true,
+    [9745] = true,
+    [9880] = true,
+    [9881] = true,
     -- Raptor Strike (Ranks 1-8)
-    [2973] = true, [14260] = true, [14261] = true, [14262] = true, [14263] = true,
-    [14264] = true, [14265] = true, [14266] = true,
+    [2973] = true,
+    [14260] = true,
+    [14261] = true,
+    [14262] = true,
+    [14263] = true,
+    [14264] = true,
+    [14265] = true,
+    [14266] = true,
 }
 
 -- Cast-time melee spells that reset the main-hand swing timer on UNIT_SPELLCAST_SUCCEEDED
 local CAST_RESET_MELEE_SPELL_IDS = {
     -- Slam (Ranks 1-4)
-    [1464] = true, [8820] = true, [11604] = true, [11605] = true,
+    [1464] = true,
+    [8820] = true,
+    [11604] = true,
+    [11605] = true,
 }
 
 -- Ranged auto-shot / wand / throw spells on UNIT_SPELLCAST_SUCCEEDED
@@ -79,14 +104,6 @@ local spellNamesBuilt = false
 local function GetSpellNameSafe(spellID)
     if common and common.get_spell_name then
         local n = common.get_spell_name(spellID)
-        if n and n ~= "" then return n end
-    end
-    if C_Spell and C_Spell.GetSpellInfo then
-        local info = C_Spell.GetSpellInfo(spellID)
-        if info and info.name and info.name ~= "" then return info.name end
-    end
-    if _G.GetSpellInfo then
-        local n = _G.GetSpellInfo(spellID)
         if n and n ~= "" then return n end
     end
     return nil
@@ -230,7 +247,8 @@ local function ClassicEnableRangeCheck(swingType, shouldCheck)
         lastRangeState[swingType] = nil
     end
 
-    local anyActive = activeRangeChecks[SWING_MAIN_HAND] or activeRangeChecks[SWING_OFF_HAND] or activeRangeChecks[SWING_RANGED]
+    local anyActive = activeRangeChecks[SWING_MAIN_HAND] or activeRangeChecks[SWING_OFF_HAND] or
+    activeRangeChecks[SWING_RANGED]
     if anyActive and not rangeTickerActive and sfui.events and sfui.events.RegisterUpdate then
         rangeTickerActive = true
         sfui.events.RegisterUpdate("ClassicSwingRange", 0.10, PollClassicSwingRanges)
@@ -240,16 +258,16 @@ local function ClassicEnableRangeCheck(swingType, shouldCheck)
     end
 end
 
-sfui.swing._classicTimer = {
+sfui.swing._classicTimer    = {
     EnableRangeCheck = ClassicEnableRangeCheck,
     IsTargetWithinSwingRange = ClassicIsTargetWithinSwingRange,
 }
 
 -- ─── 3. Classic Swing Timer Engine (Combat Log, Casts, Parry Haste, Speed) ──
 
-local playerGUID = nil
-local lastMainHandSpeed = nil
-local lastRangedSpeed   = nil
+local playerGUID            = nil
+local lastMainHandSpeed     = nil
+local lastRangedSpeed       = nil
 local lastRangedTriggerTime = 0
 
 local function GetPlayerGUID()
@@ -324,7 +342,8 @@ local function OnClassicCombatLogEvent()
     local pGUID = GetPlayerGUID()
     if not pGUID then return end
 
-    local _, subevent, _, sourceGUID, _, _, _, destGUID, _, _, _, arg12, arg13, _, _, _, _, _, _, _, arg21 = GetCurrentCombatLogEventInfo()
+    local _, subevent, _, sourceGUID, _, _, _, destGUID, _, _, _, arg12, arg13, _, _, _, _, _, _, _, arg21 =
+    GetCurrentCombatLogEventInfo()
     if not subevent then return end
 
     if sourceGUID == pGUID then
@@ -416,4 +435,3 @@ if sfui.events and sfui.events.RegisterEvent then
         sfui.events.RegisterEvent("UNIT_ATTACK_SPEED", OnClassicAttackSpeedChanged)
     end
 end
-

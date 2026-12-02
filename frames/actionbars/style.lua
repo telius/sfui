@@ -7,7 +7,7 @@ local style = sfui.actionbars.style
 local _G = _G
 local CreateFrame = _G.CreateFrame
 local C_Timer = _G.C_Timer
-local wipe = _G.wipe or table.wipe
+local wipe = sfui.safety.wipe
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Keydown / Keyup Press & Click Animation
@@ -80,7 +80,8 @@ function style.SetupPressAnimation(button)
     button._sfuiHoverAgOut = hoverAgOut
 
     function button:AnimateEnter()
-        local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or {}
+        local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or
+        (sfui.config and sfui.config.actionbars) or {}
         local hasAction = false
         if self.HasAction then
             hasAction = self:HasAction()
@@ -129,7 +130,8 @@ function style.SetupPressAnimation(button)
         if self.borders then
             local app = sfui.config and sfui.config.appearance
             local bCol = (app and app.borderColor) or { 0, 0, 0, 1 }
-            local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or {}
+            local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or
+            (sfui.config and sfui.config.actionbars) or {}
             local hasAction = false
             if self.HasAction then
                 hasAction = self:HasAction()
@@ -139,7 +141,8 @@ function style.SetupPressAnimation(button)
             elseif self.action then
                 hasAction = _G.HasAction and _G.HasAction(self.action)
             end
-            local isDragging = (sfui.actionbars and sfui.actionbars.mouseover and sfui.actionbars.mouseover.isDragging) or (_G.GetCursorInfo and _G.GetCursorInfo() ~= nil)
+            local isDragging = (sfui.actionbars and sfui.actionbars.mouseover and sfui.actionbars.mouseover.isDragging) or
+            (_G.GetCursorInfo and _G.GetCursorInfo() ~= nil)
             local showBorder = hasAction or modCfg.showGrid or isDragging
             for _, b in ipairs(self.borders) do
                 b:SetVertexColor(bCol[1], bCol[2], bCol[3], bCol[4] or 1)
@@ -347,6 +350,7 @@ if LibStub then
             function stub:ToShortKey(key)
                 return style.FormatHotkeyText(key)
             end
+
             function stub:Set() end
         end
     end
@@ -484,7 +488,8 @@ function style.SkinButton(button)
         or (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
         or "Fonts\\ARIALN.TTF"
     local fontFile = sfui.common.get_font_file()
-    local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or {}
+    local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or
+    {}
     local hotkeySize = modCfg.hotkeyFontSize or 10
 
     -- Typography: Hotkey (top-right, compact 10px, no font shadows, lowercase modifiers)
@@ -507,7 +512,8 @@ function style.SkinButton(button)
 
         local key = (button.GetHotkey and button:GetHotkey())
         local current = key or hotkey:GetText()
-        local isRangeIndicator = (not current) or current == "" or current == _G.RANGE_INDICATOR or current == "●" or current == "•" or current == "*"
+        local isRangeIndicator = (not current) or current == "" or current == _G.RANGE_INDICATOR or current == "●" or
+        current == "•" or current == "*"
         if isRangeIndicator then
             hotkey:Hide()
         else
@@ -582,7 +588,8 @@ function style.UpdateRankBadge(button, cfg)
         return
     end
 
-    cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or {}
+    cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or
+    {}
     if cfg.showLowRankBadge == false then
         if badge then badge:Hide() end
         return
@@ -631,7 +638,8 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 function style.UpdateElements(button, cfg)
     if not button then return end
-    cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or {}
+    cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or
+    {}
     local hotkeyFont = (sfui.config and sfui.config.fontFile)
         or (_G.NumberFontNormalSmallGray and _G.NumberFontNormalSmallGray:GetFont())
         or (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
@@ -647,7 +655,8 @@ function style.UpdateElements(button, cfg)
 
         local key = (button.GetHotkey and button:GetHotkey())
         local current = key or button.HotKey:GetText()
-        local isRangeIndicator = (not current) or current == "" or current == _G.RANGE_INDICATOR or current == "●" or current == "•" or current == "*"
+        local isRangeIndicator = (not current) or current == "" or current == _G.RANGE_INDICATOR or current == "●" or
+        current == "•" or current == "*"
         if cfg.showHotkeys == false or isRangeIndicator then
             button.HotKey:Hide()
         else
@@ -691,7 +700,8 @@ end
 
 function style.UpdateGrid(button, cfg)
     if not button then return end
-    cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or {}
+    cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or
+    {}
     local showGrid = (cfg.showGrid == true)
     local hasAction = false
     if button.HasAction then
@@ -702,7 +712,8 @@ function style.UpdateGrid(button, cfg)
     elseif button.action then
         hasAction = _G.HasAction and _G.HasAction(button.action)
     end
-    local isDragging = (sfui.actionbars and sfui.actionbars.mouseover and sfui.actionbars.mouseover.isDragging) or (_G.GetCursorInfo and _G.GetCursorInfo() ~= nil)
+    local isDragging = (sfui.actionbars and sfui.actionbars.mouseover and sfui.actionbars.mouseover.isDragging) or
+    (_G.GetCursorInfo and _G.GetCursorInfo() ~= nil)
     local showBg = hasAction or showGrid or isDragging
 
     if button.sfuiSlotBg then

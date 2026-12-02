@@ -126,7 +126,8 @@ local function ApplySortToggleStyle(btn, active)
     if theme and theme.ApplyTabStyle then
         theme.ApplyTabStyle(btn, active)
     else
-        common.apply_flat_backdrop(btn, active and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 }, { 0.3, 0.3, 0.35, 0.8 })
+        common.apply_flat_backdrop(btn, active and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 },
+            { 0.3, 0.3, 0.35, 0.8 })
     end
     if btn.fs then
         if active then
@@ -311,7 +312,8 @@ local function CreateAtlasWindow()
     end
 
     -- Close button
-    local closeBtn = (common.create_close_button or CreateFrame("Button", nil, f, "UIPanelCloseButton"))(f, function() f:Hide() end, 22)
+    local closeBtn = (common.create_close_button or CreateFrame("Button", nil, f, "UIPanelCloseButton"))(f,
+        function() f:Hide() end, 22)
     closeBtn:ClearAllPoints()
     closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
     if f.headerBar then
@@ -425,7 +427,8 @@ ApplyFilterButtonStyles = function(btns, activeID)
         if theme and theme.ApplyTabStyle then
             theme.ApplyTabStyle(ob, isSelected)
         else
-            common.apply_flat_backdrop(ob, isSelected and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 }, { 0.3, 0.3, 0.35, 0.8 })
+            common.apply_flat_backdrop(ob, isSelected and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 },
+                { 0.3, 0.3, 0.35, 0.8 })
         end
     end
 end
@@ -706,7 +709,8 @@ local function append_species_caught_by_tooltip(tip, speciesID)
             local a = anglers[i]
             local acctTag = a.accountTag or ""
             if tip.AddDoubleLine then
-                tip:AddDoubleLine("  " .. (a.coloredName or a.name or "?") .. acctTag, tostring(a.count or 0), 1, 1, 1, 0, 1, 0.53)
+                tip:AddDoubleLine("  " .. (a.coloredName or a.name or "?") .. acctTag, tostring(a.count or 0), 1, 1, 1, 0,
+                    1, 0.53)
             else
                 tip:AddLine(string_format("  %s%s: %d", a.coloredName or a.name or "?", acctTag, a.count or 0), 1, 1, 1)
             end
@@ -785,7 +789,8 @@ local function UpdateSpeciesDetail(speciesID)
         local ahP, ahSrc, ahAge = prices.GetAHPrice(speciesID)
         if ahP and ahP > 0 then
             local pTxt = (prices.FormatCompact and prices.FormatCompact(ahP)) or tostring(ahP)
-            local ageTxt = (sfui.crafting and sfui.crafting.FormatAge and ahAge) and (" " .. sfui.crafting.FormatAge(ahAge)) or ""
+            local ageTxt = (sfui.crafting and sfui.crafting.FormatAge and ahAge) and
+            (" " .. sfui.crafting.FormatAge(ahAge)) or ""
             metaLine = metaLine .. string_format("\nah: |cffffd100%s|r |cff888888[%s%s]|r", pTxt, ahSrc or "ah", ageTxt)
         end
     end
@@ -821,7 +826,8 @@ local function UpdateSpeciesDetail(speciesID)
         local parts = {}
         for i = 1, math.min(#anglers, 4) do
             local a = anglers[i]
-            parts[#parts + 1] = string_format("%s%s (|cff00ff88%d|r)", a.coloredName or a.name or "?", a.accountTag or "", a.count or 0)
+            parts[#parts + 1] = string_format("%s%s (|cff00ff88%d|r)", a.coloredName or a.name or "?", a.accountTag or "",
+                a.count or 0)
         end
         if #anglers > 4 then
             parts[#parts + 1] = string_format("+%d more", #anglers - 4)
@@ -898,12 +904,14 @@ local function UpdateZoneDetail(mapID)
     if reqSkill then
         local color = (totalSkill >= reqSkill) and "|cff00ff88" or "|cffff4444"
         local subText = subArea and string_format(" • %s: |cffffd100%d|r", subArea.area, subArea.skill) or ""
-        local mixText = (data.MIXED_ZONES and data.MIXED_ZONES[mapID]) and " • |cff44bbff[coast]|r & |cff66dd88[inland]|r" or ""
+        local mixText = (data.MIXED_ZONES and data.MIXED_ZONES[mapID]) and
+        " • |cff44bbff[coast]|r & |cff66dd88[inland]|r" or ""
         local estGPH = EstimateZoneGPH(mapID)
         local gphText = (estGPH >= 100 and sfui.prices and sfui.prices.FormatCompact)
             and string_format(" • |cffffd100est ~%s/hr|r", sfui.prices.FormatCompact(estGPH))
             or ""
-        det.req:SetText(string_format("required skill: %s%d|r (your skill: |cffffffff%d|r)%s%s%s", color, reqSkill, totalSkill, subText, mixText, gphText))
+        det.req:SetText(string_format("required skill: %s%d|r (your skill: |cffffffff%d|r)%s%s%s", color, reqSkill,
+            totalSkill, subText, mixText, gphText))
     else
         det.req:SetText("required skill: |cff888888unknown|r")
     end
@@ -1403,7 +1411,8 @@ RefreshWatersView = function()
                     and string_format(" · |cffffd100~%s/hr|r", sfui.prices.FormatCompact(estGPH))
                     or ""
 
-                row.badge:SetText(string_format("%sskill %d|r  (|cffffffff%d|r)%s", skillCol, w.reqSkill, catchesCount, gphTag))
+                row.badge:SetText(string_format("%sskill %d|r  (|cffffffff%d|r)%s", skillCol, w.reqSkill, catchesCount,
+                    gphTag))
 
                 local isSelected = (w.mapID == selectedZoneMapID)
                 SetStyledCardState(row, isSelected and 2 or 1)
@@ -1441,7 +1450,8 @@ RefreshLogbookView = function()
     local s, elapsed, fph = sfui.fishing.GetSessionMetrics()
     if s then
         local lines = {
-            string_format("session duration: |cffffffff%s|r", common.format_time and common.format_time(elapsed) or string_format("%d mins", math_floor(elapsed / 60))),
+            string_format("session duration: |cffffffff%s|r",
+                common.format_time and common.format_time(elapsed) or string_format("%d mins", math_floor(elapsed / 60))),
             string_format("total casts: |cffffffff%d|r", s.casts or 0),
             string_format("successful catches: |cff00ff88%d|r", s.catches or 0),
             string_format("getaways (escaped): |cffff4444%d|r", s.getaways or 0),
@@ -1507,7 +1517,8 @@ RefreshLogbookView = function()
         else
             statusBadge = "|cff888888[locked]|r"
         end
-        mLines[#mLines + 1] = string_format("%s |cffffd100%s (cap %d)|r: %s", statusBadge, m.tier or "tier", m.maxRank or 0, m.text)
+        mLines[#mLines + 1] = string_format("%s |cffffd100%s (cap %d)|r: %s", statusBadge, m.tier or "tier",
+            m.maxRank or 0, m.text)
     end
     p.milestonesCard.text:SetText(table.concat(mLines, "\n\n"))
 end
@@ -1548,7 +1559,8 @@ function ATLAS.ShowTab(tabID)
         if theme and theme.ApplyTabStyle then
             theme.ApplyTabStyle(btn, isSelected)
         else
-            common.apply_flat_backdrop(btn, isSelected and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 }, { 0.3, 0.3, 0.35, 0.8 })
+            common.apply_flat_backdrop(btn, isSelected and { 0.25, 0.20, 0.06, 0.85 } or { 0.1, 0.1, 0.12, 0.5 },
+                { 0.3, 0.3, 0.35, 0.8 })
         end
     end
 
@@ -1633,10 +1645,14 @@ function ATLAS.GetFrame()
 end
 
 function ATLAS.GetPoolStats()
-    local p1 = (atlasFrame and atlasFrame.atlasPanel and atlasFrame.atlasPanel.cardsPool) and #atlasFrame.atlasPanel.cardsPool or 0
-    local p2 = (atlasFrame and atlasFrame.watersPanel and atlasFrame.watersPanel.zoneRowsPool) and #atlasFrame.watersPanel.zoneRowsPool or 0
-    local p3 = (atlasFrame and atlasFrame.atlasPanel and atlasFrame.atlasPanel.detail and atlasFrame.atlasPanel.detail.watersPool) and #atlasFrame.atlasPanel.detail.watersPool or 0
-    local p4 = (atlasFrame and atlasFrame.watersPanel and atlasFrame.watersPanel.detail and atlasFrame.watersPanel.detail.speciesPool) and #atlasFrame.watersPanel.detail.speciesPool or 0
+    local p1 = (atlasFrame and atlasFrame.atlasPanel and atlasFrame.atlasPanel.cardsPool) and
+    #atlasFrame.atlasPanel.cardsPool or 0
+    local p2 = (atlasFrame and atlasFrame.watersPanel and atlasFrame.watersPanel.zoneRowsPool) and
+    #atlasFrame.watersPanel.zoneRowsPool or 0
+    local p3 = (atlasFrame and atlasFrame.atlasPanel and atlasFrame.atlasPanel.detail and atlasFrame.atlasPanel.detail.watersPool) and
+    #atlasFrame.atlasPanel.detail.watersPool or 0
+    local p4 = (atlasFrame and atlasFrame.watersPanel and atlasFrame.watersPanel.detail and atlasFrame.watersPanel.detail.speciesPool) and
+    #atlasFrame.watersPanel.detail.speciesPool or 0
     return {
         cards = p1,
         zones = p2,
@@ -1748,7 +1764,8 @@ local function OnFishingItemTooltip(tip, ctxOrData)
 
     tip:AddLine(" ")
     if totalCaught > 0 then
-        tip:AddLine(string_format("|cff00e5fffishing atlas:|r caught %d · |cff80c0ffctrl-click to open|r", totalCaught), 0.5, 0.8, 1)
+        tip:AddLine(string_format("|cff00e5fffishing atlas:|r caught %d · |cff80c0ffctrl-click to open|r", totalCaught),
+            0.5, 0.8, 1)
     else
         tip:AddLine("|cff80c0ffctrl-click to open fishing atlas|r", 0.5, 0.8, 1)
     end

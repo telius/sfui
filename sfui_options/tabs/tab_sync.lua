@@ -1,29 +1,29 @@
 local addonName, addon = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.options = sfui.options or {}
+sfui                   = sfui or {}
+sfui.options           = sfui.options or {}
 
-local g      = sfui.config
-local common = sfui.common
+local g                = sfui.config
+local common           = sfui.common
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/options/tabs/tab_sync.lua
 --  Multi-Account Content Synchronization Setup & Account Linking Panel
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local CreateFrame   = _G.CreateFrame
-local pairs         = _G.pairs
-local ipairs        = _G.ipairs
-local tostring      = _G.tostring
-local tonumber      = _G.tonumber
-local table_insert  = table.insert
-local table_sort    = table.sort
-local math_floor    = math.floor
-local math_max      = math.max
-local string_format = string.format
-local string_lower  = string.lower
-local GetServerTime = _G.GetServerTime
-local time          = _G.time
+local CreateFrame      = _G.CreateFrame
+local pairs            = _G.pairs
+local ipairs           = _G.ipairs
+local tostring         = _G.tostring
+local tonumber         = _G.tonumber
+local table_insert     = table.insert
+local table_sort       = table.sort
+local math_floor       = math.floor
+local math_max         = math.max
+local string_format    = string.format
+local string_lower     = string.lower
+local GetServerTime    = _G.GetServerTime
+local time             = _G.time
 
 local function create_styled_editbox(parent, width, height, placeholder, onCommit)
     local app = sfui.config.appearance
@@ -80,28 +80,21 @@ local function format_ago(ts)
     return sfui.common.format_duration(now - ts, "ago", "just now")
 end
 
-local function create_section_divider(parent, anchorFrame, offsetY)
-    local sep = parent:CreateTexture(nil, "ARTWORK")
-    sep:SetHeight(1)
-    sep:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, offsetY or -12)
-    sep:SetPoint("RIGHT", parent, "RIGHT", -15, 0)
-    sep:SetColorTexture(0.2, 0.2, 0.28, 0.9)
-    return sep
-end
+local create_section_divider = sfui.widgets.create_section_divider
 
 sfui.options.RegisterTab({
-    id   = "sync",
-    name = "sync",
-    icon = "Interface\\Icons\\Spell_Shadow_MindTwisting",
-    build = function(panel)
-        local sync = sfui.sync
-        local s = sync and sync.GetSettings and sync.GetSettings() or {}
+    id     = "sync",
+    name   = "sync",
+    icon   = "Interface\\Icons\\Spell_Shadow_MindTwisting",
+    build  = function(panel)
+        local sync               = sfui.sync
+        local s                  = sync and sync.GetSettings and sync.GetSettings() or {}
         local create_checkbox    = common.create_checkbox
         local create_flat_button = common.create_flat_button
         local white              = g.colors.white
         local accent             = g.appearance.highlightColor
 
-        local COL_OFFSET_X = 265
+        local COL_OFFSET_X       = 265
 
         local function set_sync_setting(key, val)
             if sfui.db and sfui.db.Set then
@@ -161,21 +154,24 @@ sfui.options.RegisterTab({
             if panel.RefreshSyncUI then panel.RefreshSyncUI() end
         end)
         sync_now_btn:SetPoint("TOPLEFT", enable_cb, "BOTTOMLEFT", 0, -10)
-        sync_now_btn.tooltip = "broadcasts your content manifest and synchronizes all enabled modules with linked accounts."
+        sync_now_btn.tooltip =
+        "broadcasts your content manifest and synchronizes all enabled modules with linked accounts."
 
         local pair_target_btn = create_flat_button(panel, "pair target", 98, 20, function()
             if sync and sync.PairWithTarget then sync.PairWithTarget() end
             if panel.RefreshSyncUI then panel.RefreshSyncUI() end
         end)
         pair_target_btn:SetPoint("LEFT", sync_now_btn, "RIGHT", 7, 0)
-        pair_target_btn.tooltip = "sends a pairing request to your currently targeted character and exchanges full alt rosters once confirmed."
+        pair_target_btn.tooltip =
+        "sends a pairing request to your currently targeted character and exchanges full alt rosters once confirmed."
 
         local pair_party_btn = create_flat_button(panel, "pair party", 98, 20, function()
             if sync and sync.PairWithParty then sync.PairWithParty() end
             if panel.RefreshSyncUI then panel.RefreshSyncUI() end
         end)
         pair_party_btn:SetPoint("LEFT", pair_target_btn, "RIGHT", 7, 0)
-        pair_party_btn.tooltip = "sends a pairing request to party/raid members running sfui and exchanges full alt rosters once confirmed."
+        pair_party_btn.tooltip =
+        "sends a pairing request to party/raid members running sfui and exchanges full alt rosters once confirmed."
 
         local form_party_btn = create_flat_button(panel, "form party", 98, 20, function()
             if sync and sync.FormSyncedParty then sync.FormSyncedParty() end
@@ -187,7 +183,8 @@ sfui.options.RegisterTab({
             if sync and sync.ReloadAllClients then sync.ReloadAllClients() end
         end)
         reload_all_btn:SetPoint("LEFT", form_party_btn, "RIGHT", 7, 0)
-        reload_all_btn.tooltip = "reloads the ui across all online synced clients (also available via shift+right-click on the minimap icon)."
+        reload_all_btn.tooltip =
+        "reloads the ui across all online synced clients (also available via shift+right-click on the minimap icon)."
 
         -- Full-width Live Status Summary Card
         local status_box = CreateFrame("Frame", nil, panel, "BackdropTemplate")
@@ -391,7 +388,8 @@ sfui.options.RegisterTab({
 
         local add_btn = create_flat_button(panel, "add & pair", 84, 20, do_add_peer)
         add_btn:SetPoint("LEFT", add_eb, "RIGHT", 6, 0)
-        add_btn.tooltip = "adds this character to your linked peers and sends a whisper pairing request to import all alts on that account."
+        add_btn.tooltip =
+        "adds this character to your linked peers and sends a whisper pairing request to import all alts on that account."
 
         local list_bg = CreateFrame("Frame", nil, panel, "BackdropTemplate")
         list_bg:SetPoint("TOPLEFT", peers_header, "BOTTOMLEFT", 0, -10)
@@ -405,7 +403,8 @@ sfui.options.RegisterTab({
 
         local empty_label = list_bg:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         empty_label:SetPoint("CENTER", list_bg, "CENTER", 0, 0)
-        empty_label:SetText("no linked characters yet — target your other character and click 'pair target', or type a character name above.")
+        empty_label:SetText(
+        "no linked characters yet — target your other character and click 'pair target', or type a character name above.")
         empty_label:SetJustifyH("CENTER")
 
         local peerRows = {}
@@ -438,28 +437,28 @@ sfui.options.RegisterTab({
         end
 
         local allCheckboxes = {
-            { cb = enable_cb,    get = function(c) return c.enabled == true end },
-            { cb = cb_alts,      get = function(c) return c.syncAlts == true end },
-            { cb = cb_recipes,   get = function(c) return c.syncRecipes == true end },
-            { cb = cb_contacts,  get = function(c) return c.syncContacts == true end },
-            { cb = cb_fishing,   get = function(c) return c.syncFishing == true end },
-            { cb = cb_mail,      get = function(c) return c.syncMail == true end },
-            { cb = cb_quests,    get = function(c) return c.syncQuests ~= false end },
-            { cb = cb_waypoints, get = function(c) return c.syncWaypoints ~= false end },
-            { cb = cb_login,     get = function(c) return c.autoSyncOnLogin == true end },
-            { cb = cb_party,     get = function(c) return c.useParty == true end },
-            { cb = cb_whisper,   get = function(c) return c.useWhisper == true end },
-            { cb = cb_guild,     get = function(c) return c.useGuild == true end },
-            { cb = cb_bnet,      get = function(c) return c.useBNet == true end },
+            { cb = enable_cb,          get = function(c) return c.enabled == true end },
+            { cb = cb_alts,            get = function(c) return c.syncAlts == true end },
+            { cb = cb_recipes,         get = function(c) return c.syncRecipes == true end },
+            { cb = cb_contacts,        get = function(c) return c.syncContacts == true end },
+            { cb = cb_fishing,         get = function(c) return c.syncFishing == true end },
+            { cb = cb_mail,            get = function(c) return c.syncMail == true end },
+            { cb = cb_quests,          get = function(c) return c.syncQuests ~= false end },
+            { cb = cb_waypoints,       get = function(c) return c.syncWaypoints ~= false end },
+            { cb = cb_login,           get = function(c) return c.autoSyncOnLogin == true end },
+            { cb = cb_party,           get = function(c) return c.useParty == true end },
+            { cb = cb_whisper,         get = function(c) return c.useWhisper == true end },
+            { cb = cb_guild,           get = function(c) return c.useGuild == true end },
+            { cb = cb_bnet,            get = function(c) return c.useBNet == true end },
             { cb = cb_mb_follow,       get = function(c) return c.mbAutoFollow ~= false end },
             { cb = cb_mb_invite,       get = function(c) return c.mbAutoInvite ~= false end },
             { cb = cb_mb_quest,        get = function(c) return c.mbAutoQuest ~= false end },
             { cb = cb_mb_quest_reward, get = function(c) return c.mbAutoQuestReward == true end },
             { cb = cb_mb_taxi,         get = function(c) return c.mbAutoTaxi ~= false end },
-            { cb = cb_mb_trade,  get = function(c) return c.mbAutoTrade ~= false end },
-            { cb = cb_mb_corpse, get = function(c) return c.mbCorpseAlert ~= false end },
-            { cb = cb_mb_hud,    get = function(c) return c.mbShowHud ~= false end },
-            { cb = cb_mb_loot,   get = function(c) return c.mbFollowerPassLoot == true end },
+            { cb = cb_mb_trade,        get = function(c) return c.mbAutoTrade ~= false end },
+            { cb = cb_mb_corpse,       get = function(c) return c.mbCorpseAlert ~= false end },
+            { cb = cb_mb_hud,          get = function(c) return c.mbShowHud ~= false end },
+            { cb = cb_mb_loot,         get = function(c) return c.mbFollowerPassLoot == true end },
         }
 
         function panel.RefreshSyncUI()
@@ -536,7 +535,8 @@ sfui.options.RegisterTab({
                 row:SetPoint("TOPLEFT", sc, "TOPLEFT", 0, -y)
                 row:SetSize(rowW, 24)
 
-                local rawPeerName = (sync and sync.GetPeerDisplayName and sync.GetPeerDisplayName(p)) or p.name or "unknown"
+                local rawPeerName = (sync and sync.GetPeerDisplayName and sync.GetPeerDisplayName(p)) or p.name or
+                "unknown"
                 local nameDisplay = string_lower(rawPeerName)
                 if p.class and common.get_class_color then
                     local r, gCol, b = common.get_class_color(p.class)

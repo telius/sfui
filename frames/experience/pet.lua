@@ -45,7 +45,7 @@ local tpText = nil
 local cachedPetData = {}
 local _, playerClass = _G.UnitClass("player")
 local isHunterClass = (playerClass == "HUNTER")
-local isCamelotOrClassic = not sfui.isRetail or sfui.isClassic or sfui.isCamelot
+local isCamelotOrClassic = sfui.isClassicClient
 
 local PET_BAR_COLOR_XP = { 0.18, 0.65, 0.32, 1.0 }
 local PET_BAR_COLOR_TP = { 0.88, 0.62, 0.14, 1.0 }
@@ -342,9 +342,7 @@ local function OpenBeastTraining()
         if ok then casted = true end
     end
     if not casted and _G.CastSpellByName then
-        local spellName = (_G.C_Spell and _G.C_Spell.GetSpellInfo and _G.C_Spell.GetSpellInfo(5149) and _G.C_Spell.GetSpellInfo(5149).name)
-            or (_G.GetSpellInfo and _G.GetSpellInfo(5149))
-            or "Beast Training"
+        local spellName = sfui.common.get_spell_name(5149) or "Beast Training"
         pcall(_G.CastSpellByName, spellName)
     end
 end

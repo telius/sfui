@@ -140,7 +140,7 @@ local function GetCachedSpellName(spellID)
     if not spellID or issecretvalue(spellID) or spellID == 0 then return nil end
     local name = _spellNameCache[spellID]
     if name == nil then
-        local n = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+        local n = sfui.common.get_spell_name(spellID)
         if n and not issecretvalue(n) and n ~= "" then
             name = n
         else
@@ -394,7 +394,8 @@ local function CheckWatchedBlizzInstances()
     local changed = false
     for cdID in pairs(_watchedCooldownIDs) do
         local blizz = FindBlizzItem(cdID)
-        local hasInst = (blizz and blizz.auraDataUnit ~= "target" and sfui.common.HasAuraInstanceID(blizz.auraInstanceID)) and true or false
+        local hasInst = (blizz and blizz.auraDataUnit ~= "target" and sfui.common.HasAuraInstanceID(blizz.auraInstanceID)) and
+        true or false
         if _lastBlizzHasInstance[cdID] ~= hasInst then
             _lastBlizzHasInstance[cdID] = hasInst
             changed = true
@@ -589,7 +590,8 @@ local function OnUnitAura(_event, _unit, updateInfo)
             local iid = updated[i]
             if iid and not issecretvalue(iid) then
                 local entry = _watchedByInstanceID[iid]
-                local isSeal = _watchSeals and camelot and camelot.IsActiveSealInstance and camelot.IsActiveSealInstance(iid)
+                local isSeal = _watchSeals and camelot and camelot.IsActiveSealInstance and
+                camelot.IsActiveSealInstance(iid)
                 if entry or isSeal then
                     local aura = C_UnitAuras.GetAuraDataByAuraInstanceID("player", iid)
                     if aura then

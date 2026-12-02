@@ -994,7 +994,7 @@ function sfui.common.get_secondary_resource()
     local res
     if pClass == "DRUID" then
         local form = GetShapeshiftFormID and GetShapeshiftFormID() or 0
-        local isCamelotOrClassic = not sfui.isRetail or sfui.isClassic or sfui.isCamelot
+        local isCamelotOrClassic = sfui.isClassicClient
         if isCamelotOrClassic then
             if form == 1 then
                 res = Enum.PowerType.ComboPoints

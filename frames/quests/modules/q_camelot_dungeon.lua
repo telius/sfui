@@ -23,44 +23,44 @@ if sfui.isRetail then
     return
 end
 
-local _G = _G
-local CreateFrame = _G.CreateFrame
-local GetTime = _G.GetTime
-local IsInInstance = _G.IsInInstance
-local IsInGroup = _G.IsInGroup
-local IsInRaid = _G.IsInRaid
-local GetInstanceInfo = _G.GetInstanceInfo
-local UnitLevel = _G.UnitLevel
-local UnitXP = _G.UnitXP
-local UnitXPMax = _G.UnitXPMax
-local UnitFactionGroup = _G.UnitFactionGroup
-local IsXPUserDisabled = _G.IsXPUserDisabled
-local GetMoney = _G.GetMoney
-local C_Item = _G.C_Item
+local _G                                       = _G
+local CreateFrame                              = _G.CreateFrame
+local GetTime                                  = _G.GetTime
+local IsInInstance                             = _G.IsInInstance
+local IsInGroup                                = _G.IsInGroup
+local IsInRaid                                 = _G.IsInRaid
+local GetInstanceInfo                          = _G.GetInstanceInfo
+local UnitLevel                                = _G.UnitLevel
+local UnitXP                                   = _G.UnitXP
+local UnitXPMax                                = _G.UnitXPMax
+local UnitFactionGroup                         = _G.UnitFactionGroup
+local IsXPUserDisabled                         = _G.IsXPUserDisabled
+local GetMoney                                 = _G.GetMoney
+local C_Item                                   = _G.C_Item
 
-local ipairs, pairs, type, tonumber, tostring = _G.ipairs, _G.pairs, _G.type, _G.tonumber, _G.tostring
-local math_floor, math_max = math.floor, math.max
+local ipairs, pairs, type, tonumber, tostring  = _G.ipairs, _G.pairs, _G.type, _G.tonumber, _G.tostring
+local math_floor, math_max                     = math.floor, math.max
 local string_format, string_match, string_gsub = string.format, string.match, string.gsub
-local table_insert, table_concat = table.insert, table.concat
+local table_insert, table_concat               = table.insert, table.concat
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue                            = (sfui.safety and sfui.safety.issecretvalue)
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
 
 -- ─── Colors & Constants ───────────────────────────────────────────────────────
-local COLOR_ACTIVE_SECTION  = { 0.25, 0.85, 1.00 }
-local COLOR_CLEAR_SECTION   = { 0.25, 1.00, 0.45 }
-local COLOR_HEADER_DIM      = { 0.80, 0.88, 0.96 }
-local COLOR_BOSS_ALIVE      = { 0.92, 0.92, 0.95 }
-local COLOR_BOSS_KILLED     = { 0.45, 0.85, 0.50 }
-local COLOR_BAR_ACTIVE      = { 0.22, 0.72, 0.96, 0.90 }
-local COLOR_BAR_CLEAR       = { 0.25, 0.92, 0.45, 0.90 }
-local COLOR_META_LINE       = { 0.82, 0.86, 0.92 }
+local COLOR_ACTIVE_SECTION                     = { 0.25, 0.85, 1.00 }
+local COLOR_CLEAR_SECTION                      = { 0.25, 1.00, 0.45 }
+local COLOR_HEADER_DIM                         = { 0.80, 0.88, 0.96 }
+local COLOR_BOSS_ALIVE                         = { 0.92, 0.92, 0.95 }
+local COLOR_BOSS_KILLED                        = { 0.45, 0.85, 0.50 }
+local COLOR_BAR_ACTIVE                         = { 0.22, 0.72, 0.96, 0.90 }
+local COLOR_BAR_CLEAR                          = { 0.25, 0.92, 0.45, 0.90 }
+local COLOR_META_LINE                          = { 0.82, 0.86, 0.92 }
 
-local WISHLIST_ICON_TAG     = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:11:11:0:0|t "
+local WISHLIST_ICON_TAG                        = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:11:11:0:0|t "
 
-local RUN_EVENTS = {
+local RUN_EVENTS                               = {
     "PLAYER_XP_UPDATE",
     "PLAYER_LEVEL_UP",
     "PLAYER_DEAD",
@@ -83,36 +83,27 @@ local RUN_EVENTS = {
 }
 
 -- ─── Runtime State ────────────────────────────────────────────────────────────
-local activeRun = nil
-local listenersHooked = false
-local timerFrame = nil
-local timerActive = false
-local usingFallbackTimer = false
-local timerAccum = 0
-local headerCountFS = nil
-local activeSectionRef = nil
-local suppressMoneySources = {
+local activeRun                                = nil
+local listenersHooked                          = false
+local timerFrame                               = nil
+local timerActive                              = false
+local usingFallbackTimer                       = false
+local timerAccum                               = 0
+local headerCountFS                            = nil
+local activeSectionRef                         = nil
+local suppressMoneySources                     = {
     merchant = false,
     mail     = false,
     ah       = false,
     bank     = false,
 }
 
-local hostModule = nil
-local compiledPatterns = nil
+local hostModule                               = nil
+local compiledPatterns                         = nil
 
 -- ─── Safe Value & Formatting Helpers ──────────────────────────────────────────
-local function SafeNum(v)
-    if v == nil or issecretvalue(v) then return nil end
-    if type(v) == "number" then return v end
-    return tonumber(v)
-end
-
-local function SafeStr(v)
-    if v == nil or issecretvalue(v) or type(v) ~= "string" then return nil end
-    if v == "" then return nil end
-    return v
-end
+local SafeNum                                  = sfui.safety.safe_num
+local SafeStr                                  = sfui.safety.safe_str
 
 local function NormalizeName(str)
     local s = SafeStr(str)
@@ -120,45 +111,13 @@ local function NormalizeName(str)
     return string_gsub(s:lower(), "[^%a%d]", "")
 end
 
-local function FormatClock(sec)
-    if sfui.common and sfui.common.format_timer_clock then
-        return sfui.common.format_timer_clock(sec)
-    end
-    local s = math_floor(math_max(0, sec or 0))
-    local h = math_floor(s / 3600)
-    local m = math_floor((s % 3600) / 60)
-    local r = s % 60
-    if h > 0 then
-        return string_format("%d:%02d:%02d", h, m, r)
-    end
-    return string_format("%d:%02d", m, r)
-end
+local FormatClock = sfui.common.format_timer_clock
 
 local function FormatCompactNumber(n)
-    n = math_floor(tonumber(n) or 0)
-    if n >= 1000000 then
-        return string_format("%.1fm", n / 1000000)
-    elseif n >= 1000 then
-        return string_format("%.1fk", n / 1000)
-    end
-    return tostring(n)
+    return sfui.safety.format_number_short(tonumber(n) or 0, 1):lower()
 end
 
-local function FormatGoldCompact(copper)
-    if sfui.common and sfui.common.format_money_short then
-        return sfui.common.format_money_short(copper)
-    end
-    copper = math_floor(math_max(0, copper or 0))
-    local g = math_floor(copper / 10000)
-    local s = math_floor((copper % 10000) / 100)
-    local c = copper % 100
-    if g > 0 then
-        return string_format("%dg %ds", g, s)
-    elseif s > 0 then
-        return string_format("%ds %dc", s, c)
-    end
-    return string_format("%dc", c)
-end
+local FormatGoldCompact = sfui.common.format_money_short
 
 local function GetSafeItemInfo(itemOrLink)
     if sfui.common and sfui.common.get_item_info then
@@ -199,14 +158,14 @@ end
 local function EnsurePatterns()
     if compiledPatterns then return compiledPatterns end
     compiledPatterns = {
-        dies       = GlobalFmtToPattern("UNITDIESOTHER", "^(.+) dies%.$"),
-        slain      = GlobalFmtToPattern("SELFKILLOTHER", "^You have slain (.+)%!$"),
-        rep        = GlobalFmtToPattern("FACTION_STANDING_INCREASED", "^Reputation with (.+) increased by (%d+)%.$"),
-        lootSelf   = GlobalFmtToPattern("LOOT_ITEM_SELF", "^You receive loot: (.+)%.$"),
-        lootSelfN  = GlobalFmtToPattern("LOOT_ITEM_SELF_MULTIPLE", "^You receive loot: (.+)x(%d+)%.$"),
-        lootPush   = GlobalFmtToPattern("LOOT_ITEM_PUSHED_SELF", "^You receive item: (.+)%.$"),
-        lootPushN  = GlobalFmtToPattern("LOOT_ITEM_PUSHED_SELF_MULTIPLE", "^You receive item: (.+)x(%d+)%.$"),
-        reset      = GlobalFmtToPattern("INSTANCE_RESET_SUCCESS", "^(.+) has been reset%.$"),
+        dies      = GlobalFmtToPattern("UNITDIESOTHER", "^(.+) dies%.$"),
+        slain     = GlobalFmtToPattern("SELFKILLOTHER", "^You have slain (.+)%!$"),
+        rep       = GlobalFmtToPattern("FACTION_STANDING_INCREASED", "^Reputation with (.+) increased by (%d+)%.$"),
+        lootSelf  = GlobalFmtToPattern("LOOT_ITEM_SELF", "^You receive loot: (.+)%.$"),
+        lootSelfN = GlobalFmtToPattern("LOOT_ITEM_SELF_MULTIPLE", "^You receive loot: (.+)x(%d+)%.$"),
+        lootPush  = GlobalFmtToPattern("LOOT_ITEM_PUSHED_SELF", "^You receive item: (.+)%.$"),
+        lootPushN = GlobalFmtToPattern("LOOT_ITEM_PUSHED_SELF_MULTIPLE", "^You receive item: (.+)x(%d+)%.$"),
+        reset     = GlobalFmtToPattern("INSTANCE_RESET_SUCCESS", "^(.+) has been reset%.$"),
     }
     return compiledPatterns
 end
@@ -294,19 +253,20 @@ local function BuildBossEntries(dungeon)
     local playerFaction = UnitFactionGroup and SafeStr((UnitFactionGroup("player"))) or nil
 
     for idx, b in ipairs((dungeon and dungeon.bosses) or {}) do
-        if type(b) == "table" and not b.trash and not b.recipeTab and not b.rare and type(b.name) == "string" then
+        if type(b) == "table" and not b.trash and not b.isTrash and not b.recipeTab and not b.rare and type(b.name) == "string" then
             local allowed = true
-            if b.faction and b.faction ~= "Both" and playerFaction and b.faction ~= playerFaction then
+            local fac = b.factionOnly or b.faction
+            if fac and fac ~= "Both" and playerFaction and fac ~= playerFaction then
                 allowed = false
             end
             if allowed then
                 local entry = {
-                    index   = idx,
-                    boss    = b,
-                    name    = b.name,
-                    npcID   = tonumber(b.npcID),
-                    killed  = false,
-                    killAt  = nil,
+                    index  = idx,
+                    boss   = b,
+                    name   = b.name,
+                    npcID  = tonumber(b.npcID),
+                    killed = false,
+                    killAt = nil,
                 }
                 entries[#entries + 1] = entry
                 if entry.npcID and not byNpc[entry.npcID] then
@@ -487,11 +447,11 @@ local function StartRun(dungeon, isPreview)
     local bosses, byNpc, byNormName = BuildBossEntries(dungeon)
     local now = GetTime()
     activeRun = {
-        id         = dungeon.id,
-        dungeon    = dungeon,
-        startTime  = isPreview and (now - 754) or now,
-        endTime    = nil,
-        completed  = false,
+        id           = dungeon.id,
+        dungeon      = dungeon,
+        startTime    = isPreview and (now - 754) or now,
+        endTime      = nil,
+        completed    = false,
         xp           = isPreview and 18450 or 0,
         repTotal     = 0,
         repMap       = {},
@@ -500,10 +460,10 @@ local function StartRun(dungeon, isPreview)
         ahCopper     = isPreview and 42500 or 0,
         lootCopper   = isPreview and 61500 or 0,
         deaths       = 0,
-        bosses     = bosses,
-        byNpc      = byNpc,
-        byNormName = byNormName,
-        isPreview  = isPreview and true or false,
+        bosses       = bosses,
+        byNpc        = byNpc,
+        byNormName   = byNormName,
+        isPreview    = isPreview and true or false,
     }
     SnapshotCurrencyAndXP(activeRun)
 
@@ -622,7 +582,7 @@ local function HandleRunEvent(event, ...)
         local curLvl = (UnitLevel and SafeNum(UnitLevel("player"))) or activeRun.lastLevel
         local curXP  = (UnitXP and SafeNum(UnitXP("player"))) or 0
         local curMax = math_max(1, (UnitXPMax and SafeNum(UnitXPMax("player"))) or activeRun.lastXPMax or 1)
-        local delta = 0
+        local delta  = 0
         if curLvl > (activeRun.lastLevel or curLvl) then
             delta = math_max(0, (activeRun.lastXPMax or 0) - (activeRun.lastXP or 0)) + curXP
         elseif curXP > (activeRun.lastXP or 0) then
@@ -742,11 +702,14 @@ local function ShowSummaryTooltip(tip, _, _)
     tip:AddLine((d.name or "dungeon"):lower(), 0.25, 0.85, 1.0)
     local killed, total = CountKilledBosses(activeRun)
     local elapsed = GetRunElapsed(activeRun)
-    tip:AddLine(string_format("elapsed: %s (%s)", FormatClock(elapsed), activeRun.completed and "cleared" or "in progress"), 0.85, 0.85, 0.90)
+    tip:AddLine(
+    string_format("elapsed: %s (%s)", FormatClock(elapsed), activeRun.completed and "cleared" or "in progress"), 0.85,
+        0.85, 0.90)
     tip:AddLine(string_format("bosses: %d / %d", killed, total), 0.85, 0.92, 0.85)
     if (activeRun.xp or 0) > 0 then
         local xpHr = elapsed > 5 and math_floor((activeRun.xp * 3600) / elapsed) or 0
-        tip:AddLine(string_format("xp gained: %s (%s/hr)", FormatCompactNumber(activeRun.xp), FormatCompactNumber(xpHr)), 0.72, 0.56, 1.0)
+        tip:AddLine(string_format("xp gained: %s (%s/hr)", FormatCompactNumber(activeRun.xp), FormatCompactNumber(xpHr)),
+            0.72, 0.56, 1.0)
     end
     if (activeRun.repTotal or 0) > 0 then
         tip:AddLine(" ", 1, 1, 1)
@@ -777,7 +740,8 @@ local function MakeBossTooltipFn(bossEntry)
         local b = bossEntry.boss
         local statusCol = bossEntry.killed and COLOR_BOSS_KILLED or COLOR_BOSS_ALIVE
         tip:AddLine(b.name:lower(), statusCol[1], statusCol[2], statusCol[3])
-        local statusLine = bossEntry.killed and "defeated" or ("alive" .. (b.level and (" (lvl " .. tostring(b.level) .. ")") or ""))
+        local statusLine = bossEntry.killed and "defeated" or
+        ("alive" .. (b.level and (" (lvl " .. tostring(b.level) .. ")") or ""))
         tip:AddLine(statusLine, statusCol[1], statusCol[2], statusCol[3])
 
         local items = b.items or {}
@@ -803,7 +767,9 @@ local function MakeBossTooltipFn(bossEntry)
                     local rateStr = rate and string_format(" (%d%%)", rate) or ""
                     local wishTag = wish[id] and (" " .. WISHLIST_ICON_TAG .. "|cffffd100wishlist|r") or ""
                     if qCol then
-                        tip:AddLine(string_format("  |c%s%s|r%s%s", qCol.hex:gsub("^|c", ""), itemName:lower(), rateStr, wishTag), 1, 1, 1)
+                        tip:AddLine(
+                        string_format("  |c%s%s|r%s%s", qCol.hex:gsub("^|c", ""), itemName:lower(), rateStr, wishTag), 1,
+                            1, 1)
                     else
                         tip:AddLine(string_format("  %s%s%s", itemName:lower(), rateStr, wishTag), 0.85, 0.85, 0.85)
                     end
@@ -827,7 +793,8 @@ local function BuildProgressTitle(run)
         local xp = run.xp or 0
         if xp > 0 and elapsed >= 10 then
             local xpHr = math_floor((xp * 3600) / elapsed)
-            parts[#parts + 1] = string_format("|cffb890ffxp +%s|r |cff8e99a8(%s/h)|r", FormatCompactNumber(xp), FormatCompactNumber(xpHr))
+            parts[#parts + 1] = string_format("|cffb890ffxp +%s|r |cff8e99a8(%s/h)|r", FormatCompactNumber(xp),
+                FormatCompactNumber(xpHr))
         else
             parts[#parts + 1] = string_format("|cffb890ffxp +%s|r", FormatCompactNumber(xp))
         end
@@ -860,9 +827,9 @@ end
 
 -- ─── Tracker Module Definition ────────────────────────────────────────────────
 local CamelotDungeonModule = {
-    id       = "camelot_dungeon",
-    priority = 0, -- Top of objective tracker above skills (1), class (10), quests (20)
-    events   = {
+    id          = "camelot_dungeon",
+    priority    = 0, -- Top of objective tracker above skills (1), class (10), quests (20)
+    events      = {
         "PLAYER_ENTERING_WORLD",
         "ZONE_CHANGED_NEW_AREA",
         "ZONE_CHANGED",
@@ -907,7 +874,8 @@ function CamelotDungeonModule:BuildBlocks()
 
     local section = {
         id             = "camelot_dungeon",
-        title          = ((run.dungeon and run.dungeon.name or "dungeon"):lower()) .. (run.isPreview and " [preview]" or ""),
+        title          = ((run.dungeon and run.dungeon.name or "dungeon"):lower()) ..
+        (run.isPreview and " [preview]" or ""),
         color          = isClear and COLOR_CLEAR_SECTION or COLOR_ACTIVE_SECTION,
         count          = killed,
         countText      = FormatHeaderClock(run),
@@ -936,10 +904,10 @@ function CamelotDungeonModule:BuildBlocks()
     end
 
     local summaryBlock = {
-        title       = BuildProgressTitle(run),
-        titleColor  = COLOR_META_LINE,
-        tooltip     = ShowSummaryTooltip,
-        lines       = BuildEconomyLines(run),
+        title      = BuildProgressTitle(run),
+        titleColor = COLOR_META_LINE,
+        tooltip    = ShowSummaryTooltip,
+        lines      = BuildEconomyLines(run),
     }
     if total > 0 then
         summaryBlock.progressBar = {
@@ -1019,9 +987,9 @@ function sfui.camelot_dungeon.ShowPreview()
         id     = "preview_dungeon",
         name   = "hall of thanes",
         bosses = {
-            { name = "Faldrim Anvilmar", npcID = 261306, items = { 270227 } },
-            { name = "Magmatus", npcID = 261316, items = { 270230 } },
-            { name = "Plunder", npcID = 261311, items = { 270228 } },
+            { name = "Faldrim Anvilmar",   npcID = 261306, items = { 270227 } },
+            { name = "Magmatus",           npcID = 261316, items = { 270230 } },
+            { name = "Plunder",            npcID = 261311, items = { 270228 } },
             { name = "Durgen Dirgehammer", npcID = 261319, items = { 270256 } },
         },
     }
@@ -1041,7 +1009,7 @@ end
 
 local _debugInfo = {}
 function sfui.camelot_dungeon.GetDebugInfo()
-    local killed, total = CountKilledBosses(activeRun)
+    local killed, total  = CountKilledBosses(activeRun)
     _debugInfo.enabled   = IsEnabled()
     _debugInfo.active    = (activeRun ~= nil)
     _debugInfo.preview   = (activeRun ~= nil and activeRun.isPreview == true)
@@ -1052,9 +1020,11 @@ function sfui.camelot_dungeon.GetDebugInfo()
     _debugInfo.coin      = activeRun and activeRun.coinCopper or 0
     _debugInfo.vendor    = activeRun and activeRun.vendorCopper or 0
     _debugInfo.ah        = activeRun and activeRun.ahCopper or 0
-    _debugInfo.gold      = activeRun and ((activeRun.coinCopper or 0) + (activeRun.vendorCopper or 0) + (activeRun.ahCopper or 0)) or 0
+    _debugInfo.gold      = activeRun and
+    ((activeRun.coinCopper or 0) + (activeRun.vendorCopper or 0) + (activeRun.ahCopper or 0)) or 0
     _debugInfo.listeners = listenersHooked
     _debugInfo.timerOn   = timerActive
     return _debugInfo
 end
+
 sfui.camelot_dungeon_debug_info = sfui.camelot_dungeon.GetDebugInfo

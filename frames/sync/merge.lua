@@ -685,7 +685,8 @@ function merge.MergeContacts(payload)
                                     exEntry.count = newCnt
                                     changes = changes + 1
                                 end
-                                exEntry.lastSeen = math_max(tonumber(exEntry.lastSeen) or 0, tonumber(inEntry.lastSeen) or 0)
+                                exEntry.lastSeen = math_max(tonumber(exEntry.lastSeen) or 0,
+                                    tonumber(inEntry.lastSeen) or 0)
                                 exEntry.mapID = exEntry.mapID or inEntry.mapID
                                 exEntry.x = exEntry.x or inEntry.x
                                 exEntry.y = exEntry.y or inEntry.y
@@ -716,7 +717,8 @@ function merge.MergeContacts(payload)
                                 found = true
                                 exEntry.giver = exEntry.giver or inEntry.giver
                                 exEntry.zone = exEntry.zone or inEntry.zone
-                                exEntry.lastSeen = math_max(tonumber(exEntry.lastSeen) or 0, tonumber(inEntry.lastSeen) or 0)
+                                exEntry.lastSeen = math_max(tonumber(exEntry.lastSeen) or 0,
+                                    tonumber(inEntry.lastSeen) or 0)
                                 break
                             end
                         end
@@ -830,12 +832,14 @@ function merge.MergeFishingChar(guid, incomingData, peerAccountLabel, peerAccoun
         cur.class = incomingData.class
         changed = true
     end
-    local effAcctID = (incomingData.accountID and incomingData.accountID ~= "" and incomingData.accountID) or peerAccountID
+    local effAcctID = (incomingData.accountID and incomingData.accountID ~= "" and incomingData.accountID) or
+    peerAccountID
     if effAcctID and effAcctID ~= "" and cur.accountID ~= effAcctID then
         cur.accountID = effAcctID
         changed = true
     end
-    local effLabel = (incomingData.accountLabel and incomingData.accountLabel ~= "" and incomingData.accountLabel) or peerAccountLabel
+    local effLabel = (incomingData.accountLabel and incomingData.accountLabel ~= "" and incomingData.accountLabel) or
+    peerAccountLabel
     if effLabel and effLabel ~= "" and cur.accountLabel ~= effLabel then
         cur.accountLabel = effLabel
         changed = true
@@ -996,7 +1000,7 @@ function merge.MergeFishingCatchDelta(delta, peerAccountLabel, peerAccountID)
                 lz    = delta.spLZ,
             },
         },
-        zones = {},
+        zones         = {},
     }
     if mapID and mapID > 0 then
         synth.zones[mapID] = {
@@ -1256,7 +1260,8 @@ local function is_local_quest_completed(questID)
     return (sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)) == true
 end
 
-local function build_quest_entry(questID, questLogIndex, title, level, suggestedGroup, isComplete, headerTitle, fallbackEntry)
+local function build_quest_entry(questID, questLogIndex, title, level, suggestedGroup, isComplete, headerTitle,
+                                 fallbackEntry)
     local C_QuestLog = _G.C_QuestLog
     if (not title or title == "") and C_QuestLog and C_QuestLog.GetTitleForQuestID then
         title = C_QuestLog.GetTitleForQuestID(questID)
@@ -2171,7 +2176,7 @@ function merge.BuildQuestsPayload(guid)
     end
     local alt = SfuiDB.alts[guid]
     normalize_alt_quest_tables(alt)
-    local payload = build_alt_quest_header(guid, alt)
+    local payload           = build_alt_quest_header(guid, alt)
     payload.activeQuests    = alt.activeQuests or {}
     payload.completedQuests = alt.completedQuests or {}
     payload.djQuests        = alt.djQuests or {}
@@ -2552,7 +2557,8 @@ function merge.BuildManifest(syncCfg)
     local manifest = {
         accountID    = myAccountID,
         accountLabel = syncCfg.accountLabel or "",
-        settings     = (sfui.sync and sfui.sync.BuildSharedSettingsPayload and sfui.sync.BuildSharedSettingsPayload(syncCfg)) or nil,
+        settings     = (sfui.sync and sfui.sync.BuildSharedSettingsPayload and sfui.sync.BuildSharedSettingsPayload(syncCfg)) or
+        nil,
         alts         = {},
         quests       = {},
         djWishlist   = {},
@@ -2593,7 +2599,8 @@ function merge.BuildManifest(syncCfg)
                 end
                 local isOwnAlt = (not d.accountID or d.accountID == "" or d.accountID == myAccountID)
                 if isOwnAlt and d.name and d.name ~= "" then
-                    local rosterName = (not sfui.isRetail and sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(d, guid)) or d.name
+                    local rosterName = (not sfui.isRetail and sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(d, guid)) or
+                    d.name
                     table_insert(manifest.roster, {
                         guid         = guid,
                         name         = rosterName,
@@ -2640,4 +2647,3 @@ function merge.BuildManifest(syncCfg)
 
     return manifest
 end
-

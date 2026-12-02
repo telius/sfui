@@ -16,7 +16,7 @@ local math = math
 local math_floor = math.floor
 local math_max = math.max
 local math_min = math.min
-local wipe = _G.wipe or table.wipe
+local wipe = sfui.safety.wipe
 local unpack = _G.unpack or table.unpack
 local tostring = tostring
 local string = string
@@ -39,7 +39,7 @@ local GetNumSavedInstances = _G.GetNumSavedInstances
 local GetSavedInstanceInfo = _G.GetSavedInstanceInfo
 local GetNumSkillLines = _G.GetNumSkillLines
 local GetSkillLineInfo = _G.GetSkillLineInfo
-local GetItemCount = _G.GetItemCount
+local GetItemCount = sfui.items.get_item_count
 local UnitPVPRank = _G.UnitPVPRank
 local GetPVPRankProgress = _G.GetPVPRankProgress
 local GetPVPLifetimeStats = _G.GetPVPLifetimeStats
@@ -61,18 +61,65 @@ end
 
 -- Classic / Vanilla XP required per level (Levels 1 to 59)
 local CLASSIC_XP_PER_LEVEL = {
-    [1] = 400,    [2] = 900,    [3] = 1400,   [4] = 2100,   [5] = 2800,
-    [6] = 3600,   [7] = 4500,   [8] = 5400,   [9] = 6500,   [10] = 7600,
-    [11] = 8800,  [12] = 10100, [13] = 11400, [14] = 12900, [15] = 14400,
-    [16] = 16000, [17] = 17700, [18] = 19400, [19] = 21300, [20] = 23200,
-    [21] = 25200, [22] = 27300, [23] = 29400, [24] = 31700, [25] = 34000,
-    [26] = 36400, [27] = 38900, [28] = 41400, [29] = 44300, [30] = 47400,
-    [31] = 50800, [32] = 54500, [33] = 58600, [34] = 62800, [35] = 67100,
-    [36] = 71600, [37] = 76300, [38] = 81200, [39] = 86300, [40] = 91600,
-    [41] = 97100, [42] = 102800, [43] = 108700, [44] = 114800, [45] = 120900,
-    [46] = 127200, [47] = 133700, [48] = 140300, [49] = 147100, [50] = 154100,
-    [51] = 161300, [52] = 168600, [53] = 176100, [54] = 183800, [55] = 191700,
-    [56] = 199800, [57] = 208000, [58] = 216400, [59] = 225000,
+    [1] = 400,
+    [2] = 900,
+    [3] = 1400,
+    [4] = 2100,
+    [5] = 2800,
+    [6] = 3600,
+    [7] = 4500,
+    [8] = 5400,
+    [9] = 6500,
+    [10] = 7600,
+    [11] = 8800,
+    [12] = 10100,
+    [13] = 11400,
+    [14] = 12900,
+    [15] = 14400,
+    [16] = 16000,
+    [17] = 17700,
+    [18] = 19400,
+    [19] = 21300,
+    [20] = 23200,
+    [21] = 25200,
+    [22] = 27300,
+    [23] = 29400,
+    [24] = 31700,
+    [25] = 34000,
+    [26] = 36400,
+    [27] = 38900,
+    [28] = 41400,
+    [29] = 44300,
+    [30] = 47400,
+    [31] = 50800,
+    [32] = 54500,
+    [33] = 58600,
+    [34] = 62800,
+    [35] = 67100,
+    [36] = 71600,
+    [37] = 76300,
+    [38] = 81200,
+    [39] = 86300,
+    [40] = 91600,
+    [41] = 97100,
+    [42] = 102800,
+    [43] = 108700,
+    [44] = 114800,
+    [45] = 120900,
+    [46] = 127200,
+    [47] = 133700,
+    [48] = 140300,
+    [49] = 147100,
+    [50] = 154100,
+    [51] = 161300,
+    [52] = 168600,
+    [53] = 176100,
+    [54] = 183800,
+    [55] = 191700,
+    [56] = 199800,
+    [57] = 208000,
+    [58] = 216400,
+    [59] = 225000,
 }
 
 -- PvP Rank Data for Classic
@@ -180,34 +227,35 @@ local CURRENCIES = {
         id = 3402,
         label = "merchant's favor",
         icon = "Interface\\Icons\\racial_dwarf_findtreasure",
-        desc = "Worth a considerable amount of gold and thus used as an interim currency among high-traffic merchant organizations. Members of the Durotar Supply and Logistics or Azeroth Commerce Authority would be willing to trade for this.",
+        desc =
+        "Worth a considerable amount of gold and thus used as an interim currency among high-traffic merchant organizations. Members of the Durotar Supply and Logistics or Azeroth Commerce Authority would be willing to trade for this.",
     },
 }
 
 local CATEGORIES = {
-    { name = "GENERAL",           label = "character",         type = "header" },
-    { name = "LEVEL_XP",          label = "level / xp",        type = "classic_level_xp" },
-    { name = "ILVL",              label = "item level",        type = "stat", key = "iLvl", format = "%.1f" },
+    { name = "GENERAL",           label = "character",        type = "header" },
+    { name = "LEVEL_XP",          label = "level / xp",       type = "classic_level_xp" },
+    { name = "ILVL",              label = "item level",       type = "stat",                  key = "iLvl",        format = "%.1f" },
 
-    { name = "PVP_HEADER",        label = "pvp & honor",       type = "header" },
-    { name = "PVP_RANK",          label = "rank",              type = "classic_pvp_rank" },
-    { name = "PVP_HONOR",         label = "weekly honor",      type = "classic_pvp_honor" },
-    { name = "PVP_MARKS",         label = "bg marks",          type = "classic_pvp_marks" },
+    { name = "PVP_HEADER",        label = "pvp & honor",      type = "header" },
+    { name = "PVP_RANK",          label = "rank",             type = "classic_pvp_rank" },
+    { name = "PVP_HONOR",         label = "weekly honor",     type = "classic_pvp_honor" },
+    { name = "PVP_MARKS",         label = "bg marks",         type = "classic_pvp_marks" },
 
-    { name = "LOCKOUTS_HEADER",   label = "raid lockouts",     type = "header" },
-    { name = "LOCKOUTS_GRID",     label = "raids (reset)",     type = "classic_lockout_grid" },
-    { name = "ONYXIA_ATTUNE",     label = "onyxia attune",     type = "classic_onyxia_attune" },
-    { name = "DALARAN_ATTUNE",    label = "dalaran attune",    type = "classic_dalaran_attune" },
+    { name = "LOCKOUTS_HEADER",   label = "raid lockouts",    type = "header" },
+    { name = "LOCKOUTS_GRID",     label = "raids (reset)",    type = "classic_lockout_grid" },
+    { name = "ONYXIA_ATTUNE",     label = "onyxia attune",    type = "classic_onyxia_attune" },
+    { name = "DALARAN_ATTUNE",    label = "dalaran attune",   type = "classic_dalaran_attune" },
 
-    { name = "CURRENCIES_HEADER", label = "currencies",        type = "header" },
-    { name = "CURRENCY_3402",     label = "merchant's favor",  type = "classic_currency", id = 3402 },
+    { name = "CURRENCIES_HEADER", label = "currencies",       type = "header" },
+    { name = "CURRENCY_3402",     label = "merchant's favor", type = "classic_currency",      id = 3402 },
 
-    { name = "PROFESSION_HEADER", label = "professions",       type = "header" },
-    { name = "PROF_PRIMARY_1",    label = "prof 1",            type = "classic_prof", slot = 1 },
-    { name = "PROF_PRIMARY_2",    label = "prof 2",            type = "classic_prof", slot = 2 },
-    { name = "PROF_FIRST_AID",    label = "first aid",         type = "classic_prof_named", profKey = "firstAid" },
-    { name = "PROF_FISHING",      label = "fishing",           type = "classic_prof_named", profKey = "fishing" },
-    { name = "PROF_COOKING",      label = "cooking",           type = "classic_prof_named", profKey = "cooking" },
+    { name = "PROFESSION_HEADER", label = "professions",      type = "header" },
+    { name = "PROF_PRIMARY_1",    label = "prof 1",           type = "classic_prof",          slot = 1 },
+    { name = "PROF_PRIMARY_2",    label = "prof 2",           type = "classic_prof",          slot = 2 },
+    { name = "PROF_FIRST_AID",    label = "first aid",        type = "classic_prof_named",    profKey = "firstAid" },
+    { name = "PROF_FISHING",      label = "fishing",          type = "classic_prof_named",    profKey = "fishing" },
+    { name = "PROF_COOKING",      label = "cooking",          type = "classic_prof_named",    profKey = "cooking" },
 }
 
 local function FormatTimeLeft(seconds)
@@ -389,7 +437,8 @@ local function PerformSync(data, isLogout)
 
     -- Authoritative Camelot PvP Ranking via C_MajorFactions (Faction ID 2800)
     local pvpFactionID = 2800
-    local progressionInfo = C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo and C_MajorFactions.GetMajorFactionProgressionInfo(pvpFactionID)
+    local progressionInfo = C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo and
+    C_MajorFactions.GetMajorFactionProgressionInfo(pvpFactionID)
 
     if progressionInfo and progressionInfo.renownLevel then
         local rankLevel = progressionInfo.renownLevel or 0
@@ -632,13 +681,14 @@ local function PerformSync(data, isLogout)
             local info = C_SkillInfo.GetSkillLineInfo(i)
             if info and not info.isHeader and info.name then
                 local secKey = (info.skillID and SECONDARY_PROF_IDS[info.skillID]) or SECONDARY_PROFS[info.name]
-                local isPrimary = (not secKey) and ((info.isAbandonable == true) or (info.skillID and PRIMARY_PROF_IDS[info.skillID] ~= nil) or (PRIMARY_PROFS[info.name] == true))
+                local isPrimary = (not secKey) and
+                ((info.isAbandonable == true) or (info.skillID and PRIMARY_PROF_IDS[info.skillID] ~= nil) or (PRIMARY_PROFS[info.name] == true))
                 if isPrimary or secKey then
                     recordSkill(info.name, info.rank, info.maxRank, info.modifier, isPrimary, info.skillID, nil)
                 end
             end
         end
-    -- Source 3: Legacy GetNumSkillLines / GetSkillLineInfo
+        -- Source 3: Legacy GetNumSkillLines / GetSkillLineInfo
     elseif GetNumSkillLines and GetSkillLineInfo then
         local numSkills = GetNumSkillLines() or 0
         for i = 1, numSkills do
@@ -734,29 +784,34 @@ local function CamelotRestedXP_OnEnter(self)
     local pct = self._pct
     if not altData then return end
 
-    local curRested, curPct, curBars, curMaxed, curTimeToMax, curIsResting, curOfflineGained, curIsCurrent = GetRestedXPInfo(altData, altGuid)
+    local curRested, curPct, curBars, curMaxed, curTimeToMax, curIsResting, curOfflineGained, curIsCurrent =
+    GetRestedXPInfo(altData, altGuid)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(string.format("level %d progress", lvl), 1, 1, 1)
     GameTooltip:AddDoubleLine("current xp:", string.format("%d / %d (%d%%)", xp, validXpMax, pct), 1, 1, 1, 1, 0.82, 0)
     GameTooltip:AddDoubleLine("remaining xp:", string.format("%d", math_max(0, validXpMax - xp)), 1, 1, 1, 1, 1, 1)
 
     if curRested > 0 then
-        GameTooltip:AddDoubleLine("rested xp:", string.format("%d (%.1f bars / %d%%)", math_floor(curRested), curBars, curPct), 1, 1, 1, 0, 1, 1)
+        GameTooltip:AddDoubleLine("rested xp:",
+            string.format("%d (%.1f bars / %d%%)", math_floor(curRested), curBars, curPct), 1, 1, 1, 0, 1, 1)
         if curMaxed then
             GameTooltip:AddDoubleLine("rested status:", "|cff00ff00Fully Rested (Max 150% / 30 bars)|r", 1, 1, 1)
         elseif curTimeToMax > 0 then
-            GameTooltip:AddDoubleLine("time until max:", string.format("|cffffffff%s|r", FormatTimeLeft(curTimeToMax)), 1, 1, 1)
+            GameTooltip:AddDoubleLine("time until max:", string.format("|cffffffff%s|r", FormatTimeLeft(curTimeToMax)), 1,
+                1, 1)
         end
     else
         GameTooltip:AddDoubleLine("rested xp:", "none", 1, 1, 1, 0.6, 0.6, 0.6)
         if curTimeToMax > 0 then
-            GameTooltip:AddDoubleLine("time until max:", string.format("|cffffffff%s|r", FormatTimeLeft(curTimeToMax)), 1, 1, 1)
+            GameTooltip:AddDoubleLine("time until max:", string.format("|cffffffff%s|r", FormatTimeLeft(curTimeToMax)), 1,
+                1, 1)
         end
     end
 
     if not curIsCurrent and curOfflineGained and curOfflineGained > 0 then
         local gainedBars = (curOfflineGained / validXpMax) * 20
-        GameTooltip:AddDoubleLine("offline gained:", string.format("+%d xp (+%.1f bars)", math_floor(curOfflineGained), gainedBars), 1, 1, 1, 0.4, 0.8, 1)
+        GameTooltip:AddDoubleLine("offline gained:",
+            string.format("+%d xp (+%.1f bars)", math_floor(curOfflineGained), gainedBars), 1, 1, 1, 0.4, 0.8, 1)
     end
 
     if curIsResting then
@@ -778,9 +833,12 @@ local function CamelotPvpRank_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(string.format("rank %d: %s", rankNum, tostring(rankTitle):lower()), 1, 1, 1)
     if pvp.rankPoints and pvp.rankThreshold and pvp.rankThreshold > 0 then
-        GameTooltip:AddDoubleLine("rank progress:", string.format("%s / %s (%d%%)", BreakUpLargeNumbers(pvp.rankPoints), BreakUpLargeNumbers(pvp.rankThreshold), progress), 1, 1, 1, 1, 0.82, 0)
+        GameTooltip:AddDoubleLine("rank progress:",
+            string.format("%s / %s (%d%%)", BreakUpLargeNumbers(pvp.rankPoints), BreakUpLargeNumbers(pvp.rankThreshold),
+                progress), 1, 1, 1, 1, 0.82, 0)
     else
-        GameTooltip:AddDoubleLine("rank progress:", string.format("%d%% to rank %d", progress, rankNum + 1), 1, 1, 1, 1, 0.82, 0)
+        GameTooltip:AddDoubleLine("rank progress:", string.format("%d%% to rank %d", progress, rankNum + 1), 1, 1, 1, 1,
+            0.82, 0)
     end
     if pvp.currentWeekMax and pvp.currentWeekMax > 0 then
         GameTooltip:AddDoubleLine("weekly cap:", string.format("rank %d", pvp.currentWeekMax), 1, 1, 1, 0.8, 0.8, 1)
@@ -811,14 +869,20 @@ local function CamelotPvpHonor_OnEnter(self)
 
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("pvp & honor overview", 1, 1, 1)
-    GameTooltip:AddDoubleLine("today:", string.format("%s honor (%d hk)", BreakUpLargeNumbers(todayHonor), todayHK), 0.8, 0.8, 0.8, 1, 1, 1)
+    GameTooltip:AddDoubleLine("today:", string.format("%s honor (%d hk)", BreakUpLargeNumbers(todayHonor), todayHK), 0.8,
+        0.8, 0.8, 1, 1, 1)
     if pvp.yesterdayHonor or pvp.yesterdayHK then
-        GameTooltip:AddDoubleLine("yesterday:", string.format("%s honor (%d hk)", BreakUpLargeNumbers(pvp.yesterdayHonor or 0), pvp.yesterdayHK or 0), 0.8, 0.8, 0.8, 0.9, 0.9, 0.9)
+        GameTooltip:AddDoubleLine("yesterday:",
+            string.format("%s honor (%d hk)", BreakUpLargeNumbers(pvp.yesterdayHonor or 0), pvp.yesterdayHK or 0), 0.8,
+            0.8, 0.8, 0.9, 0.9, 0.9)
     end
-    GameTooltip:AddDoubleLine("this week:", string.format("%s honor (%d hk)", BreakUpLargeNumbers(thisWeekHonor), thisWeekHK), 1, 1, 1, 1, 0.82, 0)
+    GameTooltip:AddDoubleLine("this week:",
+        string.format("%s honor (%d hk)", BreakUpLargeNumbers(thisWeekHonor), thisWeekHK), 1, 1, 1, 1, 0.82, 0)
     if pvp.lastWeekHonor or pvp.lastWeekHK then
         local rankStr = pvp.lastWeekRank and (" (rank " .. pvp.lastWeekRank .. ")") or ""
-        GameTooltip:AddDoubleLine("last week:", string.format("%s honor (%d hk)%s", BreakUpLargeNumbers(pvp.lastWeekHonor or 0), pvp.lastWeekHK or 0, rankStr), 0.8, 0.8, 0.8, 0.7, 0.7, 0.7)
+        GameTooltip:AddDoubleLine("last week:",
+            string.format("%s honor (%d hk)%s", BreakUpLargeNumbers(pvp.lastWeekHonor or 0), pvp.lastWeekHK or 0, rankStr),
+            0.8, 0.8, 0.8, 0.7, 0.7, 0.7)
     end
     if pvp.seasonTimeLeft and pvp.seasonTimeUpdated then
         local sLeft = math_max(0, pvp.seasonTimeLeft - (now - pvp.seasonTimeUpdated))
@@ -994,7 +1058,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         end
         return true
-
     elseif cat.type == "classic_pvp_rank" then
         local pvp = altData.pvp
         if pvp and pvp.rank and pvp.rank > 0 then
@@ -1005,11 +1068,11 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
 
             -- Color rank by bracket
             if rankNum >= 11 then
-                text:SetTextColor(1, 0.5, 0) -- Commander / Warlord (Epic Orange)
+                text:SetTextColor(1, 0.5, 0)        -- Commander / Warlord (Epic Orange)
             elseif rankNum >= 7 then
                 text:SetTextColor(0.64, 0.21, 0.93) -- Knight-Lt / Blood Guard (Rare Purple)
             else
-                text:SetTextColor(0, 0.6, 1) -- Private to Knight (Blue)
+                text:SetTextColor(0, 0.6, 1)        -- Private to Knight (Blue)
             end
 
             text:SetText(string.format("r%d (%d%%)", rankNum, progress))
@@ -1029,14 +1092,14 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         end
         return true
-
     elseif cat.type == "classic_pvp_honor" then
         local pvp = altData.pvp
         local thisWeekHonor = pvp and pvp.thisWeekHonor or 0
         local thisWeekHK = pvp and pvp.thisWeekHK or 0
         local todayHonor = pvp and pvp.todayHonor or 0
         local todayHK = pvp and pvp.todayHK or 0
-        local hasHonor = pvp and ((thisWeekHonor > 0 or thisWeekHK > 0) or (todayHonor > 0 or todayHK > 0) or (pvp.yesterdayHonor and pvp.yesterdayHonor > 0))
+        local hasHonor = pvp and
+        ((thisWeekHonor > 0 or thisWeekHK > 0) or (todayHonor > 0 or todayHK > 0) or (pvp.yesterdayHonor and pvp.yesterdayHonor > 0))
 
         if hasHonor then
             local honorVal = thisWeekHonor > 0 and thisWeekHonor or todayHonor
@@ -1061,7 +1124,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         end
         return true
-
     elseif cat.type == "classic_pvp_marks" then
         local marks = altData.pvp and altData.pvp.marks
         if marks then
@@ -1082,7 +1144,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         end
         return true
-
     elseif cat.type == "classic_lockout_grid" then
         text:Hide()
         local lockouts = altData.lockouts or {}
@@ -1100,7 +1161,7 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             local isLocked = lock and lock.resetTime and (lock.resetTime > now)
 
             if isLocked then
-                rect:SetColorTexture(1.0, 0.25, 0.25, 0.85) -- Red / locked
+                rect:SetColorTexture(1.0, 0.25, 0.25, 0.85)  -- Red / locked
             else
                 rect:SetColorTexture(0.06, 0.06, 0.07, 0.60) -- Available / gray
             end
@@ -1112,7 +1173,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
         cell._onEnter = CamelotLockouts_OnEnter
         cell._onLeave = nil
         return true
-
     elseif cat.type == "classic_onyxia_attune" then
         local att = altData.attunements or {}
         local unlocked = att.ony == true
@@ -1129,7 +1189,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
         cell._onEnter = CamelotOnyxiaAttune_OnEnter
         cell._onLeave = nil
         return true
-
     elseif cat.type == "classic_dalaran_attune" then
         local att = altData.attunements or {}
         local unlocked = att.dalaran == true
@@ -1153,7 +1212,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
         cell._onEnter = CamelotDalaranAttune_OnEnter
         cell._onLeave = nil
         return true
-
     elseif cat.type == "classic_prof" then
         local p
         if altData.professions and altData.professions.primaries then
@@ -1201,7 +1259,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         end
         return true
-
     elseif cat.type == "classic_prof_named" then
         local p
         if altData.professions then
@@ -1242,7 +1299,6 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
             cell._onLeave = nil
         end
         return true
-
     elseif cat.type == "classic_currency" then
         local cDef = nil
         for _, def in ipairs(CURRENCIES) do
@@ -1320,11 +1376,11 @@ sfui.alts.RegisterProvider({
     CheckWeeklyResets = function() return nil end,
     RenderCell = RenderCell,
     sortOptions = {
-        { text = "Name (A-Z)",  value = "name" },
-        { text = "Level / XP",  value = "level" },
-        { text = "Rested XP",   value = "rested" },
-        { text = "Item Level",  value = "ilvl" },
-        { text = "PvP Rank",    value = "pvp_rank" },
+        { text = "Name (A-Z)", value = "name" },
+        { text = "Level / XP", value = "level" },
+        { text = "Rested XP",  value = "rested" },
+        { text = "Item Level", value = "ilvl" },
+        { text = "PvP Rank",   value = "pvp_rank" },
     },
     SortAlts = function(a, b, sortKey)
         if sortKey == "level" then
@@ -1356,19 +1412,19 @@ sfui.alts.RegisterProvider({
         local function on_sync()
             sfui.alts.SyncCurrentCharacter()
         end
-        sfui.events.RegisterEvent("UPDATE_INSTANCE_INFO",          on_sync)
-        sfui.events.RegisterEvent("SKILL_LINES_CHANGED",           on_sync)
-        sfui.events.RegisterEvent("CHAT_MSG_SKILL",                on_sync)
-        sfui.events.RegisterEvent("TRAINER_CLOSED",                on_sync)
-        sfui.events.RegisterEvent("TRADE_SKILL_SHOW",              on_sync)
-        sfui.events.RegisterEvent("CURRENCY_DISPLAY_UPDATE",       on_sync)
+        sfui.events.RegisterEvent("UPDATE_INSTANCE_INFO", on_sync)
+        sfui.events.RegisterEvent("SKILL_LINES_CHANGED", on_sync)
+        sfui.events.RegisterEvent("CHAT_MSG_SKILL", on_sync)
+        sfui.events.RegisterEvent("TRAINER_CLOSED", on_sync)
+        sfui.events.RegisterEvent("TRADE_SKILL_SHOW", on_sync)
+        sfui.events.RegisterEvent("CURRENCY_DISPLAY_UPDATE", on_sync)
         sfui.events.RegisterEvent("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", on_sync)
-        sfui.events.RegisterEvent("UPDATE_FACTION",                     on_sync)
-        sfui.events.RegisterEvent("PLAYER_PVP_KILLS_CHANGED",           on_sync)
-        sfui.events.RegisterEvent("PLAYER_PVP_RANK_CHANGED",            on_sync)
+        sfui.events.RegisterEvent("UPDATE_FACTION", on_sync)
+        sfui.events.RegisterEvent("PLAYER_PVP_KILLS_CHANGED", on_sync)
+        sfui.events.RegisterEvent("PLAYER_PVP_RANK_CHANGED", on_sync)
         sfui.events.RegisterThrottledEvent("BAG_UPDATE_DELAYED", 1.0, on_sync)
-        sfui.events.RegisterEvent("QUEST_TURNED_IN",               on_sync)
-        sfui.events.RegisterEvent("QUEST_ACCEPTED",                on_sync)
-        sfui.events.RegisterEvent("GAME_RULES_CHANGED",            on_sync)
+        sfui.events.RegisterEvent("QUEST_TURNED_IN", on_sync)
+        sfui.events.RegisterEvent("QUEST_ACCEPTED", on_sync)
+        sfui.events.RegisterEvent("GAME_RULES_CHANGED", on_sync)
     end,
 })

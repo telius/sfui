@@ -2,17 +2,17 @@ local addonName, addon = ...
 local isRetail = (sfui.version and sfui.version.retail) or (sfui.compat and not sfui.compat.is_classic)
 if not isRetail then return end
 
-sfui                   = sfui or {}
-sfui.portals           = sfui.portals or {}
-sfui.portals.popup     = {}
-local sfui_common      = sfui.common
-local sfui_config      = sfui.config
-local sfui_events      = sfui.events
+sfui                         = sfui or {}
+sfui.portals                 = sfui.portals or {}
+sfui.portals.popup           = {}
+local sfui_common            = sfui.common
+local sfui_config            = sfui.config
+local sfui_events            = sfui.events
 
 -- ─── Constants & Configuration ───────────────────────────────────────────────
-local math_floor       = math.floor
-local CreateFrame      = _G.CreateFrame
-local UIParent         = _G.UIParent
+local math_floor             = math.floor
+local CreateFrame            = _G.CreateFrame
+local UIParent               = _G.UIParent
 local InCombatLockdown       = _G.InCombatLockdown
 local PlaySound              = _G.PlaySound
 -- NOTE: Do NOT capture _G.GameTooltip here — it is a protected secure frame.
@@ -26,19 +26,18 @@ local GetNumGroupMembers     = _G.GetNumGroupMembers
 local IsInInstance           = _G.IsInInstance
 local IsInRaid               = _G.IsInRaid
 
-local FRAME_W = 270
-local FRAME_H = 74
+local FRAME_W                = 270
+local FRAME_H                = 74
 
-local ROLE_INFO = {
-    TANK    = { atlas = "GM-icon-role-tank",   text = "Tank",   color = { 0.4, 0.7, 1.0 } },
+local ROLE_INFO              = {
+    TANK    = { atlas = "GM-icon-role-tank", text = "Tank", color = { 0.4, 0.7, 1.0 } },
     HEALER  = { atlas = "GM-icon-role-healer", text = "Healer", color = { 0.3, 1.0, 0.4 } },
-    DAMAGER = { atlas = "GM-icon-role-dps",    text = "DPS",    color = { 1.0, 0.4, 0.4 } },
+    DAMAGER = { atlas = "GM-icon-role-dps", text = "DPS", color = { 1.0, 0.4, 0.4 } },
 }
 
 -- ─── State ───────────────────────────────────────────────────────────────────
-local popupFrame   = nil
-local dismissTimer = nil
-local pendingPopup = nil
+local popupFrame             = nil
+local pendingPopup           = nil
 
 local function is_enabled()
     return SfuiDB and SfuiDB.autoDungeonPortalPopup ~= false
@@ -95,7 +94,8 @@ local function get_or_create_popup()
             label = "portal popup",
             preferredPoint = "CENTER",
             getPoint = function()
-                local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or { x = 0, y = 180 }
+                local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or
+                { x = 0, y = 180 }
                 local x = (SfuiDB and SfuiDB.portalPopupX) or defPos.x
                 local y = (SfuiDB and SfuiDB.portalPopupY) or defPos.y
                 return "CENTER", UIParent, "CENTER", x, y
@@ -114,7 +114,8 @@ local function get_or_create_popup()
                 end
             end,
             resetPosition = function()
-                local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or { x = 0, y = 180 }
+                local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or
+                { x = 0, y = 180 }
                 if SfuiDB then
                     SfuiDB.portalPopupX = defPos.x
                     SfuiDB.portalPopupY = defPos.y
@@ -234,7 +235,8 @@ local function get_or_create_popup()
     f.card = card
 
     -- Restore saved position
-    local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or { x = 0, y = 180 }
+    local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or
+    { x = 0, y = 180 }
     local x = (SfuiDB and SfuiDB.portalPopupX) or defPos.x
     local y = (SfuiDB and SfuiDB.portalPopupY) or defPos.y
     f:ClearAllPoints()
@@ -286,7 +288,13 @@ function sfui.portals.ShowGroupPortalPopup(instanceIdentifier, dungeonName, role
             role   = role,
             isFull = isFull,
         }
-        sfui_events.RegisterEvent("PLAYER_REGEN_ENABLED", sfui.portals.popup.OnRegenEnabled)
+        sfui.safety.DeferOutOfCombat("portal_popup_show", sfui.safety.OOC_P1, function()
+            if pendingPopup then
+                local p = pendingPopup
+                pendingPopup = nil
+                sfui.portals.ShowGroupPortalPopup(p.id, p.name, p.role, p.isFull)
+            end
+        end)
         return
     end
 
@@ -295,8 +303,8 @@ function sfui.portals.ShowGroupPortalPopup(instanceIdentifier, dungeonName, role
         return
     end
 
-    local popup = get_or_create_popup()
-    local card  = popup.card
+    local popup                          = get_or_create_popup()
+    local card                           = popup.card
 
     -- Resolve portal spell from SFUI portals database
     local spellID, resolvedName, isKnown = sfui.portals.GetDungeonPortal(instanceIdentifier)
@@ -378,13 +386,8 @@ function sfui.portals.ShowGroupPortalPopup(instanceIdentifier, dungeonName, role
     popup:Show()
 
     -- Auto-dismiss timer
-    if dismissTimer then
-        dismissTimer:Cancel()
-        dismissTimer = nil
-    end
     local autoHide = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.autoHideSecs) or 45
-    dismissTimer = C_Timer.NewTimer(autoHide, function()
-        dismissTimer = nil
+    sfui.common.debounce("portal_popup_dismiss", autoHide, function()
         if popup:IsShown() and not InCombatLockdown() then
             popup:Hide()
         end
@@ -394,10 +397,7 @@ end
 --- Hides the portal popup if currently shown.
 function sfui.portals.HideGroupPortalPopup()
     pendingPopup = nil
-    if dismissTimer then
-        dismissTimer:Cancel()
-        dismissTimer = nil
-    end
+    sfui.common.cancel_debounce("portal_popup_dismiss")
     if popupFrame then
         popupFrame._sfui_last_inst = nil
         popupFrame._sfui_last_full = nil
@@ -486,7 +486,8 @@ local function on_application_status(event, searchResultID, newStatus)
     if not is_enabled() then return end
     if newStatus ~= "inviteaccepted" then return end
 
-    local searchResultInfo = C_LFGList and C_LFGList.GetSearchResultInfo and C_LFGList.GetSearchResultInfo(searchResultID)
+    local searchResultInfo = C_LFGList and C_LFGList.GetSearchResultInfo and
+    C_LFGList.GetSearchResultInfo(searchResultID)
     if not searchResultInfo then return end
 
     local actID = get_activity_id(searchResultInfo)
@@ -506,7 +507,7 @@ local function on_application_status(event, searchResultID, newStatus)
     currentGroup.notifiedFull = false
     currentGroup.notifiedJoin = false
 
-    local onlyWhenFull = (SfuiDB and SfuiDB.portalPopupOnlyWhenFull ~= nil and SfuiDB.portalPopupOnlyWhenFull)
+    local onlyWhenFull        = (SfuiDB and SfuiDB.portalPopupOnlyWhenFull ~= nil and SfuiDB.portalPopupOnlyWhenFull)
         or (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.onlyWhenFull)
         or false
 
@@ -519,15 +520,6 @@ local function on_application_status(event, searchResultID, newStatus)
 end
 
 -- ─── Event Handlers ──────────────────────────────────────────────────────────
-function sfui.portals.popup.OnRegenEnabled()
-    sfui_events.UnregisterEvent("PLAYER_REGEN_ENABLED", sfui.portals.popup.OnRegenEnabled)
-    if pendingPopup then
-        local p = pendingPopup
-        pendingPopup = nil
-        sfui.portals.ShowGroupPortalPopup(p.id, p.name, p.role, p.isFull)
-    end
-end
-
 sfui_events.RegisterEvent("LFG_LIST_ACTIVE_ENTRY_UPDATE", check_active_entry)
 sfui_events.RegisterEvent("LFG_LIST_APPLICATION_STATUS_UPDATED", on_application_status)
 sfui_events.RegisterEvent("GROUP_ROSTER_UPDATE", check_group_full)
@@ -591,19 +583,20 @@ function sfui.portals.popup_debug()
 end
 
 -- Backward compatibility & automation aliases
-sfui.automation = sfui.automation or {}
-sfui.automation.ShowGroupPortalPopup    = sfui.portals.ShowGroupPortalPopup
-sfui.automation.HideGroupPortalPopup    = sfui.portals.HideGroupPortalPopup
-sfui.automation.TestPortalPopup         = sfui.portals.TestPortalPopup
+sfui.automation                           = sfui.automation or {}
+sfui.automation.ShowGroupPortalPopup      = sfui.portals.ShowGroupPortalPopup
+sfui.automation.HideGroupPortalPopup      = sfui.portals.HideGroupPortalPopup
+sfui.automation.TestPortalPopup           = sfui.portals.TestPortalPopup
 sfui.automation.UpdatePortalPopupPosition = sfui.portals.UpdatePortalPopupPosition
 
 function sfui.portals.UpdatePortalPopupPosition()
     if not popupFrame then return end
-    local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or { x = 0, y = 180 }
+    local defPos = (sfui_config and sfui_config.portalPopup and sfui_config.portalPopup.defaultPosition) or
+    { x = 0, y = 180 }
     local x = (SfuiDB and SfuiDB.portalPopupX) or defPos.x
     local y = (SfuiDB and SfuiDB.portalPopupY) or defPos.y
     popupFrame:ClearAllPoints()
     popupFrame:SetPoint("CENTER", UIParent, "CENTER", x, y)
 end
-sfui.automation.UpdatePortalPopupPosition = sfui.portals.UpdatePortalPopupPosition
 
+sfui.automation.UpdatePortalPopupPosition = sfui.portals.UpdatePortalPopupPosition

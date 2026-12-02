@@ -1,13 +1,13 @@
-local addonName, addon = ...
+local addonName, addon           = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.sync = sfui.sync or {}
-sfui.sync.hud = sfui.sync.hud or {}
+sfui                             = sfui or {}
+sfui.sync                        = sfui.sync or {}
+sfui.sync.hud                    = sfui.sync.hud or {}
 
-local sync     = sfui.sync
-local multibox = sfui.sync.multibox
-local hud      = sfui.sync.hud
-local common   = sfui.common
+local sync                       = sfui.sync
+local multibox                   = sfui.sync.multibox
+local hud                        = sfui.sync.hud
+local common                     = sfui.common
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/sync/hud.lua
@@ -20,60 +20,56 @@ local common   = sfui.common
 --      Alt+LeftClick to toggle Away/Paused mode, Shift+LeftClick to set Lead.
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local type = _G.type
-local pairs = _G.pairs
-local ipairs = _G.ipairs
-local tonumber = _G.tonumber
-local math_floor = math.floor
-local math_max = math.max
-local math_min = math.min
-local string_lower = string.lower
-local string_format = string.format
-local table_insert = table.insert
-local table_concat = table.concat
-local CreateFrame = _G.CreateFrame
-local C_Container = _G.C_Container
-local C_Timer = _G.C_Timer
-local GetMoney = _G.GetMoney
+local type                       = _G.type
+local pairs                      = _G.pairs
+local ipairs                     = _G.ipairs
+local tonumber                   = _G.tonumber
+local math_floor                 = math.floor
+local math_max                   = math.max
+local math_min                   = math.min
+local string_lower               = string.lower
+local string_format              = string.format
+local table_insert               = table.insert
+local table_concat               = table.concat
+local CreateFrame                = _G.CreateFrame
+local C_Container                = _G.C_Container
+local C_Timer                    = _G.C_Timer
+local GetMoney                   = _G.GetMoney
 local GetInventoryItemDurability = _G.GetInventoryItemDurability
-local issecretvalue = sfui.common.issecretvalue
-local UnitGUID = _G.UnitGUID
-local UnitClass = _G.UnitClass
-local UnitExists = _G.UnitExists
-local UnitIsUnit = _G.UnitIsUnit
-local IsInGroup = _G.IsInGroup
-local IsInRaid = _G.IsInRaid
-local GetNumGroupMembers = _G.GetNumGroupMembers
-local InCombatLockdown = _G.InCombatLockdown
-local IsAltKeyDown = _G.IsAltKeyDown
-local IsShiftKeyDown = _G.IsShiftKeyDown
-local wipe = _G.wipe
+local issecretvalue              = sfui.common.issecretvalue
+local UnitGUID                   = _G.UnitGUID
+local UnitClass                  = _G.UnitClass
+local UnitExists                 = _G.UnitExists
+local UnitIsUnit                 = _G.UnitIsUnit
+local IsInGroup                  = _G.IsInGroup
+local IsInRaid                   = _G.IsInRaid
+local GetNumGroupMembers         = _G.GetNumGroupMembers
+local InCombatLockdown           = _G.InCombatLockdown
+local IsAltKeyDown               = _G.IsAltKeyDown
+local IsShiftKeyDown             = _G.IsShiftKeyDown
+local wipe                       = sfui.safety.wipe
 
-local ROW_H = 18
-local HUD_W = 218
-local PAD_X = 4
-local PAD_Y = 4
+local ROW_H                      = 18
+local HUD_W                      = 218
+local PAD_X                      = 4
+local PAD_Y                      = 4
 
-local isActive           = false
-local hudFrame           = nil
-local hudRows            = {}
-local liveStats          = {} -- [cleanKey] = { free, slots, money, dur }
-local lastSentFree       = nil
-local lastSentSlots      = nil
-local lastSentMoney      = nil
-local lastSentDur        = nil
-local statsBroadcastPend = false
-local pendingRefresh     = false
+local isActive                   = false
+local hudFrame                   = nil
+local hudRows                    = {}
+local liveStats                  = {} -- [cleanKey] = { free, slots, money, dur }
+local lastSentFree               = nil
+local lastSentSlots              = nil
+local lastSentMoney              = nil
+local lastSentDur                = nil
+local statsBroadcastPend         = false
+local pendingRefresh             = false
 
-local function get_palette()
-    return (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette())
-        or (sfui.config and sfui.config.appearance)
-        or {}
-end
+local get_palette                = sfui.theme.GetPalette
 
-local rgb_to_hex = sfui.colors.rgb_to_hex
+local rgb_to_hex                 = sfui.colors.rgb_to_hex
 
-local HEADER_TOOLTIP_LINES = {
+local HEADER_TOOLTIP_LINES       = {
     "|cff00ffffleft-click header:|r invite missing linked accounts",
     "|cff00ffffshift+right-click header:|r toggle compact bar",
     "|cff00ffffright-click header:|r open sync options",
@@ -85,7 +81,7 @@ local HEADER_TOOLTIP_LINES = {
     "|cff00ffffshift+left-click row:|r make multibox lead",
 }
 
-local format_gold = sfui.common.format_money_colored
+local format_gold                = sfui.common.format_money_colored
 
 local function compute_local_durability()
     local lowest = 100
@@ -152,7 +148,7 @@ local function broadcast_local_stats(force)
     lastSentSlots = slots
     lastSentMoney = money
     lastSentDur   = dur
-    local s = sync.GetSettings and sync.GetSettings()
+    local s       = sync.GetSettings and sync.GetSettings()
     sync.Broadcast("DELTA_HUD_STATS", {
         pass = (s and s.passcode ~= "" and s.passcode) or nil,
         f    = free,
@@ -181,9 +177,9 @@ local function schedule_stats_broadcast()
 end
 
 local fallbackStatsScratch = {}
-local teamMembersPool = {}
-local teamMembersOut  = {}
-local seenMembers     = {}
+local teamMembersPool      = {}
+local teamMembersOut       = {}
+local seenMembers          = {}
 
 local function get_stats_for_char(name)
     local key = multibox.CleanKey(name or "")
@@ -254,13 +250,13 @@ local function push_member(idx, name, key, unit, isMe, inGrp, guid, class)
         entry = {}
         teamMembersPool[idx] = entry
     end
-    entry.name  = name
-    entry.key   = key
-    entry.unit  = unit
-    entry.isMe  = isMe
-    entry.inGrp = inGrp
-    entry.guid  = guid
-    entry.class = class
+    entry.name          = name
+    entry.key           = key
+    entry.unit          = unit
+    entry.isMe          = isMe
+    entry.inGrp         = inGrp
+    entry.guid          = guid
+    entry.class         = class
     teamMembersOut[idx] = entry
 end
 
@@ -287,7 +283,8 @@ local function collect_team_members()
         for i = 1, maxIdx do
             local u = prefix .. i
             local isSelf = (common and common.SafeUnitIsUnit and common.SafeUnitIsUnit(u, "player"))
-                or (not (_G.C_Secrets and _G.C_Secrets.ShouldUnitComparisonBeSecret and _G.C_Secrets.ShouldUnitComparisonBeSecret(u, "player")) and UnitIsUnit and UnitIsUnit(u, "player"))
+                or
+                (not (_G.C_Secrets and _G.C_Secrets.ShouldUnitComparisonBeSecret and _G.C_Secrets.ShouldUnitComparisonBeSecret(u, "player")) and UnitIsUnit and UnitIsUnit(u, "player"))
             if UnitExists and UnitExists(u) and not isSelf then
                 local g = UnitGUID and UnitGUID(u)
                 if issecretvalue and issecretvalue(g) then g = nil end
@@ -369,7 +366,8 @@ local function show_footer_tooltip(owner)
             end
         end
         if allAltsGold > partyGold then
-            tip:AddDoubleLine("all synced alts", format_gold(allAltsGold), dt[1] or 0.75, dt[2] or 0.75, dt[3] or 0.82, 1, 1, 1)
+            tip:AddDoubleLine("all synced alts", format_gold(allAltsGold), dt[1] or 0.75, dt[2] or 0.75, dt[3] or 0.82, 1,
+                1, 1)
         end
     end
     tip:Show()
@@ -446,7 +444,8 @@ local function acquire_hud_row(index)
         tip:SetOwner(self, "ANCHOR_RIGHT")
         tip:ClearLines()
         local lowerName = string_lower(self.memberName)
-        local title = self.class and common and common.class_color_name and common.class_color_name(lowerName, self.class) or lowerName
+        local title = self.class and common and common.class_color_name and
+        common.class_color_name(lowerName, self.class) or lowerName
         if self.unit and self.unit ~= "" then
             title = title .. " |cff" .. dtHex .. "(" .. string_lower(self.unit) .. ")|r"
         end
@@ -475,8 +474,11 @@ local function acquire_hud_row(index)
         end
 
         tip:AddLine(" ")
-        tip:AddLine(string_format("|cff%sleft-click:|r target   •   |cff%sright-click:|r unit menu", acHex, acHex), 0.8, 0.8, 0.8)
-        tip:AddLine(string_format("|cff%salt+left-click:|r toggle away   •   |cff%sshift+left-click:|r make lead", acHex, acHex), 0.8, 0.8, 0.8)
+        tip:AddLine(string_format("|cff%sleft-click:|r target   •   |cff%sright-click:|r unit menu", acHex, acHex), 0.8,
+            0.8, 0.8)
+        tip:AddLine(
+        string_format("|cff%salt+left-click:|r toggle away   •   |cff%sshift+left-click:|r make lead", acHex, acHex), 0.8,
+            0.8, 0.8)
         tip:Show()
     end)
 
@@ -527,9 +529,9 @@ function hud.ApplyTheme(frame, pal)
 
     local baseLevel = frame:GetFrameLevel() or 1
     local isCamelot = sfui.theme and sfui.theme.IsCamelotActive and sfui.theme.IsCamelotActive()
-    local acc = pal.accentColor or (isCamelot and { 0.85, 0.65, 0.20 } or { 0.0, 1.0, 1.0 })
-    local cc  = pal.containerColor or { 0.08, 0.08, 0.12 }
-    local divCol = isCamelot and { 0.45, 0.34, 0.16, 0.60 }
+    local acc       = pal.accentColor or (isCamelot and { 0.85, 0.65, 0.20 } or { 0.0, 1.0, 1.0 })
+    local cc        = pal.containerColor or { 0.08, 0.08, 0.12 }
+    local divCol    = isCamelot and { 0.45, 0.34, 0.16, 0.60 }
         or (pal.borderColor and { pal.borderColor[1] or 0.2, pal.borderColor[2] or 0.2, pal.borderColor[3] or 0.28, 0.75 })
         or { 0.20, 0.20, 0.28, 0.75 }
 
@@ -856,7 +858,8 @@ function hud.Refresh()
 
     local countBadge = string_format("|cffffd100(%d/%d)|r", groupedCount, math_max(1, activeCount))
     if isCompact then
-        hudFrame.header.text:SetText("|cff" .. hdrHex .. "sync|r " .. countBadge .. "  " .. table_concat(compactParts, " "))
+        hudFrame.header.text:SetText("|cff" ..
+        hdrHex .. "sync|r " .. countBadge .. "  " .. table_concat(compactParts, " "))
         if hudFrame.header.divider then hudFrame.header.divider:Hide() end
         hudFrame.footer:Hide()
         hudFrame:SetSize(HUD_W, ROW_H + PAD_Y * 2)
@@ -880,10 +883,10 @@ function hud.HandleSyncMessage(sender, msgType, data)
     if msgType ~= "DELTA_HUD_STATS" or type(data) ~= "table" then return end
     local key = multibox.CleanKey(sender or "")
     if key == "" then return end
-    local free  = tonumber(data.f)
-    local slots = tonumber(data.s)
-    local money = tonumber(data.m) or 0
-    local dur   = tonumber(data.d)
+    local free     = tonumber(data.f)
+    local slots    = tonumber(data.s)
+    local money    = tonumber(data.m) or 0
+    local dur      = tonumber(data.d)
     liveStats[key] = {
         free  = free,
         slots = slots,
@@ -957,4 +960,3 @@ end
 if multibox and multibox.RegisterPartySubmodule then
     multibox.RegisterPartySubmodule(hud)
 end
-

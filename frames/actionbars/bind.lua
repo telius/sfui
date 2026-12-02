@@ -93,9 +93,7 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 local overlay, tip, dialog
 
-local function get_font_file()
-    return sfui.common.get_font_file()
-end
+local get_font_file = sfui.common.get_font_file
 
 function bind:UpdateTooltip()
     if not tip then return end
@@ -125,7 +123,8 @@ function bind:UpdateTooltip()
     local w3 = (tip.bindings:GetStringWidth() or 0)
     local w4 = (tip.hint:GetStringWidth() or 0)
     local maxW = math_max(w1, w2, w3, w4, 160) + 16
-    local totalH = 8 + (tip.title:GetStringHeight() or 12) + 2 + (tip.cmd:GetStringHeight() or 10) + 4 + (tip.bindings:GetStringHeight() or 11) + 4 + (tip.hint:GetStringHeight() or 9) + 8
+    local totalH = 8 + (tip.title:GetStringHeight() or 12) + 2 + (tip.cmd:GetStringHeight() or 10) + 4 +
+    (tip.bindings:GetStringHeight() or 11) + 4 + (tip.hint:GetStringHeight() or 9) + 8
 
     tip:SetSize(maxW, totalH)
     tip:ClearAllPoints()
@@ -328,9 +327,11 @@ local function ensure_bind_frames()
     descText:SetPoint("RIGHT", dialog, "RIGHT", -14, 0)
     descText:SetJustifyH("LEFT")
     descText:SetTextColor(0.75, 0.75, 0.75, 1.0)
-    descText:SetText("hover over any action button and press a key to bind it.\npress escape to clear bindings for hovered button.")
+    descText:SetText(
+    "hover over any action button and press a key to bind it.\npress escape to clear bindings for hovered button.")
 
-    local CreateCheckbox = (sfui.common and sfui.common.create_checkbox) or (sfui.widgets and sfui.widgets.create_checkbox)
+    local CreateCheckbox = (sfui.common and sfui.common.create_checkbox) or
+    (sfui.widgets and sfui.widgets.create_checkbox)
     local perCharCB = CreateCheckbox(dialog, "character specific keybindings", function()
         return GetCurrentBindingSet() == BINDING_SET_CHARACTER
     end, function(checked)
@@ -340,7 +341,8 @@ local function ensure_bind_frames()
             sfui.actionbars.UpdateAllBindings()
         end
         if sfui.common and sfui.common.print then
-            sfui.common.print(checked and "switched to character-specific keybindings." or "switched to account-wide keybindings.")
+            sfui.common.print(checked and "switched to character-specific keybindings." or
+            "switched to account-wide keybindings.")
         end
     end, "when enabled, keybinding changes are saved only for this character.")
     perCharCB:SetPoint("TOPLEFT", descText, "BOTTOMLEFT", 0, -10)
@@ -497,6 +499,7 @@ end
 function sfui.actionbars.IsBindModeActive()
     return bind.isActive == true
 end
+
 bind.IsActive = sfui.actionbars.IsBindModeActive
 
 -- ─────────────────────────────────────────────────────────────────────────────

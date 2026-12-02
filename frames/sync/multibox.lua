@@ -1,11 +1,11 @@
-local addonName, addon = ...
+local addonName, addon      = ...
 ---@diagnostic disable: undefined-global, undefined-field
-sfui = sfui or {}
-sfui.sync = sfui.sync or {}
-sfui.sync.multibox = sfui.sync.multibox or {}
+sfui                        = sfui or {}
+sfui.sync                   = sfui.sync or {}
+sfui.sync.multibox          = sfui.sync.multibox or {}
 
-local sync     = sfui.sync
-local multibox = sfui.sync.multibox
+local sync                  = sfui.sync
+local multibox              = sfui.sync.multibox
 
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui/frames/sync/multibox.lua
@@ -17,45 +17,45 @@ local multibox = sfui.sync.multibox
 --  with at least one synced character (`multibox.IsActiveSyncParty()`).
 -- ══════════════════════════════════════════════════════════════════════════════
 
-local type = _G.type
-local next = _G.next
-local pairs = _G.pairs
-local ipairs = _G.ipairs
-local tonumber = _G.tonumber
-local tostring = _G.tostring
-local string_lower = string.lower
-local string_match = string.match
-local string_format = string.format
-local table_insert = table.insert
-local table_sort = table.sort
-local table_concat = table.concat
-local wipe = _G.wipe
-local GetTime = _G.GetTime
-local UnitGUID = _G.UnitGUID
-local UnitExists = _G.UnitExists
-local UnitIsUnit = _G.UnitIsUnit
-local UnitIsConnected = _G.UnitIsConnected
-local UnitIsVisible = _G.UnitIsVisible
-local UnitIsDead = _G.UnitIsDead
-local UnitIsDeadOrGhost = _G.UnitIsDeadOrGhost
-local UnitOnTaxi = _G.UnitOnTaxi
-local UnitCastingInfo = _G.UnitCastingInfo
-local UnitChannelInfo = _G.UnitChannelInfo
-local UnitIsGroupLeader = _G.UnitIsGroupLeader
+local type                  = _G.type
+local next                  = _G.next
+local pairs                 = _G.pairs
+local ipairs                = _G.ipairs
+local tonumber              = _G.tonumber
+local tostring              = _G.tostring
+local string_lower          = string.lower
+local string_match          = string.match
+local string_format         = string.format
+local table_insert          = table.insert
+local table_sort            = table.sort
+local table_concat          = table.concat
+local wipe                  = _G.wipe
+local GetTime               = _G.GetTime
+local UnitGUID              = _G.UnitGUID
+local UnitExists            = _G.UnitExists
+local UnitIsUnit            = _G.UnitIsUnit
+local UnitIsConnected       = _G.UnitIsConnected
+local UnitIsVisible         = _G.UnitIsVisible
+local UnitIsDead            = _G.UnitIsDead
+local UnitIsDeadOrGhost     = _G.UnitIsDeadOrGhost
+local UnitOnTaxi            = _G.UnitOnTaxi
+local UnitCastingInfo       = _G.UnitCastingInfo
+local UnitChannelInfo       = _G.UnitChannelInfo
+local UnitIsGroupLeader     = _G.UnitIsGroupLeader
 local CheckInteractDistance = _G.CheckInteractDistance
-local IsInGroup = _G.IsInGroup
-local IsInRaid = _G.IsInRaid
-local GetNumGroupMembers = _G.GetNumGroupMembers
-local InCombatLockdown = _G.InCombatLockdown
-local IsShiftKeyDown = _G.IsShiftKeyDown
-local FollowUnit = _G.FollowUnit
-local C_Timer = _G.C_Timer
-local C_Secrets = _G.C_Secrets
-local issecretvalue = sfui.common.issecretvalue
-local GetSubZoneText = _G.GetSubZoneText
-local GetZoneText = _G.GetZoneText
+local IsInGroup             = _G.IsInGroup
+local IsInRaid              = _G.IsInRaid
+local GetNumGroupMembers    = _G.GetNumGroupMembers
+local InCombatLockdown      = _G.InCombatLockdown
+local IsShiftKeyDown        = _G.IsShiftKeyDown
+local FollowUnit            = _G.FollowUnit
+local C_Timer               = _G.C_Timer
+local C_Secrets             = _G.C_Secrets
+local issecretvalue         = sfui.common.issecretvalue
+local GetSubZoneText        = _G.GetSubZoneText
+local GetZoneText           = _G.GetZoneText
 
-local is_secret = sfui.safety.issecretvalue
+local is_secret             = sfui.safety.issecretvalue
 
 local function is_unit_identity_secret(u)
     if not u then return false end
@@ -115,10 +115,10 @@ local function same_char(a, b)
     return false
 end
 
-multibox.FullName    = full_name
-multibox.CommandName = cmd_name
-multibox.CleanKey    = clean_key
-multibox.SameChar    = same_char
+multibox.FullName       = full_name
+multibox.CommandName    = cmd_name
+multibox.CleanKey       = clean_key
+multibox.SameChar       = same_char
 
 -- ── Synced Peer, Party Unit, Away Mode & Explicit Lead Discovery ──────────────
 local explicitLead      = nil
@@ -149,7 +149,8 @@ local function ensure_peer_cache()
         for guid, alt in pairs(SfuiDB.alts) do
             local sameRuleset = not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
             if type(alt) == "table" and sameRuleset then
-                local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt.name or ""
+                local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt
+                .name or ""
                 local c = clean_key(disp)
                 local cFirst = clean_key(alt.name or "")
                 if c ~= "" then
@@ -499,14 +500,14 @@ function sync.MakeMeLead()
     if not me or me == "" then return end
     sync.SetLead(me, true)
     if sfui.common and sfui.common.print then
-        sfui.common.print("sync: |cff00ffff" .. string_lower(me) .. "|r is now the multibox lead (all followers retargeted).")
+        sfui.common.print("sync: |cff00ffff" ..
+        string_lower(me) .. "|r is now the multibox lead (all followers retargeted).")
     end
 end
 
 -- ── 1. Follow Range Alerts & Suppression (`Mama/Alerts.lua:45-149`) ───────────
 local isCurrentlyFollowing = false
 local lastFollowedName     = nil
-local followStartTimer     = nil
 local followBrokenActive   = false
 local lastFollowLostSent   = 0
 local lastCombatEndTime    = 0
@@ -572,10 +573,7 @@ local function send_follow_lost_alert(reason, targetName)
 end
 
 local function cancel_follow_timers()
-    if followStartTimer and followStartTimer.Cancel then
-        followStartTimer:Cancel()
-    end
-    followStartTimer = nil
+    sfui.common.cancel_debounce("multibox_follow_start")
     if followBrokenActive then
         if sfui.events and sfui.events.UnregisterUpdate then
             sfui.events.UnregisterUpdate("SfuiMultiboxFollowBroken")
@@ -593,26 +591,20 @@ local function ensure_follow_hook()
             if not unitOrName or unitOrName == "player" or same_char(tostring(unitOrName), full_name("player")) then
                 return
             end
-            if followStartTimer and followStartTimer.Cancel then
-                followStartTimer:Cancel()
-            end
-            if C_Timer and C_Timer.NewTimer then
-                followStartTimer = C_Timer.NewTimer(1.0, function()
-                    followStartTimer = nil
-                    if isCurrentlyFollowing then return end
-                    local s = sync.GetSettings and sync.GetSettings()
-                    if not s or not s.enabled or s.mbAutoFollow == false then return end
-                    if not multibox.IsActiveSyncParty() then return end
-                    local u, uName = multibox.GetSyncedLeaderUnit()
-                    if should_suppress_follow_alert(u, uName) then return end
-                    if u and ((CheckInteractDistance and not CheckInteractDistance(u, 4)) or (UnitIsVisible and not UnitIsVisible(u))) then
-                        if _G.UIErrorsFrame and _G.UIErrorsFrame.AddMessage then
-                            _G.UIErrorsFrame:AddMessage("|cffff4444! out of follow range!|r", 1.0, 0.25, 0.25, 1.0)
-                        end
-                        send_follow_lost_alert("cant_follow", uName)
+            sfui.common.debounce("multibox_follow_start", 1.0, function()
+                if isCurrentlyFollowing then return end
+                local s = sync.GetSettings and sync.GetSettings()
+                if not s or not s.enabled or s.mbAutoFollow == false then return end
+                if not multibox.IsActiveSyncParty() then return end
+                local u, uName = multibox.GetSyncedLeaderUnit()
+                if should_suppress_follow_alert(u, uName) then return end
+                if u and ((CheckInteractDistance and not CheckInteractDistance(u, 4)) or (UnitIsVisible and not UnitIsVisible(u))) then
+                    if _G.UIErrorsFrame and _G.UIErrorsFrame.AddMessage then
+                        _G.UIErrorsFrame:AddMessage("|cffff4444! out of follow range!|r", 1.0, 0.25, 0.25, 1.0)
                     end
-                end)
-            end
+                    send_follow_lost_alert("cant_follow", uName)
+                end
+            end)
         end)
     end
 end
@@ -768,7 +760,8 @@ local function on_party_invite_request(_, inviterName, _isTank, _isHealer, _isDa
     end
     if sfui.common and sfui.common.print then
         local suffix = crossShard and " (cross-shard)" or ""
-        sfui.common.print("sync: auto-accepted party invite from |cff00ffff" .. clean_key(inviterName) .. "|r" .. suffix .. ".")
+        sfui.common.print("sync: auto-accepted party invite from |cff00ffff" ..
+        clean_key(inviterName) .. "|r" .. suffix .. ".")
     end
 end
 

@@ -24,37 +24,37 @@ if playerClass ~= "HUNTER" and playerClass ~= "WARLOCK" then
     return
 end
 
-local cfg = sfui.config
-local common = sfui.common
+local cfg                   = sfui.config
+local common                = sfui.common
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  upvalues & localization
 -- ─────────────────────────────────────────────────────────────────────────────
-local _G                        = _G
-local CreateFrame               = _G.CreateFrame
-local UIParent                  = _G.UIParent
-local GameTooltip               = sfui.common.get_tooltip()
-local InCombatLockdown          = _G.InCombatLockdown
-local RegisterStateDriver       = _G.RegisterStateDriver
-local UnregisterStateDriver     = _G.UnregisterStateDriver
-local UnitExists                = _G.UnitExists
-local UnitHealth                = _G.UnitHealth
-local UnitHealthMax             = _G.UnitHealthMax
-local UnitIsDead                = _G.UnitIsDead
-local UnitIsGhost               = _G.UnitIsGhost
-local UnitPower                 = _G.UnitPower
-local UnitPowerMax              = _G.UnitPowerMax
-local UnitPowerType             = _G.UnitPowerType
-local UnitName                  = _G.UnitName
-local UnitLevel                 = _G.UnitLevel
-local UnitGetIncomingHeals      = _G.UnitGetIncomingHeals
-local UnitGetTotalAbsorbs       = _G.UnitGetTotalAbsorbs
-local PowerBarColor             = _G.PowerBarColor
-local GetPetHappiness           = _G.GetPetHappiness or (_G.C_PetInfo and _G.C_PetInfo.GetPetHappiness)
-local math_floor                = math.floor
-local string_format             = string.format
+local _G                    = _G
+local CreateFrame           = _G.CreateFrame
+local UIParent              = _G.UIParent
+local GameTooltip           = sfui.common.get_tooltip()
+local InCombatLockdown      = _G.InCombatLockdown
+local RegisterStateDriver   = _G.RegisterStateDriver
+local UnregisterStateDriver = _G.UnregisterStateDriver
+local UnitExists            = _G.UnitExists
+local UnitHealth            = _G.UnitHealth
+local UnitHealthMax         = _G.UnitHealthMax
+local UnitIsDead            = _G.UnitIsDead
+local UnitIsGhost           = _G.UnitIsGhost
+local UnitPower             = _G.UnitPower
+local UnitPowerMax          = _G.UnitPowerMax
+local UnitPowerType         = _G.UnitPowerType
+local UnitName              = _G.UnitName
+local UnitLevel             = _G.UnitLevel
+local UnitGetIncomingHeals  = _G.UnitGetIncomingHeals
+local UnitGetTotalAbsorbs   = _G.UnitGetTotalAbsorbs
+local PowerBarColor         = _G.PowerBarColor
+local GetPetHappiness       = _G.GetPetHappiness or (_G.C_PetInfo and _G.C_PetInfo.GetPetHappiness)
+local math_floor            = math.floor
+local string_format         = string.format
 
-local issecretvalue = sfui.common.issecretvalue
+local issecretvalue         = sfui.common.issecretvalue
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  frame elements
@@ -80,9 +80,7 @@ local function get_bar_texture()
     return tex
 end
 
-local function get_font_path()
-    return sfui.common.get_font_file()
-end
+local get_font_path = sfui.common.get_font_file
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  data & state updates
@@ -174,7 +172,7 @@ local function update_power()
         powerBar:SetStatusBarColor(color.r, color.g, color.b)
     elseif powerType == 2 then -- focus
         powerBar:SetStatusBarColor(1.0, 0.5, 0.25)
-    else -- mana
+    else                       -- mana
         powerBar:SetStatusBarColor(0.3, 0.5, 0.85)
     end
 
@@ -243,7 +241,9 @@ local function get_visibility_driver()
 
     local oocRule = (healthShown or alwaysShow) and "show" or "hide"
 
-    return string_format("[@pet,noexists] hide; [canexitvehicle] hide; [vehicleui] hide; [possessbar] hide; [overridebar] hide; [combat] show; %s %s", targetRule, oocRule)
+    return string_format(
+    "[@pet,noexists] hide; [canexitvehicle] hide; [vehicleui] hide; [possessbar] hide; [overridebar] hide; [combat] show; %s %s",
+        targetRule, oocRule)
 end
 
 local lastVisibilityDriver
@@ -290,9 +290,9 @@ local function update_position()
     if not container then return end
     if InCombatLockdown and InCombatLockdown() then return end
 
-    local pcfg = (sfui.config and sfui.config.petBar) or {}
-    local hcfg = (sfui.config and sfui.config.healthBar) or {}
-    local pwrcfg = (sfui.config and sfui.config.powerBar) or {}
+    local pcfg    = (sfui.config and sfui.config.petBar) or {}
+    local hcfg    = (sfui.config and sfui.config.healthBar) or {}
+    local pwrcfg  = (sfui.config and sfui.config.powerBar) or {}
 
     local barW    = (SfuiDB and SfuiDB.petBar_width) or pcfg.width or 110
     local barH    = (SfuiDB and SfuiDB.petBar_height) or pcfg.height or hcfg.height or 20
@@ -300,8 +300,8 @@ local function update_position()
     local pad     = (pcfg.backdrop and pcfg.backdrop.padding) or (hcfg.backdrop and hcfg.backdrop.padding) or 2
     local spacing = (sfui.config and sfui.config.barLayout and sfui.config.barLayout.spacing) or 2
 
-    local totalW = barW + pad * 2
-    local totalH = barH + pad * 2 + spacing + pwrH + pad * 2
+    local totalW  = barW + pad * 2
+    local totalH  = barH + pad * 2 + spacing + pwrH + pad * 2
 
     container:SetSize(totalW, totalH)
     if healthBackdrop then healthBackdrop:SetSize(barW + pad * 2, barH + pad * 2) end
@@ -344,22 +344,23 @@ end
 local function init_pet_frame()
     if container then return end
 
-    local pcfg = (sfui.config and sfui.config.petBar) or {}
-    local hcfg = (sfui.config and sfui.config.healthBar) or {}
-    local pwrcfg = (sfui.config and sfui.config.powerBar) or {}
+    local pcfg    = (sfui.config and sfui.config.petBar) or {}
+    local hcfg    = (sfui.config and sfui.config.healthBar) or {}
+    local pwrcfg  = (sfui.config and sfui.config.powerBar) or {}
 
     local barW    = (SfuiDB and SfuiDB.petBar_width) or pcfg.width or 110
     local barH    = (SfuiDB and SfuiDB.petBar_height) or pcfg.height or hcfg.height or 20
     local pwrH    = (SfuiDB and SfuiDB.petBar_powerHeight) or pcfg.powerHeight or pwrcfg.height or 10
     local pad     = (pcfg.backdrop and pcfg.backdrop.padding) or (hcfg.backdrop and hcfg.backdrop.padding) or 2
     local spacing = (sfui.config and sfui.config.barLayout and sfui.config.barLayout.spacing) or 2
-    local bgCol   = (pcfg.backdrop and pcfg.backdrop.color) or (hcfg.backdrop and hcfg.backdrop.color) or { 0, 0, 0, 0.5 }
+    local bgCol   = (pcfg.backdrop and pcfg.backdrop.color) or (hcfg.backdrop and hcfg.backdrop.color) or
+    { 0, 0, 0, 0.5 }
 
-    local totalW = barW + pad * 2
-    local totalH = barH + pad * 2 + spacing + pwrH + pad * 2
+    local totalW  = barW + pad * 2
+    local totalH  = barH + pad * 2 + spacing + pwrH + pad * 2
 
     -- secure action button container
-    container = CreateFrame("Button", "SfuiPetFrame", UIParent, "SecureActionButtonTemplate")
+    container     = CreateFrame("Button", "SfuiPetFrame", UIParent, "SecureActionButtonTemplate")
     container:SetSize(totalW, totalH)
     container:SetFrameStrata("MEDIUM")
     container:SetClampedToScreen(true)
@@ -382,10 +383,10 @@ local function init_pet_frame()
         local numBags = _G.NUM_BAG_SLOTS or 4
         for bag = 0, numBags do
             local numSlots = (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag))
-                             or (_G.GetContainerNumSlots and _G.GetContainerNumSlots(bag)) or 0
+                or (_G.GetContainerNumSlots and _G.GetContainerNumSlots(bag)) or 0
             for slot = 1, numSlots do
                 local itemID = (C_Container and C_Container.GetContainerItemID and C_Container.GetContainerItemID(bag, slot))
-                               or (_G.GetContainerItemID and _G.GetContainerItemID(bag, slot))
+                    or (_G.GetContainerItemID and _G.GetContainerItemID(bag, slot))
                 if itemID and C_PetInfo.CanPetEatItem(itemID) then
                     return bag, slot, itemID
                 end
@@ -457,7 +458,8 @@ local function init_pet_frame()
             if happ then
                 local happText = (happ == 3 and "happy") or (happ == 2 and "content") or "unhappy"
                 local happColor = (happ == 3 and "|cff33ff33") or (happ == 2 and "|cffffff33") or "|cffff3333"
-                GameTooltip:AddLine(string_format("happiness: %s%s|r (%d%% damage)", happColor, happText, dmgPct or 100), 1, 1, 1)
+                GameTooltip:AddLine(string_format("happiness: %s%s|r (%d%% damage)", happColor, happText, dmgPct or 100),
+                    1, 1, 1)
             end
 
             local C_PetInfo = _G.C_PetInfo
@@ -488,16 +490,20 @@ local function init_pet_frame()
             local petDodge = stats.GetPetDodge and stats.GetPetDodge() or 0
             if (petMeleeCrit and petMeleeCrit > 0) or (petSpellCrit and petSpellCrit > 0) then
                 if petSpellCrit and petSpellCrit > 0 and math.abs(petSpellCrit - petMeleeCrit) >= 0.05 then
-                    GameTooltip:AddDoubleLine("crit (melee / spell):", string_format("%.1f%% / %.1f%%", petMeleeCrit, petSpellCrit), 0.8, 0.8, 0.8, 1, 1, 1)
+                    GameTooltip:AddDoubleLine("crit (melee / spell):",
+                        string_format("%.1f%% / %.1f%%", petMeleeCrit, petSpellCrit), 0.8, 0.8, 0.8, 1, 1, 1)
                 else
-                    GameTooltip:AddDoubleLine("crit:", string_format("%.1f%%", math.max(petMeleeCrit or 0, petSpellCrit or 0)), 0.8, 0.8, 0.8, 1, 1, 1)
+                    GameTooltip:AddDoubleLine("crit:",
+                        string_format("%.1f%%", math.max(petMeleeCrit or 0, petSpellCrit or 0)), 0.8, 0.8, 0.8, 1, 1, 1)
                 end
             end
             if (petMeleeHit and petMeleeHit > 0) or (petSpellHit and petSpellHit > 0) then
                 if petSpellHit and math.abs(petSpellHit - petMeleeHit) >= 0.05 then
-                    GameTooltip:AddDoubleLine("hit (melee / spell):", string_format("%.1f%% / %.1f%%", petMeleeHit, petSpellHit), 0.8, 0.8, 0.8, 1, 1, 1)
+                    GameTooltip:AddDoubleLine("hit (melee / spell):",
+                        string_format("%.1f%% / %.1f%%", petMeleeHit, petSpellHit), 0.8, 0.8, 0.8, 1, 1, 1)
                 else
-                    GameTooltip:AddDoubleLine("hit:", string_format("%.1f%%", math.max(petMeleeHit or 0, petSpellHit or 0)), 0.8, 0.8, 0.8, 1, 1, 1)
+                    GameTooltip:AddDoubleLine("hit:",
+                        string_format("%.1f%%", math.max(petMeleeHit or 0, petSpellHit or 0)), 0.8, 0.8, 0.8, 1, 1, 1)
                 end
             end
             if petDodge and petDodge > 0 then
@@ -653,7 +659,8 @@ local function init_pet_frame()
                     return cp.point, UIParent, cp.relPoint or cp.point, cp.x, cp.y
                 end
                 if container and container:GetLeft() and container:GetBottom() and sfui.movers.CalculateRelativeCoordinates then
-                    local pt, rPt, x, y = sfui.movers.CalculateRelativeCoordinates(container:GetLeft(), container:GetBottom(), container:GetWidth(), container:GetHeight(), "BOTTOM")
+                    local pt, rPt, x, y = sfui.movers.CalculateRelativeCoordinates(container:GetLeft(),
+                        container:GetBottom(), container:GetWidth(), container:GetHeight(), "BOTTOM")
                     return pt, UIParent, rPt, x, y
                 end
                 return "BOTTOM", UIParent, "BOTTOM", 170, 160
@@ -768,15 +775,17 @@ sfui.pet.UpdatePosition   = update_position
 sfui.pet.UpdateVisibility = update_visibility
 sfui.pet.SetBarTexture    = set_bar_texture
 
-local _petDebug = {}
+local _petDebug           = {}
 function sfui.pet_debug_info()
     _petDebug.supportedClass = true
     _petDebug.created        = container ~= nil
     _petDebug.shown          = (container and container:IsShown()) and true or false
     _petDebug.hasPet         = (UnitExists and UnitExists("pet")) and true or false
-    _petDebug.isDead         = (UnitExists and UnitExists("pet") and ((UnitIsDead and UnitIsDead("pet")) or (UnitIsGhost and UnitIsGhost("pet")))) and true or false
+    _petDebug.isDead         = (UnitExists and UnitExists("pet") and ((UnitIsDead and UnitIsDead("pet")) or (UnitIsGhost and UnitIsGhost("pet")))) and
+    true or false
     return _petDebug
 end
+
 sfui.pet.GetDebugInfo = sfui.pet_debug_info
 
 if sfui.RegisterModule then

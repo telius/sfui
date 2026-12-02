@@ -10,33 +10,33 @@ sfui.crafting = sfui.crafting or {}
 
 if sfui.isRetail then return end
 
-local _G            = _G
-local pairs         = _G.pairs
-local ipairs        = _G.ipairs
-local type          = _G.type
-local tonumber      = _G.tonumber
-local tostring      = _G.tostring
-local select        = _G.select
-local wipe          = _G.wipe
-local table_sort    = table.sort
-local math_max      = math.max
-local string_format = string.format
+local _G             = _G
+local pairs          = _G.pairs
+local ipairs         = _G.ipairs
+local type           = _G.type
+local tonumber       = _G.tonumber
+local tostring       = _G.tostring
+local select         = _G.select
+local wipe           = sfui.safety.wipe
+local table_sort     = table.sort
+local math_max       = math.max
+local string_format  = string.format
 
-local common        = sfui.common or {}
-local issecretvalue = common.issecretvalue or function() return false end
+local common         = sfui.common or {}
+local issecretvalue  = sfui.safety.issecretvalue
 
-local C             = sfui.crafting
-local P             = C.prices
-local E             = {}
-C.engine            = E
+local C              = sfui.crafting
+local P              = C.prices
+local E              = {}
+C.engine             = E
 
-local MAX_DEPTH     = 3
+local MAX_DEPTH      = 3
 
-local ecoCache      = {} -- [recipeID] = eco (computed at depth 0)
-local subEcoCache   = {} -- [depth][recipeID] = eco (for depth > 0 sub-crafts)
-local computing     = {} -- [recipeID] = true cycle guard
-local craftIndex    = nil -- [outputItemID] = { { recipeID, isMe, crafterName, crafterClass, guid }, ... }
-local rosterCache   = nil -- array of learned roster recipe entries for radar
+local ecoCache       = {} -- [recipeID] = eco (computed at depth 0)
+local subEcoCache    = {} -- [depth][recipeID] = eco (for depth > 0 sub-crafts)
+local computing      = {} -- [recipeID] = true cycle guard
+local craftIndex     = nil -- [outputItemID] = { { recipeID, isMe, crafterName, crafterClass, guid }, ... }
+local rosterCache    = nil -- array of learned roster recipe entries for radar
 local craftsDebounce = false
 
 function E.InvalidateCache()
@@ -122,20 +122,24 @@ function E.GetRecipeLayout(recipeID)
                 end
                 if #items > 0 then
                     slots[#slots + 1] = {
-                        qty   = (type(slot.quantityRequired) == "number" and slot.quantityRequired > 0) and slot.quantityRequired or 1,
+                        qty   = (type(slot.quantityRequired) == "number" and slot.quantityRequired > 0) and
+                        slot.quantityRequired or 1,
                         items = items,
                     }
                 end
             end
         end
 
-        local outID = (type(liveSchematic.outputItemID) == "number" and liveSchematic.outputItemID > 0) and liveSchematic.outputItemID or nil
+        local outID = (type(liveSchematic.outputItemID) == "number" and liveSchematic.outputItemID > 0) and
+        liveSchematic.outputItemID or nil
         if not outID and type(ts.GetRecipeItemLink) == "function" then
             outID = P.ItemIDFromLink(ts.GetRecipeItemLink(recipeID))
         end
 
-        local qMin = (type(liveSchematic.quantityMin) == "number" and liveSchematic.quantityMin > 0) and liveSchematic.quantityMin or 1
-        local qMax = (type(liveSchematic.quantityMax) == "number" and liveSchematic.quantityMax >= qMin) and liveSchematic.quantityMax or qMin
+        local qMin = (type(liveSchematic.quantityMin) == "number" and liveSchematic.quantityMin > 0) and
+        liveSchematic.quantityMin or 1
+        local qMax = (type(liveSchematic.quantityMax) == "number" and liveSchematic.quantityMax >= qMin) and
+        liveSchematic.quantityMax or qMin
         local qty = (qMin + qMax) / 2
 
         if outID or #slots > 0 or hasNoCost then
@@ -176,7 +180,8 @@ function E.GetRecipeLayout(recipeID)
 
     local qty = tonumber(rec.qty or rec.quantity) or 1
     if type(rec.quantityMin) == "number" and rec.quantityMin > 0 then
-        local qMax = (type(rec.quantityMax) == "number" and rec.quantityMax >= rec.quantityMin) and rec.quantityMax or rec.quantityMin
+        local qMax = (type(rec.quantityMax) == "number" and rec.quantityMax >= rec.quantityMin) and rec.quantityMax or
+        rec.quantityMin
         qty = (rec.quantityMin + qMax) / 2
     end
 
@@ -211,12 +216,12 @@ local function BuildAltRoster()
             local same = (guid == myGUID) or (not isSameRuleset) or isSameRuleset(alt, guid)
             if same and type(alt.professions) == "table" and next(alt.professions) ~= nil then
                 holders[#holders + 1] = {
-                    guid      = guid,
-                    alt       = alt,
-                    realm     = alt.realm or myRealm,
-                    name      = (alt.name and alt.name:lower()) or "alt",
-                    class     = alt.class,
-                    isMe      = (guid == myGUID),
+                    guid  = guid,
+                    alt   = alt,
+                    realm = alt.realm or myRealm,
+                    name  = (alt.name and alt.name:lower()) or "alt",
+                    class = alt.class,
+                    isMe  = (guid == myGUID),
                 }
             end
         end
@@ -483,7 +488,8 @@ end
 
 -- ── Recipe Economics Computation ─────────────────────────────────────────────
 
-local function AppendReagentLine(eco, qty, bestID, bestUnit, bestKind, bestSource, bestAge, bestOutlier, bestNote, bestSubRecipe, bestCrafter, bestBuy)
+local function AppendReagentLine(eco, qty, bestID, bestUnit, bestKind, bestSource, bestAge, bestOutlier, bestNote,
+                                 bestSubRecipe, bestCrafter, bestBuy)
     local rEntry = {
         itemID        = bestID,
         qty           = qty,
@@ -532,29 +538,32 @@ end
 
 local function ComputeInternal(recipeID, depth)
     local eco = {
-        recipeID      = recipeID,
-        reagents      = {},
-        cost          = 0,
-        costComplete  = true,
-        missing       = 0,
-        quantity      = 1,
-        craftedCount  = 0,
-        rawMatsAH     = 0,
-        rawMatsValid  = true,
-        isOutlier     = false,
+        recipeID     = recipeID,
+        reagents     = {},
+        cost         = 0,
+        costComplete = true,
+        missing      = 0,
+        quantity     = 1,
+        craftedCount = 0,
+        rawMatsAH    = 0,
+        rawMatsValid = true,
+        isOutlier    = false,
     }
 
     local liveSchematic, hasNoCost, ts = GetLiveSchematic(recipeID)
     local ahCut = C.GetAHCut()
 
     if liveSchematic then
-        local outID = (type(liveSchematic.outputItemID) == "number" and liveSchematic.outputItemID > 0) and liveSchematic.outputItemID or nil
+        local outID = (type(liveSchematic.outputItemID) == "number" and liveSchematic.outputItemID > 0) and
+        liveSchematic.outputItemID or nil
         if not outID and type(ts.GetRecipeItemLink) == "function" then
             outID = P.ItemIDFromLink(ts.GetRecipeItemLink(recipeID))
         end
-        local qMin = (type(liveSchematic.quantityMin) == "number" and liveSchematic.quantityMin > 0) and liveSchematic.quantityMin or 1
-        local qMax = (type(liveSchematic.quantityMax) == "number" and liveSchematic.quantityMax >= qMin) and liveSchematic.quantityMax or qMin
-        local qAvg = (qMin + qMax) / 2
+        local qMin        = (type(liveSchematic.quantityMin) == "number" and liveSchematic.quantityMin > 0) and
+        liveSchematic.quantityMin or 1
+        local qMax        = (type(liveSchematic.quantityMax) == "number" and liveSchematic.quantityMax >= qMin) and
+        liveSchematic.quantityMax or qMin
+        local qAvg        = (qMin + qMax) / 2
         eco.outputItemID  = outID
         eco.quantity      = (qAvg > 0) and qAvg or 1
         eco.noReagentCost = hasNoCost
@@ -563,7 +572,8 @@ local function ComputeInternal(recipeID, depth)
             local basic = C.BasicReagentType()
             for _, slot in ipairs(liveSchematic.reagentSlotSchematics or {}) do
                 if slot.reagentType == basic and slot.required ~= false then
-                    local qty = (type(slot.quantityRequired) == "number" and slot.quantityRequired > 0) and slot.quantityRequired or 1
+                    local qty = (type(slot.quantityRequired) == "number" and slot.quantityRequired > 0) and
+                    slot.quantityRequired or 1
                     local firstID = nil
                     local bestUnit, bestKind, bestSource, bestAge, bestOutlier, bestNote, bestSubRecipe, bestCrafter, bestBuy, bestID
                     for _, reagent in ipairs(slot.reagents or {}) do
@@ -577,7 +587,8 @@ local function ComputeInternal(recipeID, depth)
                         end
                     end
                     if firstID then
-                        AppendReagentLine(eco, qty, bestID or firstID, bestUnit, bestKind, bestSource, bestAge, bestOutlier, bestNote, bestSubRecipe, bestCrafter, bestBuy)
+                        AppendReagentLine(eco, qty, bestID or firstID, bestUnit, bestKind, bestSource, bestAge,
+                            bestOutlier, bestNote, bestSubRecipe, bestCrafter, bestBuy)
                     end
                 end
             end
@@ -596,9 +607,10 @@ local function ComputeInternal(recipeID, depth)
         eco.outputItemID  = (type(rec.output) == "number" and rec.output > 0) and rec.output or nil
         eco.noReagentCost = hasNoCost
 
-        local qAvg = tonumber(rec.qty or rec.quantity) or 1
+        local qAvg        = tonumber(rec.qty or rec.quantity) or 1
         if type(rec.quantityMin) == "number" and rec.quantityMin > 0 then
-            local qMax = (type(rec.quantityMax) == "number" and rec.quantityMax >= rec.quantityMin) and rec.quantityMax or rec.quantityMin
+            local qMax = (type(rec.quantityMax) == "number" and rec.quantityMax >= rec.quantityMin) and rec.quantityMax or
+            rec.quantityMin
             qAvg = (rec.quantityMin + qMax) / 2
         end
         eco.quantity = (qAvg > 0) and qAvg or 1
@@ -623,9 +635,9 @@ local function ComputeInternal(recipeID, depth)
 
     if eco.outputItemID then
         local saleUnit, saleSource, saleAge, saleOutlier, saleNote = P.GetAHPrice(eco.outputItemID)
-        eco.saleUnit = saleUnit
-        eco.source   = saleSource
-        eco.age      = saleAge
+        eco.saleUnit                                               = saleUnit
+        eco.source                                                 = saleSource
+        eco.age                                                    = saleAge
         if saleOutlier then
             eco.isOutlier = true
             eco.outlierNote = saleNote or eco.outlierNote
@@ -786,14 +798,15 @@ local _craftingDebug = {}
 function C.GetDebugInfo()
     local cachedRecipes = 0
     for _ in pairs(ecoCache) do cachedRecipes = cachedRecipes + 1 end
-    local rosterCount = (type(rosterCache) == "table") and #rosterCache or 0
-    _craftingDebug.enabled      = true
-    _craftingDebug.priceSource  = (P and P.GetSourceSummary) and P.GetSourceSummary() or "none"
-    _craftingDebug.hasPrice     = (P and P.HasAnyPriceSource) and P.HasAnyPriceSource() or false
-    _craftingDebug.cachedEco    = cachedRecipes
-    _craftingDebug.rosterCount  = rosterCount
-    _craftingDebug.radarShown   = (C.radar and C.radar.IsShown) and C.radar.IsShown() or false
-    _craftingDebug.radarScan    = (C.radar and C.radar.IsScanning) and C.radar.IsScanning() or false
+    local rosterCount          = (type(rosterCache) == "table") and #rosterCache or 0
+    _craftingDebug.enabled     = true
+    _craftingDebug.priceSource = (P and P.GetSourceSummary) and P.GetSourceSummary() or "none"
+    _craftingDebug.hasPrice    = (P and P.HasAnyPriceSource) and P.HasAnyPriceSource() or false
+    _craftingDebug.cachedEco   = cachedRecipes
+    _craftingDebug.rosterCount = rosterCount
+    _craftingDebug.radarShown  = (C.radar and C.radar.IsShown) and C.radar.IsShown() or false
+    _craftingDebug.radarScan   = (C.radar and C.radar.IsScanning) and C.radar.IsScanning() or false
     return _craftingDebug
 end
+
 sfui.crafting_debug_info = C.GetDebugInfo

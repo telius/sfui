@@ -18,7 +18,7 @@ local activeRows = {}
 local iconButtonPool = {}
 
 local C_Timer = _G.C_Timer
-local GetItemIcon = _G.GetItemIcon or (C_Item and C_Item.GetItemIconByID)
+local GetItemIcon = sfui.items.get_item_icon
 local wipe = _G.wipe
 
 local RefreshSidecar
@@ -364,8 +364,10 @@ RefreshSidecar = function(force)
         wipe(parts)
         if boeCount > 0 then table.insert(parts, string.format("%d boe", boeCount)) end
         if assignedCount > 0 then table.insert(parts, string.format("%d assigned", assignedCount)) end
-        if lockboxCount > 0 then table.insert(parts, string.format("%d %s", lockboxCount, lockboxCount == 1 and "lockbox" or "lockboxes")) end
-        if crateCount > 0 then table.insert(parts, string.format("%d %s", crateCount, crateCount == 1 and "crate" or "crates")) end
+        if lockboxCount > 0 then table.insert(parts,
+                string.format("%d %s", lockboxCount, lockboxCount == 1 and "lockbox" or "lockboxes")) end
+        if crateCount > 0 then table.insert(parts,
+                string.format("%d %s", crateCount, crateCount == 1 and "crate" or "crates")) end
         if writCount > 0 then table.insert(parts, string.format("%d %s", writCount, writCount == 1 and "writ" or "writs")) end
         if catCount > 0 then table.insert(parts, string.format("%d reagents", catCount)) end
         local detail = #parts > 0 and table.concat(parts, ", ") or "queued"
@@ -528,8 +530,8 @@ function mail.CreateMailboxSidecar()
     f.presetBar = presetBar
 
     local PRESET_DEFS = {
-        { key = "pinnedMats", label = "pinned mats", tip = "route unbound reagents needed by an alt's pinned recipes" },
-        { key = "altRecipes", label = "alt recipes", tip = "route unbound recipes unlearned by an eligible alt" },
+        { key = "pinnedMats", label = "pinned mats",  tip = "route unbound reagents needed by an alt's pinned recipes" },
+        { key = "altRecipes", label = "alt recipes",  tip = "route unbound recipes unlearned by an eligible alt" },
         { key = "clothBoes",  label = "cloth & boes", tip = "auto-route cloth to tailor alt & boes to enchanter alt" },
     }
     f.presetBtns = {}
@@ -736,6 +738,7 @@ function mail.ToggleMailboxSidecar()
         ShowSidecarAtMailbox()
     end
 end
+
 sfui.alts.ToggleMailSidecar = mail.ToggleMailboxSidecar
 
 --- Setup toggle button on Blizzard MailFrame header
@@ -897,4 +900,3 @@ if sfui.events and sfui.events.RegisterEvent then
         sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", on_bags_changed)
     end
 end
-

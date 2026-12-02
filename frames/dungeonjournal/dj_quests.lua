@@ -399,6 +399,9 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         elseif quest.level then
             tagsLine1[#tagsLine1 + 1] = "level " .. quest.level
         end
+        if quest.xp and quest.xp > 0 then
+            tagsLine1[#tagsLine1 + 1] = "|cffffd166~" .. tostring(quest.xp) .. " xp|r"
+        end
 
         local tagsLine2 = {}
         if isDone then
@@ -609,6 +612,15 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
                 for _, sp in ipairs(spots) do
                     if sp.targetName and turninLower:find(sp.targetName:lower(), 1, true) then
                         return sp
+                    end
+                    if sp.label then
+                        local npcPrefix = sp.label:lower():match("^([^—]+)")
+                        if npcPrefix then
+                            npcPrefix = npcPrefix:gsub("%s+$", "")
+                            if npcPrefix ~= "" and turninLower:find(npcPrefix, 1, true) then
+                                return sp
+                            end
+                        end
                     end
                 end
             end
@@ -857,7 +869,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     end
 
     local hasPrereq = quest.hasPrereq or quest.prereq or (quest.prerequisites and #quest.prerequisites > 0)
-    local prereqDesc = quest.prereqText or quest.note
+    local prereqDesc = quest.prereqText
     if (steps and #steps > 0) or hasPrereq or prereqDesc then
         info.cLabel:Show()
         info.cText:Show()
@@ -926,6 +938,113 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     else
         info.cLabel:Hide()
         info.cText:Hide()
+    end
+
+    -- 4a2. Walkthrough Note Callout
+    if quest.note and quest.note ~= "" then
+        if not info.noteLabel then
+            info.noteLabel = info:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            info.noteLabel:SetJustifyH("LEFT")
+            info.noteText = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            info.noteText:SetJustifyH("LEFT")
+            info.noteText:SetWordWrap(true)
+            if info.noteText.SetSpacing then info.noteText:SetSpacing(3) end
+            info.noteText:SetTextColor(0.88, 0.88, 0.94, 1)
+        end
+        info.noteLabel:SetText("walkthrough note:")
+        info.noteLabel:SetTextColor(accent[1], accent[2], accent[3], 1)
+        info.noteLabel:ClearAllPoints()
+        info.noteLabel:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+        info.noteLabel:Show()
+        currY = currY + math_max(14, math_ceil(info.noteLabel:GetStringHeight() or 14)) + 3
+
+        info.noteText:SetText(quest.note:lower())
+        info.noteText:ClearAllPoints()
+        info.noteText:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+        info.noteText:SetPoint("TOPRIGHT", info, "TOPRIGHT", 0, -currY)
+        info.noteText:Show()
+        currY = currY + math_max(14, math_ceil(info.noteText:GetStringHeight() or 14)) + 10
+    else
+        if info.noteLabel then info.noteLabel:Hide() end
+        if info.noteText then info.noteText:Hide() end
+    end
+
+    -- 4a3. Breadcrumb Quests
+    local firstBcWithCoords = nil
+    if type(quest.breadcrumbs) == "table" and #quest.breadcrumbs > 0 then
+        if not info.bcLabel then
+            info.bcLabel = info:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            info.bcLabel:SetJustifyH("LEFT")
+            info.bcText = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            info.bcText:SetJustifyH("LEFT")
+            info.bcText:SetWordWrap(true)
+            if info.bcText.SetSpacing then info.bcText:SetSpacing(3) end
+        end
+        local bcLines = {}
+        local db = sfui.dj_camelot
+        for _, bc in ipairs(quest.breadcrumbs) do
+            local bcID = bc[1]
+            local bcName = (bc[2] and bc[2]:lower()) or ("quest #" .. tostring(bcID))
+            local bcDone = bcID and IsQuestCompleted(bcID)
+            local bcInLog = (not bcDone) and bcID and IsQuestInLog(bcID)
+            local tick = bcDone and "|cff00ff00✓|r" or (bcInLog and "|cff00e5ff•|r" or "|cff888888•|r")
+            bcLines[#bcLines + 1] = string_format("  %s %s", tick, bcName)
+            if not firstBcWithCoords and not bcDone and bcID and db and db.GetQuestCoords and db.GetQuestCoords(bcID) then
+                firstBcWithCoords = { id = bcID, name = bcName, coords = db.GetQuestCoords(bcID) }
+            end
+        end
+        info.bcLabel:SetText("breadcrumb quests:")
+        info.bcLabel:SetTextColor(accent[1], accent[2], accent[3], 1)
+        info.bcLabel:ClearAllPoints()
+        info.bcLabel:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+        info.bcLabel:Show()
+        currY = currY + math_max(14, math_ceil(info.bcLabel:GetStringHeight() or 14)) + 3
+
+        info.bcText:SetText(table_concat(bcLines, "\n"))
+        info.bcText:ClearAllPoints()
+        info.bcText:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+        info.bcText:SetPoint("TOPRIGHT", info, "TOPRIGHT", 0, -currY)
+        info.bcText:Show()
+        currY = currY + math_max(14, math_ceil(info.bcText:GetStringHeight() or 14)) + 10
+    else
+        if info.bcLabel then info.bcLabel:Hide() end
+        if info.bcText then info.bcText:Hide() end
+    end
+
+    -- 4a4. Inline Minimap Preview (e.g. Uldaman excavation/common hall)
+    if quest.minimapTex and quest.minimapTex ~= "" then
+        if _G.C_AddOns and _G.C_AddOns.LoadAddOn and not sfui.dungeon_maps_pack then
+            pcall(_G.C_AddOns.LoadAddOn, "sfui_dungeon_maps")
+        elseif _G.LoadAddOn and not sfui.dungeon_maps_pack then
+            pcall(_G.LoadAddOn, "sfui_dungeon_maps")
+        end
+        local texEntry = sfui.dungeon_maps_pack and sfui.dungeon_maps_pack.extraTex and sfui.dungeon_maps_pack.extraTex[quest.minimapTex]
+        local texPath = type(texEntry) == "table" and texEntry.tex or texEntry
+        if texPath then
+            if not info.minimapFrame then
+                local mf = CreateFrame("Frame", nil, info, "BackdropTemplate")
+                mf:SetSize(220, 220)
+                common.apply_flat_backdrop(mf, { 0.03, 0.03, 0.04, 0.95 }, { 0.24, 0.24, 0.30, 1 })
+                mf.tex = mf:CreateTexture(nil, "ARTWORK")
+                mf.tex:SetPoint("TOPLEFT", 2, -2)
+                mf.tex:SetPoint("BOTTOMRIGHT", -2, 2)
+                info.minimapFrame = mf
+            end
+            info.minimapFrame.tex:SetTexture(texPath)
+            if type(texEntry) == "table" and texEntry.texRight and texEntry.texBottom then
+                info.minimapFrame.tex:SetTexCoord(0, texEntry.texRight, 0, texEntry.texBottom)
+            else
+                info.minimapFrame.tex:SetTexCoord(0, 1, 0, 1)
+            end
+            info.minimapFrame:ClearAllPoints()
+            info.minimapFrame:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+            info.minimapFrame:Show()
+            currY = currY + 220 + 10
+        elseif info.minimapFrame then
+            info.minimapFrame:Hide()
+        end
+    elseif info.minimapFrame then
+        info.minimapFrame:Hide()
     end
 
     -- 4b. Synced Characters Status (Party & Cross-Account Alts)
@@ -1077,8 +1196,159 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         end
     end
 
-    if prevBtn then
-        currY = currY + 22 + 10
+    local turninSpot = FindTurninSpot(quest)
+    if not info.turninBtn then
+        local tb = CreateFrame("Button", nil, info, "BackdropTemplate")
+        tb:SetSize(96, 22)
+        local tfs = tb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        tb.fs = tfs
+        tfs:SetPoint("CENTER")
+        tfs:SetText("turn-in map")
+        if sfui.theme and sfui.theme.ApplyButtonStyle then
+            sfui.theme.ApplyButtonStyle(tb, false)
+            sfui.theme.RegisterButton(tb, false)
+        else
+            common.apply_flat_backdrop(tb, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
+        end
+        tb:SetScript("OnClick", function(self)
+            local sp = self._spot
+            if sp and sfui.dj_map and sfui.dj_map.OpenWorldMapSpot then
+                sfui.dj_map.OpenWorldMapSpot(sp, sp.label or "turn-in")
+            end
+        end)
+        info.turninBtn = tb
+    end
+    if turninSpot then
+        info.turninBtn._spot = turninSpot
+        info.turninBtn:ClearAllPoints()
+        if prevBtn then
+            info.turninBtn:SetPoint("LEFT", prevBtn, "RIGHT", 6, 0)
+        else
+            info.turninBtn:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+        end
+        info.turninBtn:Show()
+        prevBtn = info.turninBtn
+    else
+        info.turninBtn:Hide()
+    end
+
+    if not info.bcMapBtn then
+        local bmb = CreateFrame("Button", nil, info, "BackdropTemplate")
+        bmb:SetSize(116, 22)
+        local bfs = bmb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        bmb.fs = bfs
+        bfs:SetPoint("CENTER")
+        bfs:SetText("breadcrumb map")
+        if sfui.theme and sfui.theme.ApplyButtonStyle then
+            sfui.theme.ApplyButtonStyle(bmb, false)
+            sfui.theme.RegisterButton(bmb, false)
+        else
+            common.apply_flat_backdrop(bmb, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
+        end
+        bmb:SetScript("OnClick", function(self)
+            local bc = self._bc
+            if bc and bc.coords and sfui.dj_map and sfui.dj_map.OpenWorldMapSpot then
+                sfui.dj_map.OpenWorldMapSpot(bc.coords, bc.name)
+            end
+        end)
+        info.bcMapBtn = bmb
+    end
+    if firstBcWithCoords then
+        info.bcMapBtn._bc = firstBcWithCoords
+        info.bcMapBtn:ClearAllPoints()
+        if prevBtn then
+            info.bcMapBtn:SetPoint("LEFT", prevBtn, "RIGHT", 6, 0)
+        else
+            info.bcMapBtn:SetPoint("TOPLEFT", info, "TOPLEFT", 0, -currY)
+        end
+        info.bcMapBtn:Show()
+        prevBtn = info.bcMapBtn
+    else
+        info.bcMapBtn:Hide()
+    end
+
+    if not info.routeBtn then
+        local rb = CreateFrame("Button", nil, info, "BackdropTemplate")
+        rb:SetSize(82, 22)
+        local rfs = rb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        rb.fs = rfs
+        rfs:SetPoint("CENTER")
+        rfs:SetText("route")
+        if sfui.theme and sfui.theme.ApplyButtonStyle then
+            sfui.theme.ApplyButtonStyle(rb, false)
+            sfui.theme.RegisterButton(rb, false)
+        else
+            common.apply_flat_backdrop(rb, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
+        end
+        rb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("travel route", 1, 0.82, 0)
+            GameTooltip:AddLine("draws a walknet path & waypoint to this quest location.", 0.85, 0.85, 0.90, true)
+            GameTooltip:Show()
+        end)
+        rb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        rb:SetScript("OnClick", function()
+            local q = detailContent.activeQuest
+            if not q then return end
+            local mapID, x, y, _, step = ResolveQuestMapCoords(q)
+            if mapID and x and y and sfui.dj_travel and sfui.dj_travel.RouteTo then
+                local lbl = (step and step.name) or q.name or "quest"
+                sfui.dj_travel.RouteTo(mapID, x, y, lbl)
+            end
+        end)
+        info.routeBtn = rb
+    end
+    local rMapID, rX, rY = ResolveQuestMapCoords(quest)
+    if rMapID and rX and rY and sfui.dj_travel and sfui.dj_travel.RouteTo then
+        info.routeBtn:Show()
+    else
+        info.routeBtn:Hide()
+    end
+
+    if not info.markBtn and sfui.dj_travel and sfui.dj_travel.CreateMarkButton then
+        info.markBtn = sfui.dj_travel.CreateMarkButton(info, 102, 22)
+    end
+    if info.markBtn and sfui.dj_travel and sfui.dj_travel.ConfigureMarkButton then
+        local db = sfui.dj_camelot
+        local qc = db and db.GetQuestCoords and db.GetQuestCoords(quest.id)
+        local targetNpc = (qc and qc.targetName) or (turninSpot and turninSpot.targetName)
+        if targetNpc and targetNpc ~= "" then
+            sfui.dj_travel.ConfigureMarkButton(info.markBtn, targetNpc)
+            info.markBtn:Show()
+        else
+            sfui.dj_travel.ConfigureMarkButton(info.markBtn, nil)
+            info.markBtn:Hide()
+        end
+    end
+
+    -- Wrap action buttons neatly across rows so nothing clips horizontally
+    local maxRowW = math_max(320, (info:GetWidth() or 460))
+    local rowButtons = {
+        info.shareBtn,
+        info.mapBtn,
+        info.routeBtn,
+        info.djMapBtn,
+        info.turninBtn,
+        info.bcMapBtn,
+        info.markBtn,
+    }
+    local rowX, rowY = 0, currY
+    local anyBtnShown = false
+    for _, b in ipairs(rowButtons) do
+        if b and b:IsShown() then
+            local bw = b:GetWidth() or 90
+            if anyBtnShown and (rowX + bw > maxRowW) then
+                rowX = 0
+                rowY = rowY + 26
+            end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", info, "TOPLEFT", rowX, -rowY)
+            rowX = rowX + bw + 6
+            anyBtnShown = true
+        end
+    end
+    if anyBtnShown then
+        currY = rowY + 22 + 10
     end
 
     -- Divider & Item Rewards

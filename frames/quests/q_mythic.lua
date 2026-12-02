@@ -1,63 +1,77 @@
-local addonName, addon                               = ...
-sfui                                                 = sfui or {}
-sfui.mythic                                          = sfui.mythic or {}
+local addonName, addon = ...
+sfui                   = sfui or {}
+sfui.mythic            = sfui.mythic or {}
 
 -- ─── Non-Retail Hibernation Guard ────────────────────────────
 if not (sfui.compat and sfui.compat.has and sfui.compat.has.mythic_plus) then
     function sfui.mythic.IsActive() return false end
+
     function sfui.mythic.IsMythicMode() return false end
+
     function sfui.mythic.IsDungeonMode() return false end
+
     function sfui.mythic.IsEnabled() return false end
+
     function sfui.mythic.SetEnabled() end
+
     function sfui.mythic.SetLocked() end
+
     function sfui.mythic.ResetPosition() end
+
     function sfui.mythic.ShowPreview() end
+
     function sfui.mythic.HidePreview() end
+
     function sfui.mythic_debug_info()
         return {
-            spellPool = 0, currencyPool = 0, deathPool = 0,
-            playerList = 0, badgePool = 0, spellTooltips = 0,
+            spellPool = 0,
+            currencyPool = 0,
+            deathPool = 0,
+            playerList = 0,
+            badgePool = 0,
+            spellTooltips = 0,
         }
     end
+
     return
 end
 
 -- ─── Config ────────────────────────────────────────────────
-local g                                              = sfui.config
-local mcfg                                           = g.mythic or {}
+local g                                                   = sfui.config
+local mcfg                                                = g.mythic or {}
 
 -- ─── Localize C-APIs ──────────────────────────────────────
-local CreateFrame                                    = _G.CreateFrame
-local UIParent                                       = _G.UIParent
-local C_Timer                                        = _G.C_Timer
-local C_ChallengeMode                                = _G.C_ChallengeMode
-local C_Scenario                                     = _G.C_Scenario
-local C_ScenarioInfo                                 = _G.C_ScenarioInfo
-local C_DelvesUI                                     = _G.C_DelvesUI
-local C_UIWidgetManager                              = _G.C_UIWidgetManager
-local C_Spell                                        = _G.C_Spell
-local C_GossipInfo                                   = _G.C_GossipInfo
-local C_Reputation                                   = _G.C_Reputation
-local C_MajorFactions                                = _G.C_MajorFactions
-local BreakUpLargeNumbers                            = _G.BreakUpLargeNumbers or function(n) return tostring(n) end
-local GetWorldElapsedTime                            = _G.GetWorldElapsedTime
-local GameTooltip                                    = sfui.common.get_tooltip()
-local sfui_api                                       = sfui.api
-local common                                         = sfui.common
-local issecretvalue = sfui.common.issecretvalue
+local CreateFrame                                         = _G.CreateFrame
+local UIParent                                            = _G.UIParent
+local C_Timer                                             = _G.C_Timer
+local C_ChallengeMode                                     = _G.C_ChallengeMode
+local C_Scenario                                          = _G.C_Scenario
+local C_ScenarioInfo                                      = _G.C_ScenarioInfo
+local C_DelvesUI                                          = _G.C_DelvesUI
+local C_UIWidgetManager                                   = _G.C_UIWidgetManager
+local C_Spell                                             = _G.C_Spell
+local C_GossipInfo                                        = _G.C_GossipInfo
+local C_Reputation                                        = _G.C_Reputation
+local C_MajorFactions                                     = _G.C_MajorFactions
+local BreakUpLargeNumbers                                 = _G.BreakUpLargeNumbers or function(n) return tostring(n) end
+local GetWorldElapsedTime                                 = _G.GetWorldElapsedTime
+local GameTooltip                                         = sfui.common.get_tooltip()
+local sfui_api                                            = sfui.api
+local common                                              = sfui.common
+local issecretvalue                                       = sfui.common.issecretvalue
 local math_max, math_min, math_floor, math_ceil, math_abs = math.max, math.min, math.floor, math.ceil, math.abs
-local string_format                                  = string.format
-local wipe = wipe
-local ipairs, pairs, type, tonumber, tostring =
+local string_format                                       = string.format
+local wipe                                                = sfui.safety.wipe
+local ipairs, pairs, type, tonumber, tostring             =
     ipairs, pairs, type, tonumber, tostring
 
 -- ─── Layout Constants ─────────────────────────────────────
-local HUD_W                                          = mcfg.width or 280
-local HUD_PAD                                        = 8
-local TICKER_RATE                                    = 0.5 -- 2 Hz relaxed timer ticker
+local HUD_W                                               = mcfg.width or 280
+local HUD_PAD                                             = 8
+local TICKER_RATE                                         = 0.5 -- 2 Hz relaxed timer ticker
 
 -- ─── Color Table (used only in BuildHUDFrame — unpack is fine there) ─
-local COLORS                                         = {
+local COLORS                                              = {
     cyan      = { 0.00, 1.00, 1.00, 1 },
     white     = { 1.00, 1.00, 1.00, 1 },
     dim       = { 0.50, 0.50, 0.50, 1 },
@@ -71,18 +85,19 @@ local COLORS                                         = {
 -- ─── Pre-unpacked Color Scalars ───────────────────────────
 -- Avoids unpack() vararg allocation on every hot-path call.
 -- Named with a CLR_ prefix to distinguish from the COLORS table.
-local CLR_GREEN_R, CLR_GREEN_G, CLR_GREEN_B          = 0.20, 1.00, 0.40
-local CLR_WHITE_R, CLR_WHITE_G, CLR_WHITE_B          = 1.00, 1.00, 1.00
-local CLR_DIM_R, CLR_DIM_G, CLR_DIM_B                = 0.50, 0.50, 0.50
-local CLR_ONTIME_R, CLR_ONTIME_G, CLR_ONTIME_B       = 0.00, 1.00, 1.00
-local CLR_YELLOW_R, CLR_YELLOW_G, CLR_YELLOW_B       = 1.00, 0.82, 0.00
-local CLR_RED_R, CLR_RED_G, CLR_RED_B                = 1.00, 0.25, 0.25
-local CLR_OVTM_R, CLR_OVTM_G, CLR_OVTM_B             = 1.00, 0.20, 0.20
+local CLR_GREEN_R, CLR_GREEN_G, CLR_GREEN_B               = 0.20, 1.00, 0.40
+local CLR_WHITE_R, CLR_WHITE_G, CLR_WHITE_B               = 1.00, 1.00, 1.00
+local CLR_DIM_R, CLR_DIM_G, CLR_DIM_B                     = 0.50, 0.50, 0.50
+local CLR_ONTIME_R, CLR_ONTIME_G, CLR_ONTIME_B            = 0.00, 1.00, 1.00
+local CLR_YELLOW_R, CLR_YELLOW_G, CLR_YELLOW_B            = 1.00, 0.82, 0.00
+local CLR_RED_R, CLR_RED_G, CLR_RED_B                     = 1.00, 0.25, 0.25
+local CLR_OVTM_R, CLR_OVTM_G, CLR_OVTM_B                  = 1.00, 0.20, 0.20
 
 -- ─── Hoisted Constants ────────────────────────────────────
 -- Difficulty abbreviation map — allocated once, reused in InitDungeon.
-local DIFF_ABBR                                      = { Mythic = "M", Heroic = "H", Normal = "N", Timewalking = "TW" }
-local EMPTY_TABLE                                    = {}
+local DIFF_ABBR                                           = { Mythic = "M", Heroic = "H", Normal = "N", Timewalking =
+"TW" }
+local EMPTY_TABLE                                         = {}
 
 -- ─── Helpers ──────────────────────────────────────────────
 local function DeathSortComparator(a, b)
@@ -92,9 +107,7 @@ local function DeathSortComparator(a, b)
     return (a.name or "") < (b.name or "")
 end
 
-local function FormatTime(secs)
-    return common.format_timer_clock(secs)
-end
+local FormatTime = common.format_timer_clock
 
 
 local function MakeText(parent, fontObj, r, g2, b, a, justify)
@@ -128,12 +141,12 @@ end
 
 -- ─── State ────────────────────────────────────────────────
 -- _mode: nil = hidden, "mythic" = M+, "dungeon" = dungeon/delve/scenario
-local _mode           = nil
-local _isPreview      = false
-local _tickerActive   = false
-local _timerID        = nil
-local _timeLimit      = 0
-local _bossSplits     = {}
+local _mode            = nil
+local _isPreview       = false
+local _tickerActive    = false
+local _timerID         = nil
+local _timeLimit       = 0
+local _bossSplits      = {}
 local _forcesSplitTime = nil
 local _currentMapID    = nil
 local _currentLevel    = nil
@@ -568,7 +581,8 @@ local function GetDelveInfo()
                     spObj.text = (s.text and not issecretvalue(s.text)) and s.text or ""
                     spObj.stack = (s.stackDisplay and s.stackDisplay > 0 and s.stackDisplay) or nil
                     spObj.showAsEarned = s.showAsEarned
-                    local sTooltip = (s.tooltip and not issecretvalue(s.tooltip) and s.tooltip ~= "") and s.tooltip or nil
+                    local sTooltip = (s.tooltip and not issecretvalue(s.tooltip) and s.tooltip ~= "") and s.tooltip or
+                    nil
                     local tt = sTooltip or GetSpellTooltipText(s.spellID)
                     spObj.tooltip = (tt and not issecretvalue(tt) and tt ~= "") and tt or nil
                     table.insert(delveInfo.spells, spObj)
@@ -650,7 +664,8 @@ local function GetDelveCompanionInfo()
         local fIDs = C_MajorFactions.GetMajorFactionIDs()
         if fIDs then
             for _, mfID in ipairs(fIDs) do
-                local isJourney = C_MajorFactions.ShouldUseJourneyRewardTrack and C_MajorFactions.ShouldUseJourneyRewardTrack(mfID)
+                local isJourney = C_MajorFactions.ShouldUseJourneyRewardTrack and
+                C_MajorFactions.ShouldUseJourneyRewardTrack(mfID)
                 if isJourney then
                     local data = C_MajorFactions.GetMajorFactionData(mfID)
                     if data and data.playerCompanionID and data.playerCompanionID > 0 then
@@ -690,12 +705,14 @@ local function GetDelveCompanionInfo()
 
     if not companionFactionID and not companionID then return nil end
 
-    local name, currentLevel, maxLevel, currentXP, nextLevelXP, isMaxLevel, description = "companion", 0, 0, 0, 1, false, nil
+    local name, currentLevel, maxLevel, currentXP, nextLevelXP, isMaxLevel, description = "companion", 0, 0, 0, 1, false,
+        nil
 
     -- Check Friendship Reputation
     if companionFactionID and C_GossipInfo and C_GossipInfo.GetFriendshipReputation then
         local repInfo = C_GossipInfo.GetFriendshipReputation(companionFactionID)
-        local rankInfo = C_GossipInfo.GetFriendshipReputationRanks and C_GossipInfo.GetFriendshipReputationRanks(companionFactionID)
+        local rankInfo = C_GossipInfo.GetFriendshipReputationRanks and
+        C_GossipInfo.GetFriendshipReputationRanks(companionFactionID)
         if repInfo and repInfo.friendshipFactionID and repInfo.friendshipFactionID > 0 then
             currentLevel = rankInfo and rankInfo.currentLevel or (repInfo.reaction or 0)
             maxLevel = rankInfo and rankInfo.maxLevel or 0
@@ -711,7 +728,8 @@ local function GetDelveCompanionInfo()
             if maxLevel > 0 and currentLevel >= maxLevel then
                 isMaxLevel = true
             end
-            local fData = C_Reputation and C_Reputation.GetFactionDataByID and C_Reputation.GetFactionDataByID(companionFactionID)
+            local fData = C_Reputation and C_Reputation.GetFactionDataByID and
+            C_Reputation.GetFactionDataByID(companionFactionID)
             name = fData and fData.name or (rankInfo and rankInfo.name) or repInfo.name or name
             description = fData and fData.description or nil
         end
@@ -766,9 +784,10 @@ local function GetCriteriaInfoSafe(criteriaIndex, stepID)
         end
     end
     if C_Scenario and C_Scenario.GetCriteriaInfo then
-        local desc, cType, comp, quant, totQuant, flags, assetID, quantStr, critID, dur, el, isWeight = C_Scenario.GetCriteriaInfo(criteriaIndex)
+        local desc, cType, comp, quant, totQuant, flags, assetID, quantStr, critID, dur, el, isWeight = C_Scenario
+        .GetCriteriaInfo(criteriaIndex)
         if desc and desc ~= "" then
-            local t = _criteriaReuseTable
+            local t              = _criteriaReuseTable
             t.description        = desc
             t.criteriaType       = cType
             t.completed          = comp
@@ -785,9 +804,10 @@ local function GetCriteriaInfoSafe(criteriaIndex, stepID)
         end
     end
     if stepID and C_Scenario and C_Scenario.GetCriteriaInfoByStep then
-        local desc, cType, comp, quant, totQuant, flags, assetID, quantStr, critID, dur, el, isWeight = C_Scenario.GetCriteriaInfoByStep(stepID, criteriaIndex)
+        local desc, cType, comp, quant, totQuant, flags, assetID, quantStr, critID, dur, el, isWeight = C_Scenario
+        .GetCriteriaInfoByStep(stepID, criteriaIndex)
         if desc and desc ~= "" then
-            local t = _criteriaReuseTable
+            local t              = _criteriaReuseTable
             t.description        = desc
             t.criteriaType       = cType
             t.completed          = comp
@@ -908,7 +928,8 @@ local function GetNemesisInfo(delveInfo)
         if numCriteria and numCriteria > 0 then
             for i = 1, numCriteria do
                 local info = GetCriteriaInfoSafe(i, stepID)
-                local descText = (info and info.description and not issecretvalue(info.description) and info.description ~= "") and info.description or nil
+                local descText = (info and info.description and not issecretvalue(info.description) and info.description ~= "") and
+                info.description or nil
                 if descText then
                     local descLower = descText:lower()
                     if descLower:find("nemesis") or descLower:find("zekvir") or descLower:find("influence") or
@@ -941,7 +962,7 @@ local function GetNemesisInfo(delveInfo)
             local tt = (sTooltip or GetSpellTooltipText(s.spellID) or "")
             if issecretvalue(tt) then tt = "" end
             tt = tt:lower()
-            
+
             local spellName = ""
             if s.spellID then
                 local n = sfui.common.get_spell_name(s.spellID)
@@ -1055,7 +1076,8 @@ local function GetNemesisInfo(delveInfo)
                 nemesis.icon = c.icon or nemesis.icon
                 nemesis.tooltip = cTooltip ~= "" and cTooltip or nemesis.tooltip
 
-                local valStr = (c.text and not issecretvalue(c.text) and c.text) or (c.leadingText and not issecretvalue(c.leadingText) and c.leadingText) or ""
+                local valStr = (c.text and not issecretvalue(c.text) and c.text) or
+                (c.leadingText and not issecretvalue(c.leadingText) and c.leadingText) or ""
                 local cM, tM = valStr:match("(%d+)%s*/%s*(%d+)")
                 if cM and tM then
                     nemesis.current = tonumber(cM)
@@ -1293,11 +1315,10 @@ local function BuildHUDFrame()
                 end
                 table.sort(staticDeathBreakdown, DeathSortComparator)
                 for _, p in ipairs(staticDeathBreakdown) do
-                    local colorCode = "ffffffff"
-                    if p.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[p.class] then
-                        colorCode = _G.RAID_CLASS_COLORS[p.class].colorStr or "ffffffff"
-                    end
-                    tip:AddDoubleLine(string_format("|c%s%s|r", colorCode, p.name),
+                    local coloredName = (p.class and sfui.colors and sfui.colors.class_color_name)
+                        and sfui.colors.class_color_name(p.name, p.class)
+                        or p.name
+                    tip:AddDoubleLine(coloredName,
                         string_format("%d death%s", p.count, p.count > 1 and "s" or ""), 1, 1, 1, 0.7, 0.7, 0.7)
                 end
             end
@@ -1341,7 +1362,8 @@ local function BuildHUDFrame()
                 local color = cur > 0 and "|cff00ff88" or "|cffff4444"
                 tip:AddLine(string_format("available charges: %s%s|r / %s", color, tostring(cur), tostring(max)), 1, 1, 1)
                 if info.timeRemaining and info.timeRemaining > 0 then
-                    tip:AddLine(string_format("next charge in: |cffffffff%s|r", FormatTime(info.timeRemaining)), 0.8, 0.8, 0.8)
+                    tip:AddLine(string_format("next charge in: |cffffffff%s|r", FormatTime(info.timeRemaining)), 0.8, 0.8,
+                        0.8)
                 elseif max > 0 and cur >= max then
                     tip:AddLine("maximum charges reached.", 0.6, 0.6, 0.6)
                 end
@@ -1490,7 +1512,8 @@ local function BuildHUDFrame()
                 GameTooltip:AddLine(string_format("level %d", info.level), 1, 1, 1)
                 local curFmt = BreakUpLargeNumbers(info.currentXP)
                 local maxFmt = BreakUpLargeNumbers(info.nextLevelXP)
-                GameTooltip:AddDoubleLine("experience:", string_format("%s / %s (%.1f%%)", curFmt, maxFmt, info.pct), 0.7, 0.7, 0.7, 1, 1, 1)
+                GameTooltip:AddDoubleLine("experience:", string_format("%s / %s (%.1f%%)", curFmt, maxFmt, info.pct), 0.7,
+                    0.7, 0.7, 1, 1, 1)
             end
             if info.description and info.description ~= "" then
                 GameTooltip:AddLine(" ")
@@ -1516,14 +1539,14 @@ local function BuildHUDFrame()
         if SfuiDB then
             local point, _, relativePoint, x, y = MF:GetPoint()
             if point then
-                SfuiDB.mythicHudPoint = point
+                SfuiDB.mythicHudPoint         = point
                 SfuiDB.mythicHudRelativePoint = relativePoint
-                SfuiDB.mythicHudX   = x
-                SfuiDB.mythicHudY   = y
-                SfuiDB.questlogPoint = point
-                SfuiDB.questlogRelativePoint = relativePoint
-                SfuiDB.questlogX    = x
-                SfuiDB.questlogY    = y
+                SfuiDB.mythicHudX             = x
+                SfuiDB.mythicHudY             = y
+                SfuiDB.questlogPoint          = point
+                SfuiDB.questlogRelativePoint  = relativePoint
+                SfuiDB.questlogX              = x
+                SfuiDB.questlogY              = y
             end
         end
         if sfui.questlog and sfui.questlog.UpdateAnchor then
@@ -2200,8 +2223,8 @@ local function UpdateInstanceState()
         if desc and not issecretvalue(desc) then
             local lower = desc:lower()
             if lower:find("%%") or lower:find("forces") or lower:find("enemy forces") or
-               lower:find("streitkräfte") or lower:find("troupes") or lower:find("fuerzas") or
-               lower:find("tropas") or lower:find("сила") then
+                lower:find("streitkräfte") or lower:find("troupes") or lower:find("fuerzas") or
+                lower:find("tropas") or lower:find("сила") then
                 return true
             end
         end
@@ -2228,7 +2251,7 @@ local function UpdateInstanceState()
             for i = 1, numCriteria do
                 local info = GetCriteriaInfoSafe(i, stepID)
                 if info and IsProgressCriteria(info) and not info.completed then
-                    forcesIdx  = i
+                    forcesIdx = i
                     wipe(staticForcesInfo)
                     for k, v in pairs(info) do staticForcesInfo[k] = v end
                     forcesInfo = staticForcesInfo
@@ -2241,7 +2264,7 @@ local function UpdateInstanceState()
             for i = numCriteria, 1, -1 do
                 local info = GetCriteriaInfoSafe(i, stepID)
                 if info and IsProgressCriteria(info) then
-                    forcesIdx  = i
+                    forcesIdx = i
                     wipe(staticForcesInfo)
                     for k, v in pairs(info) do staticForcesInfo[k] = v end
                     forcesInfo = staticForcesInfo
@@ -2305,8 +2328,8 @@ local function UpdateInstanceState()
                     rawDesc = stepDesc
                 end
                 if rawDesc and rawDesc ~= "" then
-                    bossCount        = bossCount + 1
-                    local r          = GetOrCreateBossRow(bossCount)
+                    bossCount = bossCount + 1
+                    local r   = GetOrCreateBossRow(bossCount)
                     r.row:Show()
                     local isComplete = info.completed == true
                     local elapsedAt  = info.elapsed
@@ -2325,7 +2348,8 @@ local function UpdateInstanceState()
                     local splitStr = ""
                     local rightOffset = 0
                     if isMythic then
-                        local pbSplit = (_currentBestRun and _currentBestRun.splits) and _currentBestRun.splits[bossCount] or nil
+                        local pbSplit = (_currentBestRun and _currentBestRun.splits) and
+                        _currentBestRun.splits[bossCount] or nil
                         if isComplete then
                             if not _bossSplits[bossCount] then
                                 local currentRunElapsed = 0
@@ -2354,9 +2378,11 @@ local function UpdateInstanceState()
                                 if pbSplit and pbSplit > 0 then
                                     local delta = actualKillTime - pbSplit
                                     if delta < 0 then
-                                        splitStr = string_format("[%s] |cff00ff88-%s|r", FormatTime(actualKillTime), FormatTime(math_abs(delta)))
+                                        splitStr = string_format("[%s] |cff00ff88-%s|r", FormatTime(actualKillTime),
+                                            FormatTime(math_abs(delta)))
                                     elseif delta > 0 then
-                                        splitStr = string_format("[%s] |cffff4444+%s|r", FormatTime(actualKillTime), FormatTime(delta))
+                                        splitStr = string_format("[%s] |cffff4444+%s|r", FormatTime(actualKillTime),
+                                            FormatTime(delta))
                                     else
                                         splitStr = string_format("[%s] |cffffffaa±0|r", FormatTime(actualKillTime))
                                     end
@@ -2399,7 +2425,9 @@ local function UpdateInstanceState()
                                 nameStr = nameStr .. " " .. string_format("|cff777777(%d%%)|r", math_floor(pct))
                             end
                         else
-                            nameStr = nameStr .. " " .. string_format("|cff777777(%s/%s)|r", tostring(info.quantity), tostring(info.totalQuantity))
+                            nameStr = nameStr ..
+                            " " ..
+                            string_format("|cff777777(%s/%s)|r", tostring(info.quantity), tostring(info.totalQuantity))
                         end
                     end
                     r.name:SetText(nameStr)
@@ -2447,7 +2475,10 @@ local function UpdateInstanceState()
                                     local pct = GetCriteriaProgress(bInfo)
                                     nameStr = nameStr .. " " .. string_format("|cff777777(%d%%)|r", math_floor(pct))
                                 else
-                                    nameStr = nameStr .. " " .. string_format("|cff777777(%s/%s)|r", tostring(bInfo.quantity), tostring(bInfo.totalQuantity))
+                                    nameStr = nameStr ..
+                                    " " ..
+                                    string_format("|cff777777(%s/%s)|r", tostring(bInfo.quantity),
+                                        tostring(bInfo.totalQuantity))
                                 end
                             end
                             r.name:SetText(nameStr)
@@ -2530,8 +2561,10 @@ local function UpdateInstanceState()
                                 if bar and bar.shownState ~= 0 and bar.barValue and not issecretvalue(bar.barValue) then
                                     wipe(staticForcesInfo)
                                     staticForcesInfo.quantity = bar.barValue
-                                    staticForcesInfo.totalQuantity = (bar.barMax and bar.barMax > 0) and bar.barMax or 100
-                                    staticForcesInfo.quantityString = bar.overrideBarText or string_format("%d%%", bar.barValue)
+                                    staticForcesInfo.totalQuantity = (bar.barMax and bar.barMax > 0) and bar.barMax or
+                                    100
+                                    staticForcesInfo.quantityString = bar.overrideBarText or
+                                    string_format("%d%%", bar.barValue)
                                     staticForcesInfo.completed = false
                                     staticForcesInfo.isWeightedProgress = true
                                     forcesInfo = staticForcesInfo
@@ -2578,9 +2611,11 @@ local function UpdateInstanceState()
                 if pbForces and pbForces > 0 then
                     local fDelta = _forcesSplitTime - pbForces
                     if fDelta < 0 then
-                        splitStr = string_format(" [%s] |cff00ff88-%s|r", FormatTime(_forcesSplitTime), FormatTime(math_abs(fDelta)))
+                        splitStr = string_format(" [%s] |cff00ff88-%s|r", FormatTime(_forcesSplitTime),
+                            FormatTime(math_abs(fDelta)))
                     elseif fDelta > 0 then
-                        splitStr = string_format(" [%s] |cffff4444+%s|r", FormatTime(_forcesSplitTime), FormatTime(fDelta))
+                        splitStr = string_format(" [%s] |cffff4444+%s|r", FormatTime(_forcesSplitTime),
+                            FormatTime(fDelta))
                     else
                         splitStr = string_format(" [%s] |cffffffaa±0|r", FormatTime(_forcesSplitTime))
                     end
@@ -2816,7 +2851,8 @@ local function UpdateTimer()
             local lostStr = (lostMin > 0 and (lostSec > 0 and string_format("+%dm %ds", lostMin, lostSec) or string_format("+%dm", lostMin))) or
                 string_format("+%ds", lostSec)
             newDeathStr = string_format(
-                "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13:0:0|t |cffff4444%d|r |cffff8888(%s)|r", deaths, lostStr)
+                "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13:0:0|t |cffff4444%d|r |cffff8888(%s)|r", deaths,
+                lostStr)
         else
             newDeathStr = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13:0:0|t |cff8888880|r"
         end
@@ -2860,7 +2896,8 @@ local function InitRun()
     _lastTimeLost   = -1
     CacheGroupMembers()
 
-    local mapID = C_ChallengeMode and C_ChallengeMode.GetActiveChallengeMapID and C_ChallengeMode.GetActiveChallengeMapID()
+    local mapID = C_ChallengeMode and C_ChallengeMode.GetActiveChallengeMapID and
+    C_ChallengeMode.GetActiveChallengeMapID()
     local level, affixes
     if C_ChallengeMode and C_ChallengeMode.GetActiveKeystoneInfo then
         level, affixes = C_ChallengeMode.GetActiveKeystoneInfo()
@@ -2899,9 +2936,9 @@ local function InitRun()
 
     _forcesSplitTime = nil
     _runCompleted    = false
-    _currentMapID = (mapID and mapID > 0) and mapID or nil
-    _currentLevel = (level and level > 0) and level or nil
-    _currentBestRun = GetBestRun(_currentMapID, _currentLevel)
+    _currentMapID    = (mapID and mapID > 0) and mapID or nil
+    _currentLevel    = (level and level > 0) and level or nil
+    _currentBestRun  = GetBestRun(_currentMapID, _currentLevel)
 
     if _currentBestRun and _currentBestRun.duration and _currentBestRun.duration > 0 then
         local pbLvl = _currentBestRun.level or _currentLevel
@@ -2984,7 +3021,8 @@ local function InitDungeon()
         or (instanceType == "raid")
         or (_G.IsInRaid and _G.IsInRaid())
         or (diffName and diffName:lower():find("raid", 1, true) ~= nil)
-        or (diffID and ((diffID >= 3 and diffID <= 7) or diffID == 9 or (diffID >= 14 and diffID <= 17) or diffID == 33 or diffID == 220 or diffID == 233 or diffID == 250))
+        or
+        (diffID and ((diffID >= 3 and diffID <= 7) or diffID == 9 or (diffID >= 14 and diffID <= 17) or diffID == 33 or diffID == 220 or diffID == 233 or diffID == 250))
 
     -- Determine difficulty label using hoisted DIFF_ABBR table (no per-call allocation)
     local isDelveOrTiered = (scenType == 8)
@@ -3291,14 +3329,16 @@ function sfui.mythic.ShowPreview()
         MF.chestText:Show()
     end
     if MF.deathFrame then
-        local deathStr = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13:0:0|t |cffff44441|r |cffff8888(+5s)|r"
+        local deathStr =
+        "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:13:13:0:0|t |cffff44441|r |cffff8888(+5s)|r"
         MF.deathText:SetText(deathStr)
         MF.deathFrame:SetWidth(MF.deathText:GetStringWidth() + 4)
         MF.deathFrame:Show()
     end
     if MF.resFrame then
         local resIcon = sfui_api.GetSpellTexture(20484) or 136080
-        local resStr = string_format("|T%s:13:13:0:0:64:64:4:60:4:60|t |cff00ff881|r |cff888888(1:20)|r", tostring(resIcon))
+        local resStr = string_format("|T%s:13:13:0:0:64:64:4:60:4:60|t |cff00ff881|r |cff888888(1:20)|r",
+            tostring(resIcon))
         MF.resText:SetText(resStr)
         MF.resFrame:SetWidth(MF.resText:GetStringWidth() + 4)
         MF.resFrame:Show()
@@ -3557,11 +3597,11 @@ local function RegisterMythicMover()
             return pt, UIParent, relPt, x, y
         end,
         setPoint = function(point, _, relPoint, x, y)
-            local pt = point or "TOPRIGHT"
-            local rPt = relPoint or pt
-            local sx = math_floor((x or -10) + 0.5)
-            local sy = math_floor((y or -10) + 0.5)
-            SfuiDB = SfuiDB or {}
+            local pt                 = point or "TOPRIGHT"
+            local rPt                = relPoint or pt
+            local sx                 = math_floor((x or -10) + 0.5)
+            local sy                 = math_floor((y or -10) + 0.5)
+            SfuiDB                   = SfuiDB or {}
             SfuiDB.mythicHudPoint    = pt
             SfuiDB.mythicHudRelPoint = rPt
             SfuiDB.mythicHudX        = sx
