@@ -292,11 +292,16 @@ for dn, d in pairs(FDJ.DB or {}) do
             local id = type(it) == "table" and (it[1] or it.id) or it
             if id then items[#items + 1] = tonumber(id) end
         end
+        local npcID = tonumber(b.npcID)
+        local displayId = tonumber(b.displayId)
+            or (npcID and FDJ.STATIC_DISPLAY_IDS and tonumber(FDJ.STATIC_DISPLAY_IDS[npcID]))
+            or nil
+        local lvl = b.level or (FDJ.BOSS_LEVELS and FDJ.BOSS_LEVELS[dn] and FDJ.BOSS_LEVELS[dn][b.name])
         bosses[#bosses + 1] = {
             name = b.name,
-            displayId = tonumber(b.displayId),
-            npcID = tonumber(b.npcID),
-            level = b.level and tostring(b.level) or nil,
+            displayId = displayId,
+            npcID = npcID,
+            level = lvl and tostring(lvl) or nil,
             items = items,
             rare = b.rare and true or nil,
             isTrash = (b.name and b.name:lower():find("trash") ~= nil) or nil,
@@ -616,6 +621,10 @@ def merge_dj_camelot(data: dict) -> dict:
                     if it not in seen_it:
                         existing_items.append(it)
                         seen_it.add(it)
+                if not target.get("displayId") and fb.get("displayId"):
+                    target["displayId"] = fb["displayId"]
+                if not target.get("level") and fb.get("level"):
+                    target["level"] = fb["level"]
 
             # Apply summon/faction/spawn metadata
             if fb.get("factionOnly"):

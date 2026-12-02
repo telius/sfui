@@ -61,6 +61,31 @@ local last         = {}
 local shownPart    = {}
 local nextPart     = {}
 local levelNow     = {}
+local giveBackLater = false
+local detailsHooked = false
+local RestoreSuperTrack
+
+local function QuestDetailsOpen()
+    local f = _G.QuestMapFrame
+    local d = f and f.DetailsFrame
+    return d and d.IsShown and d:IsShown() and true or false
+end
+
+local function HookQuestDetails()
+    if detailsHooked then return end
+    local f = _G.QuestMapFrame
+    local d = f and f.DetailsFrame
+    if not (d and d.HookScript) then return end
+    detailsHooked = true
+    d:HookScript("OnHide", function()
+        local function later()
+            if giveBackLater and not running and not QuestDetailsOpen() and RestoreSuperTrack then
+                RestoreSuperTrack()
+            end
+        end
+        if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(0, later) else later() end
+    end)
+end
 
 local function SafeNum(v)
     if issecretvalue(v) then return nil end
@@ -217,21 +242,23 @@ local function Corners(uiMapID)
     if type(uiMapID) ~= "number" then return nil end
     local cached = cornerCache[uiMapID]
     if cached ~= nil then return cached or nil end
-    if not (_G.C_Map and type(_G.C_Map.GetWorldPosFromMapPos) == "function") then
+    if not (_G.C_Map and type(_G.C_Map.GetWorldPosFromMapPos) == "function"
+        and type(_G.CreateVector2D) == "function") then
         cornerCache[uiMapID] = false
         return nil
     end
-    local _, tl = pcall(_G.C_Map.GetWorldPosFromMapPos, uiMapID, { x = 0, y = 0 })
-    local _, tr = pcall(_G.C_Map.GetWorldPosFromMapPos, uiMapID, { x = 1, y = 0 })
-    local _, bl = pcall(_G.C_Map.GetWorldPosFromMapPos, uiMapID, { x = 0, y = 1 })
-    if not (tl and tr and bl and tl.GetXY) then
-        cornerCache[uiMapID] = false
-        return nil
+    local function At(u, v)
+        local _, pos = _G.C_Map.GetWorldPosFromMapPos(uiMapID, _G.CreateVector2D(u, v))
+        if type(pos) ~= "table" then return nil end
+        local x, y = pos.x, pos.y
+        if (x == nil or y == nil) and pos.GetXY then
+            x, y = pos:GetXY()
+        end
+        return SafeNum(x), SafeNum(y)
     end
-    local x0, y0 = tl:GetXY()
-    local x1, y1 = tr:GetXY()
-    local x2, y2 = bl:GetXY()
-    x0, y0, x1, y1, x2, y2 = SafeNum(x0), SafeNum(y0), SafeNum(x1), SafeNum(y1), SafeNum(x2), SafeNum(y2)
+    local x0, y0 = At(0, 0)
+    local x1, y1 = At(1, 0)
+    local x2, y2 = At(0, 1)
     if not (x0 and y0 and x1 and y1 and x2 and y2) then
         cornerCache[uiMapID] = false
         return nil
@@ -409,6 +436,7 @@ end
 
 -- ─── C_SuperTrack Save / Restore ──────────────────────────────────────────────
 local function KeepSuperTrack()
+    if kept then return end
     kept = {}
     local ST = C_SuperTrack
     if ST.GetSuperTrackedMapPin then
@@ -434,7 +462,13 @@ local function KeepSuperTrack()
     end
 end
 
-local function RestoreSuperTrack()
+RestoreSuperTrack = function()
+    if QuestDetailsOpen() then
+        giveBackLater = true
+        HookQuestDetails()
+        return
+    end
+    giveBackLater = false
     local ST = C_SuperTrack
     if kept and ST then
         if ST.ClearSuperTrackedMapPin then pcall(ST.ClearSuperTrackedMapPin) end
@@ -578,6 +612,8 @@ local function OnTick(elapsed)
         dotFrame:ClearAllPoints()
         dotFrame:SetPoint("CENTER", activeCtrl.holder, "TOPLEFT", state.du * artW, -state.dv * artH)
     end
+
+    if QuestDetailsOpen() then return end
 
     local anchor = anchors[state.index]
     local nextOne = (anchor == nil)

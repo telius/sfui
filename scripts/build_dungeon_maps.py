@@ -85,7 +85,7 @@ FDJ_MAP_ALL_TO_SFUI = {
     "Uldaman": "uldaman",
     "Upper Blackrock Spire": "upper_blackrock_spire",
     "Wailing Caverns": "wailing_caverns",
-    "Zul'Farrak": "zul_farrak",
+    "Zul'Farrak": "zulfarrak",
 }
 
 EXTRA_UTILITY_TGAS = [
