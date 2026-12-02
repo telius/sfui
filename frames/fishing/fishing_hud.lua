@@ -1857,6 +1857,10 @@ events.RegisterMessage("SFUI_FISHING_CATCH_RECORDED", OnSessionEvent)
 events.RegisterMessage("SFUI_FISHING_GETAWAY_RECORDED", OnSessionEvent)
 events.RegisterMessage("SFUI_FISHING_SESSION_RESET", OnSessionEvent)
 events.RegisterMessage("SFUI_FISHING_SKILLUP", OnSkillChanged)
-events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", UpdateSpeciesList)
+events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function(_, key)
+    if key == "PACKET" or key == "RECIPES" then return end
+    if not hudFrame or not hudFrame:IsShown() then return end
+    UpdateSpeciesList()
+end)
 events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnPriceOrSettingChanged)
 events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnPriceOrSettingChanged)

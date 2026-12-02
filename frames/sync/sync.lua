@@ -895,34 +895,59 @@ function sync.MarkPeerOnline(nameOrFull, peerAccountID)
     local _, shortName = normalize_peer_key(nameOrFull)
     if not shortName then return end
     local lowerShort = string_lower(shortName)
+    local now = (GetTime and GetTime()) or 0
+
     local peer = sync.FindPeer(nameOrFull)
     local peerLower = (peer and peer.name and string_lower(peer.name)) or nil
     local acctID = peerAccountID or (peer and peer.accountID)
-    local now = (GetTime and GetTime()) or 0
 
+    local wasOnline = (onlinePeers[lowerShort] ~= nil)
+        and (not peerLower or onlinePeers[peerLower] ~= nil)
+    local firstShort = first_token_lower(lowerShort)
+    local firstPeer = peerLower and first_token_lower(peerLower) or nil
+    local wasOffline = (offlinePeers[lowerShort] ~= nil)
+        or (knownOfflineFriends[lowerShort] ~= nil)
+        or (firstShort and (offlinePeers[firstShort] ~= nil or knownOfflineFriends[firstShort] ~= nil))
+        or (peerLower and (offlinePeers[peerLower] ~= nil or knownOfflineFriends[peerLower] ~= nil))
+        or (firstPeer and (offlinePeers[firstPeer] ~= nil or knownOfflineFriends[firstPeer] ~= nil))
+        or false
+
+    local clearedSibling = false
     -- A single WoW account only has one character online at a time:
     -- clear online status of other alts on that same peer account
-    if acctID and acctID ~= "" then
+    if acctID and acctID ~= "" and (not wasOnline or wasOffline) then
         local s = sync.GetSettings()
         for _, p in pairs(s.peers) do
             if type(p) == "table" and p.accountID == acctID and p.name then
                 local pShort = string_lower(p.name)
                 if pShort ~= lowerShort and pShort ~= peerLower then
-                    onlinePeers[pShort] = nil
+                    if onlinePeers[pShort] ~= nil then
+                        onlinePeers[pShort] = nil
+                        clearedSibling = true
+                    end
                     local pFirst = first_token_lower(pShort)
-                    if pFirst then onlinePeers[pFirst] = nil end
+                    if pFirst and onlinePeers[pFirst] ~= nil then
+                        onlinePeers[pFirst] = nil
+                        clearedSibling = true
+                    end
                 end
             end
         end
     end
 
     onlinePeers[lowerShort] = now
-    clear_offline_keys_for(lowerShort)
+    if wasOffline then
+        clear_offline_keys_for(lowerShort)
+    end
     if peerLower and peerLower ~= lowerShort then
         onlinePeers[peerLower] = now
-        clear_offline_keys_for(peerLower)
+        if wasOffline then
+            clear_offline_keys_for(peerLower)
+        end
     end
-    liveOnlineCacheTime = 0
+    if not wasOnline or wasOffline or clearedSibling then
+        liveOnlineCacheTime = 0
+    end
 end
 
 function sync.MarkPeerOffline(nameOrFull)
@@ -2345,9 +2370,26 @@ local questDeltaDirty = false
 local zoneResyncPending = false
 local questSyncActive = false
 local questSyncTickCount = 0
+local localQuestDirty = true
 local lastPeerQuestRx = {}
 local lastPeerQuestWant = {}
+local lastPeerQuestWantSig = {}
 local pendingPartyPull = {}
+
+local _contentCountsCache = {
+    alts       = 0,
+    remoteAlts = 0,
+    recipes    = 0,
+    contacts   = 0,
+    fish       = 0,
+    peers      = 0,
+}
+local _contentCountsDirty = true
+local _contentCountsAt = 0
+
+local function invalidate_content_counts()
+    _contentCountsDirty = true
+end
 
 local function has_active_quest_sync_target()
     if get_active_group_channel(false) ~= nil then
@@ -2372,15 +2414,18 @@ local function has_active_quest_sync_target()
     return false
 end
 
-local function request_peer_quests_throttled(peerName, guid, channel, bnetIDAccount, activeOnly)
+local function request_peer_quests_throttled(peerName, guid, channel, bnetIDAccount, activeOnly, remoteSig)
     if type(guid) ~= "string" or guid == "" then return false end
     local throttleKey = guid .. (activeOnly and ":a" or ":f")
     local now = (GetTime and GetTime()) or 0
     local lastWant = lastPeerQuestWant[throttleKey]
-    if lastWant and (now - lastWant) < 4.0 then
+    local sameSig = (remoteSig ~= nil and lastPeerQuestWantSig[throttleKey] == remoteSig)
+    local cooldown = sameSig and 30.0 or 4.0
+    if lastWant and (now - lastWant) < cooldown then
         return false
     end
     lastPeerQuestWant[throttleKey] = now
+    lastPeerQuestWantSig[throttleKey] = remoteSig
     local wantPayload = activeOnly and { activeQuests = { guid } } or { quests = { guid } }
     return send_to_peer(peerName, "WANT", wantPayload, channel, bnetIDAccount)
 end
@@ -2481,6 +2526,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
     sync.stats.lastSyncTime = now
     sync.stats.lastPeer = sender
 
+    local statusTag = "PACKET"
     if msgType == "HELLO" then
         handle_manifest_from_peer(sender, peer, data, channel, bnetIDAccount)
     elseif msgType == "WANT" then
@@ -2488,6 +2534,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
     elseif msgType == "DATA_ALT" and s.syncAlts and type(data) == "table" then
         if merge.MergeAlt(data.guid, data.data, peer.accountLabel, peer.accountID) then
             peer.lastSync = now
+            invalidate_content_counts()
             if data.data and data.data.name then
                 sync.ImportPeerRoster({
                     {
@@ -2507,6 +2554,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
         local merged, localCompChanged = merge.MergeQuests(data.guid, data)
         if merged then
             peer.lastSync = now
+            invalidate_content_counts()
             if type(data.guid) == "string" and data.guid ~= "" then
                 lastPeerQuestRx[data.guid] = (GetTime and GetTime()) or 0
             end
@@ -2519,6 +2567,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
             local merged, localCompChanged = merge.MergeActiveQuests(data.guid, data)
             if merged then
                 peer.lastSync = now
+                invalidate_content_counts()
                 if type(data.guid) == "string" and data.guid ~= "" then
                     lastPeerQuestRx[data.guid] = (GetTime and GetTime()) or 0
                 end
@@ -2547,6 +2596,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
             end
         end
     elseif msgType == "QUEST_DIGEST" and s.syncQuests and type(data) == "table" and type(data.g) == "string" and data.g ~= "" then
+        statusTag = nil
         local myGUID = (sfui.alts and sfui.alts.GetCurrentCharacterGUID and sfui.alts.GetCurrentCharacterGUID())
             or (UnitGUID and UnitGUID("player"))
         if data.g ~= myGUID then
@@ -2567,10 +2617,11 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
             local locHash = (locAlt and merge.ComputeActiveQuestsDigest) and merge.ComputeActiveQuestsDigest(locAlt) or nil
             local locCC = (locAlt and merge.CountCompletedQuests) and merge.CountCompletedQuests(locAlt) or nil
             local rCC = tonumber(data.cc)
+            local remoteSig = tostring(rRev) .. ":" .. tostring(rHash or 0) .. ":" .. tostring(rCC or 0)
             if not locAlt or (rCC ~= nil and locCC ~= nil and rCC > locCC) then
-                request_peer_quests_throttled(sender, data.g, channel, bnetIDAccount, false)
+                request_peer_quests_throttled(sender, data.g, channel, bnetIDAccount, false, remoteSig)
             elseif hasPartial or rRev > locRev or (rHash ~= nil and locHash ~= nil and rHash ~= locHash) then
-                request_peer_quests_throttled(sender, data.g, channel, bnetIDAccount, true)
+                request_peer_quests_throttled(sender, data.g, channel, bnetIDAccount, true, remoteSig)
             end
         end
     elseif msgType == "DATA_DJ_WISHLIST" and s.syncQuests and type(data) == "table" then
@@ -2599,28 +2650,38 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
     elseif msgType == "DATA_RECIPES" and s.syncRecipes and type(data) == "table" then
         if merge.MergeCharRecipes(data.realm, data.guid, data.items) > 0 then
             peer.lastSync = now
+            invalidate_content_counts()
+            statusTag = "RECIPES"
         end
     elseif msgType == "DELTA_RECIPE" and s.syncRecipes and type(data) == "table" then
         if merge.MergeSingleRecipe(data.id, data.r, data.g, data.k) then
             peer.lastSync = now
+            invalidate_content_counts()
+            statusTag = "RECIPES"
         end
     elseif msgType == "DATA_CONTACTS" and s.syncContacts and type(data) == "table" then
         if merge.MergeContacts(data) > 0 then
             peer.lastSync = now
+            invalidate_content_counts()
         end
     elseif msgType == "DELTA_CONTACT" and s.syncContacts and type(data) == "table" then
         if merge.MergeContactDelta and merge.MergeContactDelta(data) > 0 then
             peer.lastSync = now
+            invalidate_content_counts()
         end
     elseif msgType == "DATA_FISHING" and s.syncFishing and type(data) == "table" then
         if merge.MergeFishingChar(data.guid, data.data, peer.accountLabel, peer.accountID) then
             peer.lastSync = now
+            invalidate_content_counts()
             sync_machine_store()
+            statusTag = "FISHING"
         end
     elseif msgType == "DELTA_FISHING_CATCH" and s.syncFishing and type(data) == "table" then
         if merge.MergeFishingCatchDelta and merge.MergeFishingCatchDelta(data, peer.accountLabel, peer.accountID) then
             peer.lastSync = now
+            invalidate_content_counts()
             sync_machine_store()
+            statusTag = "FISHING"
         end
     elseif msgType == "DATA_MAIL" and s.syncMail and type(data) == "table" then
         if merge.MergeMail(data) then
@@ -2656,8 +2717,8 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
         sync.multibox.HandleSyncMessage(sender, msgType, data)
     end
 
-    if sfui.events and sfui.events.SendMessage then
-        sfui.events.SendMessage("SFUI_SYNC_STATUS_UPDATED", "PACKET")
+    if statusTag and sfui.events and sfui.events.SendMessage then
+        sfui.events.SendMessage("SFUI_SYNC_STATUS_UPDATED", statusTag)
     end
 end
 
@@ -2694,28 +2755,31 @@ end
 -- ── Event Handlers & Debounced Live Broadcasts ────────────────────────────────
 local function on_chat_msg_addon(event, prefix, text, channel, sender)
     if prefix ~= PREFIX then return end
-    if sender and not is_self_character(sender) then
-        sync.MarkPeerOnline(sender)
-    end
+    if not sender or is_self_character(sender) then return end
     local msgType, data = codec.FeedChunk(sender, text, channel)
     if msgType then
         on_decoded_message(sender, msgType, data, channel, nil)
+    elseif not sync.IsPeerOnline(sender) then
+        sync.MarkPeerOnline(sender)
     end
 end
 
 local function on_bn_chat_msg_addon(event, prefix, text, channel, senderBnetID)
     if prefix ~= PREFIX then return end
     local senderName = "bnet:" .. tostring(senderBnetID)
+    local resolvedName = nil
     if C_BattleNet and C_BattleNet.GetGameAccountInfoByID then
         local info = C_BattleNet.GetGameAccountInfoByID(senderBnetID)
         if info and info.characterName then
             senderName = info.characterName
-            sync.MarkPeerOnline(senderName)
+            resolvedName = senderName
         end
     end
     local msgType, data = codec.FeedChunk(senderName, text, "BNET")
     if msgType then
         on_decoded_message(senderName, msgType, data, "BNET", senderBnetID)
+    elseif resolvedName and not sync.IsPeerOnline(resolvedName) then
+        sync.MarkPeerOnline(resolvedName)
     end
 end
 
@@ -2948,6 +3012,7 @@ local pendingTurnedInQuests = {}
 local pendingAcceptedQuests = {}
 
 local function run_fast_quest_delta_scan()
+    localQuestDirty = false
     if merge.ScanActiveQuestsDelta then
         local delta = merge.ScanActiveQuestsDelta(pendingTurnedInQuests, pendingAcceptedQuests)
         if delta then
@@ -3030,6 +3095,7 @@ on_local_quests_updated = function(event, arg1, arg2)
     end
     local s = sync.GetSettings()
     if not s.enabled or s.syncQuests == false then return end
+    localQuestDirty = true
 
     -- 1. Fast active-quest objective delta (runs even in combat so party members see live objective progress)
     schedule_fast_quest_delta(0.15)
@@ -3091,6 +3157,7 @@ end
 local function on_local_bags_updated()
     local s = sync.GetSettings()
     if not s.enabled or s.syncQuests == false then return end
+    localQuestDirty = true
     if not has_active_quest_sync_target() then return end
     schedule_fast_quest_delta(0.20)
 end
@@ -3759,11 +3826,13 @@ local function on_quest_sync_tick()
     end
     questSyncTickCount = questSyncTickCount + 1
     if get_active_group_channel(false) ~= nil then
-        run_fast_quest_delta_scan()
-        if (questSyncTickCount % 3) == 0 then
+        if localQuestDirty or (questSyncTickCount % 12) == 0 then
+            run_fast_quest_delta_scan()
+        end
+        if (questSyncTickCount % 6) == 0 then
             send_quest_digest_to_group()
         end
-    elseif (questSyncTickCount % 4) == 0 and has_active_quest_sync_target() then
+    elseif localQuestDirty and (questSyncTickCount % 4) == 0 and has_active_quest_sync_target() then
         run_fast_quest_delta_scan()
     end
 end
@@ -3786,6 +3855,8 @@ local function on_entering_world()
         sfui.fishing.EnsureCharLedger()
     end
 
+    localQuestDirty = true
+    invalidate_content_counts()
     sync_machine_store()
     start_quest_sync_ticker()
 
@@ -3846,8 +3917,7 @@ local function on_bnet_friend_offline(_, friendId)
     end
 end
 
-local function on_bnet_friend_info_changed()
-    liveOnlineCacheTime = 0
+local function scan_bnet_friend_info()
     if not (C_BattleNet and C_BattleNet.GetFriendGameAccountInfo and BNGetNumFriends) then
         return
     end
@@ -3878,6 +3948,15 @@ local function on_bnet_friend_info_changed()
         bnetFriendCharByID[bnetID] = curChar
     end
     wipe(activeBnetIDsScratch)
+end
+
+local function on_bnet_friend_info_changed()
+    liveOnlineCacheTime = 0
+    if sfui.common and sfui.common.debounce then
+        sfui.common.debounce("sync_bnet_friend_info", 1.5, scan_bnet_friend_info)
+    else
+        scan_bnet_friend_info()
+    end
 end
 
 local function on_friendlist_update()
@@ -4073,7 +4152,11 @@ local function on_group_roster_update()
 end
 
 -- ── Summary / Diagnostics Helper for UI ───────────────────────────────────────
-function sync.GetContentCounts()
+function sync.GetContentCounts(force)
+    local now = (GetTime and GetTime()) or 0
+    if not force and not _contentCountsDirty and _contentCountsAt > 0 and (now - _contentCountsAt) < 10.0 then
+        return _contentCountsCache
+    end
     SfuiDB = SfuiDB or {}
     local altsCount = 0
     local remoteAltsCount = 0
@@ -4115,14 +4198,15 @@ function sync.GetContentCounts()
         end
     end
 
-    return {
-        alts       = altsCount,
-        remoteAlts = remoteAltsCount,
-        recipes    = recipesCount,
-        contacts   = contactsCount,
-        fish       = fishSpeciesCount,
-        peers      = peersCount,
-    }
+    _contentCountsCache.alts       = altsCount
+    _contentCountsCache.remoteAlts = remoteAltsCount
+    _contentCountsCache.recipes    = recipesCount
+    _contentCountsCache.contacts   = contactsCount
+    _contentCountsCache.fish       = fishSpeciesCount
+    _contentCountsCache.peers      = peersCount
+    _contentCountsDirty            = false
+    _contentCountsAt               = now
+    return _contentCountsCache
 end
 
 -- ── Telemetry & Module Lifecycle (`core/module.lua` & `frames/mem.lua`) ──────
@@ -4137,8 +4221,11 @@ function sfui.sync_debug_info()
         qLen = codec.GetQueueLength()
     end
 
+    local now = (GetTime and GetTime()) or 0
+    local liveMap = (liveOnlineCacheTime > 0 and (now - liveOnlineCacheTime) < 10.0)
+        and liveOnlineCache
+        or build_live_online_map()
     local onlineCount = 0
-    local liveMap = build_live_online_map()
     for _ in pairs(liveMap) do
         onlineCount = onlineCount + 1
     end

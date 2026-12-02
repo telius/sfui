@@ -1652,7 +1652,10 @@ local events = sfui.events
 if events and events.RegisterMessage then
     events.RegisterMessage("SFUI_FISHING_CATCH_RECORDED", ATLAS.Update)
     events.RegisterMessage("SFUI_FISHING_SESSION_RESET", ATLAS.Update)
-    events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", ATLAS.Update)
+    events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function(_, key)
+        if key == "PACKET" or key == "RECIPES" then return end
+        ATLAS.Update()
+    end)
     local function OnPricesOrSettingsChanged()
         for k in pairs(zoneGphCache) do zoneGphCache[k] = nil end
         ATLAS.Update()

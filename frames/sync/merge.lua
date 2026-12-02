@@ -24,6 +24,7 @@ local pairs = _G.pairs
 local ipairs = _G.ipairs
 local tonumber = _G.tonumber
 local tostring = _G.tostring
+local wipe = _G.wipe
 local string_byte = string.byte
 local table_insert = table.insert
 local table_sort = table.sort
@@ -32,6 +33,36 @@ local UnitGUID = _G.UnitGUID
 local GetRealmName = _G.GetRealmName
 local GetServerTime = _G.GetServerTime
 local time = _G.time
+local setmetatable = _G.setmetatable
+
+local normalizedQuestTables = setmetatable({}, { __mode = "k" })
+local digestQIDsScratch = {}
+
+local cachedDigestGUID = nil
+local cachedDigestRev = nil
+local cachedDigestActiveRef = nil
+local cachedDigestCompletedRef = nil
+local cachedDigestHash = nil
+local cachedDigestCompCount = nil
+
+local function invalidate_quest_digest_cache()
+    cachedDigestGUID = nil
+    cachedDigestRev = nil
+    cachedDigestActiveRef = nil
+    cachedDigestCompletedRef = nil
+    cachedDigestHash = nil
+    cachedDigestCompCount = nil
+end
+
+local function table_wipe_safe(t)
+    if wipe then
+        wipe(t)
+    else
+        for k in pairs(t) do
+            t[k] = nil
+        end
+    end
+end
 
 local function deep_copy(orig)
     return sfui.common.copy(orig)
@@ -121,9 +152,42 @@ local ALT_SIG_OMIT_HUD = {
 }
 
 -- ── 1. Alts Snapshot (`SfuiDB.alts[guid]`) ────────────────────────────────────
+local function is_active_quests_clean(tbl)
+    if normalizedQuestTables[tbl] then return true end
+    for k, v in pairs(tbl) do
+        if type(k) ~= "number" or type(v) ~= "table" then
+            return false
+        end
+    end
+    normalizedQuestTables[tbl] = true
+    return true
+end
+
+local function is_completed_quests_clean(tbl)
+    if normalizedQuestTables[tbl] then return true end
+    for k, v in pairs(tbl) do
+        if type(k) ~= "number" or v ~= 1 then
+            return false
+        end
+    end
+    normalizedQuestTables[tbl] = true
+    return true
+end
+
+local function is_dj_quests_clean(tbl)
+    if normalizedQuestTables[tbl] then return true end
+    for k, v in pairs(tbl) do
+        if type(k) ~= "number" or type(v) ~= "number" then
+            return false
+        end
+    end
+    normalizedQuestTables[tbl] = true
+    return true
+end
+
 local function normalize_alt_quest_tables(alt)
     if type(alt) ~= "table" then return end
-    if type(alt.activeQuests) == "table" then
+    if type(alt.activeQuests) == "table" and not is_active_quests_clean(alt.activeQuests) then
         local norm = {}
         for k, v in pairs(alt.activeQuests) do
             local qid = tonumber(k)
@@ -131,9 +195,10 @@ local function normalize_alt_quest_tables(alt)
                 norm[qid] = v
             end
         end
+        normalizedQuestTables[norm] = true
         alt.activeQuests = norm
     end
-    if type(alt.completedQuests) == "table" then
+    if type(alt.completedQuests) == "table" and not is_completed_quests_clean(alt.completedQuests) then
         local norm = {}
         for k, v in pairs(alt.completedQuests) do
             local qid = tonumber(k)
@@ -141,9 +206,10 @@ local function normalize_alt_quest_tables(alt)
                 norm[qid] = 1
             end
         end
+        normalizedQuestTables[norm] = true
         alt.completedQuests = norm
     end
-    if type(alt.djQuests) == "table" then
+    if type(alt.djQuests) == "table" and not is_dj_quests_clean(alt.djQuests) then
         local norm = {}
         for k, v in pairs(alt.djQuests) do
             local qid = tonumber(k)
@@ -152,6 +218,7 @@ local function normalize_alt_quest_tables(alt)
                 norm[qid] = st
             end
         end
+        normalizedQuestTables[norm] = true
         alt.djQuests = norm
     end
 end
@@ -1468,6 +1535,7 @@ function merge.CheckLocalCompletedForPeerQuests()
         local now = (GetServerTime and GetServerTime()) or time()
         myAlt.questsRev = math_max((tonumber(myAlt.questsRev) or 0) + 1, now)
         myAlt._questsDirtyForFullSync = true
+        invalidate_quest_digest_cache()
     end
     return added
 end
@@ -1501,15 +1569,15 @@ function merge.ComputeActiveQuestsDigest(alt)
     h = hash_digest_string(h, tostring(capN) .. "/" .. tostring(capM))
 
     if type(alt.activeQuests) == "table" then
-        local qIDs = {}
+        table_wipe_safe(digestQIDsScratch)
         for rawID in pairs(alt.activeQuests) do
             local nID = tonumber(rawID)
             if nID and nID > 0 then
-                qIDs[#qIDs + 1] = nID
+                digestQIDsScratch[#digestQIDsScratch + 1] = nID
             end
         end
-        table_sort(qIDs)
-        for _, qID in ipairs(qIDs) do
+        table_sort(digestQIDsScratch)
+        for _, qID in ipairs(digestQIDsScratch) do
             local q = alt.activeQuests[qID] or alt.activeQuests[tostring(qID)]
             if type(q) == "table" then
                 if q._partial == 1 then
@@ -1525,10 +1593,29 @@ function merge.ComputeActiveQuestsDigest(alt)
                 end
             end
         end
+        table_wipe_safe(digestQIDsScratch)
     end
 
     return h
 end
+
+local function resolve_delta_quest_title(prevActive, cID)
+    local prev = prevActive and prevActive[cID]
+    if type(prev) == "table" and type(prev.t) == "string" and prev.t ~= "" then
+        return prev.t
+    end
+    local C_QuestLog = _G.C_QuestLog
+    if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local t = C_QuestLog.GetTitleForQuestID(cID)
+        if type(t) == "string" and t ~= "" then
+            return t
+        end
+    end
+    return nil
+end
+
+local deltaAllActiveScratch = {}
+local deltaCompletedSeenScratch = {}
 
 function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
     local myGUID = (sfui.alts and sfui.alts.GetCurrentCharacterGUID and sfui.alts.GetCurrentCharacterGUID())
@@ -1576,37 +1663,26 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
         end
     end
 
-    local updated = {}
+    local updated = nil
     local hasUpdated = false
-    local removed = {}
-    local completed = {}
-    local completedSeen = {}
-    local newlyReady = {}
+    local removed = nil
+    local completed = nil
+    local newlyReady = nil
     local hasNewlyReady = false
-    local newlyTurnedIn = {}
+    local newlyTurnedIn = nil
     local hasNewlyTurnedIn = false
     local metaChanged = false
 
     alt.completedQuests = alt.completedQuests or {}
+    normalizedQuestTables[alt.completedQuests] = true
     alt.djQuests = alt.djQuests or {}
+    normalizedQuestTables[alt.djQuests] = true
     local djSet = get_dj_quest_id_set()
-    local C_QuestLog = _G.C_QuestLog
 
-    local function resolve_quest_title(cID)
-        local prev = prevActive[cID]
-        if type(prev) == "table" and type(prev.t) == "string" and prev.t ~= "" then
-            return prev.t
-        end
-        if C_QuestLog and C_QuestLog.GetTitleForQuestID then
-            local t = C_QuestLog.GetTitleForQuestID(cID)
-            if type(t) == "string" and t ~= "" then
-                return t
-            end
-        end
-        return nil
-    end
+    table_wipe_safe(deltaAllActiveScratch)
+    table_wipe_safe(deltaCompletedSeenScratch)
 
-    local function record_completed(cID, isLiveTurnIn)
+    local function record_completed_entry(cID, isLiveTurnIn)
         cID = tonumber(cID)
         if not cID or cID <= 0 then return end
         if alt.completedQuests[cID] ~= 1 then
@@ -1617,13 +1693,15 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
             alt.djQuests[cID] = 2
             metaChanged = true
         end
-        if not completedSeen[cID] then
-            completedSeen[cID] = true
+        if not deltaCompletedSeenScratch[cID] then
+            deltaCompletedSeenScratch[cID] = true
+            completed = completed or {}
             completed[#completed + 1] = cID
         end
         if isLiveTurnIn then
-            local t = resolve_quest_title(cID)
+            local t = resolve_delta_quest_title(prevActive, cID)
             if t and t ~= "" then
+                newlyTurnedIn = newlyTurnedIn or {}
                 newlyTurnedIn[cID] = t
                 hasNewlyTurnedIn = true
             end
@@ -1632,16 +1710,16 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
 
     if type(turnedInMap) == "table" then
         for qid in pairs(turnedInMap) do
-            record_completed(qid, true)
+            record_completed_entry(qid, true)
             turnedInMap[qid] = nil
         end
     end
 
-    local allActive = {}
     for qID, qEntry in pairs(activeQuests) do
-        allActive[#allActive + 1] = qID
+        deltaAllActiveScratch[#deltaAllActiveScratch + 1] = qID
         local prev = prevActive[qID]
         if not quest_entry_equal(prev, qEntry) then
+            updated = updated or {}
             updated[qID] = deep_copy(qEntry)
             hasUpdated = true
         end
@@ -1649,8 +1727,10 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
             local wasIncomplete = (type(prev) == "table" and prev._partial ~= 1 and prev.c ~= 1)
                 or (prev == nil and ((justAccepted and justAccepted[qID]) or hadPrevScan))
             if wasIncomplete then
-                local t = (type(qEntry.t) == "string" and qEntry.t ~= "" and qEntry.t) or resolve_quest_title(qID)
+                local t = (type(qEntry.t) == "string" and qEntry.t ~= "" and qEntry.t)
+                    or resolve_delta_quest_title(prevActive, qID)
                 if t and t ~= "" then
+                    newlyReady = newlyReady or {}
                     newlyReady[qID] = t
                     hasNewlyReady = true
                 end
@@ -1661,13 +1741,13 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
             metaChanged = true
         end
     end
-    table.sort(allActive)
 
     for qID in pairs(prevActive) do
         if activeQuests[qID] == nil then
             if is_local_quest_completed(qID) then
-                record_completed(qID, true)
+                record_completed_entry(qID, true)
             else
+                removed = removed or {}
                 removed[#removed + 1] = qID
                 if djSet and djSet[qID] and alt.djQuests[qID] == 1 and alt.completedQuests[qID] ~= 1 then
                     alt.djQuests[qID] = nil
@@ -1677,27 +1757,66 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
         end
     end
 
-    if sync_completed_for_peer_quests(alt, myGUID, activeQuests, completed) then
+    local peerCompleted = nil
+    local tmpCompletedCountBefore = completed and #completed or 0
+    if sync_completed_for_peer_quests(alt, myGUID, activeQuests, completed or deltaAllActiveScratch) then
         metaChanged = true
+        if not completed and #deltaAllActiveScratch > #activeQuests then
+            peerCompleted = {}
+            for i = #activeQuests + 1, #deltaAllActiveScratch do
+                peerCompleted[#peerCompleted + 1] = deltaAllActiveScratch[i]
+                deltaAllActiveScratch[i] = nil
+            end
+            completed = peerCompleted
+        end
+    elseif not completed and #deltaAllActiveScratch > #activeQuests then
+        for i = #activeQuests + 1, #deltaAllActiveScratch do
+            deltaAllActiveScratch[i] = nil
+        end
     end
-    if #completed > 0 then
+    local _ = tmpCompletedCountBefore
+    if completed and #completed > 0 then
         metaChanged = true
     end
 
     local prevCap = alt.questCap
     local capChanged = (type(prevCap) ~= "table" or prevCap.n ~= numQuests or prevCap.m ~= maxQuests)
-    alt.activeQuests = activeQuests
-    alt.questCap = { n = numQuests, m = maxQuests }
+    local hasRemoved = removed ~= nil and #removed > 0
+    local hasCompleted = completed ~= nil and #completed > 0
 
-    if not hasUpdated and #removed == 0 and #completed == 0 and not capChanged then
+    if not hasUpdated and not hasRemoved and not hasCompleted and not capChanged then
+        table_wipe_safe(deltaAllActiveScratch)
+        table_wipe_safe(deltaCompletedSeenScratch)
+        if metaChanged then
+            alt._questsDirtyForFullSync = true
+            invalidate_quest_digest_cache()
+        end
         return nil
     end
+
+    normalizedQuestTables[activeQuests] = true
+    alt.activeQuests = activeQuests
+    if type(prevCap) == "table" then
+        prevCap.n = numQuests
+        prevCap.m = maxQuests
+    else
+        alt.questCap = { n = numQuests, m = maxQuests }
+    end
+
+    local allActive = {}
+    for i = 1, #deltaAllActiveScratch do
+        allActive[i] = deltaAllActiveScratch[i]
+    end
+    table_sort(allActive)
+    table_wipe_safe(deltaAllActiveScratch)
+    table_wipe_safe(deltaCompletedSeenScratch)
 
     local now = (GetServerTime and GetServerTime()) or time()
     alt.questsRev = math_max((tonumber(alt.questsRev) or 0) + 1, now)
     if metaChanged then
         alt._questsDirtyForFullSync = true
     end
+    invalidate_quest_digest_cache()
 
     return {
         g   = myGUID,
@@ -1711,8 +1830,8 @@ function merge.ScanActiveQuestsDelta(turnedInMap, acceptedMap)
         cap = deep_copy(alt.questCap),
         all = allActive,
         u   = hasUpdated and updated or nil,
-        rem = #removed > 0 and removed or nil,
-        d   = #completed > 0 and completed or nil,
+        rem = hasRemoved and removed or nil,
+        d   = hasCompleted and completed or nil,
         rdy = hasNewlyReady and newlyReady or nil,
         ti  = hasNewlyTurnedIn and newlyTurnedIn or nil,
     }
@@ -2028,6 +2147,7 @@ function merge.ScanLocalQuestsAndDJ(justCompletedQuestID, acceptedMap)
     if changed or not alt.questsRev then
         local now = (GetServerTime and GetServerTime()) or time()
         alt.questsRev = math_max((tonumber(alt.questsRev) or 0) + 1, now)
+        invalidate_quest_digest_cache()
     end
     return myGUID, changed, fullSyncNeeded
 end
@@ -2085,12 +2205,46 @@ function merge.BuildQuestDigestPayload(guid)
     end
     local alt = SfuiDB.alts[guid]
     normalize_alt_quest_tables(alt)
+    local rev = tonumber(alt.questsRev) or tonumber(alt.lastUpdate) or 0
+    if cachedDigestGUID == guid
+        and cachedDigestRev == rev
+        and cachedDigestActiveRef == alt.activeQuests
+        and cachedDigestCompletedRef == alt.completedQuests
+        and cachedDigestHash ~= nil
+        and cachedDigestCompCount ~= nil then
+        return {
+            g  = guid,
+            r  = rev,
+            h  = cachedDigestHash,
+            cc = cachedDigestCompCount,
+        }
+    end
+    local h = merge.ComputeActiveQuestsDigest(alt)
+    local cc = merge.CountCompletedQuests(alt)
+    cachedDigestGUID = guid
+    cachedDigestRev = rev
+    cachedDigestActiveRef = alt.activeQuests
+    cachedDigestCompletedRef = alt.completedQuests
+    cachedDigestHash = h
+    cachedDigestCompCount = cc
     return {
         g  = guid,
-        r  = tonumber(alt.questsRev) or tonumber(alt.lastUpdate) or 0,
-        h  = merge.ComputeActiveQuestsDigest(alt),
-        cc = merge.CountCompletedQuests(alt),
+        r  = rev,
+        h  = h,
+        cc = cc,
     }
+end
+
+local function count_incoming_completed_quests(incomingData)
+    if type(incomingData.completedQuests) ~= "table" then return nil end
+    local n = 0
+    for k, v in pairs(incomingData.completedQuests) do
+        local qid = tonumber(k)
+        if qid and v and v ~= 0 then
+            n = n + 1
+        end
+    end
+    return n
 end
 
 local function prepare_peer_quest_merge(guid, incomingData)
@@ -2134,7 +2288,21 @@ local function prepare_peer_quest_merge(guid, incomingData)
         end
     end
     if inRev < curRev and not hasPartial then
-        return nil
+        local inCC = count_incoming_completed_quests(incomingData)
+        local curCC = merge.CountCompletedQuests(alt)
+        local hasNewerComp = (inCC ~= nil and inCC > curCC)
+        local hasDiffActive = false
+        if not hasNewerComp and type(incomingData.activeQuests) == "table" then
+            local inDigest = merge.ComputeActiveQuestsDigest({
+                questCap     = incomingData.questCap or alt.questCap,
+                activeQuests = incomingData.activeQuests,
+            })
+            local curDigest = merge.ComputeActiveQuestsDigest(alt)
+            hasDiffActive = (inDigest ~= curDigest)
+        end
+        if not hasNewerComp and not hasDiffActive then
+            return nil
+        end
     end
 
     alt.questsRev = math_max(curRev, inRev)
@@ -2157,10 +2325,13 @@ local function prepare_peer_quest_merge(guid, incomingData)
                 end
             end
         end
+        normalizedQuestTables[normActive] = true
         alt.activeQuests = normActive
     end
     alt.completedQuests = alt.completedQuests or {}
+    normalizedQuestTables[alt.completedQuests] = true
     alt.djQuests = alt.djQuests or {}
+    normalizedQuestTables[alt.djQuests] = true
     return alt
 end
 

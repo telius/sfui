@@ -270,7 +270,8 @@ end
 function CamelotClassQuestsModule:Init(engine)
     self.engine = engine
     if sfui.events and sfui.events.RegisterMessage then
-        sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function()
+        sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function(_, key)
+            if key == "PACKET" or key == "FISHING" or key == "RECIPES" then return end
             self:MarkDirty(0.05)
         end)
     end

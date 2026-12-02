@@ -1933,7 +1933,10 @@ sfui.RegisterModule("fishing", {
         sfui.events.RegisterEvent("TAXIMAP_OPENED", check_mount_or_taxi)
         sfui.events.RegisterUnitEvent("UNIT_AURA", "player", check_mount_or_taxi)
         if sfui.events.RegisterMessage then
-            sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", sfui.fishing.InvalidateSpeciesCounts)
+            sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function(_, key)
+                if key == "PACKET" or key == "RECIPES" then return end
+                sfui.fishing.InvalidateSpeciesCounts()
+            end)
         end
 
         defer_action(arm_fishing_keys)

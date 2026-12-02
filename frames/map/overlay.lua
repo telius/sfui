@@ -29,6 +29,7 @@ local UnitPosition     = _G.UnitPosition
 local UnitFactionGroup = _G.UnitFactionGroup
 local UnitIsDeadOrGhost = _G.UnitIsDeadOrGhost
 local GetPlayerFacing  = _G.GetPlayerFacing
+local GetUnitSpeed     = _G.GetUnitSpeed
 local GetCVar          = _G.GetCVar
 local SetCVar          = _G.SetCVar
 local IsAltKeyDown     = _G.IsAltKeyDown
@@ -1560,7 +1561,9 @@ local function get_player_world_state()
         local isUnmappedInst = inInst and (not data or not data.instances or not instID or data.instances[instID] == nil)
         if not isUnmappedInst and bestMapID and _G.C_Map and _G.C_Map.GetPlayerMapPosition and _G.C_Map.GetWorldPosFromMapPos then
             local now = (GetTime and GetTime()) or 0
-            if perfState.lastFallbackMapID == bestMapID and perfState.lastFallbackPosAt >= 0 and (now - perfState.lastFallbackPosAt) < 0.1 then
+            local spd = GetUnitSpeed and GetUnitSpeed("player")
+            local pollInterval = (spd and not is_secret(spd) and spd == 0) and 0.5 or 0.1
+            if perfState.lastFallbackMapID == bestMapID and perfState.lastFallbackPosAt >= 0 and (now - perfState.lastFallbackPosAt) < pollInterval then
                 wx, wy, cont = perfState.lastFallbackWX, perfState.lastFallbackWY, perfState.lastFallbackCont
             else
                 local pos = _G.C_Map.GetPlayerMapPosition(bestMapID, "player")

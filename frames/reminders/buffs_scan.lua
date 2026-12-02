@@ -44,6 +44,9 @@ local lastResultCount = -1
 local prevResultKeys = {}
 local _hasColdIcon = false
 local hasDemonicPact = false
+local nextThresholdCrossAt = nil
+local hasTimedWeaponEnchant = false
+local lastScanAt = 0
 
 local function IsRemindersEnabled()
     return not (_G.SfuiDB and _G.SfuiDB.buffReminders and _G.SfuiDB.buffReminders.enabled == false)
@@ -187,15 +190,6 @@ local function HasAnyPlayerAura(spellIDs, lowerNames)
     if AreAurasSecret() then
         return false
     end
-    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and spellIDs then
-        local checkSpellSecret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
-        for i = 1, #spellIDs do
-            local sID = spellIDs[i]
-            if not (checkSpellSecret and checkSpellSecret(sID)) and C_UnitAuras.GetPlayerAuraBySpellID(sID) then
-                return true
-            end
-        end
-    end
     if spellIDs then
         for i = 1, #spellIDs do
             if activeAurasBySpellID[spellIDs[i]] then
@@ -206,6 +200,15 @@ local function HasAnyPlayerAura(spellIDs, lowerNames)
     if lowerNames then
         for i = 1, #lowerNames do
             if activeAurasByName[lowerNames[i]] then
+                return true
+            end
+        end
+    end
+    if #activeAuraList == 0 and C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and spellIDs then
+        local checkSpellSecret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+        for i = 1, #spellIDs do
+            local sID = spellIDs[i]
+            if not (checkSpellSecret and checkSpellSecret(sID)) and C_UnitAuras.GetPlayerAuraBySpellID(sID) then
                 return true
             end
         end
@@ -275,8 +278,18 @@ local function ScanPlayerAura(entry)
     end
     local spellIDs = entry.spellIDs
 
-    -- 1. Fast path: check C_UnitAuras.GetPlayerAuraBySpellID directly if available
-    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and spellIDs then
+    -- 1. O(1) Hash lookup by Spell ID from CollectPlayerAuras pass
+    if spellIDs then
+        for i = 1, #spellIDs do
+            local a = activeAurasBySpellID[spellIDs[i]]
+            if a then
+                return true, a.duration, a.expirationTime, a.applications, a.icon
+            end
+        end
+    end
+
+    -- 2. Fallback to GetPlayerAuraBySpellID only if CollectPlayerAuras had no auras
+    if #activeAuraList == 0 and C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and spellIDs then
         local checkSpellSecret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
         for i = 1, #spellIDs do
             local sID = spellIDs[i]
@@ -288,16 +301,6 @@ local function ScanPlayerAura(entry)
                     local app = (not (issecretvalue and issecretvalue(aura.applications)) and aura.applications) or 0
                     return true, dur, exp, app, aura.icon
                 end
-            end
-        end
-    end
-
-    -- 2. O(1) Hash lookup by Spell ID
-    if spellIDs then
-        for i = 1, #spellIDs do
-            local a = activeAurasBySpellID[spellIDs[i]]
-            if a then
-                return true, a.duration, a.expirationTime, a.applications, a.icon
             end
         end
     end
@@ -849,6 +852,9 @@ function sfui.buffs.scan.RunScan()
 
     local count = 0
     local now = GetTime()
+    lastScanAt = now
+    nextThresholdCrossAt = nil
+    hasTimedWeaponEnchant = false
 
     local cfg = SfuiDB and SfuiDB.buffReminders
     local disabledBuffs = cfg and cfg.disabledBuffs
@@ -879,11 +885,20 @@ function sfui.buffs.scan.RunScan()
                 effectiveThreshold = thresholdShort
             end
 
+            if hasBuff and expTime and expTime > now and entry.type == "weapon_enchant" then
+                hasTimedWeaponEnchant = true
+            end
+
             local isExpiring = false
             if allowExpiring and hasBuff and expTime and expTime > 0 and effectiveThreshold > 0 then
                 local remaining = expTime - now
                 if remaining > 0 and remaining <= effectiveThreshold then
                     isExpiring = true
+                elseif remaining > effectiveThreshold then
+                    local crossAt = expTime - effectiveThreshold
+                    if not nextThresholdCrossAt or crossAt < nextThresholdCrossAt then
+                        nextThresholdCrossAt = crossAt
+                    end
                 end
             end
 
@@ -1097,13 +1112,21 @@ local function InitScanEvents()
     sfui.events.RegisterEvent("GET_ITEM_INFO_RECEIVED", on_asset_loaded)
 
     -- Periodic safety refresh for temporary weapon enchants and time-expiring buffs
-    local cTimer = _G.C_Timer
-    if cTimer and cTimer.NewTicker then
-        cTimer.NewTicker(3.0, function()
-            if not IsRemindersEnabled() or sfui.common.is_in_combat() then return end
-            if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
+    local function on_buff_reminder_tick()
+        if not IsRemindersEnabled() or sfui.common.is_in_combat() then return end
+        if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
+        local now = GetTime()
+        local needsScan = dirty
+            or (nextThresholdCrossAt ~= nil and now >= nextThresholdCrossAt)
+            or (hasTimedWeaponEnchant and (now - lastScanAt) >= 15.0)
+        if needsScan then
             sfui.buffs.scan.RequestScan()
-        end)
+        end
+    end
+    if sfui.events.RegisterUpdate then
+        sfui.events.RegisterUpdate("SfuiBuffRemindersScan", 3.0, on_buff_reminder_tick)
+    elseif _G.C_Timer and _G.C_Timer.NewTicker then
+        _G.C_Timer.NewTicker(3.0, on_buff_reminder_tick)
     end
 
     -- Talent, spec, gearset, & spell changes

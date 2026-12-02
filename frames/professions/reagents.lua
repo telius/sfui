@@ -498,6 +498,10 @@ if sfui.events then
     local function OnDataChanged()
         R.InvalidateCache()
     end
+    local function OnSyncStatusUpdated(_, key)
+        if key == "PACKET" or key == "FISHING" then return end
+        R.InvalidateCache()
+    end
     sfui.events.RegisterEvent("SKILL_LINES_CHANGED", OnDataChanged)
     sfui.events.RegisterEvent("NEW_RECIPE_LEARNED", OnDataChanged)
     sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", OnDataChanged)
@@ -505,7 +509,7 @@ if sfui.events then
         sfui.events.RegisterMessage("SFUI_ALT_SYNCED", OnDataChanged)
         sfui.events.RegisterMessage("SFUI_RECIPE_KNOWN_UPDATED", OnDataChanged)
         sfui.events.RegisterMessage("SFUI_RECIPE_BATCH_UPDATED", OnDataChanged)
-        sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", OnDataChanged)
+        sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", OnSyncStatusUpdated)
         sfui.events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnDataChanged)
         sfui.events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnDataChanged)
     end

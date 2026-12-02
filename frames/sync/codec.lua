@@ -322,28 +322,35 @@ local function for_each_name_key(name, fn)
     return false
 end
 
+local _stampNow = 0
+local _stampRecorded = false
+local function stamp_whisper_key(k)
+    recentWhispers[k] = _stampNow
+    _stampRecorded = true
+    return false
+end
+
 function codec.RecordWhisperTarget(target, aliasName)
-    local now = (GetTime and GetTime()) or 0
-    local recorded = false
-    local function stamp(k)
-        recentWhispers[k] = now
-        recorded = true
-        return false
-    end
-    if target then for_each_name_key(target, stamp) end
-    if aliasName and aliasName ~= target then for_each_name_key(aliasName, stamp) end
-    if recorded then
-        lastAnyWhisperTime = now
+    _stampNow = (GetTime and GetTime()) or 0
+    _stampRecorded = false
+    if target then for_each_name_key(target, stamp_whisper_key) end
+    if aliasName and aliasName ~= target then for_each_name_key(aliasName, stamp_whisper_key) end
+    if _stampRecorded then
+        lastAnyWhisperTime = _stampNow
     end
 end
 
+local _checkNow = 0
+local _checkWin = 15
+local function check_recent_whisper_key(k)
+    local ts = recentWhispers[k]
+    return ts ~= nil and (_checkNow - ts) <= _checkWin
+end
+
 function codec.WasRecentlyWhispered(target, windowSec)
-    local now = (GetTime and GetTime()) or 0
-    local win = windowSec or 15
-    return for_each_name_key(target, function(k)
-        local ts = recentWhispers[k]
-        return ts ~= nil and (now - ts) <= win
-    end)
+    _checkNow = (GetTime and GetTime()) or 0
+    _checkWin = windowSec or 15
+    return for_each_name_key(target, check_recent_whisper_key)
 end
 
 function codec.HadRecentWhisper(windowSec)
@@ -352,32 +359,37 @@ function codec.HadRecentWhisper(windowSec)
     return (now - lastAnyWhisperTime) <= (windowSec or 15)
 end
 
+local _cancelAny = false
+local function collect_cancel_match_key(k)
+    cancelMatchKeys[k] = true
+    _cancelAny = true
+    return false
+end
+
+local function matches_cancel_key(k)
+    return cancelMatchKeys[k] == true
+end
+
+local function matches_cancel_whisper_packet(pkt)
+    if pkt.channel ~= "WHISPER" then return false end
+    if pkt.target and for_each_name_key(pkt.target, matches_cancel_key) then
+        return true
+    end
+    if pkt.alias and for_each_name_key(pkt.alias, matches_cancel_key) then
+        return true
+    end
+    return false
+end
+
 function codec.CancelWhispersToTarget(target)
     if type(target) ~= "string" or target == "" then return end
     for k in pairs(cancelMatchKeys) do cancelMatchKeys[k] = nil end
-    local any = false
-    for_each_name_key(target, function(k)
-        cancelMatchKeys[k] = true
-        any = true
-        return false
-    end)
-    if not any then return end
+    _cancelAny = false
+    for_each_name_key(target, collect_cancel_match_key)
+    if not _cancelAny then return end
 
-    local function keyMatches(k)
-        return cancelMatchKeys[k] == true
-    end
-    local function matchesWhisper(pkt)
-        if pkt.channel ~= "WHISPER" then return false end
-        if pkt.target and for_each_name_key(pkt.target, keyMatches) then
-            return true
-        end
-        if pkt.alias and for_each_name_key(pkt.alias, keyMatches) then
-            return true
-        end
-        return false
-    end
-    remove_matching_packets(highPriorityQueue, matchesWhisper)
-    remove_matching_packets(sendQueue, matchesWhisper)
+    remove_matching_packets(highPriorityQueue, matches_cancel_whisper_packet)
+    remove_matching_packets(sendQueue, matches_cancel_whisper_packet)
     for k in pairs(cancelMatchKeys) do cancelMatchKeys[k] = nil end
 end
 
@@ -440,12 +452,13 @@ function codec.ResolveGroupChannel()
     return nil
 end
 
+local function is_group_packet(pkt)
+    return pkt.channel == "PARTY" or pkt.channel == "RAID" or pkt.channel == "INSTANCE_CHAT"
+end
+
 function codec.PurgeGroupQueue()
-    local function isGroupPacket(pkt)
-        return pkt.channel == "PARTY" or pkt.channel == "RAID" or pkt.channel == "INSTANCE_CHAT"
-    end
-    remove_matching_packets(highPriorityQueue, isGroupPacket)
-    remove_matching_packets(sendQueue, isGroupPacket)
+    remove_matching_packets(highPriorityQueue, is_group_packet)
+    remove_matching_packets(sendQueue, is_group_packet)
 end
 
 local function dispatch_raw_packet(pkt)

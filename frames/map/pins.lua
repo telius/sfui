@@ -29,6 +29,8 @@ local InCombatLockdown    = _G.InCombatLockdown
 local UnitLevel           = _G.UnitLevel
 local UnitPosition        = _G.UnitPosition
 local GetPlayerFacing     = _G.GetPlayerFacing
+local GetUnitSpeed        = _G.GetUnitSpeed
+local GetTime             = _G.GetTime
 local IsShiftKeyDown      = _G.IsShiftKeyDown
 local C_Timer             = _G.C_Timer
 local C_Map               = _G.C_Map
@@ -1027,6 +1029,20 @@ local function RenderMinimapPins(force, extMapID, extFacing, extRadius, extRotat
         and math_abs(wx - lastMinimapWX) < 0.05
         and math_abs(wy - lastMinimapWY) < 0.05 then
         return
+    end
+
+    if wx == nil and not force
+        and playerMapID == lastMinimapMapID
+        and isRotated == lastMinimapRotated
+        and math_abs(facing - (lastMinimapFacing or 0)) < 0.01
+        and viewRadius == lastMinimapRadius
+        and lastMinimapPX ~= nil then
+        local speed = GetUnitSpeed and GetUnitSpeed("player")
+        local now = GetTime and GetTime() or 0
+        if speed and not issecretvalue(speed) and speed == 0 and (now - (pins._lastInstPosPoll or 0)) < 0.5 then
+            return
+        end
+        pins._lastInstPosPoll = now
     end
 
     local primaryPos = C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(playerMapID, "player")

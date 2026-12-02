@@ -581,9 +581,17 @@ sfui.options.RegisterTab({
                     panel.RefreshSyncUI()
                 end
             end)
-            sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function()
+            sfui.events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function(_, key)
                 if panel:IsVisible() and panel.RefreshSyncUI then
-                    panel.RefreshSyncUI()
+                    if key == "PACKET" and sfui.common and sfui.common.debounce then
+                        sfui.common.debounce("tab_sync_refresh", 1.0, function()
+                            if panel:IsVisible() and panel.RefreshSyncUI then
+                                panel.RefreshSyncUI()
+                            end
+                        end)
+                    else
+                        panel.RefreshSyncUI()
+                    end
                 end
             end)
         end
