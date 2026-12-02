@@ -466,6 +466,38 @@ def load_extracted_data() -> dict:
     return data
 
 
+QUEST_MINIMAP_TEX = {
+    709: "uldamanExcavation",
+    1360: "uldamanCommon",
+    7029: "maraudonVylestem",
+    7041: "maraudonVylestem",
+}
+
+BLACKMAW_FLOOR_MAP = {1: 1, 2: 2, 3: 1, 4: 3, 5: 4, 6: 5, 7: 6}
+
+TRANSITION_KEY_LABELS = {
+    "MAP_GATE": "open with krol'dok key",
+    "MAP_JANDICE": "jandice barov",
+    "MAP_RAS_FROSTWHISPER": "ras frostwhisper",
+    "MAP_SWIM_LEVEL": "swim underwater to next level",
+    "MAP_JUMP_LEVEL": "jump down to floor 2",
+    "MAP_ELEVATOR_LEVEL": "elevator to next floor",
+    "MAP_SWIM_HERE": "swim underwater here for atal'byzal (floor 2)",
+    "MAP_SHARK_EXIT": "shark exit (danger) — go to floor 1",
+    "MAP_SAFE_EXIT": "safe exit — go to floor 1",
+    "MAP_WREX_KEYRING": "open with wrex's keyring for floor 2",
+    "MAP_RFK_VINE": "vine path",
+}
+
+
+def map_fdj_floor(fdj_name: str, floor: int) -> int:
+    if fdj_name == "Stratholme: Undead":
+        return floor + 1
+    if fdj_name == "Blackmaw Hold":
+        return BLACKMAW_FLOOR_MAP.get(floor, floor)
+    return floor
+
+
 def norm_boss_name(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
@@ -654,7 +686,7 @@ def merge_dj_camelot(data: dict) -> dict:
             bc_raw = fdj["breadcrumbs"].get(str(qid)) or []
             bc_list = [[int(x["id"]), str(x.get("name") or "").lower()] for x in bc_raw if x.get("id")]
             note_val = lc_str(fq.get("note"))
-            minimap_val = "uldamanExcavation" if qid == 709 else ("uldamanCommon" if qid == 1360 else None)
+            minimap_val = QUEST_MINIMAP_TEX.get(qid)
 
             sq = q_by_id.get(qid)
             if sq is None:
@@ -818,79 +850,122 @@ def merge_dj_maps_camelot(data: dict) -> None:
                 m[norm_boss_name(b.get("name"))] = b
             boss_info_by_did[d["id"]] = m
 
-    # Merge FDJ.DUNGEON_MAPS into sfui_maps
+    # Group FDJ dungeon names by SFUI dungeon ID (e.g. Stratholme Living + Undead -> stratholme_main)
+    did_to_fdj_names = {}
     for fdj_name, did in FDJ_TO_SFUI_ID.items():
-        fm = fdj["dungeonMaps"].get(fdj_name)
+        did_to_fdj_names.setdefault(did, []).append(fdj_name)
+
+    # Merge FDJ.DUNGEON_MAPS into sfui_maps
+    for did, fdj_names in did_to_fdj_names.items():
         sm = sfui_maps.get(did)
-        if not fm or not sm:
+        if not sm:
             continue
-        floor_offset = 1 if fdj_name == "Stratholme: Undead" else 0
 
         # Boss pins
         sb_list = sm.setdefault("bosses", [])
         sb_norms = {norm_boss_name(b.get("name")) for b in sb_list}
-        for fb in fm.get("bosses") or []:
-            bname = fb.get("name") or ""
-            bn = norm_boss_name(bname)
-            if bn not in sb_norms:
-                bmeta = boss_info_by_did.get(did, {}).get(bn, {})
-                sb_list.append({
-                    "floor": int(fb.get("floor") or 1) + floor_offset,
-                    "name": bname,
-                    "x": round(float(fb["x"]), 4),
-                    "y": round(float(fb["y"]), 4),
-                    "level": bmeta.get("level") or fb.get("level"),
-                    "npcID": fb.get("npcID") or bmeta.get("npcID"),
-                    "displayId": bmeta.get("displayId"),
-                    "targetName": fb.get("npc") or False,
-                    "quest": fb.get("quest"),
-                    "alt": bool(fb.get("alt")) or None,
-                })
-                sb_norms.add(bn)
+        for fdj_name in fdj_names:
+            fm = fdj["dungeonMaps"].get(fdj_name)
+            if not fm:
+                continue
+            for fb in fm.get("bosses") or []:
+                bname = fb.get("name") or ""
+                bn = norm_boss_name(bname)
+                if bn not in sb_norms:
+                    bmeta = boss_info_by_did.get(did, {}).get(bn, {})
+                    sb_list.append({
+                        "floor": map_fdj_floor(fdj_name, int(fb.get("floor") or 1)),
+                        "name": bname,
+                        "x": round(float(fb["x"]), 4),
+                        "y": round(float(fb["y"]), 4),
+                        "level": bmeta.get("level") or fb.get("level"),
+                        "npcID": fb.get("npcID") or bmeta.get("npcID"),
+                        "displayId": bmeta.get("displayId"),
+                        "targetName": fb.get("npc") or False,
+                        "quest": fb.get("quest"),
+                        "alt": bool(fb.get("alt")) or None,
+                    })
+                    sb_norms.add(bn)
 
-        # Transitions & gates
-        st_list = sm.setdefault("transitions", [])
-        existing_tr = {(int(t.get("floor") or 1), round(float(t["x"]), 2), round(float(t["y"]), 2)) for t in st_list}
-        for tr in fm.get("transitions") or []:
-            fl = int(tr.get("floor") or 1) + floor_offset
-            tx, ty = round(float(tr["x"]), 4), round(float(tr["y"]), 4)
-            key = (fl, round(tx, 2), round(ty, 2))
-            is_gate = isinstance(tr.get("icon"), str) and "MapGate" in tr["icon"]
-            if key not in existing_tr:
+        # Transitions & gates: rebuild cleanly from FDJ while preserving existing sfui custom labels/captions/dirs/colors
+        fdj_tr_all = []
+        for fdj_name in fdj_names:
+            fm = fdj["dungeonMaps"].get(fdj_name)
+            if not fm:
+                continue
+            for tr in fm.get("transitions") or []:
+                fdj_tr_all.append((fdj_name, tr))
+
+        if fdj_tr_all:
+            old_tr = sm.get("transitions") or []
+            used_old = set()
+            rebuilt_tr = []
+            for fdj_name, tr in fdj_tr_all:
+                fl = map_fdj_floor(fdj_name, int(tr.get("floor") or 1))
+                to_fl = map_fdj_floor(fdj_name, int(tr["to"])) if tr.get("to") else None
+                tx, ty = round(float(tr["x"]), 4), round(float(tr["y"]), 4)
+                is_gate = isinstance(tr.get("icon"), str) and "MapGate" in tr["icon"]
+
+                # Find closest unused existing sfui transition with matching (floor, to)
+                best_idx, best_d = None, 0.25
+                for oi, ot in enumerate(old_tr):
+                    if oi in used_old:
+                        continue
+                    ofl = int(ot.get("floor") or 1)
+                    oto = int(ot["to"]) if ot.get("to") else None
+                    if ofl != fl or oto != to_fl:
+                        continue
+                    d = ((float(ot["x"]) - tx) ** 2 + (float(ot["y"]) - ty) ** 2) ** 0.5
+                    if d < best_d:
+                        best_d = d
+                        best_idx = oi
+
+                matched = old_tr[best_idx] if best_idx is not None else None
+                if best_idx is not None:
+                    used_old.add(best_idx)
+
                 lbl = tr.get("label")
-                if not lbl and tr.get("tipKey") == "MAP_GATE":
-                    lbl = "open with krol'dok key"
-                elif not lbl and tr.get("tipKey") == "MAP_JANDICE":
-                    lbl = "jandice barov"
-                elif not lbl and tr.get("tipKey") == "MAP_RAS_FROSTWHISPER":
-                    lbl = "ras frostwhisper"
-                st_list.append({
+                if not lbl:
+                    lbl = TRANSITION_KEY_LABELS.get(tr.get("labelKey")) or TRANSITION_KEY_LABELS.get(tr.get("tipKey"))
+                if not lbl and matched and matched.get("label"):
+                    lbl = matched.get("label")
+
+                rebuilt_tr.append({
                     "floor": fl,
                     "x": tx,
                     "y": ty,
-                    "dir": tr.get("dir"),
+                    "dir": tr.get("dir") or (matched.get("dir") if matched else None),
                     "label": lc_str(lbl),
-                    "to": (int(tr["to"]) + floor_offset) if tr.get("to") else None,
+                    "to": to_fl,
                     "note": True if (tr.get("note") or is_gate) else None,
-                    "color": tr.get("color"),
-                    "caption": lc_str(tr.get("caption")),
+                    "color": tr.get("color") or (matched.get("color") if matched else None),
+                    "caption": lc_str(tr.get("caption") or (matched.get("caption") if matched else None)),
                     "isGate": True if is_gate else None,
                 })
-                existing_tr.add(key)
+            sm["transitions"] = rebuilt_tr
 
-        # In-dungeon quest pins
-        fqpins = fdj["mapQuestPins"].get(fdj_name) or []
-        sq_list = sfui_qpins.setdefault(did, [])
-        existing_qp = {(int(p.get("floor") or 1), round(float(p["x"]), 2), round(float(p["y"]), 2)) for p in sq_list}
-        for qp in fqpins:
-            fl = int(qp.get("floor") or 1) + floor_offset
-            qx, qy = round(float(qp["x"]), 4), round(float(qp["y"]), 4)
-            key = (fl, round(qx, 2), round(qy, 2))
-            if key not in existing_qp:
+        # In-dungeon quest pins: rebuild cleanly from FDJ while preserving any sfui-exclusive spots
+        fdj_qp_all = []
+        for fdj_name in fdj_names:
+            for qp in fdj["mapQuestPins"].get(fdj_name) or []:
+                fdj_qp_all.append((fdj_name, qp))
+
+        if fdj_qp_all:
+            old_qp = sfui_qpins.get(did) or []
+            rebuilt_qp = []
+            fdj_spot_names = set()
+            fdj_qids = set()
+            spot_name_to_pin = {}
+
+            for fdj_name, qp in fdj_qp_all:
+                fl = map_fdj_floor(fdj_name, int(qp.get("floor") or 1))
+                qx, qy = round(float(qp["x"]), 4), round(float(qp["y"]), 4)
                 spots_out = []
                 for sp in qp.get("spots") or []:
                     qs_out = []
                     for qit in sp.get("quests") or []:
+                        if qit.get("id"):
+                            fdj_qids.add(qit["id"])
                         qs_out.append({
                             "id": qit.get("id"),
                             "name": qit.get("name"),
@@ -901,9 +976,49 @@ def merge_dj_maps_camelot(data: dict) -> None:
                             "itemName": qit.get("itemName"),
                             "textKey": qit.get("textKey"),
                         })
-                    spots_out.append({"name": sp.get("name"), "quests": qs_out})
-                sq_list.append({"floor": fl, "x": qx, "y": qy, "spots": spots_out})
-                existing_qp.add(key)
+                    sp_name = sp.get("name")
+                    if sp_name:
+                        fdj_spot_names.add(sp_name)
+                    spots_out.append({"name": sp_name, "quests": qs_out})
+                if not spots_out:
+                    continue
+                pin_obj = {"floor": fl, "x": qx, "y": qy, "spots": spots_out}
+                rebuilt_qp.append(pin_obj)
+                for sp in spots_out:
+                    if sp.get("name") and sp["name"] not in spot_name_to_pin:
+                        spot_name_to_pin[sp["name"]] = pin_obj
+
+            # Preserve sfui-exclusive spots (e.g. Core Fragment, Private Rocknot in BRD)
+            for op in old_qp:
+                op_spots = op.get("spots") or []
+                exclusive_spots = []
+                colocated_target = None
+                for sp in op_spots:
+                    sp_name = sp.get("name")
+                    sp_qids = [q.get("id") for q in (sp.get("quests") or []) if q.get("id")]
+                    if sp_name and sp_name in spot_name_to_pin:
+                        colocated_target = spot_name_to_pin[sp_name]
+                        continue
+                    if (sp_name and sp_name in fdj_spot_names) or (sp_qids and all(q in fdj_qids for q in sp_qids)):
+                        continue
+                    if sp_qids:
+                        exclusive_spots.append(sp)
+                if exclusive_spots:
+                    if colocated_target is not None:
+                        existing_names = {s.get("name") for s in colocated_target["spots"]}
+                        for esp in exclusive_spots:
+                            if esp.get("name") not in existing_names:
+                                colocated_target["spots"].append(esp)
+                                existing_names.add(esp.get("name"))
+                    else:
+                        rebuilt_qp.append({
+                            "floor": int(op.get("floor") or 1),
+                            "x": round(float(op["x"]), 4),
+                            "y": round(float(op["y"]), 4),
+                            "spots": exclusive_spots,
+                        })
+
+            sfui_qpins[did] = rebuilt_qp
 
     # Read existing dj_maps_camelot.lua and replace RAW_MAPS, RAW_QUEST_PINS, decode_map transitions line, and turninSpots
     orig_txt = DJ_MAPS_PATH.read_text(encoding="utf-8")

@@ -9,6 +9,7 @@ sfui.dungeon_maps_pack = {
         linkArrow = "Interface\\AddOns\\sfui_dungeon_maps\\media\\MapLinkArrow",
         uldamanCommon = "Interface\\AddOns\\sfui_dungeon_maps\\media\\UldamanCommonHallMinimap",
         uldamanExcavation = "Interface\\AddOns\\sfui_dungeon_maps\\media\\UldamanExcavationMinimap",
+        maraudonVylestem = "Interface\\AddOns\\sfui_dungeon_maps\\media\\MaraudonVylestemVine",
     },
     patches = {
         blackfathom_deeps = {

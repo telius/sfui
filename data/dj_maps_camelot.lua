@@ -28,7 +28,7 @@ local RAW_MAPS = {
     alcaz_prison = {
         f = { { "@AlcazPrisonMap", 1, 0.666992, "main unit" }, { "@AlcazPrisonMap2", 1, 0.666992, "maximum security unit" } },
         e = { { 1, 0.353, 0.16, 180, "entrance" } },
-        t = { { 1, 0.33, 0.552, nil, "open with wrex's keyring for floor 2", 2 } },
+        t = { { 1, 0.3306, 0.5526, nil, "open with wrex's keyring for floor 2", 2 } },
         b = {
             { 1, "Overseer Wrex", 0.642, 0.338, "50", 255391, 7914, false },
             { 1, "The Questioner", 0.247, 0.173, "51", 256236, 140092, false },
@@ -40,7 +40,7 @@ local RAW_MAPS = {
     blackfathom_deeps = {
         f = { { nil, nil, nil, nil, 221, { 447578, 447582, 447583, 447584, 447585, 447586, 447587, 447588, 447589, 447579, 447580, 447581 } }, { nil, nil, nil, nil, 222, { 447590, 447594, 447595, 447596, 447597, 447598, 447599, 447600, 447601, 447591, 447592, 447593 } }, { nil, nil, nil, nil, 223, { 447602, 447606, 447607, 447608, 447609, 447610, 447611, 447612, 447613, 447603, 447604, 447605 } } },
         e = { { 1, 0.455, 0.085, -20, "entrance" } },
-        t = { { 1, 0.615, 0.7, nil, nil, 2 }, { 2, 0.47, 0.7, nil, "swim underwater to next level", 3 }, { 1, 0.6159, 0.7001, nil, nil, 2 }, { 2, 0.4667, 0.7745, nil, nil, 3 } },
+        t = { { 1, 0.6159, 0.7001, nil, nil, 2 }, { 2, 0.4667, 0.7745, nil, "swim underwater to next level", 3 } },
         b = {
             { 1, "Ghamoo-ra", 0.325, 0.605, "25", 4887, 5027, false },
             { 1, "Lady Sarevess", 0.11, 0.385, "25", 4359, 4979, false },
@@ -57,7 +57,7 @@ local RAW_MAPS = {
     blackmaw_hold = {
         f = { { "@BlackmawHoldGroveMap", 1, 0.666992, "blackmaw grove" }, { "@BlackmawHoldFesteringGrottoMap", 1, 0.666992, "festering grotto" }, { "@BlackmawHoldFallenGroveMap", 1, 0.666992, "depths of the fallen grove" }, { "@BlackmawHoldEldersMap", 1, 0.666992, "depths of the elders" }, { "@BlackmawHoldBurrowMap", 1, 0.666992, "depths of the burrow" }, { "@BlackmawHoldForbiddenMagicMap", 1, 0.666992, "depths of forbidden magic" } },
         e = { { 1, 0.183, 0.74, 90, "entrance" } },
-        t = { { 1, 0.71, 0.328, nil, nil, 2 }, { 2, 0.578, 0.791, nil, nil, 1 }, { 1, 0.787, 0.512, nil, nil, 3 }, { 3, 0.313, 0.298, nil, nil, 4 }, { 4, 0.654, 0.675, nil, nil, 5 }, { 5, 0.651, 0.329, nil, nil, 6 }, { 3, 0.7873, 0.5129, nil, nil, 4 }, { 4, 0.3135, 0.2988, nil, nil, 5 }, { 5, 0.6548, 0.6753, nil, nil, 6 }, { 6, 0.6517, 0.3297, nil, nil, 7 } },
+        t = { { 1, 0.7107, 0.3283, nil, nil, 2 }, { 2, 0.579, 0.7918, nil, nil, 1 }, { 1, 0.7873, 0.5129, nil, nil, 3 }, { 3, 0.3135, 0.2988, nil, nil, 4 }, { 4, 0.6548, 0.6753, nil, nil, 5 }, { 5, 0.6517, 0.3297, nil, nil, 6 } },
         l = { { 2, 0.791, 0.614, nil, 107 }, { 1, 0.493, 0.335, nil, 207 }, { 3, 0.32, 0.906, nil, 85 }, { 4, 0.849, 0.301, nil, 127 }, { 5, 0.363, 0.765, nil, 357 } },
         b = {
             { 1, "Impaan the Imprisoner", 0.4241, 0.7006, "57", 247206, 130432, false },
@@ -104,7 +104,7 @@ local RAW_MAPS = {
     city_of_dalaran = {
         f = { { "@DalaranUnderbellyMap", 1, 0.666504 }, { "@DalaranCityMap", 1, 0.666504 } },
         e = { { 1, 0.19, 0.838, 0, "entrance" } },
-        t = { { 1, 0.778, 0.564, nil, nil, 2 }, { 1, 0.7314, 0.5379, nil, nil, 2 }, { 2, 0.5175, 0.669, nil, nil, 1 } },
+        t = { { 1, 0.7314, 0.5379, nil, nil, 2 }, { 2, 0.5175, 0.669, nil, nil, 1 } },
         b = {
             { 1, "Atrexis the Grave Knight", 0.535, 0.505, "29", 247126, 145787, false },
             { 1, "Lyn the Ignored", 0.68, 0.177, "32", 247032, 130235, false },
@@ -166,7 +166,7 @@ local RAW_MAPS = {
     gnomeregan = {
         f = { { nil, nil, nil, nil, 226, { 449580, 449584, 449585, 449586, 449587, 449588, 449589, 449590, 449627, 449581, 449582, 449583 } }, { nil, nil, nil, nil, 227, { 449628, 449632, 449633, 449634, 449635, 449636, 449637, 449638, 449639, 449629, 449630, 449631 } }, { nil, nil, nil, nil, 228, { 449640, 449644, 449645, 449646, 449647, 449648, 449649, 449650, 449651, 449641, 449642, 449643 } }, { nil, nil, nil, nil, 229, { 449652, 449656, 449657, 449658, 449659, 449660, 449661, 449662, 449663, 449653, 449654, 449655 } } },
         e = { { 1, 0.642, 0.278, 0, "entrance" } },
-        t = { { 1, 0.545, 0.409, nil, "jump down to floor 2", 2 }, { 1, 0.487, 0.877, nil, nil, 2 }, { 2, 0.435, 0.813, nil, nil, 3 }, { 3, 0.37, 0.72, nil, nil, 4 }, { 4, 0.44, 0.726, nil, nil, 3 }, { 1, 0.4377, 0.7523, nil, nil, 2 }, { 2, 0.4338, 0.8479, nil, nil, 3 }, { 3, 0.4929, 0.7075, nil, nil, 4 }, { 3, 0.2245, 0.521, nil, nil, 4 }, { 4, 0.7222, 0.7637, nil, nil, 3 } },
+        t = { { 1, 0.5456, 0.4097, nil, "jump down to floor 2", 2 }, { 1, 0.4874, 0.8779, nil, nil, 2 }, { 1, 0.4377, 0.7523, nil, nil, 2 }, { 2, 0.4338, 0.8479, nil, nil, 3 }, { 3, 0.4929, 0.7075, nil, "elevator to next floor", 4 }, { 3, 0.2245, 0.521, nil, nil, 4 }, { 4, 0.7222, 0.7637, nil, "elevator to next floor", 3 } },
         b = {
             { 1, "Grubbis", 0.776, 0.671, "32", 7361, 6533, false },
             { 2, "Viscous Fallout", 0.76, 0.469, "30", 7079, 5497, false },
@@ -253,7 +253,7 @@ local RAW_MAPS = {
     razorfen_kraul = {
         f = { { nil, nil, nil, nil, 301, { 448106, 448110, 448111, 448112, 448113, 448114, 448115, 448116, 448117, 448107, 448108, 448109 } } },
         e = { { 1, 0.714, 0.84, 180, "entrance" } },
-        t = { { 1, 0.626, 0.562, nil, "jump on this vine to reach roogug", nil, true } },
+        t = { { 1, 0.6262, 0.5629, nil, "vine path", nil, true } },
         b = {
             { 1, "Roogug", 0.646, 0.43, "28", 6168, 6168, false },
             { 1, "Aggem Thorncurse", 0.808, 0.521, "30", 6166, 6097, false },
@@ -332,7 +332,7 @@ local RAW_MAPS = {
     shadowfang_keep = {
         f = { { "@ShadowfangKeep1Fresh", 0.978516, 0.652344, nil, 310 }, { nil, nil, nil, nil, 316, { 448298, 448302, 448303, 448304, 448305, 448306, 448307, 448308, 448309, 448299, 448300, 448301 } }, { "@ShadowfangKeep313Fresh", 0.978516, 0.652344, nil, 313 }, { "@ShadowfangKeep6Fresh", 0.978516, 0.652344, nil, 315 } },
         e = { { 1, 0.705, 0.605, 0, "entrance" } },
-        t = { { 1, 0.358, 0.675, "up", nil, 2 }, { 2, 0.43, 0.357, "up", nil, 3 }, { 3, 0.432, 0.744, "up", nil, 4 } },
+        t = { { 1, 0.3582, 0.6753, "up", nil, 2 }, { 2, 0.4303, 0.3572, "up", nil, 3 }, { 3, 0.4326, 0.7448, "up", nil, 4 } },
         ti = { { 1, 0.558, 0.622, "Deathstalker Vincent" } },
         b = {
             { 1, "Rethilgore", 0.6702, 0.7154, "20", 3914, 524, false },
@@ -404,7 +404,7 @@ local RAW_MAPS = {
     the_deadmines = {
         f = { { nil, nil, nil, nil, 291, { 449591, 449595, 449596, 449597, 449598, 449599, 449600, 449601, 449602, 449592, 449593, 449594 } }, { nil, nil, nil, nil, 292, { 449603, 449607, 449608, 449609, 449610, 449611, 449612, 449613, 449614, 449604, 449605, 449606 } } },
         e = { { 1, 0.295, 0.135, -15, "entrance" } },
-        t = { { 1, 0.615, 0.61, nil, nil, 2 }, { 1, 0.6514, 0.6862, nil, nil, 2 } },
+        t = { { 1, 0.6514, 0.6862, nil, nil, 2 } },
         b = {
             { 1, "Rhahk'Zor", 0.365, 0.61, "19", 644, 14403, false },
             { 1, "Miner Johnson", 0.535, 0.52, "19", 3586, 556, false },
@@ -420,7 +420,7 @@ local RAW_MAPS = {
     the_drowned_city = {
         f = { { "@DrownedCityMap", 1, 0.666992, "the drowned city" }, { "@DrownedCityAtalByzalMap", 1, 0.666992, "atal'byzal" } },
         e = { { 1, 0.846, 0.521, 0, "entrance" } },
-        t = { { 1, 0.575, 0.599, nil, "swim underwater here for atal'byzal (floor 2)", 2 }, { 1, 0.59, 0.837, nil, "swim underwater here for atal'byzal (floor 2)", 2 }, { 2, 0.679, 0.113, "up", "shark exit (danger) — go to floor 1", 1, nil, { 1, 0.25, 0.2 }, "shark exit" }, { 2, 0.262, 0.792, "up", "safe exit — go to floor 1", 1, nil, nil, "safe exit" }, { 1, 0.5618, 0.6036, nil, nil, 2 } },
+        t = { { 1, 0.5618, 0.6036, nil, "swim underwater here for atal'byzal (floor 2)", 2 }, { 1, 0.5901, 0.8377, nil, "swim underwater here for atal'byzal (floor 2)", 2 }, { 2, 0.6793, 0.1136, "up", "shark exit (danger) — go to floor 1", 1, nil, { 1, 0.25, 0.2 }, "shark exit" }, { 2, 0.2621, 0.7921, "up", "safe exit — go to floor 1", 1, nil, nil, "safe exit" } },
         b = {
             { 1, "Zul'Alai", 0.697, 0.572, "38", 258905, 144475, false },
             { 2, "Primeval Elemental", 0.667, 0.55, "38", 270887, 129945, false },
@@ -569,80 +569,72 @@ sfui.dj_camelot.maps = setmetatable({}, {
 
 local RAW_QUEST_PINS = {
     blackfathom_deeps = {
-        { 1, 0.329, 0.412, { { "Pitted Iron Chest", { { 971, "Knowledge in the Deeps", nil, { "loot" }, "blackfathom_deeps", 5359, "Lorgalis Manuscript", "MAP_OBJ_BFD_CHEST" } } } } },
-        { 1, 0.208, 0.753, { { "Argent Guard Thaelrid", { { 1198, "In Search of Thaelrid", nil, { "end" }, "blackfathom_deeps" }, { 1200, "Blackfathom Villainy", nil, { "start" }, "blackfathom_deeps" }, { 6561, "Blackfathom Villainy", nil, { "start" }, "blackfathom_deeps" } } } } },
-        { 2, 0.406, 0.804, { { "Fathom Stone", { { 6921, "Amongst the Ruins", nil, { "loot" }, "blackfathom_deeps", 16762, "Fathom Core", "MAP_OBJ_BFD_FATHOM" } } } } },
+        { 1, 0.3297, 0.4121, { { "Pitted Iron Chest", { { 971, "Knowledge in the Deeps", nil, { "loot" }, "blackfathom_deeps", 5359, "Lorgalis Manuscript", "MAP_OBJ_BFD_CHEST" } } } } },
+        { 1, 0.2081, 0.7538, { { "Argent Guard Thaelrid", { { 1198, "In Search of Thaelrid", nil, { "end" }, "blackfathom_deeps" }, { 1200, "Blackfathom Villainy", nil, { "start" }, "blackfathom_deeps" }, { 6561, "Blackfathom Villainy", nil, { "start" }, "blackfathom_deeps" } } } } },
+        { 2, 0.4063, 0.8044, { { "Fathom Stone", { { 6921, "Amongst the Ruins", nil, { "loot" }, "blackfathom_deeps", 16762, "Fathom Core", "MAP_OBJ_BFD_FATHOM" } } } } },
     },
     blackmaw_hold = {
-        { 4, 0.431, 0.445, { { "Totem of Ursol", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249693, "Totem of Ursol" } } } } },
-        { 5, 0.474, 0.513, { { "Totem of Ursoc", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249694, "Totem of Ursoc" } } } } },
-        { 5, 0.4315, 0.4457, { { "Totem of Ursol", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249693, "Totem of Ursol" } } } } },
-        { 6, 0.4745, 0.5138, { { "Totem of Ursoc", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249694, "Totem of Ursoc" } } } } },
+        { 4, 0.4315, 0.4457, { { "Totem of Ursol", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249693, "Totem of Ursol" } } } } },
+        { 5, 0.4745, 0.5138, { { "Totem of Ursoc", { { 92066, "The Twin Bears", nil, { "loot" }, "blackmaw_hold", 249694, "Totem of Ursoc" } } } } },
     },
     blackrock_depths = {
-        { 1, 0.509, 0.844, { { "Commander Gor'shak", { { 3982, "What Is Going On?", nil, { "start", "end" }, "blackrock_depths" }, { 3981, "Commander Gor'shak", 3982, { "end" }, "blackrock_depths" }, { 4001, "What Is Going On?", 4003, { "start" }, "blackrock_depths" } } }, { "Kharan Mighthammer", { { 4341, "Kharan Mighthammer", 4362, { "end" }, "blackrock_depths" }, { 4342, "Kharan's Tale", 4362, { "start", "end" }, "blackrock_depths" }, { 4361, "The Bearer of Bad News", 4362, { "start" }, "blackrock_depths" } } } } },
-        { 1, 0.532, 0.928, { { "Marshal Windsor", { { 4322, "Jail Break!", nil, { "start" }, "blackrock_depths" }, { 4241, "Marshal Windsor", 4322, { "end" }, "blackrock_depths" }, { 4242, "Abandoned Hope", 4322, { "start" }, "blackrock_depths" }, { 4264, "A Crumpled Up Note", 4322, { "end" }, "blackrock_depths" }, { 4282, "A Shred of Hope", 4322, { "start", "end" }, "blackrock_depths" } } } } },
-        { 2, 0.551, 0.331, { { "Spectral Chalice", { { 4083, "The Spectral Chalice", nil, { "start", "end" }, "blackrock_depths" } } } } },
-        { 2, 0.693, 0.37, { { "Core Fragment", { { 7848, "Attunement to the Core", nil, { "loot" }, "blackrock_depths", 18412, "Core Fragment" } } } } },
-        { 2, 0.514, 0.591, { { "Mistress Nagmara", { { 4201, "The Love Potion", nil, { "start", "end" }, "blackrock_depths" } } }, { "Lokhtos Darkbargainer", { { 7604, "A Binding Contract", nil, { "end" }, "blackrock_depths" } } }, { "Private Rocknot", { { 4295, "Rocknot's Ale", nil, { "start", "end" }, "blackrock_depths" } } } } },
-        { 2, 0.632, 0.732, { { "Heart of the Mountain", { { 4123, "The Heart of the Mountain", nil, { "loot" }, "blackrock_depths", 11309, "The Heart of the Mountain" } } }, { "Dark Coffer", { { 4083, "The Spectral Chalice", nil, { "loot" }, "blackrock_depths", 7910, "Star Ruby" } } } } },
-        { 2, 0.615, 0.95, { { "Monument of Franclorn Forgewright", { { 3802, "Dark Iron Legacy", nil, { "end" }, "blackrock_depths" } } } } },
-        { 2, 0.5147, 0.6141, { { "Mistress Nagmara", { { 4201, "The Love Potion", nil, { "start", "end" }, "blackrock_depths" } } }, { "Lokhtos Darkbargainer", { { 7604, "A Binding Contract", nil, { "end" }, "blackrock_depths" } } } } },
+        { 1, 0.5096, 0.8445, { { "Commander Gor'shak", { { 3982, "What Is Going On?", nil, { "start", "end" }, "blackrock_depths" }, { 3981, "Commander Gor'shak", 3982, { "end" }, "blackrock_depths" }, { 4001, "What Is Going On?", 4003, { "start" }, "blackrock_depths" } } }, { "Kharan Mighthammer", { { 4341, "Kharan Mighthammer", 4362, { "end" }, "blackrock_depths" }, { 4342, "Kharan's Tale", 4362, { "start", "end" }, "blackrock_depths" }, { 4361, "The Bearer of Bad News", 4362, { "start" }, "blackrock_depths" } } } } },
+        { 1, 0.532, 0.9282, { { "Marshal Windsor", { { 4322, "Jail Break!", nil, { "start" }, "blackrock_depths" }, { 4241, "Marshal Windsor", 4322, { "end" }, "blackrock_depths" }, { 4242, "Abandoned Hope", 4322, { "start" }, "blackrock_depths" }, { 4264, "A Crumpled Up Note", 4322, { "end" }, "blackrock_depths" }, { 4282, "A Shred of Hope", 4322, { "start", "end" }, "blackrock_depths" } } } } },
+        { 2, 0.5516, 0.3316, { { "Spectral Chalice", { { 4083, "The Spectral Chalice", nil, { "start", "end" }, "blackrock_depths" } } } } },
+        { 2, 0.5147, 0.6141, { { "Mistress Nagmara", { { 4201, "The Love Potion", nil, { "start", "end" }, "blackrock_depths" } } }, { "Lokhtos Darkbargainer", { { 7604, "A Binding Contract", nil, { "end" }, "blackrock_depths" } } }, { "Private Rocknot", { { 4295, "Rocknot's Ale", nil, { "start", "end" }, "blackrock_depths" } } } } },
+        { 2, 0.6325, 0.7324, { { "Heart of the Mountain", { { 4123, "The Heart of the Mountain", nil, { "loot" }, "blackrock_depths", 11309, "The Heart of the Mountain" } } }, { "Dark Coffer", { { 4083, "The Spectral Chalice", nil, { "loot" }, "blackrock_depths", 7910, "Star Ruby" } } } } },
         { 2, 0.6159, 0.9504, { { "Monument of Franclorn Forgewright", { { 3802, "Dark Iron Legacy", nil, { "end" }, "blackrock_depths" } } } } },
+        { 2, 0.693, 0.37, { { "Core Fragment", { { 7848, "Attunement to the Core", nil, { "loot" }, "blackrock_depths", 18412, "Core Fragment" } } } } },
     },
     dire_maul_north = {
-        { 1, 0.217, 0.526, { { "Ogre Tannin Basket", { { 5518, "The Gordok Ogre Suit", nil, { "loot" }, "dire_maul_north", 18240, "Ogre Tannin" } } } } },
-        { 1, 0.321, 0.599, { { "Knot Thimblejack", { { 5525, "Free Knot!", nil, { "start", "end" }, "dire_maul_north" }, { 5518, "The Gordok Ogre Suit", nil, { "start", "end" }, "dire_maul_north" } } } } },
+        { 1, 0.2171, 0.5266, { { "Ogre Tannin Basket", { { 5518, "The Gordok Ogre Suit", nil, { "loot" }, "dire_maul_north", 18240, "Ogre Tannin" } } } } },
         { 1, 0.2867, 0.545, { { "Knot Thimblejack", { { 5525, "Free Knot!", nil, { "start", "end" }, "dire_maul_north" }, { 5518, "The Gordok Ogre Suit", nil, { "start", "end" }, "dire_maul_north" } } } } },
     },
     dire_maul_west = {
-        { 1, 0.484, 0.538, { { "Shen'dralar Ancient", { { 7461, "The Madness Within", nil, { "start", "end" }, "dire_maul_west" } } } } },
-        { 3, 0.747, 0.113, { { "Lorekeeper Javon", { { 7506, "The Emerald Dream...", nil, { "end" }, "dire_maul_west" }, { 7504, "Holy Bologna: What the Light Won't Tell You", nil, { "end" }, "dire_maul_west" }, { 7505, "Frost Shock and You", nil, { "end" }, "dire_maul_west" } } } } },
-        { 3, 0.802, 0.114, { { "Lorekeeper Mykos", { { 7503, "The Greatest Race of Hunters", nil, { "end" }, "dire_maul_west" }, { 7501, "The Light and How To Swing It", nil, { "end" }, "dire_maul_west" }, { 7502, "Harnessing Shadows", nil, { "end" }, "dire_maul_west" } } } } },
-        { 3, 0.737, 0.171, { { "Lorekeeper Lydros", { { 7463, "Arcane Refreshment", nil, { "start", "end" }, "dire_maul_west" }, { 7507, "Nostro's Compendium", nil, { "end" }, "dire_maul_west" }, { 7483, "Libram of Rapidity", nil, { "start", "end" }, "dire_maul_west" }, { 7484, "Libram of Focus", nil, { "start", "end" }, "dire_maul_west" }, { 7485, "Libram of Protection", nil, { "start", "end" }, "dire_maul_west" } } } } },
-        { 3, 0.845, 0.23, { { "Lorekeeper Kildrath", { { 7500, "The Arcanist's Cookbook", nil, { "end" }, "dire_maul_west" }, { 7498, "Garona: A Study on Stealth and Treachery", nil, { "end" }, "dire_maul_west" }, { 7499, "Codex of Defense", nil, { "end" }, "dire_maul_west" } } } } },
-        { 3, 0.573, 0.276, { { "The Prince's Chest", { { 7703, "Unfinished Gordok Business", nil, { "loot" }, "dire_maul_west", 18336, "Gauntlet of Gordok Might" } } } } },
+        { 1, 0.4848, 0.5383, { { "Shen'dralar Ancient", { { 7461, "The Madness Within", nil, { "start", "end" }, "dire_maul_west" } } } } },
+        { 3, 0.7478, 0.1136, { { "Lorekeeper Javon", { { 7506, "The Emerald Dream...", nil, { "end" }, "dire_maul_west" }, { 7504, "Holy Bologna: What the Light Won't Tell You", nil, { "end" }, "dire_maul_west" }, { 7505, "Frost Shock and You", nil, { "end" }, "dire_maul_west" } } } } },
+        { 3, 0.8021, 0.1148, { { "Lorekeeper Mykos", { { 7503, "The Greatest Race of Hunters", nil, { "end" }, "dire_maul_west" }, { 7501, "The Light and How To Swing It", nil, { "end" }, "dire_maul_west" }, { 7502, "Harnessing Shadows", nil, { "end" }, "dire_maul_west" } } } } },
+        { 3, 0.7379, 0.1713, { { "Lorekeeper Lydros", { { 7463, "Arcane Refreshment", nil, { "start", "end" }, "dire_maul_west" }, { 7507, "Nostro's Compendium", nil, { "end" }, "dire_maul_west" }, { 7483, "Libram of Rapidity", nil, { "start", "end" }, "dire_maul_west" }, { 7484, "Libram of Focus", nil, { "start", "end" }, "dire_maul_west" }, { 7485, "Libram of Protection", nil, { "start", "end" }, "dire_maul_west" } } } } },
         { 3, 0.8454, 0.2309, { { "Lorekeeper Kildrath", { { 7500, "The Arcanist's Cookbook", nil, { "end" }, "dire_maul_west" }, { 7498, "Garona: A Study on Stealth and Treachery", nil, { "end" }, "dire_maul_west" }, { 7499, "Codex of Defense", nil, { "end" }, "dire_maul_west" } } } } },
+        { 3, 0.5735, 0.2761, { { "The Prince's Chest", { { 7703, "Unfinished Gordok Business", nil, { "loot" }, "dire_maul_west", 18336, "Gauntlet of Gordok Might" } } } } },
     },
     excavation_site_wetlands = {
-        { 1, 0.262, 0.668, { { "Ardin Grassman", { { 95647, "Lost in the Thicket Things", 95809, { "end" }, "excavation_site_wetlands" }, { 95809, "Heartwoven", nil, { "start" }, "excavation_site_wetlands" } } } } },
-        { 1, 0.074, 0.497, { { "Daewyn Songblade", { { 95772, "Songblade Search", nil, { "end" }, "excavation_site_wetlands" }, { 95795, "Fallen in the Fen", nil, { "start" }, "excavation_site_wetlands" } } } } },
+        { 1, 0.2621, 0.6685, { { "Ardin Grassman", { { 95647, "Lost in the Thicket Things", nil, { "end" }, "excavation_site_wetlands" }, { 95809, "Heartwoven", nil, { "start" }, "excavation_site_wetlands" } } } } },
+        { 1, 0.0749, 0.4972, { { "Daewyn Songblade", { { 95772, "Songblade Search", nil, { "end" }, "excavation_site_wetlands" }, { 95795, "Fallen in the Fen", nil, { "start" }, "excavation_site_wetlands" } } } } },
     },
     gnomeregan = {
-        { 1, 0.427, 0.66, { { "The Sparklematic 5200", { { 2951, "The Sparklematic 5200!", nil, { "start", "end" }, "gnomeregan" }, { 2945, "Grime-Encrusted Ring", 2948, { "end" }, "gnomeregan" }, { 2947, "Return of the Ring", 2948, { "start" }, "gnomeregan" }, { 2949, "Return of the Ring", 2950, { "start" }, "gnomeregan" } } } } },
-        { 4, 0.354, 0.177, { { "Thermaplugg's Safe", { { 2841, "Rig Wars", nil, { "loot" }, "gnomeregan", 9153, "Rig Blueprints" } } } } },
         { 1, 0.3847, 0.6359, { { "The Sparklematic 5200", { { 2951, "The Sparklematic 5200!", nil, { "start", "end" }, "gnomeregan" }, { 2945, "Grime-Encrusted Ring", 2948, { "end" }, "gnomeregan" }, { 2947, "Return of the Ring", 2948, { "start" }, "gnomeregan" }, { 2949, "Return of the Ring", 2950, { "start" }, "gnomeregan" } } } } },
         { 2, 0.7768, 0.7979, { { "Kernobee", { { 2904, "A Fine Mess", nil, { "start" }, "gnomeregan" } } } } },
+        { 4, 0.354, 0.1774, { { "Thermaplugg's Safe", { { 2841, "Rig Wars", nil, { "loot" }, "gnomeregan", 9153, "Rig Blueprints" } } } } },
     },
     hall_of_thanes = {
         { 1, 0.4279, 0.6477, { { "Ghostly Attendant", { { 96395, "An Ancient Grudge", nil, { "start", "end" }, "hall_of_thanes" } } } } },
     },
     ragefire_chasm = {
-        { 1, 0.618, 0.387, { { "Maur Grimtotem", { { 5724, "Returning the Lost Satchel", nil, { "start" }, "ragefire_chasm" }, { 5722, "Searching for the Lost Satchel", 5724, { "end" }, "ragefire_chasm" } } } } },
         { 1, 0.5713, 0.3635, { { "Maur Grimtotem", { { 5724, "Returning the Lost Satchel", nil, { "start" }, "ragefire_chasm" }, { 5722, "Searching for the Lost Satchel", nil, { "end" }, "ragefire_chasm" } } } } },
     },
     razorfen_downs = {
-        { 1, 0.775, 0.152, { { "Belnistrasz", { { 3525, "Extinguishing the Idol", nil, { "start", "end" }, "razorfen_downs" }, { 3523, "Scourge of the Downs", 3525, { "start", "end" }, "razorfen_downs" } } } } },
-        { 1, 0.469, 0.223, { { "Belnistrasz's Brazier", { { 3525, "Extinguishing the Idol", nil, { "end" }, "razorfen_downs" } } } } },
+        { 1, 0.7757, 0.1523, { { "Belnistrasz", { { 3525, "Extinguishing the Idol", nil, { "start", "end" }, "razorfen_downs" }, { 3523, "Scourge of the Downs", 3525, { "start", "end" }, "razorfen_downs" } } } } },
+        { 1, 0.4695, 0.2234, { { "Belnistrasz's Brazier", { { 3525, "Extinguishing the Idol", nil, { "end" }, "razorfen_downs" } } } } },
     },
     razorfen_kraul = {
-        { 1, 0.364, 0.324, { { "Willix the Importer", { { 1144, "Willix the Importer", nil, { "start", "end" }, "razorfen_kraul" } } }, { "Heralath Fallowbrook", { { 1142, "Mortality Wanes", nil, { "start" }, "razorfen_kraul" } } } } },
+        { 1, 0.3644, 0.3246, { { "Willix the Importer", { { 1144, "Willix the Importer", nil, { "start", "end" }, "razorfen_kraul" } } }, { "Heralath Fallowbrook", { { 1142, "Mortality Wanes", nil, { "start" }, "razorfen_kraul" } } } } },
     },
     ruins_of_lordaeron = {
-        { 1, 0.612, 0.272, { { "Captain Truman", { { 95250, "Abominable Creatures", nil, { "start", "end" }, "ruins_of_lordaeron" } } } } },
+        { 1, 0.6124, 0.2724, { { "Captain Truman", { { 95250, "Abominable Creatures", nil, { "start", "end" }, "ruins_of_lordaeron" } } } } },
     },
     scarlet_monastery_graveyard = {
-        { 1, 0.719, 0.514, { { "Vorrel Sengutz", { { 1051, "Vorrel's Revenge", nil, { "start" }, "scarlet_monastery_graveyard" } } } } },
+        { 1, 0.7193, 0.5147, { { "Vorrel Sengutz", { { 1051, "Vorrel's Revenge", nil, { "start" }, "scarlet_monastery_graveyard" } } } } },
     },
     scarlet_monastery_library = {
-        { 1, 0.593, 0.122, { { "Mythology of the Titans", { { 1050, "Mythology of the Titans", nil, { "loot" }, "scarlet_monastery_library", 5536, "Mythology of the Titans" } } } } },
-        { 1, 0.822, 0.14, { { "Compendium of the Fallen", { { 1049, "Compendium of the Fallen", nil, { "loot" }, "scarlet_monastery_library", 5535, "Compendium of the Fallen" } } } } },
-        { 1, 0.454, 0.322, { { "Beginnings of the Undead Threat", { { 1160, "Test of Lore", 1394, { "loot" }, "scarlet_monastery_library", 5861, "Beginnings of the Undead Threat" } } } } },
+        { 1, 0.5936, 0.1228, { { "Mythology of the Titans", { { 1050, "Mythology of the Titans", nil, { "loot" }, "scarlet_monastery_library", 5536, "Mythology of the Titans" } } } } },
+        { 1, 0.822, 0.1402, { { "Compendium of the Fallen", { { 1049, "Compendium of the Fallen", nil, { "loot" }, "scarlet_monastery_library", 5535, "Compendium of the Fallen" } } } } },
+        { 1, 0.4546, 0.3226, { { "Beginnings of the Undead Threat", { { 1160, "Test of Lore", 1394, { "loot" }, "scarlet_monastery_library", 5861, "Beginnings of the Undead Threat" } } } } },
     },
     shadowfang_keep = {
-        { 1, 0.336, 0.55, { { "Jordan's Hammer", { { 1654, "The Test of Righteousness", 1806, { "loot" }, "shadowfang_keep", 6895, "Jordan's Smithing Hammer" } } } } },
-        { 1, 0.558, 0.622, { { "Deathstalker Vincent", { { 1098, "Deathstalkers in Shadowfang", nil, { "end" }, "shadowfang_keep" } } } } },
-        { 3, 0.451, 0.538, { { "The Book of Ur", { { 1013, "The Book of Ur", nil, { "loot" }, "shadowfang_keep", 6283, "The Book of Ur" } } } } },
+        { 1, 0.3361, 0.5509, { { "Jordan's Hammer", { { 1654, "The Test of Righteousness", 1806, { "loot" }, "shadowfang_keep", 6895, "Jordan's Smithing Hammer" } } } } },
+        { 1, 0.5584, 0.6223, { { "Deathstalker Vincent", { { 1098, "Deathstalkers in Shadowfang", nil, { "end" }, "shadowfang_keep" } } } } },
+        { 3, 0.4511, 0.5383, { { "The Book of Ur", { { 1013, "The Book of Ur", nil, { "loot" }, "shadowfang_keep", 6283, "The Book of Ur" } } } } },
     },
     shapers_terrace = {
         { 1, 0.031, 0.413, { { "Western Gates", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
@@ -652,34 +644,28 @@ local RAW_QUEST_PINS = {
         { 1, 0.7303, 0.5905, { { "Pillar of Assimilation", { { 95925, "Mapping the Way Forward", nil, { "use" }, "shapers_terrace" } } } } },
     },
     stratholme_main = {
-        { 1, 0.31, 0.408, { { "Malor's Strongbox", { { 5122, "The Medallion of Faith", nil, { "loot" }, "stratholme_main", 12845, "Medallion of Faith" } } } } },
-        { 1, 0.307, 0.818, { { "Scarlet Archive", { { 5251, "The Archivist", nil, { "use" }, "stratholme_main" } } }, { "Unfinished Painting", { { 5848, "Of Love and Family", nil, { "loot" }, "stratholme_main", 14679, "Of Love and Family" } } } } },
-        { 2, 0.695, 0.146, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
-        { 2, 0.414, 0.258, { { "Menethil's Gift", { { 5463, "Menethil's Gift", nil, { "end" }, "stratholme_main" } } } } },
-        { 2, 0.803, 0.463, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
-        { 2, 0.53, 0.52, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
-        { 2, 0.678, 0.729, { { "Aurius", { { 5122, "The Medallion of Faith", 5125, { "start", "end" }, "stratholme_main" }, { 5125, "Aurius' Reckoning", nil, { "start", "end" }, "stratholme_main" } } } } },
+        { 1, 0.3108, 0.4087, { { "Malor's Strongbox", { { 5122, "The Medallion of Faith", nil, { "loot" }, "stratholme_main", 12845, "Medallion of Faith" } } } } },
         { 1, 0.2809, 0.7493, { { "Scarlet Archive", { { 5251, "The Archivist", nil, { "use" }, "stratholme_main" } } }, { "Unfinished Painting", { { 5848, "Of Love and Family", nil, { "loot" }, "stratholme_main", 14679, "Of Love and Family" } } } } },
         { 1, 0.5387, 0.7011, { { "Grimm's Premium Tobacco", { { 5214, "The Great Fras Siabi", nil, { "loot" }, "stratholme_main", 13172, "Grimm's Premium Tobacco" } } } } },
         { 2, 0.6959, 0.1464, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
+        { 2, 0.4143, 0.2582, { { "Menethil's Gift", { { 5463, "Menethil's Gift", nil, { "end" }, "stratholme_main" } } } } },
+        { 2, 0.8036, 0.4633, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
+        { 2, 0.5305, 0.5202, { { "Scourge Data", { { 5213, "The Active Agent", nil, { "loot" }, "stratholme_main", 13176, "Scourge Data" } } } } },
+        { 2, 0.6787, 0.7299, { { "Aurius", { { 5122, "The Medallion of Faith", 5125, { "start", "end" }, "stratholme_main" }, { 5125, "Aurius' Reckoning", nil, { "start", "end" }, "stratholme_main" } } } } },
     },
     sunken_temple = {
-        { 1, 0.501, 0.358, { { "Altar of Hakkar", { { 3446, "Into the Depths", nil, { "end" }, "sunken_temple" } } } } },
-        { 1, 0.501, 0.477, { { "Idol of Hakkar", { { 3447, "Secret of the Circle", nil, { "end" }, "sunken_temple" } } } } },
-        { 1, 0.719, 0.803, { { "Essence Font", { { 3373, "The Essence of Eranikus", nil, { "end" }, "sunken_temple" } } } } },
+        { 1, 0.5019, 0.3582, { { "Altar of Hakkar", { { 3446, "Into the Depths", nil, { "end" }, "sunken_temple" } } } } },
+        { 1, 0.5019, 0.4778, { { "Idol of Hakkar", { { 3447, "Secret of the Circle", nil, { "end" }, "sunken_temple" } } } } },
+        { 1, 0.7193, 0.8036, { { "Essence Font", { { 3373, "The Essence of Eranikus", nil, { "end" }, "sunken_temple" } } } } },
     },
     uldaman = {
-        { 1, 0.207, 0.341, { { "Tablet of Will", { { 1139, "The Lost Tablets of Will", nil, { "loot" }, "uldaman", 5824, "Tablet of Will" } } }, { "Shadowforge Cache", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7669, "Shattered Necklace Ruby" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7669, "Shattered Necklace Ruby" } } } } },
-        { 1, 0.533, 0.638, { { "Remains of a Paladin", { { 2200, "Back to Uldaman", nil, { "end" }, "uldaman" }, { 2201, "Find the Gems", nil, { "start" }, "uldaman" }, { 2284, "Necklace Recovery, Take 2", nil, { "end" }, "uldaman" }, { 2318, "Translating the Journal", 2339, { "start" }, "uldaman" } } } } },
-        { 1, 0.316, 0.719, { { nil, { { 2240, "The Hidden Chamber", nil, { "explore" }, "uldaman" } } } } },
-        { 1, 0.638, 0.948, { { "Baelog", { { 2398, "The Lost Dwarves", nil, { "end" }, "uldaman" }, { 2240, "The Hidden Chamber", nil, { "start" }, "uldaman" } } }, { "Conspicuous Urn", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" } } } } },
-        { 2, 0.501, 0.331, { { "The Discs of Norgannon", { { 2278, "The Platinum Discs", nil, { "start", "end" }, "uldaman" }, { 2279, "The Platinum Discs", nil, { "start" }, "uldaman" }, { 2280, "The Platinum Discs", nil, { "start" }, "uldaman" } } } } },
         { 1, 0.2531, 0.3271, { { "Tablet of Will", { { 1139, "The Lost Tablets of Will", nil, { "loot" }, "uldaman", 5824, "Tablet of Will" } } } } },
         { 1, 0.2615, 0.2945, { { "Shadowforge Cache", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7669, "Shattered Necklace Ruby" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7669, "Shattered Necklace Ruby" } } } } },
+        { 1, 0.5331, 0.6388, { { "Remains of a Paladin", { { 2200, "Back to Uldaman", nil, { "end" }, "uldaman" }, { 2201, "Find the Gems", nil, { "start" }, "uldaman" }, { 2284, "Necklace Recovery, Take 2", nil, { "end" }, "uldaman" }, { 2318, "Translating the Journal", 2339, { "start" }, "uldaman" } } } } },
         { 1, 0.388, 0.7399, { { nil, { { 2240, "The Hidden Chamber", nil, { "explore" }, "uldaman" } } } } },
         { 1, 0.5665, 0.9205, { { "Baelog", { { 2398, "The Lost Dwarves", nil, { "end" }, "uldaman" }, { 2240, "The Hidden Chamber", nil, { "start" }, "uldaman" } } } } },
-        { 1, 0.4828, 0.6039, {  } },
         { 1, 0.6293, 0.9166, { { "Conspicuous Urn", { { 2201, "Find the Gems", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" }, { 2339, "Find the Gems and Power Source", nil, { "loot" }, "uldaman", 7671, "Shattered Necklace Topaz" } } } } },
+        { 2, 0.5019, 0.3316, { { "The Discs of Norgannon", { { 2278, "The Platinum Discs", nil, { "start", "end" }, "uldaman" }, { 2279, "The Platinum Discs", nil, { "start" }, "uldaman" }, { 2280, "The Platinum Discs", nil, { "start" }, "uldaman" } } } } },
     },
 }
 

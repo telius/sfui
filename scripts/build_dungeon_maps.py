@@ -93,6 +93,7 @@ EXTRA_UTILITY_TGAS = [
     ("linkArrow", "MapLinkArrow", "dxt5"),
     ("uldamanCommon", "UldamanCommonHallMinimap", "auto"),
     ("uldamanExcavation", "UldamanExcavationMinimap", "auto"),
+    ("maraudonVylestem", "MaraudonVylestemVine", "auto"),
 ]
 
 
@@ -333,7 +334,8 @@ def main():
         dst = MEDIA_OUT / f"{name}.blp"
         assert src.exists(), f"missing FDJ fresh map BLP: {src}"
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        shutil.copyfile(src, dst)
+        os.chmod(dst, 0o644)
         validate_blp2(dst, 1024, 1024)
         total_src += src.stat().st_size
         total_dst += dst.stat().st_size
