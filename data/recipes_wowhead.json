@@ -432,7 +432,7 @@
         "name": "Cooking",
         "rank": "Apprentice ",
         "learnedat": 9999,
-        "trainingcost": 100,
+        "trainingcost": 105,
         "source": [
           6
         ],
@@ -482,7 +482,7 @@
         "name": "Cooking",
         "rank": "Journeyman",
         "learnedat": 50,
-        "trainingcost": 500,
+        "trainingcost": 526,
         "source": [
           6
         ],
@@ -7218,7 +7218,7 @@
         }
       }
     ],
-    "fetched_at": 1795759340
+    "fetched_at": 1796191443
   },
   "first-aid": {
     "spells": [
@@ -7398,7 +7398,7 @@
           1,
           1
         ],
-        "trainingcost": 5000,
+        "trainingcost": 5263,
         "reagents": [
           [
             4306,
@@ -8696,7 +8696,7 @@
         }
       }
     ],
-    "fetched_at": 1795759342
+    "fetched_at": 1796191445
   },
   "fishing": {
     "spells": [
@@ -14228,7 +14228,8 @@
           ]
         ],
         "source": [
-          4
+          4,
+          5
         ],
         "envChange": {
           "status": "new",
@@ -17195,16 +17196,16 @@
         "source": [
           2
         ],
-        "sourcemore": [
-          {
-            "z": 17
-          }
-        ],
         "envChange": {
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "z": 17
+          }
+        ]
       },
       {
         "id": 9293,
@@ -18452,7 +18453,8 @@
         "level": 12,
         "quality": 2,
         "source": [
-          4
+          4,
+          5
         ],
         "sourcemore": [
           {
@@ -18461,6 +18463,12 @@
             "n": "Running Firewater",
             "t": 5,
             "ti": 86927
+          },
+          {
+            "n": "Gorn One Eye",
+            "t": 1,
+            "ti": 11555,
+            "z": 361
           }
         ],
         "envChange": {
@@ -20117,7 +20125,7 @@
         ]
       }
     ],
-    "fetched_at": 1795759344
+    "fetched_at": 1796191446
   },
   "blacksmithing": {
     "spells": [
@@ -25415,6 +25423,9 @@
             2
           ]
         ],
+        "source": [
+          2
+        ],
         "envChange": {
           "status": "unchanged",
           "labels": [],
@@ -26494,6 +26505,9 @@
             10
           ]
         ],
+        "source": [
+          2
+        ],
         "envChange": {
           "status": "unchanged",
           "labels": [],
@@ -26654,6 +26668,9 @@
             12364,
             1
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -27866,7 +27883,7 @@
           2,
           2
         ],
-        "trainingcost": 10000,
+        "trainingcost": 10526,
         "reagents": [
           [
             12360,
@@ -39440,6 +39457,17 @@
         "skill": 245,
         "level": 54,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Blacksmithing Plans",
+            "t": 2,
+            "ti": 173232,
+            "z": 1584
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -39449,16 +39477,7 @@
             "Skill Blacksmithing (245) instead of Blacksmithing (270)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Blacksmithing Plans",
-            "t": 2,
-            "ti": 173232,
-            "z": 1584
-          }
-        ]
+        }
       },
       {
         "id": 11615,
@@ -40123,6 +40142,17 @@
         "skill": 275,
         "level": 60,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Scarlet Cavalier",
+            "t": 1,
+            "ti": 1836,
+            "z": 28
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -40132,15 +40162,7 @@
             "Skill Blacksmithing (275) instead of Blacksmithing (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Scarlet Cavalier",
-            "t": 1,
-            "ti": 1836,
-            "z": 28
-          }
-        ]
+        }
       },
       {
         "id": 12711,
@@ -40196,6 +40218,17 @@
         "skill": 280,
         "level": 61,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Strashaz Warrior",
+            "t": 1,
+            "ti": 4364,
+            "z": 15
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -40205,15 +40238,7 @@
             "Skill Blacksmithing (280) instead of Blacksmithing (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Strashaz Warrior",
-            "t": 1,
-            "ti": 4364,
-            "z": 15
-          }
-        ]
+        }
       },
       {
         "id": 12715,
@@ -40270,9 +40295,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Strashaz Myrmidon",
-            "t": 1,
-            "ti": 4368,
             "z": 15
           }
         ],
@@ -42214,7 +42236,8 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sm_checked": true
       },
       {
         "id": 251354,
@@ -42229,7 +42252,8 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sm_checked": true
       },
       {
         "id": 251355,
@@ -42244,7 +42268,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251356,
@@ -43570,9 +43611,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Highborne Lichling",
-            "t": 1,
-            "ti": 6117,
             "z": 16
           }
         ],
@@ -43593,9 +43631,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Dark Iron Lookout",
-            "t": 1,
-            "ti": 8566,
             "z": 51
           }
         ],
@@ -43616,9 +43651,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Deadwood Pathfinder",
-            "t": 1,
-            "ti": 7155,
             "z": 361
           }
         ],
@@ -43662,9 +43694,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Jadefire Betrayer",
-            "t": 1,
-            "ti": 7108,
             "z": 361
           }
         ],
@@ -43685,9 +43714,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Raging Owlbeast",
-            "t": 1,
-            "ti": 7451,
             "z": 618
           }
         ],
@@ -43706,6 +43732,11 @@
         "source": [
           2
         ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        },
         "sourcemore": [
           {
             "n": "Plaguebat",
@@ -43713,12 +43744,7 @@
             "ti": 8600,
             "z": 139
           }
-        ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        }
+        ]
       },
       {
         "id": 251445,
@@ -43731,9 +43757,6 @@
         ],
         "sourcemore": [
           {
-            "n": "Scarlet Paladin",
-            "t": 1,
-            "ti": 1834,
             "z": 28
           }
         ],
@@ -45531,7 +45554,7 @@
         }
       }
     ],
-    "fetched_at": 1795759346
+    "fetched_at": 1796191449
   },
   "enchanting": {
     "spells": [
@@ -46089,7 +46112,8 @@
         ],
         "source": [
           2,
-          16
+          16,
+          21
         ],
         "envChange": {
           "status": "updated",
@@ -48693,7 +48717,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -54907,7 +54932,8 @@
         "quality": 2,
         "source": [
           2,
-          16
+          16,
+          21
         ],
         "envChange": {
           "status": "updated",
@@ -55527,7 +55553,8 @@
         "level": 44,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -58408,7 +58435,7 @@
         }
       }
     ],
-    "fetched_at": 1795759348
+    "fetched_at": 1796191450
   },
   "engineering": {
     "spells": [
@@ -60571,7 +60598,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          21
         ],
         "envChange": {
           "status": "unchanged",
@@ -68916,7 +68944,8 @@
         "level": 20,
         "quality": 2,
         "source": [
-          2
+          2,
+          21
         ],
         "envChange": {
           "status": "unchanged",
@@ -72052,7 +72081,7 @@
         }
       }
     ],
-    "fetched_at": 1795759350
+    "fetched_at": 1796191452
   },
   "leatherworking": {
     "spells": [
@@ -75218,7 +75247,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -76692,7 +76722,7 @@
           1,
           1
         ],
-        "trainingcost": 9000,
+        "trainingcost": 10000,
         "reagents": [
           [
             4304,
@@ -76911,10 +76941,10 @@
       {
         "id": 10650,
         "name": "Dragonscale Breastplate",
-        "learnedat": 255,
+        "learnedat": 230,
         "colors": [
-          0,
-          255,
+          230,
+          250,
           260,
           270
         ],
@@ -76923,7 +76953,7 @@
           1,
           1
         ],
-        "trainingcost": 9000,
+        "trainingcost": 10000,
         "reagents": [
           [
             4304,
@@ -78901,6 +78931,9 @@
             14341,
             1
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -80929,9 +80962,9 @@
       {
         "id": 24654,
         "name": "Blue Dragonscale Leggings",
-        "learnedat": 300,
+        "learnedat": 290,
         "colors": [
-          300,
+          290,
           310,
           320,
           330
@@ -80972,10 +81005,10 @@
       {
         "id": 24655,
         "name": "Green Dragonscale Gauntlets",
-        "learnedat": 280,
+        "learnedat": 255,
         "colors": [
-          0,
-          280,
+          255,
+          275,
           285,
           295
         ],
@@ -84472,6 +84505,9 @@
             15407,
             1
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "new",
@@ -94245,7 +94281,8 @@
         "level": 33,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -96070,6 +96107,17 @@
         "skill": 270,
         "level": 59,
         "quality": 3,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Son of Arkkoroc",
+            "t": 1,
+            "ti": 6144,
+            "z": 16
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -96079,15 +96127,7 @@
             "Skill Leatherworking (270) instead of Leatherworking (295)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Son of Arkkoroc",
-            "t": 1,
-            "ti": 6144,
-            "z": 16
-          }
-        ]
+        }
       },
       {
         "id": 15765,
@@ -99546,6 +99586,17 @@
         "skill": 270,
         "level": 59,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Scourge Soldier",
+            "t": 1,
+            "ti": 8523,
+            "z": 139
+          }
+        ],
         "envChange": {
           "status": "new",
           "labels": [],
@@ -102721,7 +102772,7 @@
         }
       }
     ],
-    "fetched_at": 1795759352
+    "fetched_at": 1796191454
   },
   "tailoring": {
     "spells": [
@@ -103933,7 +103984,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -108286,7 +108338,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -108714,6 +108767,9 @@
             14341,
             1
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -109397,6 +109453,9 @@
             14341,
             1
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -111008,6 +111067,9 @@
             2
           ]
         ],
+        "source": [
+          2
+        ],
         "envChange": {
           "status": "unchanged",
           "labels": [],
@@ -111096,6 +111158,9 @@
             14227,
             2
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -117911,6 +117976,9 @@
             1
           ]
         ],
+        "source": [
+          2
+        ],
         "envChange": {
           "status": "new",
           "labels": [],
@@ -117953,6 +118021,9 @@
             14341,
             1
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "new",
@@ -120435,7 +120506,8 @@
         "level": 25,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -121559,7 +121631,8 @@
         "level": 52,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -121828,6 +121901,17 @@
         "skill": 230,
         "level": 55,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Thaurissan Firewalker",
+            "t": 1,
+            "ti": 7037,
+            "z": 46
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -121837,15 +121921,7 @@
             "Skill Tailoring (230) instead of Tailoring (275)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Thaurissan Firewalker",
-            "t": 1,
-            "ti": 7037,
-            "z": 46
-          }
-        ]
+        }
       },
       {
         "id": 14483,
@@ -122258,6 +122334,17 @@
         "skill": 255,
         "level": 60,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Dark Caster",
+            "t": 1,
+            "ti": 8526,
+            "z": 139
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122267,15 +122354,7 @@
             "Skill Tailoring (255) instead of Tailoring (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Dark Caster",
-            "t": 1,
-            "ti": 8526,
-            "z": 139
-          }
-        ]
+        }
       },
       {
         "id": 14501,
@@ -122455,12 +122534,6 @@
         "source": [
           2
         ],
-        "sourcemore": [
-          {
-            "dd": -1,
-            "z": 1583
-          }
-        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122470,7 +122543,13 @@
             "Skill Tailoring (295) instead of Tailoring (300)"
           ],
           "notShown": []
-        }
+        },
+        "sourcemore": [
+          {
+            "dd": -1,
+            "z": 1583
+          }
+        ]
       },
       {
         "id": 14512,
@@ -123139,6 +123218,18 @@
         "skill": 285,
         "level": 62,
         "quality": 3,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "icon": "inv_misc_bag_20",
+            "n": "Decoded True Believer Clippings",
+            "q": 1,
+            "t": 3,
+            "ti": 20469
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -123148,16 +123239,7 @@
             "Skill Tailoring (285) instead of Tailoring (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "icon": "inv_misc_bag_20",
-            "n": "Decoded True Believer Clippings",
-            "q": 1,
-            "t": 3,
-            "ti": 20469
-          }
-        ]
+        }
       },
       {
         "id": 20547,
@@ -123165,6 +123247,18 @@
         "skill": 285,
         "level": 62,
         "quality": 3,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "icon": "inv_misc_bag_20",
+            "n": "Decoded True Believer Clippings",
+            "q": 1,
+            "t": 3,
+            "ti": 20469
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -123174,16 +123268,7 @@
             "Skill Tailoring (285) instead of Tailoring (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "icon": "inv_misc_bag_20",
-            "n": "Decoded True Believer Clippings",
-            "q": 1,
-            "t": 3,
-            "ti": 20469
-          }
-        ]
+        }
       },
       {
         "id": 20548,
@@ -125724,6 +125809,17 @@
         "skill": 250,
         "level": 59,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Dreadmaul Warlock",
+            "t": 1,
+            "ti": 5978,
+            "z": 4
+          }
+        ],
         "envChange": {
           "status": "new",
           "labels": [],
@@ -125736,6 +125832,17 @@
         "skill": 255,
         "level": 60,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Plague Ravager",
+            "t": 1,
+            "ti": 8520,
+            "z": 139
+          }
+        ],
         "envChange": {
           "status": "new",
           "labels": [],
@@ -126986,6 +127093,6 @@
         }
       }
     ],
-    "fetched_at": 1795759354
+    "fetched_at": 1796191457
   }
 }

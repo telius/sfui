@@ -643,12 +643,21 @@ local function HandleItemClick(btn, mouseBtn, itemID)
 end
 sfui.dungeonjournal.HandleItemClick = HandleItemClick
 
+local function EnsureShoppingTooltips(tip)
+    if not tip then return false end
+    if not tip.shoppingTooltips and _G.ShoppingTooltip1 and _G.ShoppingTooltip2 then
+        tip.shoppingTooltips = { _G.ShoppingTooltip1, _G.ShoppingTooltip2 }
+    end
+    return type(tip.shoppingTooltips) == "table" and tip.shoppingTooltips[1] ~= nil and tip.shoppingTooltips[2] ~= nil
+end
+
 local function ShowCompareTooltip(tip, skipCompare)
     if not tip then return end
-    if _G.GameTooltip_HideShoppingTooltips then
+    local hasShopping = EnsureShoppingTooltips(tip)
+    if hasShopping and _G.GameTooltip_HideShoppingTooltips then
         _G.GameTooltip_HideShoppingTooltips(tip)
     end
-    if skipCompare then return end
+    if skipCompare or not hasShopping then return end
     local primaryInfo = tip.GetPrimaryTooltipInfo and tip:GetPrimaryTooltipInfo()
     if primaryInfo then
         primaryInfo.compareItem = true
@@ -661,7 +670,7 @@ sfui.dungeonjournal.ShowCompareTooltip = ShowCompareTooltip
 
 local function HideCompareTooltip(tip)
     if not tip then return end
-    if _G.GameTooltip_HideShoppingTooltips then
+    if EnsureShoppingTooltips(tip) and _G.GameTooltip_HideShoppingTooltips then
         _G.GameTooltip_HideShoppingTooltips(tip)
     end
     tip:Hide()

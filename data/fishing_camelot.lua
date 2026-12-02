@@ -165,7 +165,7 @@ D.ZONE_FISH_CLASSIC = {
     [1459] = { { 13889, 39.4, "f" }, { 13759, 15.9, "f" }, { 13890, 15.1, "f" }, { 13760, 14.0, "f" }, { 13757, 9.5, "f" }, { 13758, 5.0, "f" }, { 13902, 0.1, "t" }, { 13901, 0.1, "t" } }, -- Alterac Valley
     [2482] = { { 13889, 42.5, "f" }, { 13759, 21.0, "f" }, { 13760, 19.5, "f" }, { 13758, 12.0, "f" }, { 13757, 3.8, "f" }, { 21150, 1.2, "c" } }, -- Mount Hyjal
     [2548] = { { 8365, 34.0, "f" }, { 4603, 22.5, "f" }, { 6308, 15.0, "f" }, { 6362, 12.0, "f" }, { 21153, 7.5, "f" }, { 6359, 4.5, "f" }, { 6358, 2.5, "f" }, { 7973, 1.2, "c" }, { 21228, 0.8, "c" } }, -- Riverglades
-    [2652] = { { 8365, 62.1, "f" }, { 6308, 36.4, "f" }, { 6309, 1.2, "t" } }, -- Shen'dralas
+    [2652] = { { 8365, 64.8, "f" }, { 6308, 34.6, "f" }, { 6309, 0.6, "t" } }, -- Shen'dralas
     [100718] = { { 6522, 45.0, "f" }, { 6291, 25.0, "f" }, { 6289, 20.0, "f" }, { 6303, 10.0, "f" } }, -- Wailing Caverns
     [100719] = { { 6308, 38.0, "f" }, { 6358, 25.0, "f" }, { 6289, 20.0, "f" }, { 6361, 17.0, "f" } }, -- Blackfathom Deeps
     [100796] = { { 6308, 42.0, "f" }, { 8365, 35.0, "f" }, { 6358, 13.0, "f" }, { 6359, 10.0, "f" } }, -- Scarlet Monastery
@@ -255,6 +255,7 @@ D.SPECIES_NAMES = {
     [21113] = "watertight trunk",
     [21150] = "iron bound trunk",
     [21153] = "raw greater sagefish",
+    [21162] = "bloated oily blackmouth",
     [21164] = "bloated rockscale cod",
     [21228] = "mithril bound trunk",
     [21243] = "bloated glossy mightfish",
@@ -1124,16 +1125,10 @@ function D.FindBestLureInBags(skillRank)
     return cachedLure
 end
 
-if sfui.events then
-    if sfui.events.RegisterMessage then
-        sfui.events.RegisterMessage("SFUI_INVENTORY_DELTA", D.InvalidateLureCache)
-    elseif sfui.events.RegisterEvent then
-        sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", D.InvalidateLureCache)
-    end
-    if sfui.events.RegisterEvent then
-        sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", D.InvalidateLureCache)
-        sfui.events.RegisterEvent("SKILL_LINES_CHANGED", D.InvalidateLureCache)
-    end
+if sfui.events and sfui.events.RegisterEvent then
+    sfui.events.RegisterEvent("BAG_UPDATE_DELAYED", D.InvalidateLureCache)
+    sfui.events.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", D.InvalidateLureCache)
+    sfui.events.RegisterEvent("SKILL_LINES_CHANGED", D.InvalidateLureCache)
 end
 if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_FISHING_CATCH_RECORDED", function(_, itemID)

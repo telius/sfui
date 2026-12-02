@@ -648,9 +648,19 @@ local petsDirty = true
 local cachedAvailablePets = {}
 local cachedSelectedPet = nil
 
+local sacTargetDirty = true
+local cachedSacTarget = nil
+
+function sfui.buffs.data.InvalidateDemonicSacrificeCache()
+    sacTargetDirty = true
+    cachedSacTarget = nil
+end
+
 function sfui.buffs.pets.InvalidatePetCache()
     petsDirty = true
     cachedSelectedPet = nil
+    sacTargetDirty = true
+    cachedSacTarget = nil
 end
 
 function sfui.buffs.pets.GetAvailablePets()
@@ -686,6 +696,17 @@ function sfui.buffs.pets.GetAvailablePets()
     return cachedAvailablePets
 end
 
+local function GetWarlockPetSelectionKey()
+    local sacTarget = (playerClass == "WARLOCK")
+        and sfui.buffs.data
+        and sfui.buffs.data.GetDemonicSacrificeTarget
+        and sfui.buffs.data.GetDemonicSacrificeTarget()
+    if sacTarget then
+        return "WARLOCK_" .. sacTarget.key, sacTarget
+    end
+    return playerClass, nil
+end
+
 function sfui.buffs.pets.GetSelectedPet()
     local all = sfui.buffs.pets.GetAvailablePets()
     if not all or #all == 0 then
@@ -698,11 +719,15 @@ function sfui.buffs.pets.GetSelectedPet()
     end
 
     local db = SfuiDB and SfuiDB.buffReminders
+    local petKey, sacTarget = GetWarlockPetSelectionKey()
     local savedID = nil
     if db and db.selectedPet then
         if type(db.selectedPet) == "table" then
-            savedID = db.selectedPet[playerClass]
-        elseif type(db.selectedPet) == "number" or type(db.selectedPet) == "string" then
+            savedID = db.selectedPet[petKey]
+            if savedID == nil and not sacTarget then
+                savedID = db.selectedPet[playerClass]
+            end
+        elseif not sacTarget and (type(db.selectedPet) == "number" or type(db.selectedPet) == "string") then
             savedID = db.selectedPet
         end
     end
@@ -710,6 +735,15 @@ function sfui.buffs.pets.GetSelectedPet()
     if savedID then
         for i = 1, #all do
             if all[i].id == savedID or all[i].spellName == savedID then
+                cachedSelectedPet = all[i]
+                return cachedSelectedPet, all
+            end
+        end
+    end
+
+    if sacTarget and sacTarget.activePetSpellID then
+        for i = 1, #all do
+            if all[i].id == sacTarget.activePetSpellID then
                 cachedSelectedPet = all[i]
                 return cachedSelectedPet, all
             end
@@ -755,7 +789,8 @@ function sfui.buffs.pets.CyclePet(delta)
         if type(SfuiDB.buffReminders.selectedPet) ~= "table" then
             SfuiDB.buffReminders.selectedPet = {}
         end
-        SfuiDB.buffReminders.selectedPet[playerClass] = chosen.id
+        local petKey = GetWarlockPetSelectionKey()
+        SfuiDB.buffReminders.selectedPet[petKey] = chosen.id
 
         if sfui.buffs.scan and sfui.buffs.scan.GetResults then
             local results = sfui.buffs.scan.GetResults()
@@ -1204,6 +1239,17 @@ local function GetBestCastSpell(entry, activeEnchantName)
         end
     end
 
+    if entry.key == "demonic_sacrifice" and playerClass == "WARLOCK" then
+        local target = sfui.buffs.data.GetDemonicSacrificeTarget and sfui.buffs.data.GetDemonicSacrificeTarget()
+        if target and not (sfui.buffs.data.IsActivePetSacrificeTarget and sfui.buffs.data.IsActivePetSacrificeTarget(target)) then
+            if IsSpellActuallyKnown(target.summonSpellID) then
+                return ResolveSpellName(target.summonSpellID, target.summonFallbackName),
+                    ResolveTexture(target.summonSpellID, target.summonIcon),
+                    target.summonSpellID
+            end
+        end
+    end
+
     local candidateSpellIDs = ((sfui.isCamelot or sfui.isClassic) and entry.castSpellIDs) or entry.spellIDs
     if candidateSpellIDs then
         -- Search in reverse to find highest known rank
@@ -1247,6 +1293,9 @@ sfui.buffs.data.GetBestCastSpell = GetBestCastSpell
 --  CLASS REMINDER DEFINITIONS (CAMELOT / CLASSIC FOREVER)
 -- ─────────────────────────────────────────────────────────────
 sfui.buffs.data.DEMONIC_SACRIFICE_SPELL_ID = 18788
+sfui.buffs.data.DEMONIC_PACT_TALENT_ID = 425464
+sfui.buffs.data.IMPROVED_IMP_TALENT_IDS = { 18694, 18695, 18696 }
+sfui.buffs.data.IMPROVED_SUCCUBUS_TALENT_IDS = { 18754, 18755, 18756 }
 sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_IDS = { 18789, 18790, 18791, 18792 }
 sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_LOWER_NAMES = {
     "burning wish",
@@ -1254,6 +1303,85 @@ sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_LOWER_NAMES = {
     "touch of shadow",
     "fel energy",
 }
+
+local SACRIFICE_TARGETS = {
+    succubus = {
+        key = "succubus",
+        label = "succubus",
+        buffID = 18791,
+        buffName = "Touch of Shadow",
+        buffLowerName = "touch of shadow",
+        summonSpellID = 712,
+        summonFallbackName = "Summon Succubus",
+        summonIcon = "Interface\\Icons\\Spell_Shadow_SummonSuccubus",
+        activePetSpellID = 688,
+        familyID = 17,
+        familyNames = { succubus = true, incubus = true },
+    },
+    imp = {
+        key = "imp",
+        label = "imp",
+        buffID = 18789,
+        buffName = "Burning Wish",
+        buffLowerName = "burning wish",
+        summonSpellID = 688,
+        summonFallbackName = "Summon Imp",
+        summonIcon = "Interface\\Icons\\Spell_Shadow_SummonImp",
+        activePetSpellID = 712,
+        familyID = 23,
+        familyNames = { imp = true },
+    },
+}
+
+function sfui.buffs.data.GetDemonicSacrificeTarget()
+    if playerClass ~= "WARLOCK" then
+        return nil
+    end
+    if not sacTargetDirty then
+        return cachedSacTarget
+    end
+
+    sacTargetDirty = false
+    cachedSacTarget = nil
+
+    if not IsSpellActuallyKnown(sfui.buffs.data.DEMONIC_PACT_TALENT_ID) then
+        return nil
+    end
+
+    local hasImpTalent = IsAnySpellKnown(sfui.buffs.data.IMPROVED_IMP_TALENT_IDS)
+    local hasSuccTalent = IsAnySpellKnown(sfui.buffs.data.IMPROVED_SUCCUBUS_TALENT_IDS)
+
+    if hasImpTalent and not hasSuccTalent then
+        cachedSacTarget = SACRIFICE_TARGETS.succubus
+    elseif hasSuccTalent and not hasImpTalent then
+        cachedSacTarget = SACRIFICE_TARGETS.imp
+    end
+
+    return cachedSacTarget
+end
+
+function sfui.buffs.data.IsActivePetSacrificeTarget(target)
+    if not target then return false end
+    if not (_G.UnitExists and _G.UnitExists("pet")) then return false end
+    if _G.UnitIsDead and _G.UnitIsDead("pet") then return false end
+
+    local familyName, familyID = nil, nil
+    if _G.UnitCreatureFamily then
+        familyName, familyID = _G.UnitCreatureFamily("pet")
+    end
+    if issecretvalue then
+        if issecretvalue(familyName) then familyName = nil end
+        if issecretvalue(familyID) then familyID = nil end
+    end
+
+    if familyID and familyID == target.familyID then
+        return true
+    end
+    if type(familyName) == "string" and familyName ~= "" and target.familyNames[familyName:lower()] then
+        return true
+    end
+    return false
+end
 -- Entry fields:
 --   key: unique string identifier
 --   name: display label for tooltips
@@ -1985,6 +2113,57 @@ if P and P.Register then
         sfui.buffs.paladin.CycleBlessing,
         "scroll wheel to select blessing:"
     )
+
+    P.Register("demonic_sacrifice", {
+        scanType = "aura",
+        resolveScanIcon = function(entry, icon)
+            if P.IsValidTexture(icon) then
+                return icon
+            end
+            local _, castIcon = GetBestCastSpell(entry)
+            return (P.IsValidTexture(castIcon) and castIcon) or nil
+        end,
+        resolveVisual = function(rec)
+            local icon = rec and rec.icon
+            if rec and rec.isMissing then
+                local _, castIcon = GetBestCastSpell(rec.entry)
+                if P.IsValidTexture(castIcon) then
+                    icon = castIcon
+                end
+            end
+            local tex = (P.IsValidTexture(icon) and icon) or P.QUESTION_MARK_ICON
+            return tex, P.DefaultCountText(rec)
+        end,
+        resolveAction = function(rec)
+            local entry = rec and rec.entry
+            if not entry then return nil end
+            local castSpell, _, castSpellID = GetBestCastSpell(entry, rec.activeEnchant)
+            if castSpellID == 688 or castSpellID == 712 then
+                return "spell", castSpellID, nil, nil
+            end
+            local spellToCast = castSpell or castSpellID
+            if spellToCast then
+                return "spell", spellToCast, nil, "player"
+            end
+            return nil
+        end,
+        populateTooltip = function(tip, rec, _, isTestMode)
+            local target = sfui.buffs.data.GetDemonicSacrificeTarget and sfui.buffs.data.GetDemonicSacrificeTarget()
+            if target then
+                P.AddStatusHeader(tip, rec, "demonic sacrifice (" .. target.label .. ")")
+                local readyToSac = sfui.buffs.data.IsActivePetSacrificeTarget and sfui.buffs.data.IsActivePetSacrificeTarget(target)
+                if readyToSac then
+                    tip:AddLine("sacrifice " .. target.label .. " for " .. target.buffLowerName, 0.6, 0.6, 0.6)
+                else
+                    tip:AddLine("summon " .. target.label .. " first to sacrifice for " .. target.buffLowerName, 0.6, 0.6, 0.6)
+                end
+                local castSpell = GetBestCastSpell(rec and rec.entry, rec and rec.activeEnchant)
+                P.AddClickPrompt(tip, "cast", castSpell and castSpell:lower(), isTestMode)
+            else
+                PopulateStandardSpellTooltip(tip, rec, nil, isTestMode)
+            end
+        end,
+    })
 end
 
 

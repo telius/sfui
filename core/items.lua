@@ -29,6 +29,10 @@ if not sfuiTooltip.sfuiBG then
     sfuiTooltip.sfuiBG = bg
 end
 sfuiTooltip:SetFrameStrata("TOOLTIP")
+if not sfuiTooltip.shoppingTooltips and _G.ShoppingTooltip1 and _G.ShoppingTooltip2 then
+    sfuiTooltip.shoppingTooltips = { _G.ShoppingTooltip1, _G.ShoppingTooltip2 }
+end
+sfuiTooltip.supportsItemComparison = true
 sfui.tooltip = sfuiTooltip
 sfui.common.tooltip = sfuiTooltip
 

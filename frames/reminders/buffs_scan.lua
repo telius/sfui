@@ -43,6 +43,7 @@ local throttleTimer = nil
 local lastResultCount = -1
 local prevResultKeys = {}
 local _hasColdIcon = false
+local hasDemonicPact = false
 
 local function IsRemindersEnabled()
     return not (_G.SfuiDB and _G.SfuiDB.buffReminders and _G.SfuiDB.buffReminders.enabled == false)
@@ -52,6 +53,13 @@ local function RefreshSpellKnowledge()
     if sfui.buffs.paladin and sfui.buffs.paladin.InvalidateCache then
         sfui.buffs.paladin.InvalidateCache()
     end
+    if data.InvalidateDemonicSacrificeCache then
+        data.InvalidateDemonicSacrificeCache()
+    end
+    hasDemonicPact = (sfui.buffs.playerClass == "WARLOCK")
+        and (data.DEMONIC_PACT_TALENT_ID ~= nil)
+        and (data.IsSpellActuallyKnown ~= nil)
+        and (data.IsSpellActuallyKnown(data.DEMONIC_PACT_TALENT_ID) == true)
     entries = (data.GetAllEntries and data.GetAllEntries()) or data.GetClassEntries()
     for i = 1, #entries do
         local entry = entries[i]
@@ -218,14 +226,52 @@ local function HasSoulLinkBuff()
     return HasAnyPlayerAura(SOUL_LINK_SPELL_IDS, SOUL_LINK_LOWER_NAMES)
 end
 
+local function FindSacrificeTargetAura(sacTarget)
+    if not sacTarget or AreAurasSecret() then
+        return false, 0, 0, 0, nil
+    end
+    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
+        local checkSpellSecret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+        if not (checkSpellSecret and checkSpellSecret(sacTarget.buffID)) then
+            local aura = C_UnitAuras.GetPlayerAuraBySpellID(sacTarget.buffID)
+            if aura then
+                local dur = (not (issecretvalue and issecretvalue(aura.duration)) and aura.duration) or 0
+                local exp = (not (issecretvalue and issecretvalue(aura.expirationTime)) and aura.expirationTime) or 0
+                local app = (not (issecretvalue and issecretvalue(aura.applications)) and aura.applications) or 0
+                return true, dur, exp, app, aura.icon
+            end
+        end
+    end
+    local match = activeAurasBySpellID[sacTarget.buffID] or activeAurasByName[sacTarget.buffLowerName]
+    if match then
+        return true, match.duration, match.expirationTime, match.applications, match.icon
+    end
+    return false, 0, 0, 0, nil
+end
+
+local function HasRequiredDemonicSacrificeBuff(sacTarget)
+    if sfui.buffs.playerClass ~= "WARLOCK" or not sacTarget then return false end
+    local found = FindSacrificeTargetAura(sacTarget)
+    return found == true
+end
+
 local function ScanPlayerAura(entry)
     if AreAurasSecret() then
         return false, 0, 0, 0, nil
     end
-    if entry.key == "soul_link" and HasDemonicSacrificeBuff() then
+    if entry.key == "soul_link" and not hasDemonicPact and HasDemonicSacrificeBuff() then
         return true, 0, 0, 0, nil
-    elseif entry.key == "demonic_sacrifice" and HasSoulLinkBuff() then
-        return true, 0, 0, 0, nil
+    elseif entry.key == "demonic_sacrifice" then
+        if not hasDemonicPact and HasSoulLinkBuff() then
+            return true, 0, 0, 0, nil
+        end
+        local sacTarget = data.GetDemonicSacrificeTarget and data.GetDemonicSacrificeTarget()
+        if sacTarget then
+            local readyToSac = data.IsActivePetSacrificeTarget and data.IsActivePetSacrificeTarget(sacTarget)
+            local modeTag = (readyToSac and "sac_" or "summon_") .. sacTarget.key
+            local found, dur, exp, app, icon = FindSacrificeTargetAura(sacTarget)
+            return found, dur, exp, app, icon, modeTag
+        end
     end
     local spellIDs = entry.spellIDs
 
@@ -639,7 +685,7 @@ local function ScanWeaponEnchant(entry)
     return true, 0, 0, 0, nil
 end
 
-local function ScanPet(entry)
+local function ScanPet(entry, disabledBuffs)
     if IsMounted and IsMounted() then
         return true, 0, 0, 0, nil
     end
@@ -649,8 +695,16 @@ local function ScanPet(entry)
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then
         return true, 0, 0, 0, nil
     end
-    if sfui.buffs.playerClass == "WARLOCK" and HasDemonicSacrificeBuff() then
-        return true, 0, 0, 0, nil
+    if sfui.buffs.playerClass == "WARLOCK" then
+        if not hasDemonicPact and HasDemonicSacrificeBuff() then
+            return true, 0, 0, 0, nil
+        end
+        if hasDemonicPact and knownCache["demonic_sacrifice"] and not (disabledBuffs and disabledBuffs["demonic_sacrifice"]) then
+            local sacTarget = data.GetDemonicSacrificeTarget and data.GetDemonicSacrificeTarget()
+            if sacTarget and not HasRequiredDemonicSacrificeBuff(sacTarget) then
+                return true, 0, 0, 0, nil
+            end
+        end
     end
 
     local hasPet = UnitExists("pet") and not (UnitIsDead and UnitIsDead("pet"))
@@ -890,7 +944,7 @@ function sfui.buffs.scan.RunScan()
         for i = 1, count do
             local rec = activeResults[i]
             local prev = prevResultKeys[i]
-            if not rec or not prev or rec.entry.key ~= prev.key or rec.isMissing ~= prev.isMissing or rec.isExpiring ~= prev.isExpiring or rec.unitName ~= prev.unitName then
+            if not rec or not prev or rec.entry.key ~= prev.key or rec.isMissing ~= prev.isMissing or rec.isExpiring ~= prev.isExpiring or rec.unitName ~= prev.unitName or rec.activeEnchant ~= prev.activeEnchant then
                 resultsChanged = true
                 break
             end
@@ -910,6 +964,7 @@ function sfui.buffs.scan.RunScan()
             p.isMissing = rec.isMissing
             p.isExpiring = rec.isExpiring
             p.unitName = rec.unitName
+            p.activeEnchant = rec.activeEnchant
         end
         for i = count + 1, #prevResultKeys do
             prevResultKeys[i] = nil
