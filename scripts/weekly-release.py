@@ -14,7 +14,11 @@ from datetime import datetime
 
 SFUI_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TOC_FILE = os.path.join(SFUI_DIR, "sfui.toc")
-OVERLAY_TOC_FILE = os.path.join(SFUI_DIR, "sfui_overlay_maps", "sfui_overlay_maps.toc")
+COMPANION_TOCS = [
+    os.path.join("sfui_overlay_maps", "sfui_overlay_maps.toc"),
+    os.path.join("sfui_dungeon_maps", "sfui_dungeon_maps.toc"),
+    os.path.join("sfui_options", "sfui_options.toc"),
+]
 CHANGELOG_FILE = os.path.join(SFUI_DIR, "CHANGELOG.md")
 
 def run_cmd(cmd, cwd=SFUI_DIR, check=True):
@@ -132,7 +136,7 @@ def main():
         set_github_output("release_version", next_ver)
         return
 
-    # 1. Update sfui.toc & sfui_overlay_maps.toc
+    # 1. Update sfui.toc & all companion .toc files
     with open(TOC_FILE, "r", encoding="utf-8") as f:
         toc_content = f.read()
     new_toc = re.sub(r"(##\s*Version:\s*)v\d+\.\d+", rf"\g<1>{next_ver}", toc_content)
@@ -141,14 +145,16 @@ def main():
     print(f"updated {TOC_FILE} to {next_ver}")
 
     add_files = ["sfui.toc", "CHANGELOG.md"]
-    if os.path.exists(OVERLAY_TOC_FILE):
-        with open(OVERLAY_TOC_FILE, "r", encoding="utf-8") as f:
-            ov_content = f.read()
-        new_ov = re.sub(r"(##\s*Version:\s*)v\d+\.\d+", rf"\g<1>{next_ver}", ov_content)
-        with open(OVERLAY_TOC_FILE, "w", encoding="utf-8") as f:
-            f.write(new_ov)
-        print(f"updated {OVERLAY_TOC_FILE} to {next_ver}")
-        add_files.append("sfui_overlay_maps/sfui_overlay_maps.toc")
+    for rel_toc in COMPANION_TOCS:
+        abs_toc = os.path.join(SFUI_DIR, rel_toc)
+        if os.path.exists(abs_toc):
+            with open(abs_toc, "r", encoding="utf-8") as f:
+                c_content = f.read()
+            new_c = re.sub(r"(##\s*Version:\s*)v\d+\.\d+", rf"\g<1>{next_ver}", c_content)
+            with open(abs_toc, "w", encoding="utf-8") as f:
+                f.write(new_c)
+            print(f"updated {abs_toc} to {next_ver}")
+            add_files.append(rel_toc)
 
     # 2. Update CHANGELOG.md (overwrite current only)
     with open(CHANGELOG_FILE, "w", encoding="utf-8") as f:

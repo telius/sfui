@@ -153,7 +153,7 @@ def build_agy_prompt(version: str, diff_report: dict, git_stat: str) -> str:
         f"- Preserve all `sfui`-exclusive assets & features (`PrismaticTalusMap.blp`, upgrade scoring, wishlist, `sets.lua`, "
         f"`the_barrow_deeps`, `hyjal_summit`, `onyxias_lair`, `pins_camelot_quests.lua`).\n"
         f"- Release protection: Do NOT bump `## Version:` in any `.toc` file, do NOT edit `CHANGELOG.md`, do NOT touch gamepad code.\n"
-        f"- Run `luac5.1 -p` (or `luac -p`) on all modified Lua files before finishing.\n"
+        f"- Run `luac5.1 -p` (or `luac -p`) on all modified Lua files and `luacheck .` before finishing.\n"
     )
 
 
@@ -166,6 +166,12 @@ def verify_sfui_lua() -> bool:
     if syntax.returncode != 0:
         print("syntax check failed:", syntax.stderr)
         return False
+
+    if subprocess.run(["which", "luacheck"], capture_output=True).returncode == 0:
+        lc = run_cmd(["luacheck", "."], check=False)
+        if lc.returncode != 0:
+            print("luacheck failed:", lc.stdout or lc.stderr)
+            return False
 
     smoke = run_cmd(
         [

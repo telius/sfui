@@ -482,7 +482,7 @@ def main():
             f"4. Event Handling: NEVER create standalone event frames (CreateFrame + RegisterEvent). All events MUST route through `sfui.events` (dispatcher.lua).\n"
             f"5. Performance: Localize frequently-called globals (e.g. math_min, wipe, pcall, tonumber) in module scopes.\n"
             f"6. Gamepad Protection: Do NOT touch gamepad code or any gamepad-related frames/settings.\n"
-            f"7. Syntax Verification: MUST run `luac -p` on all modified files before committing.\n"
+            f"7. Syntax Verification: MUST run both `luac -p` on all modified files and `luacheck .` before committing.\n"
             f"8. Git Discipline: Commit directly to branch 'main' with a clean conventional commit: 'fix(<module>): <description>'. Push to origin main.\n"
             f"9. Release Protection: Do NOT bump the version in sfui.toc, do NOT touch CHANGELOG.md, and do NOT create git tags or releases.\n"
             f"10. Secret Values & Direct Forwarding: NEVER inspect, branch on, compare (<, >, ==), string-format (string.format, tostring), or perform arithmetic on secret/restricted values (issecretvalue). Avoid `pcall` as an exploratory crutch; forward Blizzard API return values directly and untouched to their destination widgets.\n"
@@ -541,14 +541,21 @@ def main():
                 run_cmd(["git", "checkout", "--", "sfui.toc", "CHANGELOG.md"], check=False)
                 diff_after_clean = run_cmd(["git", "status", "--porcelain"], check=False)
                 if diff_after_clean.stdout.strip():
-                    # Verify syntax before committing
-                    syntax_check = run_cmd(["bash", "-c", "find . -name '*.lua' -exec luac -p {} +"], check=False)
-                    if syntax_check.returncode == 0:
+                    # Verify syntax and luacheck before committing
+                    syntax_check = run_cmd(["bash", "-c", "find . -name '*.lua' -not -path './Libs/*' -not -path './scratch/*' -exec luac -p {} +"], check=False)
+                    luacheck_ok = True
+                    if syntax_check.returncode == 0 and subprocess.run(["which", "luacheck"], capture_output=True).returncode == 0:
+                        lc_res = run_cmd(["luacheck", "."], check=False)
+                        if lc_res.returncode != 0:
+                            print("luacheck failed on unstaged changes! aborting commit:\n", lc_res.stdout or lc_res.stderr)
+                            luacheck_ok = False
+                    if syntax_check.returncode == 0 and luacheck_ok:
                         run_cmd(["git", "add", "-A"])
                         run_cmd(["git", "commit", "-m", f"fix(bugjar): {msg[:60].lower()}"])
                         run_cmd(["git", "push", "origin", "main"], check=False)
                     else:
-                        print("syntax check failed on unstaged changes! aborting commit.")
+                        if syntax_check.returncode != 0:
+                            print("syntax check failed on unstaged changes! aborting commit.")
                         run_cmd(["git", "checkout", "--", "."], check=False)
 
             head_after = run_cmd(["git", "rev-parse", "HEAD"], check=False).stdout.strip()
