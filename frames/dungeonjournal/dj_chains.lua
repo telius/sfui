@@ -125,8 +125,12 @@ local function BuildStepsForKey(key)
 
     if key == "tier05" then
         local faction = SafeStr(UnitFactionGroup and UnitFactionGroup("player")) or "Alliance"
-        local _, classToken = UnitClass and UnitClass("player")
-        classToken = SafeStr(classToken) or "WARRIOR"
+        local classToken
+        if UnitClass then
+            local _, tok = UnitClass("player")
+            classToken = SafeStr(tok)
+        end
+        classToken = classToken or "WARRIOR"
         local fTbl = chains.tier05 and chains.tier05[faction]
         local cData = fTbl and fTbl[classToken]
         if not cData then
