@@ -7218,7 +7218,7 @@
         }
       }
     ],
-    "fetched_at": 1796191443
+    "fetched_at": 1796364273
   },
   "first-aid": {
     "spells": [
@@ -8696,7 +8696,7 @@
         }
       }
     ],
-    "fetched_at": 1796191445
+    "fetched_at": 1796364275
   },
   "fishing": {
     "spells": [
@@ -11567,7 +11567,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -17307,7 +17308,8 @@
         "level": 49,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -17877,6 +17879,11 @@
         "source": [
           2
         ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        },
         "sourcemore": [
           {
             "n": "Rotting Behemoth",
@@ -17884,12 +17891,7 @@
             "ti": 1812,
             "z": 28
           }
-        ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        }
+        ]
       },
       {
         "id": 13497,
@@ -20125,7 +20127,7 @@
         ]
       }
     ],
-    "fetched_at": 1796191446
+    "fetched_at": 1796364277
   },
   "blacksmithing": {
     "spells": [
@@ -26217,7 +26219,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -26469,6 +26472,9 @@
             3577,
             6
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -29105,6 +29111,9 @@
             6037,
             10
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -39920,7 +39929,8 @@
         "level": 58,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -40117,6 +40127,17 @@
         "skill": 275,
         "level": 60,
         "quality": 2,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Strashaz Serpent Guard",
+            "t": 1,
+            "ti": 4366,
+            "z": 15
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -40126,15 +40147,7 @@
             "Skill Blacksmithing (275) instead of Blacksmithing (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Strashaz Serpent Guard",
-            "t": 1,
-            "ti": 4366,
-            "z": 15
-          }
-        ]
+        }
       },
       {
         "id": 12707,
@@ -41473,11 +41486,9 @@
         "skill": 300,
         "level": 63,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
+        "source": [
+          2
+        ],
         "sourcemore": [
           {
             "icon": "inv_misc_bag_20",
@@ -41486,7 +41497,12 @@
             "t": 3,
             "ti": 20469
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 20555,
@@ -41500,9 +41516,6 @@
         "sourcemore": [
           {
             "dd": -1,
-            "n": "Cenarion Hold Infantry",
-            "t": 1,
-            "ti": 15184,
             "z": 1377
           }
         ],
@@ -42300,7 +42313,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251357,
@@ -42315,7 +42345,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251358,
@@ -42330,7 +42377,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251359,
@@ -42345,7 +42409,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251360,
@@ -42360,7 +42441,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251361,
@@ -42375,7 +42473,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251362,
@@ -42390,7 +42505,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251363,
@@ -42405,7 +42537,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251364,
@@ -42420,7 +42569,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251365,
@@ -42435,7 +42601,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251366,
@@ -42450,7 +42633,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251367,
@@ -42465,7 +42665,24 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "sourcemore": [
+          {
+            "t": 1,
+            "ti": 248197,
+            "n": "Gor'mak",
+            "st": "vendor",
+            "z": 17
+          },
+          {
+            "t": 1,
+            "ti": 256730,
+            "n": "Stondry Darkhammer",
+            "st": "vendor",
+            "z": 44
+          }
+        ],
+        "sm_checked": true
       },
       {
         "id": 251368,
@@ -45554,7 +45771,7 @@
         }
       }
     ],
-    "fetched_at": 1796191449
+    "fetched_at": 1796364279
   },
   "enchanting": {
     "spells": [
@@ -46900,8 +47117,7 @@
         ],
         "source": [
           2,
-          5,
-          16
+          5
         ],
         "envChange": {
           "status": "updated",
@@ -47929,8 +48145,7 @@
           ]
         ],
         "source": [
-          2,
-          16
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -50281,7 +50496,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -55227,8 +55443,7 @@
         "quality": 2,
         "source": [
           2,
-          5,
-          16
+          5
         ],
         "envChange": {
           "status": "updated",
@@ -55415,8 +55630,7 @@
         "level": 35,
         "quality": 2,
         "source": [
-          2,
-          16
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -55920,7 +56134,8 @@
         "level": 55,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -58435,7 +58650,7 @@
         }
       }
     ],
-    "fetched_at": 1796191450
+    "fetched_at": 1796364281
   },
   "engineering": {
     "spells": [
@@ -72081,7 +72296,7 @@
         }
       }
     ],
-    "fetched_at": 1796191452
+    "fetched_at": 1796364283
   },
   "leatherworking": {
     "spells": [
@@ -72242,7 +72457,8 @@
           ]
         ],
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "unchanged",
@@ -72939,7 +73155,6 @@
         ],
         "source": [
           2,
-          16,
           21
         ],
         "envChange": {
@@ -73648,8 +73863,7 @@
           ]
         ],
         "source": [
-          2,
-          16
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -79164,6 +79378,9 @@
             14341,
             2
           ]
+        ],
+        "source": [
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -89587,7 +89804,7 @@
           1,
           1
         ],
-        "trainingcost": 526,
+        "trainingcost": 500,
         "reagents": [
           [
             2318,
@@ -89707,7 +89924,7 @@
           1,
           1
         ],
-        "trainingcost": 526,
+        "trainingcost": 500,
         "reagents": [
           [
             2318,
@@ -93500,7 +93717,8 @@
         "level": 15,
         "quality": 2,
         "source": [
-          2
+          2,
+          16
         ],
         "envChange": {
           "status": "updated",
@@ -93585,7 +93803,6 @@
         "quality": 2,
         "source": [
           2,
-          16,
           21
         ],
         "envChange": {
@@ -93740,8 +93957,7 @@
         "level": 40,
         "quality": 3,
         "source": [
-          2,
-          16
+          2
         ],
         "envChange": {
           "status": "updated",
@@ -96213,6 +96429,16 @@
         "skill": 290,
         "level": 60,
         "quality": 3,
+        "source": [
+          2
+        ],
+        "sourcemore": [
+          {
+            "n": "Decaying Horror",
+            "t": 1,
+            "ti": 1813
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -96222,15 +96448,7 @@
             "Skill Leatherworking (290) instead of Leatherworking (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Decaying Horror",
-            "t": 1,
-            "ti": 1813,
-            "z": 28
-          }
-        ]
+        }
       },
       {
         "id": 15772,
@@ -102772,7 +102990,7 @@
         }
       }
     ],
-    "fetched_at": 1796191454
+    "fetched_at": 1796364285
   },
   "tailoring": {
     "spells": [
@@ -103500,7 +103718,6 @@
         ],
         "source": [
           2,
-          16,
           21
         ],
         "envChange": {
@@ -104223,8 +104440,7 @@
           ]
         ],
         "source": [
-          2,
-          16
+          2
         ],
         "envChange": {
           "status": "unchanged",
@@ -120401,7 +120617,6 @@
         "quality": 2,
         "source": [
           2,
-          16,
           21
         ],
         "envChange": {
@@ -120547,8 +120762,7 @@
         "level": 34,
         "quality": 2,
         "source": [
-          2,
-          16
+          2
         ],
         "envChange": {
           "status": "updated",
@@ -127093,6 +127307,6 @@
         }
       }
     ],
-    "fetched_at": 1796191457
+    "fetched_at": 1796364287
   }
 }
