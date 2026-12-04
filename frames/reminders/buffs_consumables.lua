@@ -29,24 +29,30 @@ local CONSUMABLES = {
         name = "flask / elixir",
         type = "aura_group",
         spellIDs = {
-            17628, 17626, 17627, 17629, 17624, -- Flasks (Supreme Power, Titans, Distilled Wisdom, Chromatic Res, Petrification)
-            17539, 17538, 11405, 11406, 17535, -- Greater Arcane, Mongoose, Greater Agility, Giants, Sages
-            17537, 17533, 3593, 26276, 11474,  -- Brute Force, Superior Defense, Fortitude, Greater Firepower, Shadow Power
-            21920, 24363, 17038, 16323, 16329, -- Frost Power, Mageblood, Winterfall Firewater, Juju Power, Juju Might
+            17628, 17626, 17627, 17629, -- Flasks (Supreme Power, Titans, Distilled Wisdom, Chromatic Res)
+            17539, 11390, 17538, 11334, 11405, -- Greater Arcane, Arcane, Mongoose, Greater Agility, Giants
+            11348, 11349, 673, 3220, -- Superior Defense, Greater Defense, Defense, Armor
+            2374, 3160, 11328, 2367, 3164, -- Agility, Greater Strength, Strength, Ogre's Strength
+            3166, 11396, 17535, 17537, -- Intellect, Greater Intellect, Sages, Brute Force
+            2378, 3593, 26276, 7844, 11474, 21920, -- Health, Health II, Firepower, Shadow Power, Frost Power
+            24363, 17038, 16323, 16329, -- Mageblood, Winterfall Firewater, Juju Power, Juju Might
+            3219, 3222, 3223, 24361, 11371, -- Troll's Blood (Regeneration), Gift of Arthas
         },
         names = {
             "Flask of Supreme Power", "Flask of the Titans", "Flask of Distilled Wisdom",
-            "Flask of Chromatic Resistance", "Flask of Petrification",
-            "Greater Arcane Elixir", "Elixir of the Mongoose", "Elixir of Greater Agility",
-            "Elixir of Giants", "Elixir of Greater Strength",
+            "Flask of Chromatic Resistance",
+            "Greater Arcane Elixir", "Arcane Elixir", "Elixir of the Mongoose", "Greater Agility", "Elixir of Greater Agility",
+            "Elixir of the Giants", "Elixir of Giants", "Greater Strength", "Strength", "Agility",
             "Elixir of the Sages", "Elixir of Sages", "Elixir of Brute Force",
+            "Greater Armor", "Armor", "Intellect", "Greater Intellect", "Health", "Health II",
             "Elixir of Superior Defense", "Elixir of Greater Defense",
             "Elixir of Fortitude", "Elixir of Greater Fortitude",
-            "Elixir of Greater Firepower", "Elixir of Holy Power", "Elixir of Nature Power",
-            "Elixir of Shadow Power", "Elixir of Frost Power",
+            "Fire Power", "Greater Firepower", "Elixir of Greater Firepower",
+            "Shadow Power", "Elixir of Shadow Power", "Frost Power", "Elixir of Frost Power",
             "Mageblood Potion", "Mageblood Elixir", "Greater Mageblood Elixir", "Lesser Mageblood Elixir",
             "Elixir of Greater Spirit", "Greater Cleric's Elixir",
             "Elixir of the Phalanx", "Elixir of Wicked Regeneration",
+            "Regeneration", "Troll's Blood", "Gift of Arthas",
             "Winterfall Firewater", "Juju Power", "Juju Might"
         },
         threshold = 300,
@@ -437,19 +443,146 @@ end
 
 local KNOWN_FLASK_ELIXIR_IDS = {
     -- Flasks
-    [13510] = true, [13511] = true, [13512] = true, [13513] = true, [13506] = true,
+    [13510] = true, [13511] = true, [13512] = true, [13513] = true,
     -- Classic / Camelot Elixirs & Jujus
-    [9155]  = true, [13452] = true, [9187]  = true, [9206]  = true, [13447] = true,
-    [13453] = true, [13445] = true, [3825]  = true, [21546] = true, [9264]  = true,
+    [9155]  = true, [13454] = true, [13452] = true, [9187]  = true, [9206] = true, [13447] = true,
+    [13453] = true, [13445] = true, [3825]  = true, [21546] = true, [9264] = true,
     [17708] = true, [20007] = true, [12820] = true, [12451] = true, [12460] = true,
-    [6373]  = true, [3389]  = true, [8951]  = true, [9224]  = true, [8949]  = true,
+    [6373]  = true, [3389]  = true, [8951]  = true, [9224]  = true, [8949] = true,
+    [3391]  = true, [2454]  = true, [3383]  = true, [9179]  = true, [9088] = true,
+    [3382]  = true, [3388]  = true, [3826]  = true, [20004] = true,
 }
+
+local EXCLUDED_ELIXIR_IDS = {
+    [13506] = true, -- Flask of Petrification (1m situational immunity)
+    [5996]  = true, -- Elixir of Water Breathing
+    [18294] = true, -- Elixir of Greater Water Breathing
+    [3386]  = true, -- Elixir of Poison Resistance
+    [6662]  = true, -- Elixir of Giant Growth
+    [8529]  = true, -- Noggenfogger Elixir
+    [9197]  = true, -- Elixir of Dream Vision
+    [3823]  = true, -- Lesser Invisibility Potion
+    [9154]  = true, -- Elixir of Detect Undead
+    [9233]  = true, -- Elixir of Detect Demon
+    [8956]  = true, -- Oil of Immolation
+    [2459]  = true, -- Swiftness Potion
+    [10592] = true, -- Catseye Elixir
+}
+
+local EXCLUDED_ELIXIR_PATTERNS = {
+    "water breathing", "detect ", "dream vision", "giant growth", "poison resistance",
+    "noggenfogger", "petrification", "invisibility", "camouflage", "tongues",
+    "swim", "underwater", "immolation", "catseye",
+}
+
+local FLASK_FAMILIES = {
+    flask = {
+        spellIDs = { 17628, 17626, 17627, 17629 },
+        names = {
+            "flask of supreme power", "flask of the titans", "flask of distilled wisdom",
+            "flask of chromatic resistance", "supreme power", "distilled wisdom", "chromatic resistance",
+        },
+    },
+    armor = {
+        spellIDs = { 11348, 11349, 3220, 673 },
+        names = {
+            "greater armor", "armor", "elixir of superior defense",
+            "elixir of greater defense", "elixir of defense",
+        },
+    },
+    agility = {
+        spellIDs = { 17538, 11334, 3160, 2374, 11328 },
+        names = {
+            "elixir of the mongoose", "greater agility", "agility", "lesser agility",
+            "elixir of greater agility", "elixir of agility", "elixir of lesser agility",
+        },
+    },
+    strength = {
+        spellIDs = { 11405, 3164, 2367, 17537 },
+        names = {
+            "elixir of the giants", "elixir of giants", "greater strength", "strength",
+            "elixir of ogre's strength", "elixir of lion's strength", "elixir of brute force",
+        },
+    },
+    intellect = {
+        spellIDs = { 17535, 11396, 3166 },
+        names = {
+            "elixir of the sages", "elixir of sages", "greater intellect", "intellect",
+            "elixir of greater intellect", "elixir of wisdom",
+        },
+    },
+    health = {
+        spellIDs = { 3593, 2378 },
+        names = { "health ii", "health", "elixir of fortitude", "elixir of greater fortitude" },
+    },
+    arcane_sp = {
+        spellIDs = { 17539, 11390 },
+        names = { "greater arcane elixir", "arcane elixir" },
+    },
+    fire_sp = {
+        spellIDs = { 26276, 7844 },
+        names = { "greater firepower", "fire power", "elixir of greater firepower", "elixir of firepower" },
+    },
+    shadow_sp = {
+        spellIDs = { 11474 },
+        names = { "shadow power", "elixir of shadow power" },
+    },
+    frost_sp = {
+        spellIDs = { 21920 },
+        names = { "frost power", "elixir of frost power" },
+    },
+    regen = {
+        spellIDs = { 24361, 3223, 3222, 3219 },
+        names = { "regeneration", "troll's blood" },
+    },
+    mp5 = {
+        spellIDs = { 24363 },
+        names = { "mageblood potion", "mageblood elixir", "greater mageblood elixir", "lesser mageblood elixir" },
+    },
+}
+
+local FLASK_FAMILY_BY_SPELL = {}
+for famKey, famDef in pairs(FLASK_FAMILIES) do
+    for _, sid in ipairs(famDef.spellIDs) do
+        FLASK_FAMILY_BY_SPELL[sid] = famKey
+    end
+end
+
+local function ResolveFlaskFamily(itemNameLower, spellNameLower, spellID)
+    if spellID and FLASK_FAMILY_BY_SPELL[spellID] then
+        return FLASK_FAMILY_BY_SPELL[spellID]
+    end
+    local n = itemNameLower or ""
+    local sn = spellNameLower or ""
+    if n:find("^flask of ") then return "flask" end
+    if n:find("defense", 1, true) or n:find("phalanx", 1, true) or sn:find("armor", 1, true) then return "armor" end
+    if n:find("mongoose", 1, true) or n:find("agility", 1, true) or sn:find("agility", 1, true) then return "agility" end
+    if n:find("giant", 1, true) or n:find("ogre", 1, true) or n:find("lion", 1, true)
+        or n:find("strength", 1, true) or n:find("brute force", 1, true) or sn:find("strength", 1, true) then
+        return "strength"
+    end
+    if n:find("wisdom", 1, true) or n:find("intellect", 1, true) or n:find("sages", 1, true)
+        or sn:find("intellect", 1, true) then
+        return "intellect"
+    end
+    if n:find("fortitude", 1, true) or sn:find("^health") then return "health" end
+    if n:find("arcane", 1, true) or sn:find("arcane", 1, true) then return "arcane_sp" end
+    if n:find("firepower", 1, true) or sn:find("fire power", 1, true) then return "fire_sp" end
+    if n:find("shadow power", 1, true) or sn:find("shadow power", 1, true) then return "shadow_sp" end
+    if n:find("frost power", 1, true) or sn:find("frost power", 1, true) then return "frost_sp" end
+    if n:find("troll's blood", 1, true) or sn:find("regeneration", 1, true) then return "regen" end
+    if n:find("mageblood", 1, true) or sn:find("mageblood", 1, true) then return "mp5" end
+    return nil
+end
 
 local isFlaskCache = {}
 local availableFlasks = {}
+local effectiveFlaskQueue = {}
 local flaskScratchCounts = {}
 local flaskScratchOrder = {}
 local flaskScratchData = {}
+local flaskBucketSeen = {}
+local flaskBucketIndex = {}
 
 local function ClearFlaskCache()
     _G.wipe(isFlaskCache)
@@ -463,24 +596,38 @@ local function IsFlaskOrElixir(itemID, name, classID, subClassID)
     if cached ~= nil then
         return cached
     end
+    if EXCLUDED_ELIXIR_IDS[itemID] then
+        isFlaskCache[itemID] = false
+        return false
+    end
+    local ln = (type(name) == "string" and name ~= "") and name:lower() or nil
+    if ln then
+        for i = 1, #EXCLUDED_ELIXIR_PATTERNS do
+            if ln:find(EXCLUDED_ELIXIR_PATTERNS[i], 1, true) then
+                isFlaskCache[itemID] = false
+                return false
+            end
+        end
+    end
     if KNOWN_FLASK_ELIXIR_IDS[itemID] then
         isFlaskCache[itemID] = true
         return true
+    end
+    if not ln then
+        return false -- cold item; do not cache false until name is resolved
     end
     if classID == 0 and (subClassID == 2 or subClassID == 3) then
         isFlaskCache[itemID] = true
         return true
     end
-    if not name or name == "" then
-        return false -- cold item; do not cache false
-    end
-    local ln = name:lower()
     local match = (ln:find("^flask of ") ~= nil)
         or (ln:find("elixir", 1, true) ~= nil)
+        or (ln:find("troll's blood", 1, true) ~= nil)
+        or (ln:find("gift of arthas", 1, true) ~= nil)
         or (ln == "winterfall firewater")
         or (ln == "juju power")
         or (ln == "juju might")
-        or (ln == "mageblood potion")
+        or (ln:find("mageblood", 1, true) ~= nil)
     isFlaskCache[itemID] = match
     return match
 end
@@ -495,6 +642,7 @@ ScanInventoryFlasks = function()
     _G.wipe(flaskScratchOrder)
     local anyCold = false
     local pLevel = (_G.UnitLevel and _G.UnitLevel("player")) or 1
+    local cItem = _G.C_Item
 
     if sfui.common and sfui.common.for_each_bag_item then
         sfui.common.for_each_bag_item(function(_, _, itemID, itemLink, info)
@@ -511,6 +659,19 @@ ScanInventoryFlasks = function()
                 anyCold = true
             end
             if IsFlaskOrElixir(itemID, resolvedName, classID, subClassID) and pLevel >= (minLevel or 0) then
+                local rawSpellName, rawSpellID = nil, nil
+                if cItem and cItem.GetItemSpell then
+                    rawSpellName, rawSpellID = cItem.GetItemSpell(itemLink or itemID)
+                elseif _G.GetItemSpell then
+                    rawSpellName, rawSpellID = _G.GetItemSpell(itemLink or itemID)
+                end
+                if issecretvalue and (issecretvalue(rawSpellName) or issecretvalue(rawSpellID)) then
+                    rawSpellName, rawSpellID = nil, nil
+                end
+                if not rawSpellID and cItem and cItem.IsItemDataCachedByID and not cItem.IsItemDataCachedByID(itemID) then
+                    anyCold = true
+                end
+
                 local count = (info and info.stackCount) or 1
                 if not flaskScratchCounts[itemID] then
                     flaskScratchCounts[itemID] = count
@@ -520,12 +681,19 @@ ScanInventoryFlasks = function()
                         entry = {}
                         flaskScratchData[itemID] = entry
                     end
-                    entry.itemID   = itemID
-                    entry.itemLink = itemLink or (info and info.hyperlink)
-                    entry.name     = resolvedName or ("item " .. tostring(itemID))
-                    entry.isCold   = isCold
-                    entry.ilvl     = ilvl or 0
-                    entry.icon     = ResolveItemIcon(itemID, itemLink, texture, info, "Interface\\Icons\\INV_Potion_41")
+                    local itemLower = resolvedName and resolvedName:lower() or nil
+                    local spellLower = (type(rawSpellName) == "string" and rawSpellName ~= "") and rawSpellName:lower() or nil
+                    local spellNum = (type(rawSpellID) == "number" and rawSpellID > 0) and rawSpellID or nil
+                    entry.itemID         = itemID
+                    entry.itemLink       = itemLink or (info and info.hyperlink)
+                    entry.name           = resolvedName or ("item " .. tostring(itemID))
+                    entry.nameLower      = itemLower
+                    entry.spellID        = spellNum
+                    entry.spellNameLower = spellLower
+                    entry.family         = ResolveFlaskFamily(itemLower, spellLower, spellNum)
+                    entry.isCold         = isCold
+                    entry.ilvl           = ilvl or 0
+                    entry.icon           = ResolveItemIcon(itemID, itemLink, texture, info, "Interface\\Icons\\INV_Potion_41")
                 else
                     flaskScratchCounts[itemID] = flaskScratchCounts[itemID] + count
                 end
@@ -564,6 +732,97 @@ function sfui.buffs.consumables.GetAvailableFlasks()
     return availableFlasks
 end
 
+local function GetIgnoredFlasks()
+    local db = SfuiDB and SfuiDB.buffReminders
+    return db and db.ignoredFlasks or nil
+end
+
+local function GetEffectiveFlaskQueue()
+    local all = sfui.buffs.consumables.GetAvailableFlasks()
+    _G.wipe(effectiveFlaskQueue)
+    if not all or #all == 0 then
+        return effectiveFlaskQueue
+    end
+    _G.wipe(flaskBucketSeen)
+    _G.wipe(flaskBucketIndex)
+    local db = SfuiDB and SfuiDB.buffReminders
+    local saved = db and db.selectedFlask
+    for _, fl in ipairs(all) do
+        local bucketKey = fl.family or ("item:" .. tostring(fl.itemID))
+        if not flaskBucketSeen[bucketKey] then
+            flaskBucketSeen[bucketKey] = true
+            local idx = #effectiveFlaskQueue + 1
+            flaskBucketIndex[bucketKey] = idx
+            effectiveFlaskQueue[idx] = fl
+        elseif saved and MatchesSavedItem(fl, saved) then
+            effectiveFlaskQueue[flaskBucketIndex[bucketKey]] = fl
+        end
+    end
+    return effectiveFlaskQueue
+end
+sfui.buffs.consumables.GetEffectiveFlaskQueue = GetEffectiveFlaskQueue
+
+local function FindActiveAuraForFlask(fl)
+    local scan = sfui.buffs.scan
+    if not fl or not scan or not scan.FindActiveAura then return nil end
+    local a = scan.FindActiveAura(fl.spellID, fl.spellNameLower)
+    if a then return a end
+    if fl.nameLower then
+        a = scan.FindActiveAura(nil, fl.nameLower)
+        if a then return a end
+    end
+    if fl.family then
+        local fam = FLASK_FAMILIES[fl.family]
+        if fam then
+            for i = 1, #fam.spellIDs do
+                a = scan.FindActiveAura(fam.spellIDs[i], nil)
+                if a then return a end
+            end
+            for i = 1, #fam.names do
+                a = scan.FindActiveAura(nil, fam.names[i])
+                if a then return a end
+            end
+        end
+    end
+    return nil
+end
+
+local function EvaluateFlaskQueue()
+    local queue = GetEffectiveFlaskQueue()
+    local ignored = GetIgnoredFlasks()
+    local db = SfuiDB and SfuiDB.buffReminders
+    local thresholdLong = (db and db.thresholdLong) or 300
+    local now = _G.GetTime and _G.GetTime() or 0
+
+    local trackedCount = 0
+    local missing, expiring = {}, {}
+    local soonestActiveDur, soonestActiveExp, soonestActiveIcon = 0, 0, nil
+
+    for i = 1, #queue do
+        local fl = queue[i]
+        if not (ignored and ignored[fl.itemID]) then
+            trackedCount = trackedCount + 1
+            local aura = FindActiveAuraForFlask(fl)
+            if not aura then
+                missing[#missing + 1] = fl
+            else
+                local expTime = aura.expirationTime or 0
+                local dur = aura.duration or 0
+                if expTime > 0 and (soonestActiveExp == 0 or expTime < soonestActiveExp) then
+                    soonestActiveExp = expTime
+                    soonestActiveDur = dur
+                    soonestActiveIcon = fl.icon or aura.icon
+                end
+                if expTime > now and thresholdLong > 0 and (expTime - now) <= thresholdLong then
+                    expiring[#expiring + 1] = { fl = fl, dur = dur, exp = expTime }
+                end
+            end
+        end
+    end
+
+    return queue, trackedCount, missing, expiring, soonestActiveDur, soonestActiveExp, soonestActiveIcon
+end
+
 function sfui.buffs.consumables.GetSelectedFlask()
     local all = sfui.buffs.consumables.GetAvailableFlasks()
     if not all or #all == 0 then
@@ -587,7 +846,36 @@ function sfui.buffs.consumables.CycleFlask(delta)
     if isFlaskScanDirty then
         ScanInventoryFlasks()
     end
+    local _, _, missing, expiring = EvaluateFlaskQueue()
     local cur, all = sfui.buffs.consumables.GetSelectedFlask()
+    local candidates = (#missing > 1 and missing) or (#missing == 0 and #expiring > 1 and (function()
+        local out = {}
+        for i = 1, #expiring do out[i] = expiring[i].fl end
+        return out
+    end)()) or nil
+
+    if candidates and #candidates > 1 then
+        local idx = FindCurrentItemIndex(candidates, cur)
+        local nxt = idx + (delta > 0 and 1 or -1)
+        if nxt > #candidates then nxt = 1 elseif nxt < 1 then nxt = #candidates end
+        local chosen = candidates[nxt]
+        if chosen then
+            SfuiDB = SfuiDB or {}
+            SfuiDB.buffReminders = SfuiDB.buffReminders or {}
+            SfuiDB.buffReminders.selectedFlask = chosen.itemID or chosen.name
+            if sfui.buffs.scan and sfui.buffs.scan.RunScan then
+                sfui.buffs.scan.RunScan()
+            end
+            if sfui.buffs and sfui.buffs.UpdateDisplay then
+                sfui.buffs.UpdateDisplay()
+            end
+            if sfui.ring and sfui.ring.request_rebuild then
+                sfui.ring.request_rebuild("specs")
+            end
+            return chosen
+        end
+    end
+
     if not all or #all <= 1 then
         ClearFlaskCache()
         ScanInventoryFlasks()
@@ -617,6 +905,9 @@ function sfui.buffs.consumables.CycleFlask(delta)
         SfuiDB.buffReminders = SfuiDB.buffReminders or {}
         SfuiDB.buffReminders.selectedFlask = chosen.itemID or chosen.name
 
+        if sfui.buffs.scan and sfui.buffs.scan.RunScan then
+            sfui.buffs.scan.RunScan()
+        end
         SyncRecordIcon(function(e) return e.key == "consumable_flask" end, chosen.icon)
         if sfui.buffs and sfui.buffs.UpdateDisplay then
             sfui.buffs.UpdateDisplay()
@@ -1122,21 +1413,182 @@ if P and P.Register then
         end,
     })
 
-    RegisterConsumableProvider("consumable_flask", {
+    P.Register("consumable_flask", {
         scanType = "aura",
-        fallbackLabel = "flask / elixir",
-        verb = "drink",
-        missingLabel = "missing flask / elixir",
-        expiringLabel = "expiring flask / elixir",
-        activeLabel = "flask / elixir active",
-        emptyMessage = "no flask / elixir in bags",
-        scrollPrompt = "scroll wheel to select flask / elixir:",
-        getSelected = function()
-            return sfui.buffs.consumables.GetSelectedFlask()
+        scan = function()
+            local _, trackedCount, missing, expiring, bestDur, bestExp, bestIcon = EvaluateFlaskQueue()
+            if trackedCount == 0 then
+                return true, 0, 0, 0, nil, nil
+            end
+
+            local db = SfuiDB and SfuiDB.buffReminders
+            local saved = db and db.selectedFlask
+
+            if #missing > 0 then
+                local target = missing[1]
+                if saved then
+                    for i = 1, #missing do
+                        if MatchesSavedItem(missing[i], saved) then
+                            target = missing[i]
+                            break
+                        end
+                    end
+                end
+                return false, 0, 0, target.count or 0, target.icon, target
+            end
+
+            if #expiring > 0 then
+                table.sort(expiring, function(a, b) return a.exp < b.exp end)
+                local pick = expiring[1]
+                if saved then
+                    for i = 1, #expiring do
+                        if MatchesSavedItem(expiring[i].fl, saved) then
+                            pick = expiring[i]
+                            break
+                        end
+                    end
+                end
+                return true, pick.dur, pick.exp, pick.fl.count or 0, pick.fl.icon, pick.fl
+            end
+
+            return true, bestDur, bestExp, 0, bestIcon, nil
         end,
-        clearCache = ClearFlaskCache,
+        resolveScanIcon = function(entry, icon)
+            if IsValidTexture(icon) then return icon end
+            local selected = sfui.buffs.consumables.GetSelectedFlask()
+            local selIcon = selected and selected.icon
+            return (IsValidTexture(selIcon) and selIcon) or nil
+        end,
+        resolveVisual = function(rec)
+            local selected = (rec and rec.activeEnchant) or sfui.buffs.consumables.GetSelectedFlask()
+            local selIcon = selected and selected.icon
+            local recIcon = rec and rec.icon
+            local tex = (IsValidTexture(selIcon) and selIcon)
+                or (IsValidTexture(recIcon) and recIcon)
+                or P.QUESTION_MARK_ICON
+            return tex, ResolveConsumableCountText(selected, rec)
+        end,
+        resolveAction = function(rec)
+            local selected = (rec and rec.activeEnchant) or sfui.buffs.consumables.GetSelectedFlask()
+            if not selected or (selected.count or 0) <= 0 then
+                return nil
+            end
+            local itemRef = selected.itemID and ("item:" .. selected.itemID) or selected.name
+            if not itemRef then return nil end
+            return "item", itemRef, nil, nil
+        end,
         cycle = function(_, delta)
-            return sfui.buffs.consumables.CycleFlask(delta)
+            sfui.buffs.consumables.CycleFlask(delta)
+            return true
+        end,
+        onRightClick = function(rec)
+            SfuiDB = SfuiDB or {}
+            SfuiDB.buffReminders = SfuiDB.buffReminders or {}
+            if _G.IsShiftKeyDown and _G.IsShiftKeyDown() then
+                if SfuiDB.buffReminders.ignoredFlasks then
+                    _G.wipe(SfuiDB.buffReminders.ignoredFlasks)
+                end
+                if sfui.print then
+                    sfui.print("restored skipped flasks/elixirs.")
+                end
+            else
+                local target = (rec and rec.activeEnchant) or sfui.buffs.consumables.GetSelectedFlask()
+                if not target or not target.itemID then return false end
+                SfuiDB.buffReminders.ignoredFlasks = SfuiDB.buffReminders.ignoredFlasks or {}
+                SfuiDB.buffReminders.ignoredFlasks[target.itemID] = true
+                if sfui.print then
+                    sfui.print("skipped " .. tostring(target.name or "elixir"):lower() .. " (shift+right-click to restore).")
+                end
+            end
+            if sfui.buffs.scan and sfui.buffs.scan.RunScan then
+                sfui.buffs.scan.RunScan()
+            end
+            if sfui.buffs and sfui.buffs.UpdateDisplay then
+                sfui.buffs.UpdateDisplay()
+            end
+            return true
+        end,
+        populateTooltip = function(tip, rec)
+            local queue, _, _, _ = EvaluateFlaskQueue()
+            local selected = (rec and rec.activeEnchant) or sfui.buffs.consumables.GetSelectedFlask()
+            local ignored = GetIgnoredFlasks()
+            local db = SfuiDB and SfuiDB.buffReminders
+            local thresholdLong = (db and db.thresholdLong) or 300
+            local now = GetTime()
+
+            if selected and (selected.itemLink or selected.itemID) then
+                tip:ClearLines()
+                if tip.SetHyperlink then
+                    tip:SetHyperlink(selected.itemLink or ("item:" .. selected.itemID))
+                end
+                if (tip:NumLines() or 0) == 0 then
+                    tip:AddLine((selected.name or "flask / elixir"):lower(), 1, 1, 1)
+                end
+                tip:AddLine(" ")
+
+                if rec.isMissing then
+                    tip:AddLine("|cffff4444[missing flask / elixir]|r", 1, 0.4, 0.4)
+                elseif rec.isExpiring then
+                    local rem = (rec.expirationTime and rec.expirationTime > 0) and (rec.expirationTime - now) or 0
+                    if rem > 0 then
+                        tip:AddLine(string_format("|cffffcc00[expiring flask / elixir]|r remaining: |cffffd100%s|r", P.FormatTime(rem)), 1, 0.8, 0)
+                    else
+                        tip:AddLine("|cffffcc00[expiring flask / elixir]|r", 1, 0.8, 0)
+                    end
+                else
+                    tip:AddLine("|cff00ff00[flask / elixir active]|r", 0.4, 1, 0.4)
+                end
+            else
+                P.AddStatusHeader(tip, rec)
+            end
+
+            local hasAnySkipped = false
+            if queue and #queue > 0 then
+                tip:AddLine(" ")
+                tip:AddLine("bag elixirs:", 0.5, 0.8, 1)
+                for i = 1, #queue do
+                    local fl = queue[i]
+                    local nameLow = (fl.name or "elixir"):lower()
+                    local cntStr = string_format(" (%d)", fl.count or 0)
+                    local isSel = selected and selected.itemID == fl.itemID
+                    local prefix = isSel and "  > " or "    "
+                    if ignored and ignored[fl.itemID] then
+                        hasAnySkipped = true
+                        tip:AddLine(prefix .. "|cff777777× " .. nameLow .. cntStr .. " (skipped)|r", 0.5, 0.5, 0.5)
+                    else
+                        local aura = FindActiveAuraForFlask(fl)
+                        if aura then
+                            local rem = (aura.expirationTime and aura.expirationTime > now) and (aura.expirationTime - now) or 0
+                            local remStr = (rem > 0) and (" (" .. P.FormatTime(rem) .. ")") or ""
+                            if rem > 0 and thresholdLong > 0 and rem <= thresholdLong then
+                                tip:AddLine(prefix .. "|cffffcc00~ " .. nameLow .. remStr .. "|r", 1, 0.8, 0.2)
+                            else
+                                tip:AddLine(prefix .. "|cff44ff66✓ " .. nameLow .. remStr .. "|r", 0.3, 1, 0.4)
+                            end
+                        else
+                            tip:AddLine(prefix .. "|cffff5555! " .. nameLow .. cntStr .. "|r", 1, 0.4, 0.4)
+                        end
+                    end
+                end
+            end
+
+            tip:AddLine(" ")
+            if selected and (selected.count or 0) > 0 then
+                if _G.InCombatLockdown and _G.InCombatLockdown() then
+                    tip:AddLine("|cff888888[combat locked]|r", 0.6, 0.6, 0.6)
+                else
+                    tip:AddLine("|cff55ff55[left-click]|r drink " .. (selected.name or "flask / elixir"):lower(), 0.3, 1, 0.3)
+                end
+            end
+            if queue and #queue > 1 then
+                tip:AddLine("|cff88ccff[scroll]|r pick next elixir", 0.6, 0.8, 1)
+            end
+            if selected and selected.itemID then
+                tip:AddLine("|cffffaa44[right-click]|r skip " .. (selected.name or "elixir"):lower(), 1, 0.7, 0.3)
+            end
+            if hasAnySkipped or (ignored and next(ignored) ~= nil) then
+                tip:AddLine("|cffaaaaaa[shift+right-click]|r restore skipped", 0.7, 0.7, 0.7)
+            end
         end,
     })
 

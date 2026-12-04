@@ -209,6 +209,17 @@ local function HasAnyPlayerAura(spellIDs, lowerNames)
     return false
 end
 
+function sfui.buffs.scan.FindActiveAura(spellID, lowerName)
+    if AreAurasSecret() then return nil end
+    if spellID and activeAurasBySpellID[spellID] then
+        return activeAurasBySpellID[spellID]
+    end
+    if lowerName and activeAurasByName[lowerName] then
+        return activeAurasByName[lowerName]
+    end
+    return nil
+end
+
 local SOUL_LINK_SPELL_IDS = { 19028 }
 local SOUL_LINK_LOWER_NAMES = { "soul link" }
 

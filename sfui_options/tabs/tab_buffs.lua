@@ -280,7 +280,7 @@ sfui.options.RegisterTab({
                 sfui.buffs.scan.RefreshSpellKnowledge()
                 sfui.buffs.scan.RequestScan()
             end
-        end, "reminds you when a raid flask or elixir buff is missing.")
+        end, "tracks combat flasks and elixirs in your bags, auto-advances across missing elixirs, and hides once all are active. right-click an icon to skip it (shift+right-click to restore).")
         flask_cb:SetPoint("LEFT", food_cb, "LEFT", COL_OFFSET_X, 0)
 
         local stone_cb = create_checkbox(p, "track sharpening stones / oils", function()

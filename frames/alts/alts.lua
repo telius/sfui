@@ -2242,7 +2242,7 @@ function sfui.alts.initialize()
             end
         end
 
-        local getInstant = sfui.items.get_item_instant
+        local getInstant = sfui.items.get_item_instant_info
         local issecret = sfui.safety.issecretvalue
         local function recordBankGearLink(lnk, itemID)
             if type(lnk) ~= "string" or lnk == "" or issecret(lnk) then return end

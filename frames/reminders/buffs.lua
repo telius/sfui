@@ -161,6 +161,18 @@ local function CreateBuffIcon(index, parent)
         end
     end)
 
+    btn:HookScript("PostClick", function(self, button, down)
+        if button ~= "RightButton" or down or InCombatLockdown() then return end
+        local rec = self.record
+        if not rec or not rec.entry or not providers then return end
+        local provider = providers.Resolve(rec.entry)
+        if provider and provider.onRightClick and provider.onRightClick(rec, self) then
+            if providers.NotifyCycled then
+                providers.NotifyCycled(self)
+            end
+        end
+    end)
+
     -- Tooltip interaction
     btn:SetScript("OnEnter", function(self)
         self.isHovered = true
@@ -400,18 +412,18 @@ local function ApplyIconSecureAction(icon, actionType, actionVal, targetSlot, ta
     icon._lastUnit = targetUnit
 
     if actionType == "item" and actionVal then
-        icon:SetAttribute("type", "item")
+        icon:SetAttribute("type", nil)
         icon:SetAttribute("*type1", "item")
-        icon:SetAttribute("item", actionVal)
+        icon:SetAttribute("item", nil)
         icon:SetAttribute("*item1", actionVal)
         icon:SetAttribute("spell", nil)
         icon:SetAttribute("*spell1", nil)
         icon:SetAttribute("target-slot", targetSlot)
         icon:SetAttribute("unit", nil)
     elseif actionType == "spell" and actionVal then
-        icon:SetAttribute("type", "spell")
+        icon:SetAttribute("type", nil)
         icon:SetAttribute("*type1", "spell")
-        icon:SetAttribute("spell", actionVal)
+        icon:SetAttribute("spell", nil)
         icon:SetAttribute("*spell1", actionVal)
         icon:SetAttribute("item", nil)
         icon:SetAttribute("*item1", nil)
