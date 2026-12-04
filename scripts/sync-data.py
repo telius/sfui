@@ -6,10 +6,11 @@ Single authoritative runner that orchestrates all SFUI data pipelines using the 
   2. dj        — Synchronizes Dungeon Journal boss loot, drop rates & quests    -> data/dj_camelot.lua
   3. recipes   — Synchronizes all 11 professions, recipes, reagents & sources   -> data/recipes_camelot.lua
   4. fishing   — Synchronizes Fishing Atlas species, waters, pools & habitats   -> data/fishing_camelot.lua
-  5. bonusroll — Synchronizes Retail Bonus Roll chest database (DB2 & Wowhead)  -> frames/gear/bonusroll.lua
+  5. rares     — Synchronizes Rares, Treasures & drop tables                    -> data/rares_camelot.lua
+  6. bonusroll — Synchronizes Retail Bonus Roll chest database (DB2 & Wowhead)  -> frames/gear/bonusroll.lua
 
 Usage:
-    python3 scripts/sync-data.py [--only zones,dj,recipes,fishing,bonusroll] [--refresh] [--dry-run] [--verbose]
+    python3 scripts/sync-data.py [--only zones,dj,recipes,fishing,rares,bonusroll] [--refresh] [--dry-run] [--verbose]
 """
 
 import argparse
@@ -43,8 +44,8 @@ def run_unified_sync(
     check_only: bool = False,
     verbose: bool = False,
 ):
-    valid_targets = ("zones", "dj", "recipes", "fishing", "bonusroll")
-    default_targets = ("zones", "dj", "recipes", "fishing")
+    valid_targets = ("zones", "dj", "recipes", "fishing", "rares", "bonusroll")
+    default_targets = ("zones", "dj", "recipes", "fishing", "rares")
     if not targets:
         active_targets = list(default_targets)
     elif "all" in targets:
@@ -58,18 +59,18 @@ def run_unified_sync(
     print("=================================================================")
 
     # 1. Zone / Dungeon / Raid Discovery (always loaded so downstream modules have latest forever_zones.json)
-    if any(t in active_targets for t in ("zones", "dj", "recipes", "fishing")):
+    if any(t in active_targets for t in ("zones", "dj", "recipes", "fishing", "rares")):
         refresh_zones = refresh and ("zones" in active_targets or len(active_targets) > 1)
         zones = load_forever_zones(refresh=refresh_zones, verbose=verbose)
         if "zones" in active_targets:
             open_zones = sum(1 for z in zones.values() if z.get("category") in (0, 1))
             instances = sum(1 for z in zones.values() if z.get("category") in (2, 3))
-            print(f"[1/5 Zones] Verified {len(zones)} Forever zones ({open_zones} open-world, {instances} dungeons/raids).")
+            print(f"[1/6 Zones] Verified {len(zones)} Forever zones ({open_zones} open-world, {instances} dungeons/raids).")
 
     # 2. Dungeon Journal Loot, Drop Rates & Quests
     if "dj" in active_targets:
         print("\n-----------------------------------------------------------------")
-        print(" [2/5 Dungeon Journal] Synchronizing boss loot, drop rates & quests")
+        print(" [2/6 Dungeon Journal] Synchronizing boss loot, drop rates & quests")
         print("-----------------------------------------------------------------")
         dj_mod = _load_script_module("sync_dj_loot", "sync-dj-loot.py")
         dj_mod.sync_dj(
@@ -85,7 +86,7 @@ def run_unified_sync(
     # 3. Professions & Recipes
     if "recipes" in active_targets:
         print("\n-----------------------------------------------------------------")
-        print(" [3/5 Recipes] Synchronizing profession crafts, reagents & sources")
+        print(" [3/6 Recipes] Synchronizing profession crafts, reagents & sources")
         print("-----------------------------------------------------------------")
         recipes_mod = _load_script_module("sync_recipes", "sync-recipes.py")
         recipes_mod.sync(
@@ -101,7 +102,7 @@ def run_unified_sync(
     # 4. Fishing Atlas & Waters
     if "fishing" in active_targets:
         print("\n-----------------------------------------------------------------")
-        print(" [4/5 Fishing] Synchronizing fish species, waters, pools & habitats")
+        print(" [4/6 Fishing] Synchronizing fish species, waters, pools & habitats")
         print("-----------------------------------------------------------------")
         fishing_mod = _load_script_module("sync_fishing", "sync-fishing.py")
         fishing_mod.sync_fishing(
@@ -111,10 +112,22 @@ def run_unified_sync(
             verbose=verbose,
         )
 
-    # 5. Retail Bonus Roll Chest Database
+    # 5. Rares & Treasures
+    if "rares" in active_targets:
+        print("\n-----------------------------------------------------------------")
+        print(" [5/6 Rares] Synchronizing rares, treasures & drop tables")
+        print("-----------------------------------------------------------------")
+        rares_mod = _load_script_module("sync_rares", "sync-rares.py")
+        rares_mod.sync_rares(
+            refresh=refresh,
+            dry_run=dry_run,
+            verbose=verbose,
+        )
+
+    # 6. Retail Bonus Roll Chest Database
     if "bonusroll" in active_targets:
         print("\n-----------------------------------------------------------------")
-        print(" [5/5 Bonus Roll] Synchronizing Retail chest database (DB2 & Wowhead)")
+        print(" [6/6 Bonus Roll] Synchronizing Retail chest database (DB2 & Wowhead)")
         print("-----------------------------------------------------------------")
         br_mod = _load_script_module("sync_bonusroll", "sync-bonusroll.py")
         br_mod.sync_bonusroll(
@@ -129,17 +142,17 @@ def run_unified_sync(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SFUI Unified Data Synchronizer (Zones, DJ, Recipes, Fishing).")
+    parser = argparse.ArgumentParser(description="SFUI Unified Data Synchronizer (Zones, DJ, Recipes, Fishing, Rares).")
     parser.add_argument(
         "targets",
         nargs="*",
-        help="Optional target subset: all, zones, dj, zones-dj, recipes, fishing, bonusroll (default: zones,dj,recipes,fishing).",
+        help="Optional target subset: all, zones, dj, zones-dj, recipes, fishing, rares, bonusroll (default: zones,dj,recipes,fishing,rares).",
     )
     parser.add_argument(
         "--only",
         type=str,
         default="",
-        help="Comma- or hyphen-separated list of targets to run (e.g. zones-dj, recipes, fishing).",
+        help="Comma- or hyphen-separated list of targets to run (e.g. zones-dj, recipes, fishing, rares).",
     )
     parser.add_argument(
         "--refresh",

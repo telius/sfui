@@ -160,7 +160,6 @@ local function OnEnterEntrance(pin, tooltip, pinData)
     tooltip:AddLine(" ")
     tooltip:AddLine("|cff00ff00<click to open adventure guide>|r", 0, 1, 0)
     tooltip:AddLine("|cff00bfff<shift-click to set map waypoint>|r", 0, 0.75, 1)
-    tooltip:AddLine("|cffcc88ff<alt-click to draw travel route>|r", 0.8, 0.55, 1)
     tooltip:AddLine("|cffff4444<right-click for pin options>|r", 1, 0.35, 0.35)
     tooltip:AddLine("|cff888888<shift-right-click to fast hide>|r", 0.6, 0.6, 0.6)
     tooltip:Show()
@@ -207,16 +206,6 @@ local function OnClickEntrance(pin, mouseBtn, pinData)
                     end,
                 },
                 {
-                    text = "draw travel route",
-                    color = { 0.8, 0.55, 1.0 },
-                    func = function()
-                        local ent = d.entrance
-                        if ent and ent.mapID and ent.x and ent.y and sfui.dj_travel and sfui.dj_travel.RouteTo then
-                            sfui.dj_travel.RouteTo(ent.mapID, ent.x, ent.y, (d.name or "dungeon") .. " entrance", ent.label)
-                        end
-                    end,
-                },
-                {
                     text = "open in adventure guide",
                     color = { 0.4, 1.0, 0.4 },
                     func = function()
@@ -251,14 +240,6 @@ local function OnClickEntrance(pin, mouseBtn, pinData)
             if sfui.dungeonjournal and sfui.dungeonjournal.ShowContextMenu then
                 sfui.dungeonjournal.ShowContextMenu(pin, d.name and d.name:lower() or "dungeon entrance", items)
             end
-            return
-        end
-    end
-
-    if _G.IsAltKeyDown and _G.IsAltKeyDown() and sfui.dj_travel and sfui.dj_travel.RouteTo then
-        local ent = d.entrance
-        if ent and ent.mapID and ent.x and ent.y then
-            sfui.dj_travel.RouteTo(ent.mapID, ent.x, ent.y, (d.name or "dungeon") .. " entrance", ent.label)
             return
         end
     end
@@ -338,7 +319,6 @@ local function OnEnterQuestGroup(pin, tooltip, pinData)
     tooltip:AddLine(" ")
     tooltip:AddLine("|cff00ff00<click to open adventure guide>|r", 0, 1, 0)
     tooltip:AddLine("|cff00bfff<shift-click to set map waypoint>|r", 0, 0.75, 1)
-    tooltip:AddLine("|cffcc88ff<alt-click to draw travel route>|r", 0.8, 0.55, 1)
     tooltip:AddLine("|cffff4444<right-click for pin options>|r", 1, 0.35, 0.35)
     tooltip:AddLine("|cff888888<shift-right-click to fast hide pin>|r", 0.6, 0.6, 0.6)
     tooltip:Show()
@@ -435,16 +415,6 @@ local function OnClickQuestGroup(pin, mouseBtn, pinData)
             })
 
             table_insert(items, {
-                text = "draw travel route",
-                color = { 0.8, 0.55, 1.0 },
-                func = function()
-                    if pinData.mapID and pinData.x and pinData.y and sfui.dj_travel and sfui.dj_travel.RouteTo then
-                        sfui.dj_travel.RouteTo(pinData.mapID, pinData.x, pinData.y, q.name or "dungeon quest")
-                    end
-                end,
-            })
-
-            table_insert(items, {
                 text = "open in adventure guide",
                 color = { 0.4, 1.0, 0.4 },
                 func = function()
@@ -484,11 +454,6 @@ local function OnClickQuestGroup(pin, mouseBtn, pinData)
             end
             return
         end
-    end
-
-    if _G.IsAltKeyDown and _G.IsAltKeyDown() and sfui.dj_travel and sfui.dj_travel.RouteTo and pinData.mapID and pinData.x and pinData.y then
-        sfui.dj_travel.RouteTo(pinData.mapID, pinData.x, pinData.y, q.name or "dungeon quest")
-        return
     end
 
     local targetQuestID = (q.parentQuest and q.parentQuest.id) or q.id

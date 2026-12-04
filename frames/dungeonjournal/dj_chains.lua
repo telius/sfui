@@ -278,14 +278,6 @@ local function RefreshGuide()
                 end
             end)
 
-            row.routeBtn = common.create_flat_button(row, "route", 54, 18)
-            row.routeBtn:SetPoint("RIGHT", row.mapBtn, "LEFT", -4, 0)
-            row.routeBtn:SetScript("OnClick", function(self)
-                if sfui.dj_travel and sfui.dj_travel.RouteTo and self._mapID and self._x and self._y then
-                    sfui.dj_travel.RouteTo(self._mapID, self._x, self._y, self._label, self._targetName)
-                end
-            end)
-
             stepRows[idx] = row
         end
 
@@ -312,7 +304,7 @@ local function RefreshGuide()
         end
 
         local hasMap = (st.mapID and st.x and st.y) or st.dungeon
-        row.title:SetWidth(cw - (hasMap and 126 or 20))
+        row.title:SetWidth(cw - (hasMap and 68 or 20))
         row.title:SetText(string_format("%s%d.|r %s%s", numClr, idx, tostring(st.name or ""):lower(), badge))
 
         local bodyParts = {}
@@ -333,19 +325,8 @@ local function RefreshGuide()
             row.mapBtn._label = st.name
             row.mapBtn._dungeon = st.dungeon
             row.mapBtn:Show()
-            if st.mapID and st.x and st.y and sfui.dj_travel and sfui.dj_travel.RouteTo then
-                row.routeBtn._mapID = st.mapID
-                row.routeBtn._x = st.x
-                row.routeBtn._y = st.y
-                row.routeBtn._label = st.name
-                row.routeBtn._targetName = st.targetName
-                row.routeBtn:Show()
-            else
-                row.routeBtn:Hide()
-            end
         else
             row.mapBtn:Hide()
-            row.routeBtn:Hide()
         end
 
         row:ClearAllPoints()

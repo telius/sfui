@@ -20,7 +20,7 @@ local P = {
     C_HEAL_SP_MP5_SPI_2      = { "Heal", "SP", "MP5", "Spi", "Int", "Crit", "Stam", "H" },
     C_STR_AP_HIT             = { "Str", "AP", "Hit", "Crit", "Agi", "Stam", "H", "Arm" },
     C_DEF_STAM_ARM           = { "Def", "Stam", "Arm", "Str", "Hit", "Block", "Dodge", "Parry" },
-    C_DEF_STAM_ARM_SP        = { "Def", "Stam", "Arm", "SP", "Str", "Block", "Dodge", "Parry", "Hit" },
+    C_DEF_STAM_ARM_SP        = { "SP", "Stam", "Def", "Arm", "Block", "Int", "Str", "Dodge", "Parry", "Hit" },
     R_MHCV                   = { "M", "H", "C", "V" },
     C_AGI_AP_HIT             = { "Agi", "AP", "Hit", "Crit", "Str", "Stam", "H", "Arm" },
     C_STR_AP_HIT_CRIT        = { "Str", "AP", "Hit", "Crit", "Agi", "Stam", "SP", "H" },
@@ -576,7 +576,98 @@ sfui.data.STAT_KEYS = {
     ["Expertise"]        = "ITEM_MOD_EXPERTISE_RATING_SHORT",
     ["BlockVal"]         = "ITEM_MOD_BLOCK_VALUE_SHORT",
     ["BlockValue"]       = "ITEM_MOD_BLOCK_VALUE_SHORT",
+    -- School-Specific Spell Damage (Camelot / Classic Forever)
+    ["SpellDamage"]       = "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT",
+    ["ArcaneSpellDamage"] = "SFUI_MOD_SPELL_DAMAGE_ARCANE",
+    ["FireSpellDamage"]   = "SFUI_MOD_SPELL_DAMAGE_FIRE",
+    ["FrostSpellDamage"]  = "SFUI_MOD_SPELL_DAMAGE_FROST",
+    ["HolySpellDamage"]   = "SFUI_MOD_SPELL_DAMAGE_HOLY",
+    ["NatureSpellDamage"] = "SFUI_MOD_SPELL_DAMAGE_NATURE",
+    ["ShadowSpellDamage"] = "SFUI_MOD_SPELL_DAMAGE_SHADOW",
 }
+
+sfui.data.SPELL_SCHOOL_MOD_KEYS = {
+    arcane = "SFUI_MOD_SPELL_DAMAGE_ARCANE",
+    fire   = "SFUI_MOD_SPELL_DAMAGE_FIRE",
+    frost  = "SFUI_MOD_SPELL_DAMAGE_FROST",
+    holy   = "SFUI_MOD_SPELL_DAMAGE_HOLY",
+    nature = "SFUI_MOD_SPELL_DAMAGE_NATURE",
+    shadow = "SFUI_MOD_SPELL_DAMAGE_SHADOW",
+}
+
+sfui.data.SPELL_SCHOOL_AFFINITIES = {
+    [1482] = { -- Mage
+        frost = { frost = 1.0, arcane = 0.15, fire = 0.05, all_damage = 1.0 },
+        fire  = { fire = 1.0, arcane = 0.10, frost = 0.05, all_damage = 1.0 },
+        arc   = { arcane = 1.0, frost = 0.25, fire = 0.15, all_damage = 1.0 },
+    },
+    [1490] = { -- Warlock
+        aff    = { shadow = 1.0, fire = 0.15, all_damage = 1.0 },
+        demo   = { fire = 1.0, shadow = 0.5, all_damage = 1.0 },
+        destro = { fire = 0.85, shadow = 0.85, all_damage = 1.0 },
+    },
+    [1487] = { -- Priest
+        shad   = { shadow = 1.0, holy = 0.05, all_damage = 1.0 },
+        shadow = { shadow = 1.0, holy = 0.05, all_damage = 1.0 },
+        holy   = { holy = 0.5, all_damage = 0.5 },
+        disc   = { holy = 0.5, all_damage = 0.5 },
+    },
+    [1484] = { -- Druid
+        moon  = { arcane = 0.65, nature = 0.65, all_damage = 1.0 },
+        resto = { nature = 0.5, all_damage = 0.5 },
+    },
+    [1489] = { -- Shaman
+        ele   = { nature = 0.90, fire = 0.35, frost = 0.10, all_damage = 1.0 },
+        enh   = { nature = 0.20, fire = 0.20, frost = 0.10, all_damage = 1.0 },
+        resto = { nature = 0.5, all_damage = 0.5 },
+    },
+    [1486] = { -- Paladin
+        prot = { holy = 1.0, all_damage = 1.0 },
+        tank = { holy = 1.0, all_damage = 1.0 },
+        ret  = { holy = 0.35, all_damage = 1.0 },
+        holy = { holy = 0.5, all_damage = 0.5 },
+    },
+}
+
+local CLASS_ID_TO_CAMELOT = {
+    [8]  = 1482, -- Mage
+    [9]  = 1490, -- Warlock
+    [5]  = 1487, -- Priest
+    [11] = 1484, -- Druid
+    [7]  = 1489, -- Shaman
+    [2]  = 1486, -- Paladin
+}
+
+local FALLBACK_HEAL_AFFINITY = {
+    [1487] = { holy = 0.5, all_damage = 0.5 },
+    [1486] = { holy = 0.5, all_damage = 0.5 },
+    [1484] = { nature = 0.5, all_damage = 0.5 },
+    [1489] = { nature = 0.5, all_damage = 0.5 },
+}
+
+local FALLBACK_DPS_AFFINITY = {
+    [1482] = { frost = 0.7, fire = 0.7, arcane = 0.5, all_damage = 1.0 },
+    [1490] = { shadow = 0.85, fire = 0.7, all_damage = 1.0 },
+    [1487] = { shadow = 1.0, holy = 0.05, all_damage = 1.0 },
+}
+
+local GENERIC_HEAL_AFFINITY = { all_damage = 0.5 }
+
+function sfui.data.GetSpellSchoolAffinities(classID, roleLower, isHeal)
+    local cid = CLASS_ID_TO_CAMELOT[classID] or classID
+    local role = (type(roleLower) == "string") and roleLower:lower() or nil
+    local clsTbl = cid and sfui.data.SPELL_SCHOOL_AFFINITIES[cid]
+    if clsTbl and role and clsTbl[role] then
+        return clsTbl[role]
+    end
+    if isHeal then
+        return (cid and FALLBACK_HEAL_AFFINITY[cid]) or GENERIC_HEAL_AFFINITY
+    end
+    if (role == "dps" or role == nil) and cid and FALLBACK_DPS_AFFINITY[cid] then
+        return FALLBACK_DPS_AFFINITY[cid]
+    end
+    return nil
+end
 
 -- Aliases for convenience
 sfui.spec_definitions       = sfui.data.SPEC_DEFINITIONS

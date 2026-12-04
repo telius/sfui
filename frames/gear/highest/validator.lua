@@ -101,43 +101,35 @@ local function resolveClassicRoleState(specID, roleOverride)
     return cRole, isTank, isHeal
 end
 
+local function getSpellDamageTotals(stats, classID, cRole, isHeal)
+    if not stats then return 0, 0 end
+    local affinities = sfui.data and sfui.data.GetSpellSchoolAffinities
+        and sfui.data.GetSpellSchoolAffinities(classID, cRole, isHeal)
+    local modKeys = sfui.data and sfui.data.SPELL_SCHOOL_MOD_KEYS
+    local generic = stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0
+    local relevant = 0
+    local total = generic
+    if affinities and (affinities.all_damage or 0) > 0 then
+        relevant = generic
+    elseif not affinities then
+        relevant = generic
+    end
+    if modKeys then
+        for school, modKey in pairs(modKeys) do
+            local val = stats[modKey] or 0
+            if val > 0 then
+                total = total + val
+                if (not affinities) or (affinities[school] or 0) > 0 then
+                    relevant = relevant + val
+                end
+            end
+        end
+    end
+    return relevant, total
+end
+
 local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
-    local _, _, _, equipLoc = common.get_item_instant_info(itemLink)
-    -- Relics and Ammo never require primary stats in Classic; Shields require caster/healer stats for Int specs at lvl >= 15
-    if equipLoc == "INVTYPE_RELIC" or equipLoc == "INVTYPE_AMMO" then return true end
-    if equipLoc == "INVTYPE_SHIELD" then
-        if not isClassicOrVanilla() or primaryStatName ~= "ITEM_MOD_INTELLECT_SHORT" or ((UnitLevel and UnitLevel("player")) or 1) < 15 then
-            return true
-        end
-        local shieldStats = common.get_item_stats(itemLink)
-        if not shieldStats then return false end
-        return (shieldStats["ITEM_MOD_INTELLECT_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_SPELL_POWER_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_SPIRIT_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_CRIT_SPELL_RATING_SHORT"] or 0) > 0
-            or (shieldStats["ITEM_MOD_HIT_SPELL_RATING_SHORT"] or 0) > 0
-    end
-
-    local stats = common.get_item_stats(itemLink)
-    -- Fast-path mathematically sound API match
-    if stats and stats[primaryStatName] then return true end
-
     local isClassic = isClassicOrVanilla()
-
-    -- Caster / Healer spell stat allowance (Classic / Camelot only):
-    -- If Intellect is the primary stat, items with Spell Power, Healing, or MP5 satisfy the primary stat check
-    if isClassic and primaryStatName == "ITEM_MOD_INTELLECT_SHORT" and stats then
-        if (stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0) > 0 or
-            (stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0 or
-            (stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0) > 0 or
-            (stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0 then
-            return true
-        end
-    end
-
     local classID = isClassic and
     ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or
     nil
@@ -152,10 +144,49 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
             end
         end
     end
+    local cRole, isTank, isHeal
+    if isClassic and classID then
+        cRole, isTank, isHeal = resolveClassicRoleState(specID, roleOverride)
+    end
+
+    local _, _, _, equipLoc = common.get_item_instant_info(itemLink)
+    -- Relics and Ammo never require primary stats in Classic; Shields require caster/healer stats for Int specs at lvl >= 15
+    if equipLoc == "INVTYPE_RELIC" or equipLoc == "INVTYPE_AMMO" then return true end
+    if equipLoc == "INVTYPE_SHIELD" then
+        if not isClassic or primaryStatName ~= "ITEM_MOD_INTELLECT_SHORT" or ((UnitLevel and UnitLevel("player")) or 1) < 15 then
+            return true
+        end
+        local shieldStats = common.get_item_stats(itemLink)
+        if not shieldStats then return false end
+        local relevantShieldSd = getSpellDamageTotals(shieldStats, classID, cRole, isHeal)
+        return (shieldStats["ITEM_MOD_INTELLECT_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPELL_POWER_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0
+            or relevantShieldSd > 0
+            or (shieldStats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_SPIRIT_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_CRIT_SPELL_RATING_SHORT"] or 0) > 0
+            or (shieldStats["ITEM_MOD_HIT_SPELL_RATING_SHORT"] or 0) > 0
+    end
+
+    local stats = common.get_item_stats(itemLink)
+    -- Fast-path mathematically sound API match
+    if stats and stats[primaryStatName] then return true end
+
+    -- Caster / Healer spell stat allowance (Classic / Camelot only):
+    -- If Intellect is the primary stat, items with Spell Power, Healing, MP5, or relevant school damage satisfy the primary stat check
+    if isClassic and primaryStatName == "ITEM_MOD_INTELLECT_SHORT" and stats then
+        local relevantSd = getSpellDamageTotals(stats, classID, cRole, isHeal)
+        if (stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0) > 0 or
+            (stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0) > 0 or
+            relevantSd > 0 or
+            (stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0) > 0 then
+            return true
+        end
+    end
 
     if isClassic and classID then
         if stats then
-            local cRole, isTank, isHeal = resolveClassicRoleState(specID, roleOverride)
             local isCasterDps           = (cRole == "moon" or cRole == "ele")
 
             local strVal                = stats["ITEM_MOD_STRENGTH_SHORT"] or 0
@@ -164,7 +195,7 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
             local rapVal                = stats["ITEM_MOD_RANGED_ATTACK_POWER_SHORT"] or 0
             local intVal                = stats["ITEM_MOD_INTELLECT_SHORT"] or 0
             local spVal                 = stats["ITEM_MOD_SPELL_POWER_SHORT"] or 0
-            local sdVal                 = stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0
+            local sdVal, totalSdVal     = getSpellDamageTotals(stats, classID, cRole or (isTank and classID == 1486 and "prot") or nil, isHeal)
             local healVal               = stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0
             local mp5Val                = stats["ITEM_MOD_MANA_REGENERATION_SHORT"] or 0
             local spiVal                = stats["ITEM_MOD_SPIRIT_SHORT"] or 0
@@ -182,8 +213,12 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
                 or (stats["ITEM_MOD_HIT_SPELL_RATING_SHORT"] or 0) > 0)
             local hasPureSpellOrSpi     = hasSpell or spiVal > 0
 
+            if totalSdVal > 0 and not hasSpell and not hasPhysCombat then
+                return false
+            end
+
             if classID == 1488 or classID == 1491 or classID == 1485 then -- Rogue, Warrior, Hunter
-                if hasPureSpellOrSpi and not hasPhysCombat then
+                if (hasPureSpellOrSpi or totalSdVal > 0) and not hasPhysCombat then
                     return false
                 end
             elseif classID == 1482 or classID == 1487 or classID == 1490 or isCasterDps then -- Mage, Priest, Warlock, Moonkin, Elemental
@@ -199,7 +234,7 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
                     return false
                 end
             elseif classID == 1486 or classID == 1489 or classID == 1484 then -- Ret Paladin, Enhancement Shaman, Cat/Bear Druid
-                if hasPureSpellOrSpi and not hasPhysCombat then
+                if (hasPureSpellOrSpi or totalSdVal > 0) and not hasPhysCombat then
                     return false
                 end
             end

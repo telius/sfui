@@ -493,6 +493,15 @@ local function parse_shield_line(clean, armor, block)
     return armor, block
 end
 
+local SPELL_SCHOOL_MOD_KEYS = {
+    arcane = "SFUI_MOD_SPELL_DAMAGE_ARCANE",
+    fire   = "SFUI_MOD_SPELL_DAMAGE_FIRE",
+    frost  = "SFUI_MOD_SPELL_DAMAGE_FROST",
+    holy   = "SFUI_MOD_SPELL_DAMAGE_HOLY",
+    nature = "SFUI_MOD_SPELL_DAMAGE_NATURE",
+    shadow = "SFUI_MOD_SPELL_DAMAGE_SHADOW",
+}
+
 function sfui.items.parse_tooltip_stat_line(lineText, stats)
     if not lineText or type(lineText) ~= "string" or not stats then return false end
     local clean = strip_colors(lineText, true)
@@ -504,12 +513,38 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
         return true
     end
 
-    -- 1. Classic Spell Power / Spell Damage and Healing (e.g. Scepter of the Abandoned)
-    local sp = clean:match("[Ii]ncreases damage and healing .-by up to (%d[%d,%.]*)")
+    -- 1. TBC/Forever hybrid style FIRST (healing X and damage Y on one line)
+    local tbcHeal, tbcDmg = clean:match("[Ii]ncreases healing .-by up to (%d[%d,%.]*).-and damage .-by up to (%d[%d,%.]*)")
+    if not tbcHeal then
+        tbcHeal, tbcDmg = clean:match("[Ii]ncreases healing .-by (%d[%d,%.]*).-and damage .-by (%d[%d,%.]*)")
+    end
+    if not tbcHeal then
+        tbcHeal, tbcDmg = clean:match("%+(%d[%d,%.]*)%s+[Hh]ealing.-%+(%d[%d,%.]*)%s+[Ss]pell%s+[Dd]amage")
+    end
+    local isHybridLine = false
+    if tbcHeal and tbcDmg then
+        local vH = parse_grouped_int(tbcHeal)
+        local vD = parse_grouped_int(tbcDmg)
+        if vH and vH > 0 then
+            stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0, vH)
+        end
+        if vD and vD > 0 then
+            stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0, vD)
+        end
+        if (vH and vH > 0) or (vD and vD > 0) then
+            stats["_SFUI_HYBRID_HEAL_DMG"] = true
+            isHybridLine = true
+        end
+    end
+
+    -- 2. Classic Spell Power / Spell Damage and Healing (e.g. Scepter of the Abandoned)
+    local sp = (not isHybridLine) and (
+        clean:match("[Ii]ncreases damage and healing .-by up to (%d[%d,%.]*)")
         or clean:match("[Ii]ncreases damage and healing .-by (%d[%d,%.]*)")
         or clean:match("%+(%d[%d,%.]*)%s+[Ss]pell%s+[Dd]amage%s+and%s+[Hh]ealing")
         or clean:match("%+(%d[%d,%.]*)%s+[Dd]amage%s+and%s+[Hh]ealing%s+[Ss]pells")
         or clean:match("%+(%d[%d,%.]*)%s+[Ss]pell%s+[Pp]ower")
+    )
     if sp then
         local v = parse_grouped_int(sp)
         if v and v > 0 then
@@ -517,8 +552,8 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
         end
     end
 
-    -- 2. Pure healing done
-    if not sp then
+    -- 3. Pure healing done
+    if (not isHybridLine) and (not sp) then
         local heal = clean:match("[Ii]ncreases healing .-by up to (%d[%d,%.]*)")
             or clean:match("[Ii]ncreases healing .-by (%d[%d,%.]*)")
             or clean:match("%+(%d[%d,%.]*)%s+[Hh]ealing%s+[Ss]pells")
@@ -528,19 +563,6 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
             if v and v > 0 then
                 stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0, v)
             end
-        end
-    end
-
-    -- 3. TBC hybrid style (healing X and damage Y)
-    local tbcHeal, tbcDmg = clean:match("[Ii]ncreases healing .-by up to (%d[%d,%.]*).-and damage .-by up to (%d[%d,%.]*)")
-    if tbcHeal and tbcDmg then
-        local vH = parse_grouped_int(tbcHeal)
-        local vD = parse_grouped_int(tbcDmg)
-        if vH and vH > 0 then
-            stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0, vH)
-        end
-        if vD and vD > 0 then
-            stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0, vD)
         end
     end
 
@@ -555,14 +577,64 @@ function sfui.items.parse_tooltip_stat_line(lineText, stats)
         end
     end
 
-    -- 5. School-specific spell damage (Shadow, Fire, Frost, Holy, Nature, Arcane)
-    local schoolDmg = clean:match("[Ii]ncreases damage done by %a+ spells .-by up to (%d[%d,%.]*)")
-        or clean:match("[Ii]ncreases damage done by %a+ spells .-by (%d[%d,%.]*)")
-        or clean:match("%+(%d[%d,%.]*)%s+%a+%s+[Ss]pell%s+[Dd]amage")
-    if schoolDmg then
-        local v = parse_grouped_int(schoolDmg)
-        if v and v > 0 then
-            stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0, v)
+    -- 5. School-specific & all-school damage-only lines
+    if (not isHybridLine) and (not sp) then
+        local matchedSchool = false
+
+        -- 5a. Dual-school (e.g. "Fire and Frost spells and effects by up to X")
+        local sch1, sch2, dualVal = clean:match("[Ii]ncreases damage done by (%a+) and (%a+) spells .-by up to (%d[%d,%.]*)")
+        if not dualVal then
+            sch1, sch2, dualVal = clean:match("[Ii]ncreases damage done by (%a+) and (%a+) spells .-by (%d[%d,%.]*)")
+        end
+        if sch1 and sch2 and dualVal then
+            local v = parse_grouped_int(dualVal)
+            local k1 = SPELL_SCHOOL_MOD_KEYS[sch1:lower()]
+            local k2 = SPELL_SCHOOL_MOD_KEYS[sch2:lower()]
+            if v and v > 0 and (k1 or k2) then
+                if k1 then stats[k1] = math.max(stats[k1] or 0, v) end
+                if k2 then stats[k2] = math.max(stats[k2] or 0, v) end
+                matchedSchool = true
+            end
+        end
+
+        -- 5b. Single-school ("done by Shadow spells ... by up to X", "+21 Frost Spell Damage", "+21 Frost Damage")
+        if not matchedSchool then
+            local school, sVal = clean:match("[Ii]ncreases damage done by (%a+) spells .-by up to (%d[%d,%.]*)")
+            if not sVal then
+                school, sVal = clean:match("[Ii]ncreases damage done by (%a+) spells .-by (%d[%d,%.]*)")
+            end
+            if not sVal then
+                sVal, school = clean:match("^%+(%d[%d,%.]*)%s+(%a+)%s+[Ss]pell%s+[Dd]amage")
+            end
+            if not sVal then
+                sVal, school = clean:match("^%+(%d[%d,%.]*)%s+(%a+)%s+[Dd]amage$")
+            end
+            if not sVal then
+                sVal, school = clean:match("^%+(%d[%d,%.]*)%s+(%a+)%s+[Pp]ower$")
+            end
+            if school and sVal then
+                local modKey = SPELL_SCHOOL_MOD_KEYS[school:lower()]
+                local v = modKey and parse_grouped_int(sVal) or nil
+                if modKey and v and v > 0 then
+                    stats[modKey] = math.max(stats[modKey] or 0, v)
+                    matchedSchool = true
+                end
+            end
+        end
+
+        -- 5c. Generic all-school spell damage only (without healing)
+        if not matchedSchool then
+            local allDmg = clean:match("[Ii]ncreases damage done by magical spells and effects by up to (%d[%d,%.]*)")
+                or clean:match("[Ii]ncreases damage done by magical spells and effects by (%d[%d,%.]*)")
+                or clean:match("[Ii]ncreases damage done by all spells and effects by up to (%d[%d,%.]*)")
+                or clean:match("[Ii]ncreases damage done by all spells and effects by (%d[%d,%.]*)")
+                or clean:match("^%+(%d[%d,%.]*)%s+[Ss]pell%s+[Dd]amage$")
+            if allDmg then
+                local v = parse_grouped_int(allDmg)
+                if v and v > 0 then
+                    stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = math.max(stats["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] or 0, v)
+                end
+            end
         end
     end
 

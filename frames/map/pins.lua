@@ -46,7 +46,9 @@ local table_sort             = _G.table.sort
 local math_abs               = math.abs
 local math_cos               = math.cos
 local math_sin               = math.sin
+local math_max               = math.max
 local math_min               = math.min
+local string_format          = string.format
 local tostring               = tostring
 local wipe                   = sfui.common.wipe
 local issecretvalue          = sfui.safety.issecretvalue
@@ -98,6 +100,8 @@ local lastMapID          = nil
 local lastCanvasW        = nil
 local lastCanvasH        = nil
 local lastPlayerLevel    = nil
+local lastCanvasScale    = nil
+local lastOpenMapViewSig = nil
 
 local lastMinimapPX      = nil
 local lastMinimapPY      = nil
@@ -269,14 +273,33 @@ local function SetWaypoint(mapID, x, y, label)
 end
 pins.SetWaypoint = SetWaypoint
 
+local function ResetUnmaskedLayers(pin)
+    if pin.shadowTex then pin.shadowTex:Hide() end
+    if pin.plateTex then pin.plateTex:Hide() end
+    if pin.ringTex then pin.ringTex:Hide() end
+    if pin.glyph then pin.glyph:Hide() end
+    if pin.roundShadow then pin.roundShadow:Hide() end
+    if pin.icon then pin.icon:Show() end
+    if pin.roundBorder then pin.roundBorder:Show() end
+    if pin.roundBg then pin.roundBg:Show() end
+    if pin.highlightTexture then
+        pin.highlightTexture:SetColorTexture(1, 1, 1, 0.25)
+        pin.highlightTexture:SetVertexColor(1, 1, 1, 1)
+        pin.highlightTexture:SetBlendMode("BLEND")
+    end
+end
+
 -- ─── Frame Pool Allocator ─────────────────────────────────────────────────────
 local function AcquirePin(parent, defaultSize)
     defaultSize = defaultSize or 20
     for _, pin in ipairs(pinPool) do
         if not pin:IsShown() then
             pin:SetParent(parent)
+            pin:SetScale(1)
             pin:SetSize(defaultSize, defaultSize)
             pin.baseSize = defaultSize
+            pin._hoverBaseLevel = nil
+            ResetUnmaskedLayers(pin)
             set_square_icon_coords(pin.icon)
             pin.icon:SetDesaturated(false)
             pin.icon:SetVertexColor(1, 1, 1, 1)
@@ -319,10 +342,18 @@ local function AcquirePin(parent, defaultSize)
     countText:SetShadowOffset(1, -1)
     pin.countText = countText
 
-    -- Interactive Tooltip Script Handlers
+    -- Interactive Tooltip & Hover Polish Handlers
     pin:SetScript("OnEnter", function(self)
+        self._hoverBaseLevel = self:GetFrameLevel()
+        self:SetFrameLevel(self._hoverBaseLevel + 20)
+        local bs = self.baseSize or 16
+        self:SetSize(bs * 1.18, bs * 1.18)
+
         local pinData = self.pinData
         if not pinData then return end
+        if sfui.pin_areas and sfui.pin_areas.SetHovered then
+            sfui.pin_areas.SetHovered(pinData.areaKey)
+        end
         if pinData.OnEnter then
             pinData.OnEnter(self, GameTooltip, pinData)
         elseif pinData.title and GameTooltip then
@@ -339,6 +370,17 @@ local function AcquirePin(parent, defaultSize)
     end)
 
     pin:SetScript("OnLeave", function(self)
+        local bs = self.baseSize or 16
+        self:SetSize(bs, bs)
+        local parentFrame = self:GetParent()
+        local fallbackLvl = parentFrame and ((parentFrame:GetFrameLevel() or 1) + 1) or 1
+        self:SetFrameLevel(self._hoverBaseLevel or fallbackLvl)
+        self._hoverBaseLevel = nil
+
+        if sfui.pin_areas and sfui.pin_areas.SetHovered then
+            sfui.pin_areas.SetHovered(nil)
+        end
+
         local pinData = self.pinData
         if pinData and pinData.OnLeave then
             pinData.OnLeave(self, GameTooltip, pinData)
@@ -368,8 +410,19 @@ local function AcquirePin(parent, defaultSize)
 end
 
 local function ReleasePins()
+    if sfui.pin_areas and sfui.pin_areas.Clear then
+        sfui.pin_areas.Clear()
+    end
     for _, pin in ipairs(activePins) do
         pin:Hide()
+        pin:SetScale(1)
+        if pin.baseSize then
+            pin:SetSize(pin.baseSize, pin.baseSize)
+        end
+        if pin._hoverBaseLevel then
+            pin:SetFrameLevel(pin._hoverBaseLevel)
+            pin._hoverBaseLevel = nil
+        end
         pin.pinData = nil
         pin.customID = nil
     end
@@ -547,36 +600,158 @@ local reusableCandidateList = {}
 local reusablePlayerCandidateList = {}
 local scratchParentList = {}
 
+local PIN_TEX_FILL   = "Interface\\AddOns\\sfui\\media\\pins\\circle_fill.tga"
+local PIN_TEX_RING   = "Interface\\AddOns\\sfui\\media\\pins\\circle_ring.tga"
+local PIN_TEX_SHADOW = "Interface\\AddOns\\sfui\\media\\pins\\soft_shadow.tga"
+
+local function EnsureUnmaskedLayers(pin)
+    if not pin.shadowTex then
+        local sh = pin:CreateTexture(nil, "BACKGROUND", nil, -8)
+        sh:SetTexture(PIN_TEX_SHADOW)
+        pin.shadowTex = sh
+    end
+    if not pin.plateTex then
+        local pl = pin:CreateTexture(nil, "BACKGROUND", nil, -5)
+        pl:SetTexture(PIN_TEX_FILL)
+        pin.plateTex = pl
+    end
+    if not pin.ringTex then
+        local rg = pin:CreateTexture(nil, "ARTWORK", nil, 1)
+        rg:SetTexture(PIN_TEX_RING)
+        pin.ringTex = rg
+    end
+    if not pin.glyph then
+        local gl = pin:CreateTexture(nil, "ARTWORK", nil, 2)
+        pin.glyph = gl
+    end
+end
+
 local function SetupPinVisuals(pin, p)
-    if p.icon then
-        pin.icon:SetTexture(p.icon)
-    end
+    if p.unmasked then
+        EnsureUnmaskedLayers(pin)
+        if pin.icon then pin.icon:Hide() end
+        if pin.roundBorder then pin.roundBorder:Hide() end
+        if pin.roundBg then pin.roundBg:Hide() end
+        if pin.roundShadow then pin.roundShadow:Hide() end
 
-    if p.texCoord then
-        local tc = p.texCoord
-        pin.icon:SetTexCoord(tc[1] or 0, tc[2] or 1, tc[3] or 0, tc[4] or 1)
+        if p.haloColor or p.shadow then
+            local pad = p.haloPad or 4
+            local isHalo = (p.haloColor ~= nil)
+            local ox = isHalo and 0 or 1
+            local oy = isHalo and 0 or -1
+            pin.shadowTex:ClearAllPoints()
+            pin.shadowTex:SetPoint("TOPLEFT", pin, "TOPLEFT", -pad + ox, pad + oy)
+            pin.shadowTex:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", pad + ox, -pad + oy)
+            local hc = p.haloColor or { 0, 0, 0, 0.72 }
+            pin.shadowTex:SetVertexColor(hc[1] or 0, hc[2] or 0, hc[3] or 0, hc[4] or 0.72)
+            pin.shadowTex:Show()
+        else
+            pin.shadowTex:Hide()
+        end
+
+        if p.plateColor then
+            local pc = p.plateColor
+            pin.plateTex:SetAllPoints(pin)
+            pin.plateTex:SetVertexColor(pc[1] or 1, pc[2] or 1, pc[3] or 1, pc[4] or 1)
+            pin.plateTex:Show()
+        else
+            pin.plateTex:Hide()
+        end
+
+        if p.ringColor then
+            local rc = p.ringColor
+            pin.ringTex:SetAllPoints(pin)
+            pin.ringTex:SetVertexColor(rc[1] or 1, rc[2] or 1, rc[3] or 1, rc[4] or 1)
+            pin.ringTex:Show()
+        else
+            pin.ringTex:Hide()
+        end
+
+        local atlasOK = p.atlas and _G.C_Texture and _G.C_Texture.GetAtlasInfo and _G.C_Texture.GetAtlasInfo(p.atlas)
+        if atlasOK or p.icon then
+            local inset = p.glyphInset or 0
+            pin.glyph:ClearAllPoints()
+            pin.glyph:SetPoint("TOPLEFT", pin, "TOPLEFT", inset, -inset)
+            pin.glyph:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", -inset, inset)
+            if atlasOK then
+                pin.glyph:SetAtlas(p.atlas, false)
+            else
+                pin.glyph:SetTexture(p.icon)
+                if p.texCoord then
+                    local tc = p.texCoord
+                    pin.glyph:SetTexCoord(tc[1] or 0, tc[2] or 1, tc[3] or 0, tc[4] or 1)
+                elseif type(p.icon) == "string" and p.icon:find("media\\pins", 1, true) then
+                    pin.glyph:SetTexCoord(0, 1, 0, 1)
+                else
+                    pin.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                end
+            end
+            pin.glyph:SetDesaturated(p.desaturated and true or false)
+            local gc = p.glyphColor or p.vertexColor or { 1, 1, 1, 1 }
+            pin.glyph:SetVertexColor(gc[1] or 1, gc[2] or 1, gc[3] or 1, gc[4] or 1)
+            pin.glyph:Show()
+        else
+            pin.glyph:Hide()
+        end
+
+        if pin.highlightTexture then
+            pin.highlightTexture:SetTexture(PIN_TEX_SHADOW)
+            pin.highlightTexture:SetBlendMode("ADD")
+            pin.highlightTexture:SetVertexColor(1, 1, 1, 0.30)
+        end
     else
-        set_square_icon_coords(pin.icon)
-    end
+        ResetUnmaskedLayers(pin)
 
-    if p.desaturated ~= nil then
-        pin.icon:SetDesaturated(p.desaturated and true or false)
-    else
-        pin.icon:SetDesaturated(false)
-    end
+        if p.icon then
+            pin.icon:SetTexture(p.icon)
+        end
 
-    if p.vertexColor then
-        local vc = p.vertexColor
-        pin.icon:SetVertexColor(vc[1] or 1, vc[2] or 1, vc[3] or 1, vc[4] or 1)
-    else
-        pin.icon:SetVertexColor(1, 1, 1, 1)
-    end
+        if p.texCoord then
+            local tc = p.texCoord
+            pin.icon:SetTexCoord(tc[1] or 0, tc[2] or 1, tc[3] or 0, tc[4] or 1)
+        else
+            set_square_icon_coords(pin.icon)
+        end
 
-    if pin.SetRoundBorderColor then
-        pin:SetRoundBorderColor(p.borderColor or DEFAULT_BORDER_COLOR)
-    elseif pin.SetBackdropBorderColor then
-        local bc = p.borderColor
-        pin:SetBackdropBorderColor(bc and bc[1] or 0, bc and bc[2] or 0, bc and bc[3] or 0, bc and bc[4] or 1)
+        if p.desaturated ~= nil then
+            pin.icon:SetDesaturated(p.desaturated and true or false)
+        else
+            pin.icon:SetDesaturated(false)
+        end
+
+        if p.vertexColor then
+            local vc = p.vertexColor
+            pin.icon:SetVertexColor(vc[1] or 1, vc[2] or 1, vc[3] or 1, vc[4] or 1)
+        else
+            pin.icon:SetVertexColor(1, 1, 1, 1)
+        end
+
+        if pin.SetRoundBorderColor then
+            pin:SetRoundBorderColor(p.borderColor or DEFAULT_BORDER_COLOR)
+        elseif pin.SetBackdropBorderColor then
+            local bc = p.borderColor
+            pin:SetBackdropBorderColor(bc and bc[1] or 0, bc and bc[2] or 0, bc and bc[3] or 0, bc and bc[4] or 1)
+        end
+
+        if p.shadow then
+            if not pin.roundShadow and pin.CreateMaskTexture then
+                local shadow = pin:CreateTexture(nil, "BACKGROUND", nil, -8)
+                shadow:SetPoint("TOPLEFT", pin, "TOPLEFT", -1, 0)
+                shadow:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", 2, -3)
+                local shadowMask = pin:CreateMaskTexture()
+                shadowMask:SetAllPoints(shadow)
+                shadowMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                shadow:AddMaskTexture(shadowMask)
+                shadow:SetColorTexture(0, 0, 0, 0.72)
+                pin.roundShadowMask = shadowMask
+                pin.roundShadow = shadow
+            end
+            if pin.roundShadow then
+                pin.roundShadow:Show()
+            end
+        elseif pin.roundShadow then
+            pin.roundShadow:Hide()
+        end
     end
 
     if p.countText ~= nil then
@@ -596,11 +771,18 @@ local function SetupPinVisuals(pin, p)
 end
 
 -- ─── Pin Setup & Visual Application ───────────────────────────────────────────
-local function SetupPin(pin, canvas, canvasW, canvasH, p)
+local function SetupPin(pin, canvas, canvasW, canvasH, p, px, py, invScale)
+    invScale = invScale or 1
+    if invScale < 0.25 then invScale = 0.25 elseif invScale > 1.6 then invScale = 1.6 end
+    px = px or p.x
+    py = py or p.y
     pin.pinData  = p
     pin.customID = p.id
+    pin.baseSize = p.size or 16
+    pin:SetScale(invScale)
+    pin:SetSize(pin.baseSize, pin.baseSize)
     pin:ClearAllPoints()
-    pin:SetPoint("CENTER", canvas, "TOPLEFT", canvasW * p.x, -canvasH * p.y)
+    pin:SetPoint("CENTER", canvas, "TOPLEFT", (canvasW * px) / invScale, -(canvasH * py) / invScale)
 
     SetupPinVisuals(pin, p)
 
@@ -686,6 +868,80 @@ local function CollectCandidatePinsForPlayer()
     return reusablePlayerCandidateList, playerMapID
 end
 
+-- ─── Zoom, Scale & OpenMap Stitched Projection Helpers ───────────────────────
+local function GetCanvasScale()
+    local wmf = _G.WorldMapFrame
+    local sc = wmf and wmf.ScrollContainer
+    if sc and sc.GetCanvasScale then
+        local s = sc:GetCanvasScale()
+        if s and not (issecretvalue and issecretvalue(s)) and type(s) == "number" and s > 0 then
+            return s
+        end
+    end
+    return 1
+end
+
+local function GetOpenMapAPI()
+    local api = _G.OpenMapAPI
+    if type(api) == "table" and api.major == 1 and type(api.IsStitched) == "function"
+        and type(api.WorldFromMap) == "function" and type(api.MapFromWorld) == "function" then
+        return api
+    end
+    return nil
+end
+
+local function GetEffectiveZoom(hostMapID, canvasScale, api)
+    if api and api.IsStitched() and api.GetView then
+        local _, _, z = api.GetView()
+        if type(z) == "number" and z > 0 then
+            return z
+        end
+    end
+    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(hostMapID)
+    local mType = info and info.mapType
+    local uiMapType = _G.Enum and _G.Enum.UIMapType
+    local zoneVal = (uiMapType and uiMapType.Zone) or 3
+    local microVal = (uiMapType and uiMapType.Micro) or 4
+    if mType == zoneVal or mType == microVal then
+        return 5 * canvasScale
+    end
+    return 1.5 * canvasScale
+end
+
+local function GetVisibleCanvasBounds(canvas)
+    local wmf = _G.WorldMapFrame
+    local sc = wmf and wmf.ScrollContainer
+    if not (sc and canvas and sc.GetEffectiveScale and canvas.GetEffectiveScale and sc.GetLeft) then
+        return nil
+    end
+    local scScale = sc:GetEffectiveScale()
+    local cScale = canvas:GetEffectiveScale()
+    local scL, scT, scR, scB = sc:GetLeft(), sc:GetTop(), sc:GetRight(), sc:GetBottom()
+    local cL, cT = canvas:GetLeft(), canvas:GetTop()
+    local cW, cH = canvas:GetWidth(), canvas:GetHeight()
+    local vals = { scScale, cScale, scL, scT, scR, scB, cL, cT, cW, cH }
+    for i = 1, 10 do
+        local v = vals[i]
+        if type(v) ~= "number" or (issecretvalue and issecretvalue(v)) then
+            return nil
+        end
+    end
+    if cW <= 0 or cH <= 0 or cScale <= 0 then return nil end
+    local w = cW * cScale
+    local h = cH * cScale
+    return {
+        left   = (scL * scScale - cL * cScale) / w,
+        right  = (scR * scScale - cL * cScale) / w,
+        top    = (cT * cScale - scT * scScale) / h,
+        bottom = (cT * cScale - scB * scScale) / h,
+    }
+end
+
+local scratchZoneSet = {}
+local scratchZonePins = {}
+local scratchOpenMapSeen = {}
+local scratchAreasSeen = {}
+
 -- ─── WorldMap Render Pass ─────────────────────────────────────────────────────
 local function RenderPins(force)
     if InCombatLockdown and InCombatLockdown() then return end
@@ -721,20 +977,34 @@ local function RenderPins(force)
     if not canvasW or canvasW <= 0 or not canvasH or canvasH <= 0 then return end
 
     local playerLevel = (UnitLevel and UnitLevel("player")) or 1
+    local canvasScale = GetCanvasScale()
+    local api = GetOpenMapAPI()
+    local isStitched = api and api.IsStitched() and true or false
+    local viewSig = ""
+    if isStitched and api.GetView then
+        local vu, vv, vz = api.GetView()
+        viewSig = string_format("%.3f:%.3f:%.2f", tonumber(vu) or 0, tonumber(vv) or 0, tonumber(vz) or 1)
+    elseif isStitched then
+        viewSig = "stitched"
+    end
 
     if not force and not isPinsDirty
         and mapID == lastMapID
         and canvasW == lastCanvasW
         and canvasH == lastCanvasH
-        and playerLevel == lastPlayerLevel then
+        and playerLevel == lastPlayerLevel
+        and math_abs(canvasScale - (lastCanvasScale or 0)) < 0.005
+        and viewSig == (lastOpenMapViewSig or "") then
         return
     end
 
-    isPinsDirty     = false
-    lastMapID       = mapID
-    lastCanvasW     = canvasW
-    lastCanvasH     = canvasH
-    lastPlayerLevel = playerLevel
+    isPinsDirty        = false
+    lastMapID          = mapID
+    lastCanvasW        = canvasW
+    lastCanvasH        = canvasH
+    lastPlayerLevel    = playerLevel
+    lastCanvasScale    = canvasScale
+    lastOpenMapViewSig = viewSig
 
     ReleasePins()
 
@@ -746,16 +1016,97 @@ local function RenderPins(force)
             canvasOverlay = CreateFrame("Frame", overlayName, canvas)
             canvasOverlay:SetAllPoints(canvas)
             canvasOverlay:SetFrameStrata(canvas:GetFrameStrata())
-            canvasOverlay:SetFrameLevel(canvas:GetFrameLevel() + 15)
             canvasOverlay:EnableMouse(false)
         end
+        local overlayLvl = canvas:GetFrameLevel() + 15
+        if isStitched and api.ArtTopLevel then
+            local artTop = api.ArtTopLevel() or 0
+            overlayLvl = math_max(overlayLvl, artTop + 10)
+        end
+        canvasOverlay:SetFrameLevel(overlayLvl)
     end
     local pinParent = canvasOverlay or canvas
 
+    local areaEngine = sfui.pin_areas
+    if areaEngine and areaEngine.BeginFrame then
+        local areaOverlayName = "SfuiWorldMapAreasOverlay"
+        local areaOverlay = _G[areaOverlayName]
+        if not areaOverlay or areaOverlay:GetParent() ~= canvas then
+            areaOverlay = CreateFrame("Frame", areaOverlayName, canvas)
+            areaOverlay:SetAllPoints(canvas)
+            areaOverlay:SetFrameStrata(canvas:GetFrameStrata())
+            areaOverlay:EnableMouse(false)
+        end
+        local baseLvl = canvasOverlay and canvasOverlay:GetFrameLevel() or (canvas:GetFrameLevel() + 10)
+        areaOverlay:SetFrameLevel(math_max(1, baseLvl - 2))
+        areaEngine.BeginFrame(areaOverlay, canvasW, canvasH, mapID, isStitched and api or nil)
+        wipe(scratchAreasSeen)
+    end
+
+    local invScale = 1 / canvasScale
+    local effZoom = GetEffectiveZoom(mapID, canvasScale, api)
+
+    if isStitched and api.MapAt then
+        local bounds = GetVisibleCanvasBounds(canvas)
+        if bounds then
+            wipe(scratchZoneSet)
+            scratchZoneSet[mapID] = true
+            local padL = bounds.left - 0.06
+            local padR = bounds.right + 0.06
+            local padT = bounds.top - 0.06
+            local padB = bounds.bottom + 0.06
+
+            for row = 0, 5 do
+                local gy = bounds.top + (bounds.bottom - bounds.top) * (row / 5)
+                for col = 0, 5 do
+                    local gx = bounds.left + (bounds.right - bounds.left) * (col / 5)
+                    local u, v = api.WorldFromMap(mapID, gx, gy)
+                    local zID = u and v and api.MapAt(u, v)
+                    if type(zID) == "number" then
+                        scratchZoneSet[zID] = true
+                    end
+                end
+            end
+
+            wipe(scratchOpenMapSeen)
+            for zID in pairs(scratchZoneSet) do
+                local zPins = CollectCandidatePins(zID, scratchZonePins)
+                for _, p in ipairs(zPins) do
+                    if not (p.minZoom and effZoom < p.minZoom) then
+                        local srcMap = p.mapID or zID
+                        if areaEngine and p.areaKey and p.areaPoints and not scratchAreasSeen[p.areaKey] then
+                            scratchAreasSeen[p.areaKey] = true
+                            areaEngine.AddArea(p.areaKey, srcMap, p.areaPoints, p.areaColor, p.areaFocused, p.areaHoverOnly)
+                        end
+                        local dedup = tostring(p.provider or "") .. ":" .. tostring(p.id or "") .. ":" .. tostring(srcMap) .. ":" .. tostring(p.x) .. ":" .. tostring(p.y)
+                        if not scratchOpenMapSeen[dedup] then
+                            scratchOpenMapSeen[dedup] = true
+                            local u, v = api.WorldFromMap(srcMap, p.x, p.y)
+                            if u and v then
+                                local cx, cy = api.MapFromWorld(mapID, u, v)
+                                if cx and cy and cx >= padL and cx <= padR and cy >= padT and cy <= padB then
+                                    local pin = AcquirePin(pinParent, p.size or 20)
+                                    SetupPin(pin, canvas, canvasW, canvasH, p, cx, cy, invScale)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            return
+        end
+    end
+
     local candidatePins = CollectCandidatePins(mapID)
     for _, p in ipairs(candidatePins) do
-        local pin = AcquirePin(pinParent, p.size or 20)
-        SetupPin(pin, canvas, canvasW, canvasH, p)
+        if not (p.minZoom and effZoom < p.minZoom) then
+            if areaEngine and p.areaKey and p.areaPoints and not scratchAreasSeen[p.areaKey] then
+                scratchAreasSeen[p.areaKey] = true
+                areaEngine.AddArea(p.areaKey, p.mapID or mapID, p.areaPoints, p.areaColor, p.areaFocused, p.areaHoverOnly)
+            end
+            local pin = AcquirePin(pinParent, p.size or 20)
+            SetupPin(pin, canvas, canvasW, canvasH, p, p.x, p.y, invScale)
+        end
     end
 end
 pins.UpdatePins               = RenderPins
@@ -808,6 +1159,7 @@ local function AcquireMinimapPin(parent, defaultSize)
                 pin:SetSize(defaultSize, defaultSize)
             end
             pin.baseSize = defaultSize
+            ResetUnmaskedLayers(pin)
             set_square_icon_coords(pin.icon)
             pin.icon:SetDesaturated(false)
             pin.icon:SetVertexColor(1, 1, 1, 1)
@@ -864,6 +1216,9 @@ local function AcquireMinimapPin(parent, defaultSize)
     pin:SetScript("OnEnter", function(self)
         local pinData = self.pinData
         if not pinData then return end
+        if sfui.pin_areas and sfui.pin_areas.SetHovered then
+            sfui.pin_areas.SetHovered(pinData.areaKey)
+        end
         if pinData.OnEnter then
             pinData.OnEnter(self, GameTooltip, pinData)
         elseif pinData.title and GameTooltip then
@@ -1150,6 +1505,7 @@ local function RenderMinimapPins(force, extMapID, extFacing, extRadius, extRotat
                             pin.customID = p.id
                             if pin._lastSize ~= pinSize then
                                 pin._lastSize = pinSize
+                                pin.baseSize = pinSize
                                 pin:SetSize(pinSize, pinSize)
                             end
                             pin:SetPoint("CENTER", container, "CENTER", pixelX, pixelY)
@@ -1162,6 +1518,7 @@ local function RenderMinimapPins(force, extMapID, extFacing, extRadius, extRotat
                         else
                             if pin._lastSize ~= pinSize then
                                 pin._lastSize = pinSize
+                                pin.baseSize = pinSize
                                 pin:SetSize(pinSize, pinSize)
                             end
                             pin:SetPoint("CENTER", container, "CENTER", pixelX, pixelY)
@@ -1362,6 +1719,17 @@ local function InitPinEngine()
             set  = SetMinimapShowPins,
         },
     })
+
+    local omApi = GetOpenMapAPI()
+    if omApi and omApi.RegisterCallback then
+        local omOwner = {}
+        omApi.RegisterCallback(omOwner, "OpenMap_ViewChanged", function()
+            pins.RequestRefresh(0.06)
+        end)
+        omApi.RegisterCallback(omOwner, "OpenMap_StitchedChanged", function()
+            pins.RequestRefresh(0.06)
+        end)
+    end
 
     RenderMinimapPins(true)
 

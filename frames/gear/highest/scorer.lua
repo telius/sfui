@@ -84,7 +84,7 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
             or cRoleLower == "arc" or cRoleLower == "fire" or cRoleLower == "frost"
             or cRoleLower == "aff" or cRoleLower == "demo" or cRoleLower == "destro")
         local isMeleeDps = (cRoleLower == "cat" or cRoleLower == "arms" or cRoleLower == "fury" or cRoleLower == "ret" or cRoleLower == "enh")
-        local isClassicHealer = isClassicSpec and (isHealRole or (rule.stat == 4 and not isCasterDps and not isMeleeDps and cRoleLower ~= "dps"))
+        local isClassicHealer = isClassicSpec and (isHealRole or (rule.stat == 4 and not isTankRole and not isCasterDps and not isMeleeDps and cRoleLower ~= "dps"))
         local isClassicCasterDps = isClassicSpec and not isClassicHealer and not isTankRole and not isMeleeDps and (rule.stat == 4 or isCasterDps)
 
         local order = (hd and hd.stat_order) or (specDB and specDB.stat_order) or
@@ -108,6 +108,16 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
             or (sfui.version and sfui.version.camelot)
         local classID = isClassicSpec and ((sfui.gear and sfui.gear.GetClassicClassID and sfui.gear.GetClassicClassID(specID)) or (specID and specID >= 1482 and specID <= 1491 and specID)) or nil
 
+        local isTankForWeights
+        if isClassicSpec then
+            isTankForWeights = isTankRole
+                or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB))
+                or ((specDB and (specDB.is_tank or specDB.armor_ilvl_prio)) and true or false)
+        else
+            isTankForWeights = TANK_SPECS[specID] == true
+        end
+        local isProtPaladin = isClassicSpec and (classID == 1486) and isTankForWeights
+
         if isClassicSpec then
             if isClassicHealer then
                 statWeights["ITEM_MOD_INTELLECT_SHORT"] = 2.0
@@ -116,6 +126,11 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
                 statWeights["ITEM_MOD_SPIRIT_SHORT"] = 1.0
                 statWeights["ITEM_MOD_MANA_REGENERATION_SHORT"] = 2.0
                 statWeights["ITEM_MOD_STAMINA_SHORT"] = 1.0
+            elseif isProtPaladin then -- Protection Paladin (Spell Power / Holy Damage threat tank)
+                statWeights["ITEM_MOD_SPELL_POWER_SHORT"] = 4.0
+                statWeights["ITEM_MOD_STAMINA_SHORT"] = 2.0
+                statWeights["ITEM_MOD_INTELLECT_SHORT"] = 1.5
+                statWeights["ITEM_MOD_STRENGTH_SHORT"] = 1.0
             elseif rule.stat == 1 or (isTankRole and classID == 1484) or isMeleeDps then -- Strength / Melee
                 if rule.stat == 2 or (cRoleLower == "cat" and classID == 1484) then
                     statWeights["ITEM_MOD_AGILITY_SHORT"] = 2.0
@@ -149,15 +164,6 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
             statWeights["ITEM_MOD_INTELLECT_SHORT"] = 6.0
             statWeights["ITEM_MOD_AGILITY_SHORT"] = 6.0
             statWeights["ITEM_MOD_STRENGTH_SHORT"] = 6.0
-        end
-
-        local isTankForWeights
-        if isClassicSpec then
-            isTankForWeights = isTankRole
-                or (sfui.gear and sfui.gear.IsTankSpec and sfui.gear.IsTankSpec(specID, specDB))
-                or ((specDB and (specDB.is_tank or specDB.armor_ilvl_prio)) and true or false)
-        else
-            isTankForWeights = TANK_SPECS[specID] == true
         end
 
         local numStats = isClassicSpec and #order or 4
@@ -194,25 +200,63 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
             end
         end
 
-        -- Spell Power parity & healing conversion reconciliation
+        -- Spell Power parity, healing conversion & school affinity reconciliation
         if isClassicSpec then
+            local schoolModKeys = sfui.data and sfui.data.SPELL_SCHOOL_MOD_KEYS
+            local affinities = sfui.data and sfui.data.GetSpellSchoolAffinities
+                and sfui.data.GetSpellSchoolAffinities(classID, cRoleLower or (isProtPaladin and "prot") or nil, isClassicHealer)
+
             if isClassicHealer then
-                -- Healers: 1 Spell Power = 1 Healing (100% 1:1 parity)
+                -- Healers: 1 Spell Power (+damage & healing) = 1 Healing
                 local healW = statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0
                 local spW = statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or 0
+                local powerBase = math.max(healW, spW)
                 if healW > spW then
                     statWeights["ITEM_MOD_SPELL_POWER_SHORT"] = healW
                 end
-            elseif (rule.stat == 4 or isCasterDps) and not isHealRole then
-                -- Caster DPS: bonus healing converts at 1/3 on Camelot, or 0 on Classic Era
-                local spW = statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or 2.5
+                -- Pure damage-only & school-damage stats benefit healers at affinity (default 0.5x vs 1x healing)
+                statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = powerBase * ((affinities and affinities.all_damage) or 0.5)
+                if schoolModKeys then
+                    for school, modKey in pairs(schoolModKeys) do
+                        local mult = affinities and affinities[school] or 0
+                        statWeights[modKey] = (mult > 0) and (powerBase * mult) or 0
+                    end
+                end
+            elseif (rule.stat == 4 or isCasterDps or affinities) and not isHealRole then
+                -- Caster DPS & hybrids: bonus healing converts at 1/3 on Camelot, or 0 on Classic Era
+                local spW = statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or (isCasterDps and 2.5 or 0)
                 statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = isCamelot and (spW / 3) or 0
+                statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = spW * ((affinities and affinities.all_damage) or 1.0)
+                if schoolModKeys then
+                    for school, modKey in pairs(schoolModKeys) do
+                        local mult = affinities and affinities[school] or 0
+                        statWeights[modKey] = (spW > 0 and mult > 0) and (spW * mult) or 0
+                    end
+                end
             end
         end
     end
 
     return pweights, statWeights
 end
+
+local SCHOOL_KEY_TO_NAME = {
+    SFUI_MOD_SPELL_DAMAGE_ARCANE = "arcane",
+    SFUI_MOD_SPELL_DAMAGE_FIRE   = "fire",
+    SFUI_MOD_SPELL_DAMAGE_FROST  = "frost",
+    SFUI_MOD_SPELL_DAMAGE_HOLY   = "holy",
+    SFUI_MOD_SPELL_DAMAGE_NATURE = "nature",
+    SFUI_MOD_SPELL_DAMAGE_SHADOW = "shadow",
+}
+
+local SCHOOL_KEY_TO_PAWN = {
+    SFUI_MOD_SPELL_DAMAGE_ARCANE = "ArcaneSpellDamage",
+    SFUI_MOD_SPELL_DAMAGE_FIRE   = "FireSpellDamage",
+    SFUI_MOD_SPELL_DAMAGE_FROST  = "FrostSpellDamage",
+    SFUI_MOD_SPELL_DAMAGE_HOLY   = "HolySpellDamage",
+    SFUI_MOD_SPELL_DAMAGE_NATURE = "NatureSpellDamage",
+    SFUI_MOD_SPELL_DAMAGE_SHADOW = "ShadowSpellDamage",
+}
 
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Item Scoring Logic
@@ -303,6 +347,11 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
                     else
                         dpsWeight = isClassicSpec and 25 or 10 -- Melee weapon (Classic: melee combat / Raptor Strike / stat stick)
                     end
+                elseif isTank and classID == 1486 then
+                    -- Protection Paladin: threat scales heavily with Spell Power / Holy Damage;
+                    -- keep 1H melee DPS weight modest so SP tanking weapons beat pure melee swords,
+                    -- while still upgrading low-DPS leveling weapons when no SP weapon is available.
+                    dpsWeight = (slotID == 16 and 20) or 0
                 elseif isPhysical then
                     if slotID == 18 then
                         dpsWeight = 5 -- Ranged stat stick for Warrior/Rogue
@@ -325,6 +374,11 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
 
                 if dpsWeight > 0 then
                     score = score + (wDps * dpsWeight)
+                end
+
+                -- Protection Paladin prefers faster 1H weapons for Seal of Righteousness / Seal of Wisdom procs
+                if isTank and classID == 1486 and slotID == 16 and wSpeed and wSpeed > 0 and wSpeed < 2.6 then
+                    score = score + ((2.6 - wSpeed) * 40)
                 end
 
                 -- Slower 2H weapons hit much harder for Ret Paladin, Arms Warrior & Shaman (Windfury, Rockbiter, Seal of Command, Mortal Strike)
@@ -448,6 +502,8 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
     local itemStats = common.get_item_stats(itm.link)
     local statScore = 0
     if itemStats then
+        local isHybridHealDmg = (itemStats["_SFUI_HYBRID_HEAL_DMG"] == true)
+
         -- Prismatic socket bonus
         if itemStats["EMPTY_SOCKET_PRISMATIC"] then
             score = score + (prioritizeIlvl and 500 or 150)
@@ -455,11 +511,20 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
 
         -- Secondary stat weights derived directly from Pawn string parsing, or fallback to relative Tier weights
         if pweights then
+            local affinities = isClassicSpec and sfui.data and sfui.data.GetSpellSchoolAffinities
+                and sfui.data.GetSpellSchoolAffinities(classID, context.classicRole, isHeal)
+            local isCamelot = isClassicSpec and (
+                sfui.isCamelot or (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_camelot))
+                or (sfui.version and sfui.version.camelot)
+            )
+
             for statName, statAmount in pairs(itemStats) do
                 -- Shields already evaluate base armor and block value above with exact shield coefficients
-                if not (itm.itemEquipLoc == "INVTYPE_SHIELD" and (statName == "ITEM_MOD_ARMOR_SHORT" or statName == "ITEM_MOD_EXTRA_ARMOR_SHORT" or statName == "ITEM_MOD_BLOCK_VALUE_SHORT")) then
+                if type(statAmount) == "number" and not (itm.itemEquipLoc == "INVTYPE_SHIELD" and (statName == "ITEM_MOD_ARMOR_SHORT" or statName == "ITEM_MOD_EXTRA_ARMOR_SHORT" or statName == "ITEM_MOD_BLOCK_VALUE_SHORT")) then
                     local simName = "None"
-                    if statName == "ITEM_MOD_CRIT_RATING_SHORT" or statName == "ITEM_MOD_CRIT_SPELL_RATING_SHORT" or statName == "ITEM_MOD_CRIT_MELEE_RATING_SHORT" or statName == "ITEM_MOD_CRIT_RANGED_RATING_SHORT" then
+                    if isHybridHealDmg and ((isHeal and statName == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT") or ((not isHeal) and statName == "ITEM_MOD_SPELL_HEALING_DONE_SHORT")) then
+                        simName = "None"
+                    elseif statName == "ITEM_MOD_CRIT_RATING_SHORT" or statName == "ITEM_MOD_CRIT_SPELL_RATING_SHORT" or statName == "ITEM_MOD_CRIT_MELEE_RATING_SHORT" or statName == "ITEM_MOD_CRIT_RANGED_RATING_SHORT" then
                         simName = "Crit"
                     elseif statName == "ITEM_MOD_HASTE_RATING_SHORT" or statName == "ITEM_MOD_HASTE_SPELL_RATING_SHORT" or statName == "ITEM_MOD_HASTE_MELEE_RATING_SHORT" then
                         simName = "Haste"
@@ -467,8 +532,12 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
                         simName = "Mastery"
                     elseif statName == "ITEM_MOD_VERSATILITY" then
                         simName = "Versatility"
-                    elseif statName == "ITEM_MOD_SPELL_POWER_SHORT" or statName == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" then
+                    elseif statName == "ITEM_MOD_SPELL_POWER_SHORT" then
                         simName = "SpellPower"
+                    elseif statName == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" then
+                        simName = "SpellDamage"
+                    elseif SCHOOL_KEY_TO_PAWN[statName] then
+                        simName = SCHOOL_KEY_TO_PAWN[statName]
                     elseif statName == "ITEM_MOD_SPELL_HEALING_DONE_SHORT" then
                         simName = "Healing"
                     elseif statName == "ITEM_MOD_HIT_RATING_SHORT" or statName == "ITEM_MOD_HIT_SPELL_RATING_SHORT" or statName == "ITEM_MOD_HIT_MELEE_RATING_SHORT" or statName == "ITEM_MOD_HIT_RANGED_RATING_SHORT" then
@@ -512,14 +581,24 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
                     if simName ~= "None" then
                         local weight = pweights[simName]
                         if not weight and isClassicSpec then
-                            local isCamelot = sfui.isCamelot or (sfui.compat and (sfui.compat.has.camelot or sfui.compat.is_camelot))
-                                or (sfui.version and sfui.version.camelot)
-                            if isCamelot and simName == "Healing" and not isHeal then
-                                -- On Camelot, bonus healing converts 1/3 to spell damage
-                                weight = (pweights["SpellPower"] or 0) / 3
+                            if isCamelot and simName == "Healing" and not isHeal and not isHybridHealDmg then
+                                -- On Camelot, pure bonus healing converts 1/3 to spell damage
+                                weight = (pweights["SpellPower"] or pweights["SpellDamage"] or 0) / 3
                             elseif simName == "SpellPower" and isHeal then
                                 -- Spell Power converts 1:1 to healing for healers
                                 weight = pweights["Healing"]
+                            elseif simName == "SpellDamage" then
+                                if isHeal then
+                                    local baseW = pweights["Healing"] or pweights["SpellPower"] or 0
+                                    weight = baseW * ((affinities and affinities.all_damage) or 0.5)
+                                else
+                                    weight = pweights["SpellPower"]
+                                end
+                            elseif SCHOOL_KEY_TO_NAME[statName] then
+                                local school = SCHOOL_KEY_TO_NAME[statName]
+                                local baseW = isHeal and (pweights["Healing"] or pweights["SpellPower"] or 0)
+                                    or (pweights["SpellPower"] or pweights["SpellDamage"] or 0)
+                                weight = baseW * ((affinities and affinities[school]) or 0)
                             end
                         elseif weight and isClassicSpec and simName == "SpellPower" and isHeal and pweights["Healing"] and pweights["Healing"] > weight then
                             -- Ensure Spell Power is worth at least full Healing for healers
@@ -541,18 +620,20 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
             end
         elseif statWeights then
             for statName, statAmount in pairs(itemStats) do
-                if not (itm.itemEquipLoc == "INVTYPE_SHIELD" and (statName == "ITEM_MOD_ARMOR_SHORT" or statName == "ITEM_MOD_EXTRA_ARMOR_SHORT" or statName == "ITEM_MOD_BLOCK_VALUE_SHORT")) then
-                    -- Strictly exclude defensive stats if not a tank
+                if type(statAmount) == "number" and not (itm.itemEquipLoc == "INVTYPE_SHIELD" and (statName == "ITEM_MOD_ARMOR_SHORT" or statName == "ITEM_MOD_EXTRA_ARMOR_SHORT" or statName == "ITEM_MOD_BLOCK_VALUE_SHORT")) then
+                    -- Strictly exclude defensive stats if not a tank, and avoid double-counting hybrid heal+dmg lines
                     local isDefensive = (statName == "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT" or
                                          statName == "ITEM_MOD_DODGE_RATING_SHORT" or
                                          statName == "ITEM_MOD_PARRY_RATING_SHORT" or
                                          statName == "ITEM_MOD_BLOCK_RATING_SHORT" or
                                          statName == "ITEM_MOD_BLOCK_VALUE_SHORT")
-                    if not (not isTank and isDefensive) then
+                    local skipHybrid = isHybridHealDmg and (
+                        (isHeal and statName == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT")
+                        or ((not isHeal) and statName == "ITEM_MOD_SPELL_HEALING_DONE_SHORT")
+                    )
+                    if not skipHybrid and not (not isTank and isDefensive) then
                         local mappedStatName = statName
-                        if statName == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" then
-                            mappedStatName = "ITEM_MOD_SPELL_POWER_SHORT"
-                        elseif statName == "ITEM_MOD_CRIT_SPELL_RATING_SHORT" or statName == "ITEM_MOD_CRIT_MELEE_RATING_SHORT" or statName == "ITEM_MOD_CRIT_RANGED_RATING_SHORT" then
+                        if statName == "ITEM_MOD_CRIT_SPELL_RATING_SHORT" or statName == "ITEM_MOD_CRIT_MELEE_RATING_SHORT" or statName == "ITEM_MOD_CRIT_RANGED_RATING_SHORT" then
                             mappedStatName = "ITEM_MOD_CRIT_RATING_SHORT"
                         elseif statName == "ITEM_MOD_HIT_SPELL_RATING_SHORT" or statName == "ITEM_MOD_HIT_MELEE_RATING_SHORT" or statName == "ITEM_MOD_HIT_RANGED_RATING_SHORT" then
                             mappedStatName = "ITEM_MOD_HIT_RATING_SHORT"

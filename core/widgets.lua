@@ -2783,3 +2783,105 @@ function sfui.widgets.attach_item_click(frame, getItemFn)
     return frame
 end
 sfui.common.attach_item_click = sfui.widgets.attach_item_click
+
+-- ──────────────────────────────────────────────────────────────────────────────
+-- Combat-Safe Secure NPC Target & Raid-Mark Button
+-- ──────────────────────────────────────────────────────────────────────────────
+do
+    local InCombatLockdown = _G.InCombatLockdown
+    local pairs            = _G.pairs
+    local type             = _G.type
+    local tostring         = _G.tostring
+    local setmetatable     = _G.setmetatable
+
+    local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+        or (sfui.common and sfui.common.issecretvalue)
+        or _G.issecretvalue
+        or function() return false end
+
+    local pendingMarkBtns = setmetatable({}, { __mode = "k" })
+    local regenWired      = false
+    local nextMarkIdx     = 1
+
+    local function safe_mark_str(v)
+        if issecretvalue(v) then return nil end
+        if type(v) == "string" and v ~= "" then return v end
+        return nil
+    end
+
+    local function apply_mark_attributes(btn)
+        if not btn then return end
+        if InCombatLockdown and InCombatLockdown() then
+            pendingMarkBtns[btn] = true
+            return
+        end
+        pendingMarkBtns[btn] = nil
+        local npc = btn._targetNpcName
+        if not npc or npc == "" then
+            btn:SetAttribute("type1", nil)
+            btn:SetAttribute("macrotext1", nil)
+            return
+        end
+        local markIdx = btn._raidMarkIndex or 1
+        local macroText = "/targetexact " .. npc .. "\n/tm ~" .. tostring(markIdx)
+        btn:SetAttribute("type1", "macro")
+        btn:SetAttribute("macrotext1", macroText)
+        btn:SetAttribute("useOnKeyDown", false)
+    end
+
+    local function ensure_mark_regen_flush()
+        if regenWired then return end
+        regenWired = true
+        if sfui.events and sfui.events.RegisterEvent then
+            sfui.events.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+                for btn in pairs(pendingMarkBtns) do
+                    apply_mark_attributes(btn)
+                end
+            end)
+        end
+    end
+
+    function sfui.widgets.configure_target_mark_button(btn, npcName)
+        if not btn then return end
+        ensure_mark_regen_flush()
+        local clean = safe_mark_str(npcName)
+        btn._targetNpcName = clean
+        if clean and not btn._raidMarkIndex then
+            btn._raidMarkIndex = nextMarkIdx
+            nextMarkIdx = (nextMarkIdx % 6) + 1
+        end
+        apply_mark_attributes(btn)
+    end
+    sfui.common.configure_target_mark_button = sfui.widgets.configure_target_mark_button
+
+    function sfui.widgets.create_target_mark_button(parent, width, height)
+        ensure_mark_regen_flush()
+        local btn = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate, BackdropTemplate")
+        btn:SetSize(width or 104, height or 22)
+        btn:RegisterForClicks("AnyUp")
+        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        btn.fs = fs
+        fs:SetPoint("CENTER")
+        fs:SetText("target & mark")
+        if sfui.theme and sfui.theme.ApplyButtonStyle then
+            sfui.theme.ApplyButtonStyle(btn, false)
+            sfui.theme.RegisterButton(btn, false)
+        elseif sfui.common and sfui.common.apply_flat_backdrop then
+            sfui.common.apply_flat_backdrop(btn, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
+        end
+        btn:SetScript("OnEnter", function(self)
+            if GameTooltip and self._targetNpcName then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText("target & mark npc", 1, 0.82, 0.25)
+                GameTooltip:AddLine("targets " .. self._targetNpcName:lower() .. " and toggles raid mark.", 0.85, 0.85, 0.90, true)
+                GameTooltip:Show()
+            end
+        end)
+        btn:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        btn:Hide()
+        return btn
+    end
+    sfui.common.create_target_mark_button = sfui.widgets.create_target_mark_button
+end

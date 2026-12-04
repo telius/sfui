@@ -86,6 +86,11 @@ local LEVELS                  = {
     [2521] = { 1, 12 },  -- Zephras Isle (Forever)
 }
 
+function sfui.zonelevels.GetRange(mapID)
+    local lv = LEVELS[mapID]
+    if lv then return lv[1], lv[2] end
+end
+
 -- Fallback 0%-getaway fishing skill caps if sfui.fishing_data is absent.
 local FALLBACK_FISHING_CAPS   = {
     [1426] = 25,

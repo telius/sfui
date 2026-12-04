@@ -268,6 +268,16 @@ function nav.OpenItemSource(itemLinkOrID)
         end
     end
 
+    -- 3.5 Rares & treasures drop source
+    local rl = sfui.rares and sfui.rares.loot
+    if rl and rl.GetItemSources and sfui.rares.browser and sfui.rares.browser.OpenTo then
+        local s = rl.GetItemSources(id)[1]
+        if s then
+            sfui.rares.browser.OpenTo(s.kind, s.id, s.mapID)
+            return true
+        end
+    end
+
     -- 4. Recipe Browser (crafted output or recipe scroll fallback)
     if recSpell and sfui.recipes and sfui.recipes.OpenBrowserToRecipe then
         sfui.recipes.OpenBrowserToRecipe(recSpell)

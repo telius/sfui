@@ -952,9 +952,6 @@ local function CreateMapController(parent, isWorldMapOverlay)
         if hasStaticRoute then
             ctrl.showingRoute = not ctrl.showingRoute
             ctrl:RefreshView()
-        elseif ctrl.dungeon and ctrl.dungeon.entrance and sfui.dj_travel and sfui.dj_travel.RouteTo then
-            local ent = ctrl.dungeon.entrance
-            sfui.dj_travel.RouteTo(ent.mapID, ent.x, ent.y, (ctrl.dungeon.name or "dungeon") .. " entrance", ent.label)
         end
     end)
     routeBtn:Hide()
@@ -1274,16 +1271,11 @@ local function CreateMapController(parent, isWorldMapOverlay)
         end
 
         local hasStaticRoute = self.dungeon and sfui.dj_camelot.routes and sfui.dj_camelot.routes[self.dungeon.id] ~= nil
-        local hasEntRoute = (not hasStaticRoute) and self.dungeon and self.dungeon.entrance and self.dungeon.entrance.mapID and sfui.dj_travel ~= nil
-        if (hasStaticRoute or hasEntRoute) and not self.isWorldMapOverlay then
+        if hasStaticRoute and not self.isWorldMapOverlay then
             self.routeBtn:ClearAllPoints()
             self.routeBtn:SetPoint("RIGHT", hasPatrolOnFloor and self.patrolBtn or self.questToggleBtn, "LEFT", -6, 0)
             self.routeBtn:Show()
-            if hasStaticRoute then
-                self.routeBtn.label:SetText(self.showingRoute and "back to map" or "travel route")
-            else
-                self.routeBtn.label:SetText("route here")
-            end
+            self.routeBtn.label:SetText(self.showingRoute and "back to map" or "travel route")
         else
             self.routeBtn:Hide()
         end

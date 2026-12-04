@@ -1,7 +1,7 @@
 ## Interface: 120105, 16001, 11509
 ## Title: |cff6600ffsf|rui dungeon maps
 ## Author: teli
-## Version: v1.162
+## Version: v1.163
 ## Notes: on-demand custom dungeon maps and classic map patches for sfui.
 ## Dependencies: sfui
 ## Group: sfui
@@ -9,4 +9,3 @@
 ## IconTexture: Interface/AddOns/sfui/icon.png
 data/dungeon_maps_camelot.lua [AllowLoadGameType camelot, classic]
 data/dungeon_position_camelot.lua [AllowLoadGameType camelot, classic]
-data/walknet_camelot.lua [AllowLoadGameType camelot, classic]

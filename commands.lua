@@ -476,6 +476,43 @@ if not sfui.isRetail then
     end
 end
 
+-- Dedicated Rares, Treasures & Secrets Slash Command (/sfrares, /rares) (Camelot only)
+if sfui.isCamelot then
+    SLASH_SFUIRARES1 = "/sfrares"
+    SLASH_SFUIRARES2 = "/rares"
+    SlashCmdList["SFUIRARES"] = function(msg)
+        local raw = msg and _G.strtrim and _G.strtrim(msg) or (msg or "")
+        local clean = raw:lower()
+        local R = sfui.rares
+        if clean == "secrets" then
+            if R and R.browser and R.browser.OpenTo then
+                R.browser.OpenTo("secrets")
+            end
+        elseif clean == "export" then
+            if R and R.recorder and R.recorder.ShowExport then
+                R.recorder.ShowExport()
+            end
+        elseif clean == "radar" then
+            if R and R.Get and R.Set then
+                local cur = R.Get("alertMode") or "all"
+                local nextMode = (cur == "off") and "all" or "off"
+                R.Set("alertMode", nextMode)
+                if sfui.common and sfui.common.print then
+                    sfui.common.print("rare radar alert mode: " .. nextMode)
+                end
+            end
+        elseif clean == "test" then
+            if R and R.radar and R.radar.ShowTest then
+                R.radar.ShowTest()
+            end
+        else
+            if sfui.dungeonjournal and sfui.dungeonjournal.OpenTab then
+                sfui.dungeonjournal.OpenTab("rares")
+            end
+        end
+    end
+end
+
 -- Dedicated Alts Mail Routing Slash Command (/sfmail, /altsmail)
 SLASH_SFUIMAIL1 = "/sfmail"
 SLASH_SFUIMAIL2 = "/altsmail"

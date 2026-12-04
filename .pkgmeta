@@ -43,6 +43,7 @@ ignore:
   - data/dj_wowhead_quests.json
   - data/fishing_wowhead.json
   - data/forever_zones.json
+  - data/rares_wowhead.json
   - data/recipes_npcs.json
   - data/recipes_wowhead.json
   - data/recipes_zones.json

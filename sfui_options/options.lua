@@ -43,6 +43,7 @@ local default_tab_icons = {
     ["objectives"]   = "Interface\\Icons\\Spell_Shadow_DarkRitual",
     ["pets"]         = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker",
     ["portals"]      = "Interface\\Icons\\Spell_Shadow_Teleport",
+    ["rares"]        = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
     ["recipes"]      = "Interface\\Icons\\INV_Scroll_03",
     ["research"]     = "Interface\\Icons\\Spell_Shadow_TomeOfSacrifice",
     ["ring"]         = "Interface\\Icons\\Spell_Shadow_DeathPact",

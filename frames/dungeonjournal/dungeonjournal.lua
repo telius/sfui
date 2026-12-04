@@ -73,11 +73,10 @@ local cachedDataRef                   = nil
 local dungeonByID                     = nil
 local dungeonTabByID                  = nil
 
-local EXTERNAL_TAB_ORDER              = { "upgrades", "sets", "recipes", "radar", "fishing" }
+local EXTERNAL_TAB_ORDER              = { "upgrades", "sets", "recipes", "radar", "fishing", "rares" }
 local EXTERNAL_TAB_DEFS               = {
     upgrades = {
         label      = "upgrades",
-        width      = 84,
         btnField   = "upgradesTabBtn",
         panelField = "upgradesPanel",
         getModule  = function() return sfui.upgrades end,
@@ -87,7 +86,6 @@ local EXTERNAL_TAB_DEFS               = {
     },
     sets = {
         label      = "sets",
-        width      = 62,
         btnField   = "setsTabBtn",
         panelField = "setsPanel",
         getModule  = function() return sfui.sets end,
@@ -97,7 +95,6 @@ local EXTERNAL_TAB_DEFS               = {
     },
     recipes = {
         label      = "recipes",
-        width      = 76,
         btnField   = "recipesTabBtn",
         panelField = "recipesPanel",
         getModule  = function() return sfui.recipes and sfui.recipes.browser end,
@@ -107,7 +104,6 @@ local EXTERNAL_TAB_DEFS               = {
     },
     radar = {
         label      = "craft radar",
-        width      = 86,
         btnField   = "radarTabBtn",
         panelField = "radarPanel",
         getModule  = function() return sfui.crafting and sfui.crafting.radar end,
@@ -117,12 +113,20 @@ local EXTERNAL_TAB_DEFS               = {
     },
     fishing = {
         label      = "fishing",
-        width      = 76,
         btnField   = "fishingTabBtn",
         panelField = "fishingPanel",
         getModule  = function() return sfui.fishing and sfui.fishing.atlas end,
         onRebuild  = function(mod)
             if mod.Update then mod.Update() end
+        end,
+    },
+    rares = {
+        label      = "rares",
+        btnField   = "raresTabBtn",
+        panelField = "raresPanel",
+        getModule  = function() return sfui.rares and sfui.rares.browser end,
+        onRebuild  = function(mod)
+            if mod.OnPanelShown then mod.OnPanelShown() end
         end,
     },
 }
@@ -1687,15 +1691,15 @@ sfui.dungeonjournal.SetTab = SetTab
 
 local function MakeTopTab(parent, text, anchorRef, width)
     local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetSize(width or 84, TAB_H)
+    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetPoint("CENTER")
+    fs:SetText(text)
+    btn:SetSize(width or math_max(48, math_floor((fs:GetStringWidth() or 0) + 0.5) + 20), TAB_H)
     if anchorRef then
         btn:SetPoint("LEFT", anchorRef, "RIGHT", 4, 0)
     else
         btn:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -(HEADER_H + 4))
     end
-    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    fs:SetPoint("CENTER")
-    fs:SetText(text)
     btn.fs = fs
     if btn.SetFontString then btn:SetFontString(fs) end
     if theme.ApplyTabStyle then
@@ -1716,7 +1720,7 @@ EnsureExternalTabButtons = function()
         if HasExternalTab(key) then
             local btn = frame[def.btnField]
             if not btn then
-                btn = MakeTopTab(frame, def.label, prevBtn, def.width)
+                btn = MakeTopTab(frame, def.label, prevBtn)
                 btn:SetScript("OnClick", function() SetTab(key) end)
                 frame[def.btnField] = btn
             else
@@ -2321,8 +2325,8 @@ function sfui.dungeonjournal.CreateFrame()
     end)
 
     -- ── Dungeons / Raids / External top-level tabs (left group) ──────────────
-    frame.dungeonTabBtn = MakeTopTab(frame, "dungeons", nil, 84)
-    frame.raidTabBtn    = MakeTopTab(frame, "raids", frame.dungeonTabBtn, 70)
+    frame.dungeonTabBtn = MakeTopTab(frame, "dungeons", nil)
+    frame.raidTabBtn    = MakeTopTab(frame, "raids", frame.dungeonTabBtn)
 
     frame.dungeonTabBtn:SetScript("OnClick", function() SetTab("dungeons") end)
     frame.raidTabBtn:SetScript("OnClick", function() SetTab("raids") end)
@@ -2330,7 +2334,10 @@ function sfui.dungeonjournal.CreateFrame()
     -- ── Map / Boss / Quest mode tabs (right group, top aligned with top tabs)
     local function MakeModeTab(text, anchorRef, width, rightAligned)
         local btn = CreateFrame("Button", nil, frame, "BackdropTemplate")
-        btn:SetSize(width or 100, TAB_H)
+        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        fs:SetPoint("CENTER")
+        fs:SetText(text)
+        btn:SetSize(width or math_max(48, math_floor((fs:GetStringWidth() or 0) + 0.5) + 20), TAB_H)
         if rightAligned then
             if anchorRef then
                 btn:SetPoint("RIGHT", anchorRef, "LEFT", -4, 0)
@@ -2342,9 +2349,6 @@ function sfui.dungeonjournal.CreateFrame()
         else
             btn:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDEBAR_W + 16, -(HEADER_H + 4))
         end
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        fs:SetPoint("CENTER")
-        fs:SetText(text)
         btn.fs = fs
         if btn.SetFontString then btn:SetFontString(fs) end
         if theme.ApplyTabStyle then
@@ -2356,9 +2360,9 @@ function sfui.dungeonjournal.CreateFrame()
         return btn
     end
 
-    frame.questsTab = MakeModeTab("quests", nil, 80, true)
-    frame.bossesTab = MakeModeTab("bosses & loot", frame.questsTab, 106, true)
-    frame.mapTab    = MakeModeTab("map", frame.bossesTab, 68, true)
+    frame.questsTab = MakeModeTab("quests", nil, nil, true)
+    frame.bossesTab = MakeModeTab("bosses & loot", frame.questsTab, nil, true)
+    frame.mapTab    = MakeModeTab("map", frame.bossesTab, nil, true)
 
     frame.mapTab:SetScript("OnClick", function()
         if HasDungeonMap() then

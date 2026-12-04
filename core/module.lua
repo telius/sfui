@@ -409,6 +409,7 @@ local DEFAULT_TAXONOMY = {
     worldevents    = { category = "objectives", client = "retail", order = 40 },
     location       = { category = "objectives", client = "all", order = 50 },
     pins           = { category = "objectives", client = "classic", order = 60 },
+    rares          = { category = "objectives", client = "camelot", order = 65 },
     research       = { category = "objectives", client = "retail", order = 70 },
 
     -- automation

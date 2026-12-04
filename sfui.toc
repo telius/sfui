@@ -1,7 +1,7 @@
 ## Interface: 120105, 16001, 11509
 ## Title: |cff6600ffsf|rui
 ## Author: teli
-## Version: v1.162
+## Version: v1.163
 ## Notes: modular and dynamic uistuffs for world of warcraft.
 ## X-Category: Interface
 ## X-Website: https://github.com/telius/sfui
@@ -175,6 +175,7 @@ frames/map/system.lua
 frames/map/buttons.lua
 frames/map/minimap.lua
 frames/map/square.lua
+frames/map/pin_areas.lua [AllowLoadGameType camelot, classic]
 frames/map/pins.lua [AllowLoadGameType camelot, classic]
 frames/map/zonelevels.lua [AllowLoadGameType camelot, classic]
 frames/map/gatherskill.lua [AllowLoadGameType camelot, classic]
@@ -189,8 +190,8 @@ data/dj_camelot.lua [AllowLoadGameType camelot, classic]
 data/dj_maps_camelot.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_map.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_position.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_travel.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dungeonjournal.lua [AllowLoadGameType camelot, classic]
+frames/dungeonjournal/dj_itemtags.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_sidebar.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_bosses.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_quests.lua [AllowLoadGameType camelot, classic]
@@ -224,8 +225,20 @@ frames/crafting/radar.lua [AllowLoadGameType camelot, classic]
 data/books_camelot.lua [AllowLoadGameType camelot]
 frames/map/providers/pins_library.lua [AllowLoadGameType camelot]
 
-# Camelot Iconic Quests & Discoveries (Sleeping Bag, Torch)
-frames/map/providers/pins_camelot_quests.lua [AllowLoadGameType camelot]
+# Camelot Rares, Treasures & Secrets
+data/rares_camelot.lua [AllowLoadGameType camelot]
+data/rares_secrets_camelot.lua [AllowLoadGameType camelot]
+frames/rares/rares_core.lua [AllowLoadGameType camelot]
+frames/rares/rares_loot.lua [AllowLoadGameType camelot]
+frames/rares/rares_secrets.lua [AllowLoadGameType camelot]
+frames/rares/rares_recorder.lua [AllowLoadGameType camelot]
+frames/rares/rares_radar.lua [AllowLoadGameType camelot]
+frames/rares/rares_tab_list.lua [AllowLoadGameType camelot]
+frames/rares/rares_tab_detail.lua [AllowLoadGameType camelot]
+frames/rares/rares_tab_secrets.lua [AllowLoadGameType camelot]
+frames/rares/rares_tab.lua [AllowLoadGameType camelot]
+frames/map/providers/pins_rares.lua [AllowLoadGameType camelot]
+frames/map/providers/pins_secrets.lua [AllowLoadGameType camelot]
 
 # Camelot Fishing Atlas & Waters
 data/fishing_camelot.lua [AllowLoadGameType camelot, classic]

@@ -1269,56 +1269,18 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         info.bcMapBtn:Hide()
     end
 
-    if not info.routeBtn then
-        local rb = CreateFrame("Button", nil, info, "BackdropTemplate")
-        rb:SetSize(82, 22)
-        local rfs = rb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        rb.fs = rfs
-        rfs:SetPoint("CENTER")
-        rfs:SetText("route")
-        if sfui.theme and sfui.theme.ApplyButtonStyle then
-            sfui.theme.ApplyButtonStyle(rb, false)
-            sfui.theme.RegisterButton(rb, false)
-        else
-            common.apply_flat_backdrop(rb, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
-        end
-        rb:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText("travel route", 1, 0.82, 0)
-            GameTooltip:AddLine("draws a walknet path & waypoint to this quest location.", 0.85, 0.85, 0.90, true)
-            GameTooltip:Show()
-        end)
-        rb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        rb:SetScript("OnClick", function()
-            local q = detailContent.activeQuest
-            if not q then return end
-            local mapID, x, y, _, step = ResolveQuestMapCoords(q)
-            if mapID and x and y and sfui.dj_travel and sfui.dj_travel.RouteTo then
-                local lbl = (step and step.name) or q.name or "quest"
-                sfui.dj_travel.RouteTo(mapID, x, y, lbl)
-            end
-        end)
-        info.routeBtn = rb
+    if not info.markBtn and sfui.widgets and sfui.widgets.create_target_mark_button then
+        info.markBtn = sfui.widgets.create_target_mark_button(info, 102, 22)
     end
-    local rMapID, rX, rY = ResolveQuestMapCoords(quest)
-    if rMapID and rX and rY and sfui.dj_travel and sfui.dj_travel.RouteTo then
-        info.routeBtn:Show()
-    else
-        info.routeBtn:Hide()
-    end
-
-    if not info.markBtn and sfui.dj_travel and sfui.dj_travel.CreateMarkButton then
-        info.markBtn = sfui.dj_travel.CreateMarkButton(info, 102, 22)
-    end
-    if info.markBtn and sfui.dj_travel and sfui.dj_travel.ConfigureMarkButton then
+    if info.markBtn and sfui.widgets and sfui.widgets.configure_target_mark_button then
         local db = sfui.dj_camelot
         local qc = db and db.GetQuestCoords and db.GetQuestCoords(quest.id)
         local targetNpc = (qc and qc.targetName) or (turninSpot and turninSpot.targetName)
         if targetNpc and targetNpc ~= "" then
-            sfui.dj_travel.ConfigureMarkButton(info.markBtn, targetNpc)
+            sfui.widgets.configure_target_mark_button(info.markBtn, targetNpc)
             info.markBtn:Show()
         else
-            sfui.dj_travel.ConfigureMarkButton(info.markBtn, nil)
+            sfui.widgets.configure_target_mark_button(info.markBtn, nil)
             info.markBtn:Hide()
         end
     end
@@ -1328,7 +1290,6 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     local rowButtons = {
         info.shareBtn,
         info.mapBtn,
-        info.routeBtn,
         info.djMapBtn,
         info.turninBtn,
         info.bcMapBtn,

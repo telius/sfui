@@ -768,6 +768,33 @@ function sfui.mem.GetModuleStats()
         end
         stats["recipes"] = recStats
 
+        -- Rares, Treasures & Secrets Module (Camelot)
+        local rarStats = {
+            name = "rares & secrets",
+            status = "|cff888888idle|r",
+            line1 = "catalogue: 0 rares • 0 treasures • 0 zones",
+            line2 = "secrets: 0/0 • pins: 0 • alerts: 0 • sightings: 0",
+        }
+        local rar = GetDebug("rares_debug_info", "rares")
+        if rar then
+            rarStats.status = rar.panelOpen and "|cff00ff88open|r" or "|cff888888idle|r"
+            rarStats.line1 = string_format(
+                "catalogue: %d rares • %d treasures • %d zones",
+                tonumber(rar.rares) or 0,
+                tonumber(rar.treasures) or 0,
+                tonumber(rar.zones) or 0
+            )
+            rarStats.line2 = string_format(
+                "secrets: %d/%d • pins: %d • alerts: %d • sightings: %d",
+                tonumber(rar.chainsDone) or 0,
+                tonumber(rar.chainsTotal) or 0,
+                (tonumber(rar.mapPins) or 0) + (tonumber(rar.secretPins) or 0),
+                tonumber(rar.alerts) or 0,
+                tonumber(rar.sightings) or 0
+            )
+        end
+        stats["rares"] = rarStats
+
         -- Crafting Profit & Radar Module (Camelot / Classic)
         local crStats = {
             name = "craft profit & radar",
