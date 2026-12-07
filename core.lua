@@ -710,7 +710,11 @@ sfui.events.RegisterEvent("PLAYER_LOGIN", function(event)
             table.insert(menuButtons, {
                 text = "|cffff99ccpet manager|r",
                 func = function()
-                    sfui.pets.Toggle()
+                    if sfui.pets and sfui.pets.Toggle then
+                        sfui.pets.Toggle()
+                    elseif sfui.toggle_options_panel then
+                        sfui.toggle_options_panel("pets")
+                    end
                 end,
             })
         end

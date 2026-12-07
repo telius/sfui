@@ -866,3 +866,41 @@ sfui.pets.GetDebugInfo   = sfui.pets_debug_info
 sfui.pets.GetCharDB      = get_char_db
 sfui.pets.GetCharacterKey = get_character_key
 sfui.pets.RebuildPools   = rebuild_pet_pools
+
+function sfui.pets.Show()
+    if sfui.open_options_panel then
+        sfui.open_options_panel("pets")
+    end
+end
+
+function sfui.pets.Hide()
+    local f = sfui.options and sfui.options.GetFrame and sfui.options.GetFrame()
+    if f and f:IsShown() and f.selected_tab and f.selected_tab.tabID == "pets" then
+        f:Hide()
+    end
+end
+
+function sfui.pets.Toggle()
+    if sfui.toggle_options_panel then
+        sfui.toggle_options_panel("pets")
+    end
+end
+
+sfui.pets.Open = sfui.pets.Show
+
+sfui.pets_ui = sfui.pets_ui or {}
+sfui.pets_ui.CreateFrame = function()
+    if sfui.options and sfui.options.EnsureLoaded then
+        sfui.options.EnsureLoaded()
+    end
+    if sfui.options and sfui.options.GetFrame and not sfui.options.GetFrame() and sfui.create_options_panel then
+        sfui.create_options_panel()
+    end
+    return sfui.options and sfui.options.GetFrame and sfui.options.GetFrame()
+end
+sfui.pets_ui.Toggle = sfui.pets.Toggle
+sfui.pets_ui.Show   = sfui.pets.Show
+sfui.pets_ui.Hide   = sfui.pets.Hide
+sfui.pets_ui.Open   = sfui.pets.Show
+
+_G["SFUI_PET_MANAGER"] = function() sfui.pets.Toggle() end
