@@ -11,14 +11,14 @@ sfui.rares.browser = sfui.rares.browser or {}
 
 if not sfui.isCamelot then return end
 
-local R = sfui.rares
-local B = R.browser
-local _G = _G
+local R                   = sfui.rares
+local B                   = R.browser
+local _G                  = _G
 local ipairs, next, pairs = _G.ipairs, _G.next, _G.pairs
-local tostring, tonumber = _G.tostring, _G.tonumber
-local string_format = string.format
+local tostring, tonumber  = _G.tostring, _G.tonumber
+local string_format       = string.format
 
-local ui = {
+local ui                  = {
     panel         = nil,
     toolbar       = nil,
     body          = nil,
@@ -33,10 +33,10 @@ local ui = {
     eventsActive  = false,
 }
 
-local subTab        = nil
-local selectedZone  = nil
-local selectedEntry = nil
-local searchQuery   = ""
+local subTab              = nil
+local selectedZone        = nil
+local selectedEntry       = nil
+local searchQuery         = ""
 
 local function on_panel_event(_, arg1)
     if not B.IsVisible() then return end
@@ -157,8 +157,15 @@ local function refresh_impl()
     if ui.statusText then
         local info = sfui.rares_debug_info and sfui.rares_debug_info()
         local totalZ = info and info.zones or 0
-        local label = (kind == "rare") and "rares" or "treasures"
-        ui.statusText:SetText(string_format("%d %s shown · %d zones", #entryItems, label, totalZ))
+        if kind == "rare" then
+            local killedShown = 0
+            for _, ei in ipairs(entryItems) do
+                if ei.killed then killedShown = killedShown + 1 end
+            end
+            ui.statusText:SetText(string_format("%d rares · %d killed · %d zones", #entryItems, killedShown, totalZ))
+        else
+            ui.statusText:SetText(string_format("%d treasures shown · %d zones", #entryItems, totalZ))
+        end
     end
 end
 
@@ -229,25 +236,25 @@ function B.MountPanel(parentContainer)
 
     local filterDefs = {
         { text = "notable", key = "filterNotable", tip = "show only entries with notable drops, upgrades, or wishlist items.", w = 56 },
-        { text = "new",     key = "filterNew",     tip = "show only entries added in wow forever.", w = 42 },
-        { text = "loot",    key = "filterLoot",    tip = "show only entries dropping an upgrade or wishlisted item.", w = 42 },
-        { text = "trivial", key = "filterTrivial", tip = "hide entries more than 10 levels below you (unless notable).", w = 50 },
+        { text = "new",     key = "filterNew",     tip = "show only entries added in wow forever.",                            w = 42 },
+        { text = "loot",    key = "filterLoot",    tip = "show only entries dropping an upgrade or wishlisted item.",          w = 42 },
+        { text = "trivial", key = "filterTrivial", tip = "hide entries more than 10 levels below you (unless notable).",       w = 50 },
     }
     local prevToggle = sb
     for _, fdef in ipairs(filterDefs) do
         local key = fdef.key
         local tog = widgets.create_icon_toggle(toolbar, {
-            width   = fdef.w,
-            height  = 22,
-            text    = fdef.text,
-            getter  = function()
+            width        = fdef.w,
+            height       = 22,
+            text         = fdef.text,
+            getter       = function()
                 return R.Get(key) == true
             end,
-            setter  = function(v)
+            setter       = function(v)
                 R.Set(key, v)
                 B.Refresh()
             end,
-            tooltip = fdef.text,
+            tooltip      = fdef.text,
             tooltipLines = fdef.tip,
         })
         tog:SetPoint("LEFT", prevToggle, "RIGHT", 4, 0)
@@ -366,7 +373,9 @@ function B.OpenTo(kind, id, mapID)
             for mid, rec in pairs(sfui.rares_data.BY_MAP) do
                 if rec.r then
                     for _, rid in ipairs(rec.r) do
-                        if rid == id then targetMap = mid; break end
+                        if rid == id then
+                            targetMap = mid; break
+                        end
                     end
                 end
                 if targetMap then break end

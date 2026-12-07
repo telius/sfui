@@ -85,15 +85,18 @@ local function ensure_toast_frame()
         f:SetPoint("TOP", _G.UIParent, "TOP", 0, -180)
     end
 
-    if theme and theme.ApplyWindowStyle then
-        theme.ApplyWindowStyle(f)
-    elseif sfui.common and sfui.common.apply_flat_backdrop then
+    if (not theme or not theme.RegisterWindow) and sfui.common and sfui.common.apply_flat_backdrop then
         sfui.common.apply_flat_backdrop(f, { 0.06, 0.06, 0.09, 0.94 }, { 0.85, 0.70, 0.20, 0.9 })
     end
 
-    local iconBtn = _G.CreateFrame("Frame", nil, f, "BackdropTemplate")
+    local content = _G.CreateFrame("Frame", nil, f)
+    content:SetAllPoints(f)
+    content:SetFrameLevel((f:GetFrameLevel() or 1) + 5)
+    f.content = content
+
+    local iconBtn = _G.CreateFrame("Frame", nil, content, "BackdropTemplate")
     iconBtn:SetSize(34, 34)
-    iconBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -10)
+    iconBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 10, -10)
     if sfui.common and sfui.common.apply_flat_backdrop then
         sfui.common.apply_flat_backdrop(iconBtn, { 0, 0, 0, 1 }, { 0.3, 0.3, 0.35, 1 })
     end
@@ -106,38 +109,38 @@ local function ensure_toast_frame()
     f.iconBtn = iconBtn
     f.iconTex = iconTex
 
-    local nameText = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local nameText = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameText:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, -1)
-    nameText:SetPoint("RIGHT", f, "RIGHT", -28, 0)
+    nameText:SetPoint("RIGHT", content, "RIGHT", -28, 0)
     nameText:SetJustifyH("LEFT")
     nameText:SetWordWrap(false)
     f.nameText = nameText
 
-    local subText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local subText = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     subText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -3)
-    subText:SetPoint("RIGHT", f, "RIGHT", -28, 0)
+    subText:SetPoint("RIGHT", content, "RIGHT", -28, 0)
     subText:SetJustifyH("LEFT")
     subText:SetWordWrap(false)
     f.subText = subText
 
-    local closeBtn = widgets and widgets.create_close_button and widgets.create_close_button(f, function()
+    local closeBtn = widgets and widgets.create_close_button and widgets.create_close_button(content, function()
         schedule_toast_hide()
     end, 18)
     if closeBtn then
-        closeBtn:SetPoint("TOPRIGHT", -5, -5)
+        closeBtn:SetPoint("TOPRIGHT", content, "TOPRIGHT", -5, -5)
         f.closeBtn = closeBtn
     end
 
     if widgets and widgets.create_target_mark_button then
-        local markBtn = widgets.create_target_mark_button(f, 108, 18)
+        local markBtn = widgets.create_target_mark_button(content, 108, 18)
         markBtn:ClearAllPoints()
-        markBtn:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 52, 6)
+        markBtn:SetPoint("BOTTOMLEFT", content, "BOTTOMLEFT", 52, 6)
         f.markBtn = markBtn
     end
 
-    local detailsBtn = widgets and widgets.create_flat_button and widgets.create_flat_button(f, "details", 66, 18)
+    local detailsBtn = widgets and widgets.create_flat_button and widgets.create_flat_button(content, "details", 66, 18)
     if detailsBtn then
-        detailsBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 6)
+        detailsBtn:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -10, 6)
         detailsBtn:SetScript("OnClick", function()
             if f._info and R.browser and R.browser.OpenTo then
                 R.browser.OpenTo("rare", f._info.id, f._info.mapID)
@@ -165,9 +168,14 @@ local function ensure_toast_frame()
 
     if theme and theme.RegisterWindow then
         theme.RegisterWindow(f, function()
-            if theme.ApplyWindowStyle then theme.ApplyWindowStyle(f) end
+            if f.closeBtn and theme.ApplyCloseButtonStyle then theme.ApplyCloseButtonStyle(f.closeBtn) end
             if f.detailsBtn and theme.ApplyButtonStyle then theme.ApplyButtonStyle(f.detailsBtn, false) end
         end)
+    elseif theme and theme.ApplyWindowStyle then
+        theme.ApplyWindowStyle(f)
+        if theme.ElevateWindowContents then
+            theme.ElevateWindowContents(f)
+        end
     end
 
     f:Hide()

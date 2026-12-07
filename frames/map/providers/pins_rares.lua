@@ -92,6 +92,24 @@ local function on_enter_pin(pin, tip, data)
         end
     end
 
+    if entry.kind == "rare" and R.GetKillInfo then
+        local killInfo = R.GetKillInfo(entry.id)
+        if killInfo then
+            local kStr = "|cff45e066killed|r"
+            if killInfo.count > 1 then
+                kStr = kStr .. " x" .. tostring(killInfo.count)
+            end
+            if killInfo.lastBy and killInfo.lastBy ~= "" then
+                kStr = kStr .. " by " .. killInfo.lastBy
+            end
+            local kAgo = killInfo.lastTime and killInfo.lastTime > 0 and R.FormatAgo and R.FormatAgo(killInfo.lastTime)
+            if kAgo then
+                kStr = kStr .. " · " .. kAgo
+            end
+            tip:AddLine(kStr)
+        end
+    end
+
     if R.loot and R.loot.AddToTooltip then
         R.loot.AddToTooltip(tip, entry, 6)
     end

@@ -293,7 +293,9 @@ function B.ShowEntry(kind, id, mapID)
             f.emptyText:SetText("select a rare or treasure from the list.")
         end
         f.emptyText:Show()
-        for _, r in ipairs(detailState.rows) do r:Hide(); r._itemID = nil end
+        for _, r in ipairs(detailState.rows) do
+            r:Hide(); r._itemID = nil
+        end
         sync_mark_button()
         return
     end
@@ -309,13 +311,19 @@ function B.ShowEntry(kind, id, mapID)
         spawnCount = mapID and #R.GetTreasureSpawns(mapID, entry.id) or 0
     end
 
+    local killInfo = nil
     if entry.kind == "rare" then
+        killInfo = R.GetKillInfo and R.GetKillInfo(entry.id) or nil
         local icon = entry.isUnmapped and "Interface\\Icons\\INV_Misc_QuestionMark"
             or (entry.isElite and "Interface\\Icons\\INV_Misc_Bone_ElfSkull_01"
                 or "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01")
         f.iconTex:SetTexture(icon)
         local r, g, b = R.GetDifficultyColor(entry.maxLevel)
-        f.titleText:SetText(entry.name or "rare")
+        local titleStr = entry.name or "rare"
+        if killInfo then
+            titleStr = "|cff45e066✓|r " .. titleStr
+        end
+        f.titleText:SetText(titleStr)
         f.titleText:SetTextColor(r, g, b)
 
         local lvlStr = (entry.minLevel and entry.maxLevel and entry.minLevel ~= entry.maxLevel)
@@ -341,6 +349,23 @@ function B.ShowEntry(kind, id, mapID)
     end
 
     local notes = {}
+    if killInfo then
+        local kPart = "|cff45e066killed|r"
+        if killInfo.count > 1 then
+            kPart = kPart .. " x" .. tostring(killInfo.count)
+        end
+        if killInfo.lastBy and killInfo.lastBy ~= "" then
+            kPart = kPart .. " by " .. killInfo.lastBy
+        end
+        if killInfo.charCount > 1 then
+            kPart = kPart .. string_format(" (%d toons)", killInfo.charCount)
+        end
+        local kAgo = killInfo.lastTime and killInfo.lastTime > 0 and R.FormatAgo and R.FormatAgo(killInfo.lastTime)
+        if kAgo then
+            kPart = kPart .. " · " .. kAgo
+        end
+        notes[#notes + 1] = kPart
+    end
     if entry.isNew then notes[#notes + 1] = "|cff66ccff[new in forever]|r" end
     if entry.isUnmapped and not hasSpawns then
         notes[#notes + 1] = "|cff88ccffno confirmed spawn yet — run scripts/sync-rares.py or record a sighting.|r"

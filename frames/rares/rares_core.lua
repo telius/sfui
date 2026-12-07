@@ -54,6 +54,7 @@ if sfui.db and sfui.db.RegisterDefaults then
         sightings            = {},
         loot                 = {},
         seen                 = {},
+        killed               = {},
         chars                = {},
         hidden               = {},
     }, 5, function(cur, oldVer)
@@ -460,6 +461,178 @@ function R.FormatAgo(ts)
     return tostring(math_floor(d / 86400)) .. "d ago"
 end
 
+-- ─── Warband Kill Ledger & Queries ───────────────────────────────────────────
+local recentKillByGuid = {}
+local recentKillByNpc  = {}
+
+local function get_killed_record(npcID, create)
+    npcID = tonumber(npcID)
+    if not npcID then return nil, nil end
+    local tbl = create and R.GetStore("killed") or (_G.SfuiDB and _G.SfuiDB.rares and _G.SfuiDB.rares.killed)
+    if type(tbl) ~= "table" then return nil, nil end
+    local strKey = tostring(npcID)
+    local rec = tbl[npcID] or tbl[strKey]
+    if create then
+        if type(rec) ~= "table" then
+            rec = { n = 0, t = 0, by = {} }
+        elseif tbl[strKey] and not tbl[npcID] then
+            tbl[strKey] = nil
+        end
+        tbl[npcID] = rec
+        if type(rec.by) ~= "table" then rec.by = {} end
+    end
+    return rec, npcID
+end
+
+local function recompute_kill_totals(rec)
+    local totalN, maxT, minT = 0, 0, nil
+    if type(rec.by) == "table" then
+        for _, b in pairs(rec.by) do
+            if type(b) == "table" then
+                totalN = totalN + (tonumber(b.n) or 1)
+                local bt = tonumber(b.t) or 0
+                if bt > maxT then maxT = bt end
+                if bt > 0 and (not minT or bt < minT) then minT = bt end
+            end
+        end
+    end
+    rec.n = math_max(totalN, tonumber(rec.n) or 0)
+    if maxT > (tonumber(rec.t) or 0) then rec.t = maxT end
+    if minT and (not rec.first or minT < rec.first) then rec.first = minT end
+end
+
+function R.RecordKill(npcID, unitGUID)
+    npcID = tonumber(npcID)
+    if not npcID or npcID <= 0 then return false end
+
+    local nowMono = (_G.GetTime and _G.GetTime()) or 0
+    if unitGUID and not issecretvalue(unitGUID) and type(unitGUID) == "string" and unitGUID ~= "" then
+        local prevG = recentKillByGuid[unitGUID]
+        if prevG and (nowMono - prevG) < 60 then return false end
+        recentKillByGuid[unitGUID] = nowMono
+    end
+    local prevN = recentKillByNpc[npcID]
+    if prevN and (nowMono - prevN) < 15 then return false end
+    recentKillByNpc[npcID] = nowMono
+
+    local pName = _G.UnitName and _G.UnitName("player")
+    if not pName or issecretvalue(pName) or type(pName) ~= "string" or pName == "" then
+        pName = "player"
+    end
+    pName = pName:lower()
+
+    local guid = _G.UnitGUID and _G.UnitGUID("player")
+    if not guid or issecretvalue(guid) or type(guid) ~= "string" or guid == "" then
+        guid = "local:" .. pName
+    end
+
+    local classFile = nil
+    if _G.UnitClass then
+        local _, cf = _G.UnitClass("player")
+        if cf and not issecretvalue(cf) and type(cf) == "string" then
+            classFile = cf
+        end
+    end
+
+    local nowTs = (_G.GetServerTime and _G.GetServerTime()) or (_G.time and _G.time()) or 0
+
+    local rec = get_killed_record(npcID, true)
+    if not rec then return false end
+
+    local b = rec.by[guid]
+    if type(b) ~= "table" then
+        b = { nm = pName, cl = classFile, t = nowTs, n = 1 }
+        rec.by[guid] = b
+    else
+        b.nm = pName
+        if classFile then b.cl = classFile end
+        if nowTs > (tonumber(b.t) or 0) then b.t = nowTs end
+        b.n = (tonumber(b.n) or 0) + 1
+    end
+    recompute_kill_totals(rec)
+
+    local seenStore = R.GetStore("seen")
+    seenStore[npcID] = nowTs
+
+    R.Bump("kill")
+    if sfui.events and sfui.events.SendMessage then
+        sfui.events.SendMessage("SFUI_RARE_KILLED", npcID, guid)
+    end
+    return true
+end
+
+function R.IsKilled(npcID)
+    local rec = get_killed_record(npcID, false)
+    if type(rec) ~= "table" then return false end
+    if (tonumber(rec.n) or 0) > 0 then return true end
+    return type(rec.by) == "table" and next(rec.by) ~= nil
+end
+
+function R.GetKillInfo(npcID)
+    local rec = get_killed_record(npcID, false)
+    if type(rec) ~= "table" then return nil end
+
+    local totalN = 0
+    local lastT = tonumber(rec.t) or 0
+    local firstT = tonumber(rec.first)
+    local lastBy, lastClass
+    local charCount = 0
+
+    if type(rec.by) == "table" then
+        for _, b in pairs(rec.by) do
+            if type(b) == "table" then
+                charCount = charCount + 1
+                totalN = totalN + (tonumber(b.n) or 1)
+                local bt = tonumber(b.t) or 0
+                if bt >= lastT then
+                    lastT = bt
+                    lastBy = b.nm
+                    lastClass = b.cl
+                end
+                if bt > 0 and (not firstT or bt < firstT) then
+                    firstT = bt
+                end
+            end
+        end
+    end
+    totalN = math_max(totalN, tonumber(rec.n) or 0)
+    if totalN <= 0 and charCount == 0 then return nil end
+
+    return {
+        killed    = true,
+        count     = math_max(1, totalN),
+        lastTime  = lastT,
+        firstTime = firstT or lastT,
+        lastBy    = lastBy,
+        lastClass = lastClass,
+        charCount = math_max(1, charCount),
+        by        = rec.by,
+    }
+end
+
+function R.GetZoneKilledCount(mapID)
+    local entries = R.GetZoneEntries(mapID, "rare")
+    local killed, total = 0, #entries
+    for _, e in ipairs(entries) do
+        if R.IsKilled(e.id) then
+            killed = killed + 1
+        end
+    end
+    return killed, total
+end
+
+function R.GetTotalKilledCount()
+    local tbl = _G.SfuiDB and _G.SfuiDB.rares and _G.SfuiDB.rares.killed
+    if type(tbl) ~= "table" then return 0 end
+    local n = 0
+    for k in pairs(tbl) do
+        if R.IsKilled(k) then
+            n = n + 1
+        end
+    end
+    return n
+end
+
 -- ─── Revision, Refresh & Map Focus ───────────────────────────────────────────
 R.revision = 1
 
@@ -592,6 +765,7 @@ function sfui.rares_debug_info()
     _debugInfo.chainsDone  = chainsDone
     _debugInfo.chainsTotal = chainsTotal
     _debugInfo.sightings   = sightingsCount
+    _debugInfo.killed      = R.GetTotalKilledCount()
     _debugInfo.alerts      = (R.radar and R.radar.alertCount) or 0
     _debugInfo.panelOpen   = (R.browser and R.browser.IsVisible and R.browser.IsVisible()) and true or false
     _debugInfo.mapPins     = (pins and pins.GetActiveCount and pins.GetActiveCount("rares")) or 0

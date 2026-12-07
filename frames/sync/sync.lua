@@ -50,7 +50,7 @@ local C_FriendList          = _G.C_FriendList
 local BNGetNumFriends       = _G.BNGetNumFriends
 local C_BattleNet           = _G.C_BattleNet
 local AddMessageEventFilter = (_G.ChatFrameUtil and _G.ChatFrameUtil.AddMessageEventFilter) or
-_G.ChatFrame_AddMessageEventFilter
+    _G.ChatFrame_AddMessageEventFilter
 local issecretvalue         = sfui.common.issecretvalue
 
 sync.stats                  = sync.stats or {
@@ -64,7 +64,7 @@ sync.stats                  = sync.stats or {
 
 -- Session-scoped online/offline state for peer characters (keyed by lowercase short name)
 local ONLINE_PEER_TTL       = 120 -- expire passive session online state if no packet or live social/group presence
-local OFFLINE_COOLDOWN      = 60 -- keep failed whisper targets suppressed even if BNet/Friends lags on logout
+local OFFLINE_COOLDOWN      = 60  -- keep failed whisper targets suppressed even if BNet/Friends lags on logout
 local onlinePeers           = {}
 local offlinePeers          = {}
 local knownOfflineFriends   = {}
@@ -97,6 +97,7 @@ local DEFAULT_SETTINGS      = {
     syncContacts       = true,
     syncFishing        = true,
     syncMail           = true,
+    syncRares          = true,
     mbAutoFollow       = true,
     mbAutoInvite       = true,
     mbAutoQuest        = true,
@@ -143,6 +144,7 @@ function sync.GetSettings()
     if s.syncContacts == nil then s.syncContacts = true end
     if s.syncFishing == nil then s.syncFishing = true end
     if s.syncMail == nil then s.syncMail = true end
+    if s.syncRares == nil then s.syncRares = true end
 
     -- Multibox & levelling helper toggles
     if s.mbAutoFollow == nil then s.mbAutoFollow = true end
@@ -176,7 +178,7 @@ function sync.GetSettings()
             if type(p) == "table" then
                 if not p.accountID or p.accountID == "" then
                     p.accountID = (p.accountLabel and p.accountLabel ~= "") and
-                    ("label:" .. string_lower(p.accountLabel)) or "peer-acct-default"
+                        ("label:" .. string_lower(p.accountLabel)) or "peer-acct-default"
                 end
                 local ls = tonumber(p.lastSync) or tonumber(p.lastSeen) or 0
                 if ls > maxSeenTime then
@@ -242,7 +244,7 @@ local function resolve_forever_name(rawName, rawSurname, guid)
     end
 
     local surname = (type(rawSurname) == "string" and rawSurname ~= "") and rawSurname:gsub("^%s+", ""):gsub("%s+$", "") or
-    nil
+        nil
     if surname and surname:find("-", 1, true) then
         local sLeft, sRight = string_match(surname, "^([^%-]+)%-(.+)$")
         if sLeft and sLeft ~= "" and (not sRight or is_forever_realm_token(sRight)) then
@@ -413,7 +415,7 @@ sanitize_and_merge_peers_table = function(peersTbl)
                     local sameRuleset = not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, g)
                     if type(alt) == "table" and alt.name and sameRuleset then
                         local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, g)) or
-                        alt.name
+                            alt.name
                         local dLower = string_lower(disp)
                         local aFirst = string_lower(string_match(alt.name, "^([^%-]+)") or alt.name)
                         if dLower == pLower then
@@ -654,7 +656,7 @@ local function is_self_character(nameOrFull)
             local sameRuleset = not (sfui.alts and sfui.alts.IsSameRuleset) or sfui.alts.IsSameRuleset(alt, guid)
             if type(alt) == "table" and alt.name and sameRuleset then
                 local disp = (sfui.alts and sfui.alts.GetDisplayName and sfui.alts.GetDisplayName(alt, guid)) or alt
-                .name
+                    .name
                 if string_lower(disp) == lowerShort or string_lower(alt.name) == lowerShort then
                     if UnitGUID and guid == UnitGUID("player") then
                         return true
@@ -804,6 +806,18 @@ local function sync_machine_store()
             end
         end
     end
+
+    -- Reconcile warband rare kills across accounts on the same PC
+    if s.syncRares ~= false and merge and merge.MergeRaresKilledInto then
+        ms.rares_killed = type(ms.rares_killed) == "table" and ms.rares_killed or {}
+        if merge.MergeRaresKilled then
+            merge.MergeRaresKilled(ms.rares_killed)
+        end
+        local locKilled = SfuiDB and SfuiDB.rares and SfuiDB.rares.killed
+        if type(locKilled) == "table" then
+            merge.MergeRaresKilledInto(ms.rares_killed, locKilled)
+        end
+    end
 end
 
 function sync.FindPeer(sender)
@@ -879,7 +893,7 @@ local function is_peer_marked_offline(nameOrFull, peer, target, now)
     local cur = now or (GetTime and GetTime()) or 0
     local _, shortName = normalize_peer_key(nameOrFull or "")
     local lowerShort = shortName and string_lower(shortName) or
-    (type(nameOrFull) == "string" and string_lower(nameOrFull)) or nil
+        (type(nameOrFull) == "string" and string_lower(nameOrFull)) or nil
     if lowerShort and (is_key_offline(lowerShort, cur) or is_key_offline(first_token_lower(lowerShort), cur)) then
         return true
     end
@@ -1085,7 +1099,7 @@ local function build_live_online_map()
             local acct = C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendAccountInfo(i)
             local bnetID = acct and acct.bnetAccountID
             local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or
-            0
+                0
             for j = 1, numGameAccounts do
                 local gameInfo = C_BattleNet.GetFriendGameAccountInfo(i, j)
                 if is_same_wow_project(gameInfo) and is_bnet_friend_whisperable(gameInfo) then
@@ -1310,7 +1324,7 @@ function sync.ImportPeerRoster(roster, peerAccountLabel, peerAccountID, activeSe
                 fullName = resolve_forever_name(entry.name, entry.surname, entry.guid) or entry.name
             else
                 fullName = entry.realm and entry.realm ~= "" and (entry.name .. "-" .. entry.realm:gsub("%s+", "")) or
-                entry.name
+                    entry.name
             end
             if not is_self_character(fullName) then
                 local existing = sync.FindPeer(fullName)
@@ -1327,7 +1341,7 @@ function sync.ImportPeerRoster(roster, peerAccountLabel, peerAccountID, activeSe
                     level        = entry.level,
                     accountID    = (entry.accountID and entry.accountID ~= "") and entry.accountID or acctID,
                     accountLabel = (entry.accountLabel and entry.accountLabel ~= "") and entry.accountLabel or
-                    peerAccountLabel,
+                        peerAccountLabel,
                     -- Only stamp lastSeen = now on the active online sender; keep offline roster alts at 0!
                     lastSeen     = isSender and now or (existing and existing.lastSeen or 0),
                 })
@@ -1475,7 +1489,7 @@ function sync.Broadcast(msgType, dataTable, includeWhisperPeers, forceProbe)
             local acct = C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendAccountInfo(i)
             local bnetID = acct and acct.bnetAccountID
             local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or
-            0
+                0
             for j = 1, numGameAccounts do
                 local gameInfo = C_BattleNet.GetFriendGameAccountInfo(i, j)
                 if is_same_wow_project(gameInfo) and gameInfo.gameAccountID
@@ -1578,6 +1592,7 @@ local SHARED_SETTING_KEYS = {
     "syncContacts",
     "syncFishing",
     "syncMail",
+    "syncRares",
     "mbAutoFollow",
     "mbAutoInvite",
     "mbAutoQuest",
@@ -1639,7 +1654,7 @@ function sync.ApplySharedSettings(payload, sender, silent)
         end
         if not silent and sfui.common and sfui.common.print and sender then
             sfui.common.print("sync: applied shared sync settings from |cff00ffff" ..
-            string_lower(tostring(sender)) .. "|r.")
+                string_lower(tostring(sender)) .. "|r.")
         end
     end
     return changed
@@ -1944,14 +1959,15 @@ local function handle_manifest_from_peer(sender, peer, remoteManifest, replyChan
     end
 
     local want = {
-        manifest   = true,
-        alts       = {},
-        quests     = {},
-        recipes    = {},
-        fishing    = {},
-        djWishlist = false,
-        contacts   = false,
-        mail       = false,
+        manifest    = true,
+        alts        = {},
+        quests      = {},
+        recipes     = {},
+        fishing     = {},
+        djWishlist  = false,
+        contacts    = false,
+        mail        = false,
+        raresKilled = false,
     }
     local hasWant = false
 
@@ -2216,6 +2232,33 @@ local function handle_manifest_from_peer(sender, peer, remoteManifest, replyChan
         end
     end
 
+    -- 6. Reconcile Rares Killed
+    if s.syncRares ~= false and merge and merge.GetRaresKilledManifestSummary then
+        local locRares = merge.GetRaresKilledManifestSummary()
+        local shouldPushRares = false
+        if type(remoteManifest.raresKilled) == "table" and locRares then
+            local remH = tonumber(remoteManifest.raresKilled.h) or 0
+            local remN = tonumber(remoteManifest.raresKilled.n) or 0
+            if remH ~= (locRares.h or 0) then
+                if remN > 0 then
+                    want.raresKilled = true
+                    hasWant = true
+                end
+                if (locRares.n or 0) > 0 then
+                    shouldPushRares = true
+                end
+            end
+        elseif (locRares and locRares.n or 0) > 0 then
+            shouldPushRares = true
+        end
+        if shouldPushRares and merge.BuildRaresKilledPayload then
+            local rPayload = merge.BuildRaresKilledPayload()
+            if rPayload then
+                send_to_peer(sender, "DATA_RARES_KILLED", rPayload, replyChannel, bnetIDAccount)
+            end
+        end
+    end
+
     if hasWant then
         send_to_peer(sender, "WANT", want, replyChannel, bnetIDAccount)
     end
@@ -2303,6 +2346,13 @@ local function handle_want_from_peer(sender, want, replyChannel, bnetIDAccount)
         end
     end
 
+    if s.syncRares ~= false and want.raresKilled and merge.BuildRaresKilledPayload then
+        local payload = merge.BuildRaresKilledPayload()
+        if payload then
+            send_to_peer(sender, "DATA_RARES_KILLED", payload, replyChannel, bnetIDAccount)
+        end
+    end
+
     if want.manifest then
         if sfui.camelot_skills and sfui.camelot_skills.BroadcastTrackedSkills then
             sfui.camelot_skills.BroadcastTrackedSkills(true)
@@ -2367,7 +2417,7 @@ if _G.StaticPopupDialogs then
             pendingIncomingPairReq = nil
             if req and req.sender and sfui.common and sfui.common.print then
                 sfui.common.print("sync: declined pairing request from |cff00ffff" ..
-                string_lower(tostring(req.sender)) .. "|r.")
+                    string_lower(tostring(req.sender)) .. "|r.")
             end
         end,
         timeout = 60,
@@ -2630,7 +2680,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
             local rRev = tonumber(data.r) or 0
             local rHash = tonumber(data.h)
             local locHash = (locAlt and merge.ComputeActiveQuestsDigest) and merge.ComputeActiveQuestsDigest(locAlt) or
-            nil
+                nil
             local locCC = (locAlt and merge.CountCompletedQuests) and merge.CountCompletedQuests(locAlt) or nil
             local rCC = tonumber(data.cc)
             local remoteSig = tostring(rRev) .. ":" .. tostring(rHash or 0) .. ":" .. tostring(rCC or 0)
@@ -2703,6 +2753,18 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
         if merge.MergeMail(data) then
             peer.lastSync = now
         end
+    elseif msgType == "DATA_RARES_KILLED" and s.syncRares ~= false and type(data) == "table" then
+        if merge.MergeRaresKilled and merge.MergeRaresKilled(data) then
+            peer.lastSync = now
+            sync_machine_store()
+            statusTag = "RARES"
+        end
+    elseif msgType == "DELTA_RARE_KILL" and s.syncRares ~= false and type(data) == "table" then
+        if merge.MergeRareKillDelta and merge.MergeRareKillDelta(data) then
+            peer.lastSync = now
+            sync_machine_store()
+            statusTag = "RARES"
+        end
     elseif msgType == "DELTA_SYNC_SETTINGS" and type(data) == "table" then
         if sync.ApplySharedSettings(data, sender, false) then
             peer.lastSync = now
@@ -2723,7 +2785,7 @@ local function on_decoded_message(sender, msgType, data, channel, bnetIDAccount)
         if _G.InCombatLockdown and _G.InCombatLockdown() then
             if sfui.common and sfui.common.print then
                 sfui.common.print("sync: reload request from |cff00ffff" ..
-                string_lower(tostring(sender)) .. "|r deferred until combat ends.")
+                    string_lower(tostring(sender)) .. "|r deferred until combat ends.")
             end
             sync._pendingRemoteReload = tostring(sender or "peer")
             schedule_combat_flush(sfui.safety and sfui.safety.OOC_P1)
@@ -2761,7 +2823,7 @@ if AddMessageEventFilter then
         if failedName == "" then return false end
         local recentTarget = codec and codec.WasRecentlyWhispered and codec.WasRecentlyWhispered(failedName, 15)
         local recentPeer = sync.FindPeer(failedName) ~= nil and codec and codec.HadRecentWhisper and
-        codec.HadRecentWhisper(15)
+            codec.HadRecentWhisper(15)
         if recentTarget or recentPeer then
             sync.MarkPeerOffline(failedName)
             return true
@@ -2803,12 +2865,13 @@ end
 
 local InCombatLockdown = _G.InCombatLockdown
 local deferredAfterCombat = {
-    alt        = false,
-    recipes    = false,
-    contacts   = false,
-    fishing    = false,
-    quests     = false,
-    djWishlist = false,
+    alt         = false,
+    recipes     = false,
+    contacts    = false,
+    fishing     = false,
+    quests      = false,
+    djWishlist  = false,
+    raresKilled = false,
 }
 
 local altBroadcastPending = false
@@ -3025,6 +3088,30 @@ local function on_local_fishing_catch_recorded(_, itemID, quantity, quality, map
     on_local_fishing_updated()
 end
 
+local function on_local_rare_killed(_, npcID, guid)
+    local s = sync.GetSettings()
+    if not s.enabled or s.syncRares == false then return end
+    sync_machine_store()
+    if InCombatLockdown and InCombatLockdown() then
+        deferredAfterCombat.raresKilled = true
+        schedule_combat_flush(sfui.safety and sfui.safety.OOC_P2)
+        return
+    end
+    if npcID and guid and merge and merge.BuildRareKillDelta then
+        local delta = merge.BuildRareKillDelta(npcID, guid)
+        if delta then
+            sync.Broadcast("DELTA_RARE_KILL", delta, true, false)
+            return
+        end
+    end
+    if merge and merge.BuildRaresKilledPayload then
+        local payload = merge.BuildRaresKilledPayload()
+        if payload then
+            sync.Broadcast("DATA_RARES_KILLED", payload, true, false)
+        end
+    end
+end
+
 local questsBroadcastPending = false
 local pendingTurnedInQuests = {}
 local pendingAcceptedQuests = {}
@@ -3091,7 +3178,7 @@ on_local_quests_updated = function(event, arg1, arg2)
                             if not lastRx or lastRx < triggeredAt then
                                 local rawName = UnitName and UnitName(unitToken)
                                 local peerName = (not issecretvalue(rawName) and type(rawName) == "string") and rawName or
-                                nil
+                                    nil
                                 local ch = get_active_group_channel(false)
                                 if ch or (peerName and sync.IsPeerOnline(peerName)) then
                                     request_peer_quests_throttled(peerName, rawGUID, ch, nil, hasAltRec)
@@ -3261,7 +3348,7 @@ notify_peer_quest_completed = function(sender, guid, completedEvents)
     local myGUID = (sfui.alts and sfui.alts.GetCurrentCharacterGUID and sfui.alts.GetCurrentCharacterGUID())
         or (UnitGUID and UnitGUID("player"))
     local myAlt = (SfuiDB and type(SfuiDB.alts) == "table" and myGUID and not issecretvalue(myGUID)) and
-    SfuiDB.alts[myGUID] or nil
+        SfuiDB.alts[myGUID] or nil
     local anyNotified = false
 
     for _, ev in ipairs(completedEvents) do
@@ -3838,6 +3925,10 @@ on_regen_enabled = function()
         deferredAfterCombat.djWishlist = false
         on_local_dj_wishlist_updated()
     end
+    if deferredAfterCombat.raresKilled then
+        deferredAfterCombat.raresKilled = false
+        on_local_rare_killed()
+    end
 end
 
 local function on_quest_sync_tick()
@@ -3949,7 +4040,7 @@ local function scan_bnet_friend_info()
         local bnetID = acct and acct.bnetAccountID
         if bnetID then
             local numGameAccounts = (C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendNumGameAccounts(i)) or
-            0
+                0
             for j = 1, numGameAccounts do
                 local gameInfo = C_BattleNet.GetFriendGameAccountInfo(i, j)
                 if is_same_wow_project(gameInfo) and is_bnet_friend_whisperable(gameInfo) then
@@ -4316,7 +4407,7 @@ function sync.GetPeerWishlistOwners(itemID)
                             if not seen[clean] then
                                 seen[clean] = true
                                 local colored = (common and common.class_color_name and p.class and common.class_color_name(clean, p.class)) or
-                                clean
+                                    clean
                                 out = out or {}
                                 out[#out + 1] = colored
                             end
@@ -4345,10 +4436,10 @@ function sync.IsItemWishlistedByChar(itemID, targetGUID, targetName)
             if type(charMap) == "table" and charMap[id] == true then
                 local alt = SfuiDB.alts and SfuiDB.alts[guid]
                 local sameRuleset = not alt or not (sfui.alts and sfui.alts.IsSameRuleset) or
-                sfui.alts.IsSameRuleset(alt, guid)
+                    sfui.alts.IsSameRuleset(alt, guid)
                 if sameRuleset then
                     local aName = alt and alt.name and
-                    (tostring(alt.name):match("^([^%-]+)") or tostring(alt.name)):lower()
+                        (tostring(alt.name):match("^([^%-]+)") or tostring(alt.name)):lower()
                     if aName and aName == shortTarget then
                         return true
                     end
@@ -4396,5 +4487,6 @@ if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_FISHING_CATCH_RECORDED", on_local_fishing_catch_recorded)
     sfui.events.RegisterMessage("SFUI_FISHING_GETAWAY_RECORDED", on_local_fishing_updated)
     sfui.events.RegisterMessage("SFUI_DJ_WISHLIST_UPDATED", on_local_dj_wishlist_updated)
+    sfui.events.RegisterMessage("SFUI_RARE_KILLED", on_local_rare_killed)
     sfui.events.RegisterMessage("SFUI_WAYPOINT_SET", on_local_waypoint_set)
 end

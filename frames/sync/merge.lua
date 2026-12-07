@@ -1167,6 +1167,228 @@ function merge.MergeMail(payload)
     return changed
 end
 
+-- ── 5b. Rares Killed Ledger (`SfuiDB.rares.killed[npcID]`) ───────────────────
+function merge.GetRaresKilledManifestSummary()
+    local tbl = SfuiDB and SfuiDB.rares and SfuiDB.rares.killed
+    if type(tbl) ~= "table" then
+        return { h = 0, n = 0 }
+    end
+
+    local h = 5381
+    local count = 0
+    local npcIDs = {}
+    for k, rec in pairs(tbl) do
+        local nid = tonumber(k)
+        if nid and type(rec) == "table" then
+            npcIDs[#npcIDs + 1] = nid
+        end
+    end
+    table_sort(npcIDs)
+
+    for i = 1, #npcIDs do
+        local nid = npcIDs[i]
+        local rec = tbl[nid] or tbl[tostring(nid)]
+        if type(rec) == "table" then
+            if type(rec.by) == "table" and next(rec.by) ~= nil then
+                local guids = {}
+                for g, b in pairs(rec.by) do
+                    if type(g) == "string" and type(b) == "table" then
+                        guids[#guids + 1] = g
+                    end
+                end
+                table_sort(guids)
+                if #guids > 0 then
+                    h = mix_value(mix_byte(h, 75), nid, nil, 0)
+                    for j = 1, #guids do
+                        local g = guids[j]
+                        local b = rec.by[g]
+                        h = mix_str(mix_byte(h, 71), g)
+                        h = mix_value(mix_byte(h, 78), tonumber(b.n) or 1, nil, 0)
+                        h = mix_value(mix_byte(h, 84), tonumber(b.t) or 0, nil, 0)
+                    end
+                    count = count + 1
+                end
+            elseif (tonumber(rec.n) or 0) > 0 then
+                h = mix_value(mix_byte(h, 75), nid, nil, 0)
+                h = mix_value(mix_byte(h, 78), tonumber(rec.n) or 1, nil, 0)
+                h = mix_value(mix_byte(h, 84), tonumber(rec.t) or 0, nil, 0)
+                count = count + 1
+            end
+        end
+    end
+
+    return {
+        h = (count > 0) and h or 0,
+        n = count,
+    }
+end
+
+function merge.BuildRaresKilledPayload()
+    local tbl = SfuiDB and SfuiDB.rares and SfuiDB.rares.killed
+    if type(tbl) ~= "table" or next(tbl) == nil then
+        return nil
+    end
+    return {
+        killed = deep_copy(tbl),
+    }
+end
+
+function merge.BuildRareKillDelta(npcID, guid)
+    npcID = tonumber(npcID)
+    if not npcID or type(guid) ~= "string" or guid == "" then return nil end
+    local tbl = SfuiDB and SfuiDB.rares and SfuiDB.rares.killed
+    local rec = type(tbl) == "table" and (tbl[npcID] or tbl[tostring(npcID)])
+    local b = type(rec) == "table" and type(rec.by) == "table" and rec.by[guid]
+    if type(b) ~= "table" then return nil end
+
+    return {
+        id = npcID,
+        g  = guid,
+        nm = b.nm,
+        cl = b.cl,
+        t  = tonumber(b.t) or tonumber(rec.t) or 0,
+        n  = tonumber(b.n) or 1,
+        f  = tonumber(rec.first) or tonumber(b.t) or 0,
+    }
+end
+
+function merge.MergeRaresKilledInto(targetTbl, incoming)
+    if type(targetTbl) ~= "table" or type(incoming) ~= "table" then return false end
+    local inMap = (type(incoming.killed) == "table") and incoming.killed or incoming
+    if type(inMap) ~= "table" then return false end
+
+    local changed = false
+    for k, inRec in pairs(inMap) do
+        local nid = tonumber(k)
+        if nid and type(inRec) == "table" then
+            local strKey = tostring(nid)
+            local cur = targetTbl[nid] or targetTbl[strKey]
+            if type(cur) ~= "table" then
+                cur = { n = 0, t = 0, by = {} }
+                targetTbl[nid] = cur
+                changed = true
+            elseif targetTbl[strKey] and not targetTbl[nid] then
+                targetTbl[nid] = cur
+                targetTbl[strKey] = nil
+                changed = true
+            end
+            if type(cur.by) ~= "table" then cur.by = {} end
+
+            local inFirst = tonumber(inRec.first)
+            if inFirst and inFirst > 0 and (not cur.first or inFirst < cur.first) then
+                cur.first = inFirst
+                changed = true
+            end
+
+            if type(inRec.by) == "table" then
+                for g, inB in pairs(inRec.by) do
+                    if type(g) == "string" and g ~= "" and type(inB) == "table" then
+                        local inN = tonumber(inB.n) or 1
+                        local inT = tonumber(inB.t) or tonumber(inRec.t) or 0
+                        local curB = cur.by[g]
+                        if type(curB) ~= "table" then
+                            cur.by[g] = {
+                                nm = inB.nm,
+                                cl = inB.cl,
+                                t  = inT,
+                                n  = inN,
+                            }
+                            changed = true
+                        else
+                            if inN > (tonumber(curB.n) or 0) then
+                                curB.n = inN
+                                changed = true
+                            end
+                            if inT > (tonumber(curB.t) or 0) then
+                                curB.t = inT
+                                if inB.nm and inB.nm ~= "" then curB.nm = inB.nm end
+                                if inB.cl and inB.cl ~= "" then curB.cl = inB.cl end
+                                changed = true
+                            else
+                                if (not curB.nm or curB.nm == "") and inB.nm and inB.nm ~= "" then
+                                    curB.nm = inB.nm
+                                    changed = true
+                                end
+                                if (not curB.cl or curB.cl == "") and inB.cl and inB.cl ~= "" then
+                                    curB.cl = inB.cl
+                                    changed = true
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            local totalN, maxT, minT = 0, 0, nil
+            for _, b in pairs(cur.by) do
+                if type(b) == "table" then
+                    totalN = totalN + (tonumber(b.n) or 1)
+                    local bt = tonumber(b.t) or 0
+                    if bt > maxT then maxT = bt end
+                    if bt > 0 and (not minT or bt < minT) then minT = bt end
+                end
+            end
+            local recN = math_max(totalN, tonumber(inRec.n) or 0, tonumber(cur.n) or 0)
+            local recT = math_max(maxT, tonumber(inRec.t) or 0, tonumber(cur.t) or 0)
+            if recN ~= cur.n then
+                cur.n = recN
+                changed = true
+            end
+            if recT ~= cur.t then
+                cur.t = recT
+                changed = true
+            end
+            if minT and (not cur.first or minT < cur.first) then
+                cur.first = minT
+                changed = true
+            end
+        end
+    end
+
+    return changed
+end
+
+function merge.MergeRaresKilled(payload)
+    if type(payload) ~= "table" then return false end
+    SfuiDB = SfuiDB or {}
+    SfuiDB.rares = SfuiDB.rares or {}
+    if type(SfuiDB.rares.killed) ~= "table" then
+        SfuiDB.rares.killed = {}
+    end
+
+    local changed = merge.MergeRaresKilledInto(SfuiDB.rares.killed, payload)
+    if changed and sfui.rares and sfui.rares.Bump then
+        sfui.rares.Bump("sync_kill")
+    end
+    return changed
+end
+
+function merge.MergeRareKillDelta(delta)
+    if type(delta) ~= "table" or type(delta.g) ~= "string" or delta.g == "" then
+        return false
+    end
+    local nid = tonumber(delta.id)
+    if not nid then return false end
+
+    return merge.MergeRaresKilled({
+        killed = {
+            [nid] = {
+                first = tonumber(delta.f) or tonumber(delta.t) or 0,
+                t     = tonumber(delta.t) or 0,
+                n     = tonumber(delta.n) or 1,
+                by    = {
+                    [delta.g] = {
+                        nm = delta.nm,
+                        cl = delta.cl,
+                        t  = tonumber(delta.t) or 0,
+                        n  = tonumber(delta.n) or 1,
+                    },
+                },
+            },
+        },
+    })
+end
+
 -- ── 6. Active Quests & Dungeon Journal Quests (`SfuiDB.alts[guid]`) ──────────
 local djQuestIDSet = nil
 local function get_dj_quest_id_set()
@@ -2644,6 +2866,7 @@ function merge.BuildManifest(syncCfg)
 
     manifest.contacts = merge.GetContactsCounts()
     manifest.mail = (syncCfg.syncMail ~= false) and merge.GetMailManifestSummary() or nil
+    manifest.raresKilled = (syncCfg.syncRares ~= false) and merge.GetRaresKilledManifestSummary() or nil
 
     return manifest
 end

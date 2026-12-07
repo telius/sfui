@@ -320,6 +320,12 @@ sfui.options.RegisterTab({
             "synchronizes per-character fishing catches, species records, and zone statistics without double-counting.")
         cb_fishing:SetPoint("TOPLEFT", cb_contacts, "BOTTOMLEFT", 0, -6)
 
+        local cb_rares = create_checkbox(panel, "sync rare kills (warband)",
+            function() return sync.GetSettings().syncRares ~= false end,
+            function(v) set_sync_setting("syncRares", v) end,
+            "synchronizes rare mob kills across all characters and accounts so dungeon journal marks warband kills.")
+        cb_rares:SetPoint("TOPLEFT", cb_fishing, "BOTTOMLEFT", 0, -6)
+
         -- Right column: Transport Channels + Auto-Mail
         local cb_login = create_checkbox(panel, "auto-sync on login / reload",
             function() return sync.GetSettings().autoSyncOnLogin end,
@@ -358,7 +364,7 @@ sfui.options.RegisterTab({
         cb_mail:SetPoint("LEFT", cb_fishing, "LEFT", COL_OFFSET_X, 0)
 
         -- ── 4. Linked Characters & Accounts (Full-Width List) ─────────────────
-        local sep3 = create_section_divider(panel, cb_fishing, -10)
+        local sep3 = create_section_divider(panel, cb_rares, -10)
 
         local peers_header = panel:CreateFontString(nil, "OVERLAY", g.font)
         peers_header:SetPoint("TOPLEFT", sep3, "BOTTOMLEFT", 0, -10)
@@ -404,7 +410,7 @@ sfui.options.RegisterTab({
         local empty_label = list_bg:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         empty_label:SetPoint("CENTER", list_bg, "CENTER", 0, 0)
         empty_label:SetText(
-        "no linked characters yet — target your other character and click 'pair target', or type a character name above.")
+            "no linked characters yet — target your other character and click 'pair target', or type a character name above.")
         empty_label:SetJustifyH("CENTER")
 
         local peerRows = {}
@@ -442,6 +448,7 @@ sfui.options.RegisterTab({
             { cb = cb_recipes,         get = function(c) return c.syncRecipes == true end },
             { cb = cb_contacts,        get = function(c) return c.syncContacts == true end },
             { cb = cb_fishing,         get = function(c) return c.syncFishing == true end },
+            { cb = cb_rares,           get = function(c) return c.syncRares ~= false end },
             { cb = cb_mail,            get = function(c) return c.syncMail == true end },
             { cb = cb_quests,          get = function(c) return c.syncQuests ~= false end },
             { cb = cb_waypoints,       get = function(c) return c.syncWaypoints ~= false end },
@@ -536,7 +543,7 @@ sfui.options.RegisterTab({
                 row:SetSize(rowW, 24)
 
                 local rawPeerName = (sync and sync.GetPeerDisplayName and sync.GetPeerDisplayName(p)) or p.name or
-                "unknown"
+                    "unknown"
                 local nameDisplay = string_lower(rawPeerName)
                 if p.class and common.get_class_color then
                     local r, gCol, b = common.get_class_color(p.class)

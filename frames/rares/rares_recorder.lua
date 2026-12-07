@@ -11,20 +11,23 @@ sfui.rares.recorder = sfui.rares.recorder or {}
 
 if not sfui.isCamelot then return end
 
-local R = sfui.rares
-local REC = R.recorder
-local _G = _G
-local pairs, ipairs, select = _G.pairs, _G.ipairs, _G.select
+local R                        = sfui.rares
+local REC                      = R.recorder
+local _G                       = _G
+local pairs, ipairs, select    = _G.pairs, _G.ipairs, _G.select
 local tonumber, tostring, type = _G.tonumber, _G.tostring, _G.type
-local math_floor = math.floor
-local string_format = string.format
+local math_floor               = math.floor
+local string_format            = string.format
 local table_concat, table_sort = table.concat, table.sort
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue            = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or
+function() return false end
 
-local sightingThrottle = {}
-local announcedSession = {}
-local exportFrame = nil
+local sightingThrottle         = {}
+local announcedSession         = {}
+local recentRareGUIDs          = {}
+local engagedRareGUIDs         = {}
+local exportFrame              = nil
 
 local function round4(v)
     return math_floor(v * 10000 + 0.5) / 10000
@@ -49,6 +52,16 @@ function REC.OnRareUnit(npcID, unit, classification)
     local nowTs = _G.time and _G.time() or 0
     local seenStore = R.GetStore("seen")
     seenStore[npcID] = nowTs
+
+    local uGuid = unit and _G.UnitGUID and _G.UnitGUID(unit)
+    if uGuid and not issecretvalue(uGuid) and type(uGuid) == "string" and uGuid ~= "" then
+        recentRareGUIDs[uGuid] = npcID
+        local inCombat = _G.UnitAffectingCombat and _G.UnitAffectingCombat("player")
+        local tapDenied = _G.UnitIsTapDenied and _G.UnitIsTapDenied(unit)
+        if inCombat and not issecretvalue(inCombat) and not issecretvalue(tapDenied) and not tapDenied then
+            engagedRareGUIDs[uGuid] = (_G.GetTime and _G.GetTime()) or 0
+        end
+    end
 
     if R.Get("recordSightings") == false then return end
 
@@ -106,7 +119,8 @@ function REC.OnRareUnit(npcID, unit, classification)
         announcedSession[npcID] = true
         if R.Get("announceSightings") ~= false and sfui.common and sfui.common.print then
             local zName = (mapID and R.GetZoneInfo(mapID)) or "unknown zone"
-            sfui.common.print(string_format("new rare sighting recorded: %s (%s). /sfrares export to share.", uName, zName))
+            sfui.common.print(string_format("new rare sighting recorded: %s (%s). /sfrares export to share.", uName,
+                zName))
         end
     end
 
@@ -114,32 +128,96 @@ function REC.OnRareUnit(npcID, unit, classification)
     R.Bump("sighting")
 end
 
-local function on_loot_opened()
-    if R.Get("recordSightings") == false then return end
-    local num = _G.GetNumLootItems and _G.GetNumLootItems() or 0
-    if num <= 0 or not _G.GetLootSourceInfo or not _G.GetLootSlotLink then return end
+local function is_known_or_recent_rare(npcID, guid)
+    if not npcID then return false end
+    if R.GetRare and R.GetRare(npcID) then return true end
+    if guid and recentRareGUIDs[guid] == npcID then return true end
+    return false
+end
 
-    local lootStore = R.GetStore("loot")
+local function on_party_kill(_, _attackerGUID, targetGUID)
+    if not targetGUID or issecretvalue(targetGUID) or type(targetGUID) ~= "string" then return end
+    local npcID = extract_creature_id(targetGUID)
+    if npcID and is_known_or_recent_rare(npcID, targetGUID) and R.RecordKill then
+        engagedRareGUIDs[targetGUID] = nil
+        R.RecordKill(npcID, targetGUID)
+    end
+end
+
+local function on_player_target_changed()
+    if not (_G.UnitExists and _G.UnitExists("target")) then return end
+    local inCombat = _G.UnitAffectingCombat and _G.UnitAffectingCombat("player")
+    if not inCombat or issecretvalue(inCombat) then return end
+    local tapDenied = _G.UnitIsTapDenied and _G.UnitIsTapDenied("target")
+    if issecretvalue(tapDenied) or tapDenied then return end
+    local guid = _G.UnitGUID and _G.UnitGUID("target")
+    if not guid or issecretvalue(guid) or type(guid) ~= "string" then return end
+    local npcID = extract_creature_id(guid)
+    if npcID and is_known_or_recent_rare(npcID, guid) then
+        engagedRareGUIDs[guid] = (_G.GetTime and _G.GetTime()) or 0
+    end
+end
+
+local function on_unit_died(_, unitGUID)
+    if not unitGUID or issecretvalue(unitGUID) or type(unitGUID) ~= "string" then return end
+    local npcID = extract_creature_id(unitGUID)
+    if not (npcID and is_known_or_recent_rare(npcID, unitGUID)) then return end
+
+    local nowMono = (_G.GetTime and _G.GetTime()) or 0
+    local engAt = engagedRareGUIDs[unitGUID]
+    local isCredit = (engAt ~= nil and (nowMono - engAt) <= 60)
+    if not isCredit and _G.UnitGUID then
+        local tGuid = _G.UnitGUID("target")
+        local inCombat = _G.UnitAffectingCombat and _G.UnitAffectingCombat("player")
+        local tapDenied = _G.UnitIsTapDenied and _G.UnitIsTapDenied("target")
+        if tGuid and not issecretvalue(tGuid) and tGuid == unitGUID
+            and inCombat and not issecretvalue(inCombat)
+            and not issecretvalue(tapDenied) and not tapDenied then
+            isCredit = true
+        end
+    end
+
+    if isCredit then
+        engagedRareGUIDs[unitGUID] = nil
+        if R.RecordKill then
+            R.RecordKill(npcID, unitGUID)
+        end
+    end
+end
+
+local function on_loot_opened()
+    local num = _G.GetNumLootItems and _G.GetNumLootItems() or 0
+    if num <= 0 or not _G.GetLootSourceInfo then return end
+
+    local canRecordLoot = (R.Get("recordSightings") ~= false) and (_G.GetLootSlotLink ~= nil)
+    local lootStore = canRecordLoot and R.GetStore("loot") or nil
     local changed = false
 
     for slot = 1, num do
-        local link = _G.GetLootSlotLink(slot)
-        if link and not issecretvalue(link) and type(link) == "string" then
-            local itemID = tonumber(link:match("item:(%d+)"))
-            if itemID and itemID > 0 then
-                local srcCount = select("#", _G.GetLootSourceInfo(slot))
-                for i = 1, srcCount, 2 do
-                    local guid = select(i, _G.GetLootSourceInfo(slot))
-                    local npcID = extract_creature_id(guid)
-                    if npcID and R.GetRare(npcID) then
-                        local tbl = lootStore[npcID]
-                        if type(tbl) ~= "table" then
-                            tbl = {}
-                            lootStore[npcID] = tbl
-                        end
-                        tbl[itemID] = (tonumber(tbl[itemID]) or 0) + 1
-                        changed = true
+        local itemID = nil
+        if canRecordLoot then
+            local link = _G.GetLootSlotLink(slot)
+            if link and not issecretvalue(link) and type(link) == "string" then
+                itemID = tonumber(link:match("item:(%d+)"))
+            end
+        end
+
+        local srcCount = select("#", _G.GetLootSourceInfo(slot))
+        for i = 1, srcCount, 2 do
+            local guid = select(i, _G.GetLootSourceInfo(slot))
+            local npcID = extract_creature_id(guid)
+            if npcID and is_known_or_recent_rare(npcID, guid) then
+                if R.RecordKill then
+                    R.RecordKill(npcID, guid)
+                end
+                if canRecordLoot and lootStore and itemID and itemID > 0 and R.GetRare(npcID) then
+                    local tbl = lootStore[npcID]
+                    if type(tbl) ~= "table" then
+                        tbl = {}
+                        lootStore[npcID] = tbl
                     end
+                    tbl[itemID] = (tonumber(tbl[itemID]) or 0) + 1
+                    changed = true
                 end
             end
         end
@@ -236,7 +314,8 @@ local function create_export_frame()
         f.titleText = title
     end
 
-    local closeBtn = widgets and widgets.create_close_button and widgets.create_close_button(f, function() f:Hide() end, 20)
+    local closeBtn = widgets and widgets.create_close_button and
+    widgets.create_close_button(f, function() f:Hide() end, 20)
     if closeBtn then
         closeBtn:SetPoint("TOPRIGHT", -8, -8)
         f.closeBtn = closeBtn
@@ -295,4 +374,7 @@ function REC.Enable(mod)
     if not mod or REC._enabled then return end
     REC._enabled = true
     mod:RegisterEvent("LOOT_OPENED", on_loot_opened)
+    mod:RegisterEvent("PARTY_KILL", on_party_kill)
+    mod:RegisterEvent("UNIT_DIED", on_unit_died)
+    mod:RegisterEvent("PLAYER_TARGET_CHANGED", on_player_target_changed)
 end

@@ -126,6 +126,9 @@ function B.CreateList(parent, globalName, rowH, onSelect)
         if selected then
             btn:SetBackdropColor(accent[1] * 0.18, accent[2] * 0.18, accent[3] * 0.18, 0.95)
             btn:SetBackdropBorderColor(accent[1], accent[2], accent[3], 0.95)
+        elseif item.killed then
+            btn:SetBackdropColor(bg[1] or 0.06, bg[2] or 0.06, bg[3] or 0.09, 0.85)
+            btn:SetBackdropBorderColor(0.20, 0.55, 0.28, 0.75)
         else
             btn:SetBackdropColor(bg[1] or 0.06, bg[2] or 0.06, bg[3] or 0.09, 0.85)
             btn:SetBackdropBorderColor(border[1] or 0.18, border[2] or 0.18, border[3] or 0.22, 0.75)
@@ -332,11 +335,23 @@ function B.BuildZoneItems(kind, searchQuery)
         local cnt = #matches
         if cnt > 0 or mapID == curZoneID or (not hasActiveFilter and not CAPITALS[mapID]) then
             local sub = (minL and maxL) and string_format("lvl %d-%d", minL, maxL) or "world zone"
+            local rightText = tostring(cnt)
+            if kind == "rare" and cnt > 0 and R.IsKilled then
+                local killedCnt = 0
+                for _, m in ipairs(matches) do
+                    if m.entry and R.IsKilled(m.entry.id) then
+                        killedCnt = killedCnt + 1
+                    end
+                end
+                if killedCnt > 0 then
+                    rightText = string_format("|cff45e066%d|r/%d", killedCnt, cnt)
+                end
+            end
             local rec = {
                 key   = mapID,
                 label = name or tostring(mapID),
                 sub   = sub,
-                right = tostring(cnt),
+                right = rightText,
                 minL  = minL or 0,
                 count = cnt,
                 color = (cnt == 0) and { 0.55, 0.55, 0.60 } or nil,
@@ -387,6 +402,12 @@ function B.BuildEntryItems(mapID, kind, searchQuery)
         local entry = row.entry
         local eval = row.eval
         local tags = {}
+        local killInfo = (kind == "rare" and R.GetKillInfo) and R.GetKillInfo(entry.id) or nil
+        if killInfo then
+            tags[#tags + 1] = (killInfo.count > 1)
+                and string_format("|cff45e066[killed x%d]|r", killInfo.count)
+                or "|cff45e066[killed]|r"
+        end
 
         if eval and eval.hasUpgrade then tags[#tags + 1] = "|cff33ff88[upgrade]|r" end
         if eval and eval.hasWishlist then tags[#tags + 1] = "|cffcc44ff[wishlist]|r" end
@@ -414,15 +435,21 @@ function B.BuildEntryItems(mapID, kind, searchQuery)
             subStr = (kind == "rare") and (entry.isElite and "rare elite" or "rare") or "treasure container"
         end
 
+        local rowLabel = entry.name or ""
+        if killInfo then
+            rowLabel = "|cff45e066✓|r " .. rowLabel
+        end
+
         items[#items + 1] = {
-            key   = entry.id,
-            label = entry.name,
-            sub   = subStr,
-            right = right,
-            icon  = icon,
-            color = color,
-            entry = entry,
-            eval  = eval,
+            key    = entry.id,
+            label  = rowLabel,
+            sub    = subStr,
+            right  = right,
+            icon   = icon,
+            color  = color,
+            killed = killInfo ~= nil,
+            entry  = entry,
+            eval   = eval,
         }
     end
 
