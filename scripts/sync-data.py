@@ -23,7 +23,13 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from sync_core import load_forever_zones
+from sync_core import (
+    get_github_head_sha,
+    get_latest_wowf_build,
+    load_forever_zones,
+    load_sync_state,
+    save_sync_state,
+)
 
 
 def _load_script_module(module_name: str, filename: str):
@@ -36,10 +42,31 @@ def _load_script_module(module_name: str, filename: str):
     return mod
 
 
+def _upstream_fingerprints(targets: list[str]) -> tuple[str, str, str]:
+    wowf_build = get_latest_wowf_build()
+    wowsims_sha = get_github_head_sha("wowsims/forever", "master")
+    hn_sha = get_github_head_sha("kemayo/wow-handynotes-forever", "main") if "rares" in targets else ""
+    return wowf_build, wowsims_sha, hn_sha
+
+
+def _target_needs_update(target: str, state: dict, wowf_build: str, wowsims_sha: str, hn_sha: str) -> bool:
+    rec = (state.get("targets") or {}).get(target)
+    if not isinstance(rec, dict):
+        return True
+    if wowf_build and rec.get("wowf_build") != wowf_build:
+        return True
+    if wowsims_sha and rec.get("wowsims_sha") != wowsims_sha:
+        return True
+    if target == "rares" and hn_sha and rec.get("handynotes_sha") != hn_sha:
+        return True
+    return False
+
+
 def run_unified_sync(
     targets: list[str] | None = None,
     refresh: bool = False,
     refresh_classic: bool = False,
+    on_update: bool = False,
     dry_run: bool = False,
     check_only: bool = False,
     verbose: bool = False,
@@ -53,9 +80,30 @@ def run_unified_sync(
     else:
         active_targets = [t for t in valid_targets if t in targets]
 
+    state = load_sync_state()
+    wowf_build, wowsims_sha, hn_sha = _upstream_fingerprints(active_targets)
+
+    if on_update and not refresh:
+        changed_targets = [
+            t for t in active_targets if _target_needs_update(t, state, wowf_build, wowsims_sha, hn_sha)
+        ]
+        if not changed_targets:
+            print(
+                f"SFUI Unified Data Sync [--on-update]: all targets up to date "
+                f"(wowf={wowf_build or 'unknown'}, wowsims={wowsims_sha or 'n/a'}) — skipping."
+            )
+            return
+        print(
+            f"SFUI Unified Data Sync [--on-update]: update detected "
+            f"(wowf={wowf_build or 'unknown'}, wowsims={wowsims_sha or 'n/a'}) -> {', '.join(changed_targets)}"
+        )
+        active_targets = changed_targets
+        refresh = True
+
     t0 = time.time()
     print("=================================================================")
     print(f" SFUI Unified Data Synchronizer — Targets: {', '.join(active_targets)}")
+    print(f" Upstream: wowf={wowf_build or 'cached'}, wowsims={wowsims_sha or 'cached'}")
     print("=================================================================")
 
     # 1. Zone / Dungeon / Raid Discovery (always loaded so downstream modules have latest forever_zones.json)
@@ -76,7 +124,7 @@ def run_unified_sync(
         dj_mod.sync_dj(
             refresh_rates=refresh,
             refresh_quests=refresh,
-            refresh_guide=refresh,
+            refresh_guide=False,
             refresh_classic=refresh_classic,
             check_guide=check_only,
             dry_run=dry_run,
@@ -110,6 +158,7 @@ def run_unified_sync(
             refresh_classic=refresh_classic,
             dry_run=dry_run,
             verbose=verbose,
+            check_only=check_only,
         )
 
     # 5. Rares & Treasures
@@ -135,6 +184,20 @@ def run_unified_sync(
             verbose=verbose,
         )
 
+    if refresh and not dry_run and not check_only:
+        targets_state = state.setdefault("targets", {})
+        now_ts = int(time.time())
+        if wowf_build:
+            state["last_wowf_build"] = wowf_build
+        for t in active_targets:
+            targets_state[t] = {
+                "wowf_build": wowf_build,
+                "wowsims_sha": wowsims_sha,
+                "handynotes_sha": hn_sha if t == "rares" else "",
+                "synced_at": now_ts,
+            }
+        save_sync_state(state)
+
     dt = time.time() - t0
     print("\n=================================================================")
     print(f" SFUI Unified Data Sync Complete in {dt:.2f}s")
@@ -157,9 +220,15 @@ def main():
     parser.add_argument(
         "--refresh",
         "--refresh-all",
+        "--force",
         dest="refresh",
         action="store_true",
-        help="Force live re-fetch of Forever data from Wowhead endpoints.",
+        help="Force live re-fetch of Forever data from open online sources.",
+    )
+    parser.add_argument(
+        "--on-update",
+        action="store_true",
+        help="Skip targets whose upstream wowf build / community SHA matches the last sync.",
     )
     parser.add_argument(
         "--refresh-classic",
@@ -197,6 +266,7 @@ def main():
         targets=sorted(target_set) if target_set else None,
         refresh=args.refresh or args.refresh_classic,
         refresh_classic=args.refresh_classic,
+        on_update=args.on_update,
         dry_run=args.dry_run,
         check_only=args.check,
         verbose=args.verbose,

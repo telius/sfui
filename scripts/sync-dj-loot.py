@@ -23,7 +23,10 @@ from sync_core import (
     DATA_DIR,
     REPO_ROOT,
     extract_listview_data,
+    fetch_quest_tooltip_nether,
     fetch_url,
+    fetch_wago_db2_csv,
+    fetch_wowsims_forever_db,
     load_forever_zones,
     write_lua_atomically,
 )
@@ -314,6 +317,56 @@ def fetch_npc_droprates(npc_id: int) -> tuple:
             return npc_id, rates
     return npc_id, {}
 
+def _build_wowsims_dj_indexes(refresh: bool = False) -> tuple[dict, dict, dict, dict]:
+    """
+    Indexes `wowsims/forever` MIT `db.json` for zero-WAF DJ enrichment:
+      - `npc_drops[npc_id] -> [item_id, ...]`
+      - `npc_custom_equip[npc_id] -> [item_id, ...]` (Forever custom equip id >= 250000)
+      - `quest_rewards[quest_id] -> [item_id, ...]`
+      - `zone_npcs[zone_id] -> {npc_id: npc_dict}`
+    """
+    wdb = fetch_wowsims_forever_db(refresh=refresh)
+    npc_drops: dict[int, list[int]] = {}
+    npc_custom_equip: dict[int, list[int]] = {}
+    quest_rewards: dict[int, list[int]] = {}
+    npc_by_id = {int(n["id"]): n for n in (wdb.get("npcs") or []) if isinstance(n, dict) and n.get("id")}
+    zone_npcs: dict[int, dict[int, dict]] = {}
+    for nid, n in npc_by_id.items():
+        zid = int(n.get("zoneId") or 0)
+        if zid > 0:
+            zone_npcs.setdefault(zid, {})[nid] = n
+
+    for it in (wdb.get("items") or []):
+        if not isinstance(it, dict) or not it.get("id"):
+            continue
+        iid = int(it["id"])
+        itype = int(it.get("type") or 0)
+        quality = int(it.get("quality") or 0)
+        for src in (it.get("sources") or []):
+            if not isinstance(src, dict):
+                continue
+            if "drop" in src and isinstance(src["drop"], dict):
+                nid = int(src["drop"].get("npcId") or 0)
+                if nid > 0:
+                    dlist = npc_drops.setdefault(nid, [])
+                    if iid not in dlist:
+                        dlist.append(iid)
+                    if iid >= 250000 and quality >= 2 and itype >= 1:
+                        clist = npc_custom_equip.setdefault(nid, [])
+                        if iid not in clist:
+                            clist.append(iid)
+                    zid = int(src["drop"].get("zoneId") or 0)
+                    if zid > 0 and nid in npc_by_id:
+                        zone_npcs.setdefault(zid, {})[nid] = npc_by_id[nid]
+            elif "quest" in src and isinstance(src["quest"], dict):
+                qid = int(src["quest"].get("id") or 0)
+                if qid > 0:
+                    qlist = quest_rewards.setdefault(qid, [])
+                    if iid not in qlist:
+                        qlist.append(iid)
+    return npc_drops, npc_custom_equip, quest_rewards, zone_npcs
+
+
 def get_or_fetch_droprates(npc_ids: list, refresh: bool = False, refresh_classic: bool = False) -> dict:
     rates_db = {}
     if os.path.exists(CACHE_FILE):
@@ -325,92 +378,60 @@ def get_or_fetch_droprates(npc_ids: list, refresh: bool = False, refresh_classic
 
     if not refresh and not refresh_classic and rates_db:
         return rates_db
-    elif refresh_classic:
-        missing_npcs = list(npc_ids)
-    else:
-        # Incremental refresh: re-fetch custom Forever bosses (>= 240000) and any uncached/empty bosses
-        missing_npcs = [
-            nid for nid in npc_ids
-            if nid >= 240000 or str(nid) not in rates_db or not rates_db.get(str(nid))
-        ]
 
-    if missing_npcs:
-        print(f"Fetching drop rates for {len(missing_npcs)} boss NPCs from Wowhead...")
-        t0 = time.time()
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            fetched = dict(pool.map(fetch_npc_droprates, missing_npcs))
-        dt = time.time() - t0
+    # Enrich missing/Forever bosses from WowSims MIT database (zero Wowhead HTML scraping)
+    npc_drops, npc_custom_equip, _, _ = _build_wowsims_dj_indexes(refresh=refresh)
+    dirty = False
+    target_npcs = set(npc_ids) | set(npc_custom_equip.keys())
+    for nid in target_npcs:
+        nid_str = str(nid)
+        cur = rates_db.get(nid_str)
+        if not isinstance(cur, dict):
+            cur = {}
+        ce = npc_custom_equip.get(nid) or []
+        if ce:
+            ex_ce = list(cur.get("_custom_equip") or [])
+            added_ce = [x for x in ce if x not in ex_ce]
+            if added_ce:
+                cur["_custom_equip"] = ex_ce + added_ce
+                dirty = True
+        drops = npc_drops.get(nid) or []
+        if drops and not any(k != "_custom_equip" for k in cur.keys()):
+            even = round(100.0 / max(1, len(drops)), 1)
+            for iid in drops:
+                cur.setdefault(str(iid), even)
+            dirty = True
+        if cur:
+            rates_db[nid_str] = cur
 
-        for nid, r in fetched.items():
-            if r:
-                rates_db[str(nid)] = r
-
+    if dirty:
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(rates_db, f, indent=2)
-        print(f"Fetched {len(missing_npcs)} bosses in {dt:.2f}s and cached in {CACHE_FILE}")
 
     return rates_db
 
-def fetch_quest_rewards(qid: int) -> tuple:
-    """
-    Fetches quest rewards (reward item IDs, formatted money string) for a given quest ID.
-    Tries Wowhead Forever, Wowhead Classic (for qid < 90000), and falls back to classicdb.ch if Wowhead fails.
-    """
-    # 1. Try Wowhead Forever (and Classic only for non-Forever quests)
-    base_urls = ["https://www.wowhead.com/forever/quest="]
-    if qid < 90000:
-        base_urls.append("https://www.wowhead.com/classic/quest=")
-    for base_url in base_urls:
-        url = f"{base_url}{qid}"
-        html = fetch_url(url, timeout=8)
-        if not html:
-            continue
 
-        r_idx = html.find("heading-size-3\">Rewards</h2>")
-        if r_idx == -1:
-            r_idx = html.find(">Rewards</h2>")
-        if r_idx != -1:
-            snippet = html[r_idx:r_idx + 3000]
-            h_end = snippet.find("<h2", 30)
-            if h_end != -1:
-                snippet = snippet[:h_end]
-            items = list(dict.fromkeys([int(x) for x in re.findall(r"item=(\d+)", snippet)]))
-            money_str = ""
-            m_coin = re.search(r"\"coin\":\s*\{[^}]*\"levels\":\s*\{[^}]*:\s*(\d+)", html)
-            if m_coin:
-                total_c = int(m_coin.group(1))
-                g = total_c // 10000
-                s = (total_c % 10000) // 100
-                c = total_c % 100
-                parts = []
-                if g > 0: parts.append(f"{g}g")
-                if s > 0: parts.append(f"{s}s")
-                if c > 0: parts.append(f"{c}c")
-                money_str = " ".join(parts)
-            return qid, items, money_str
+def fetch_quest_rewards(qid: int, wowsims_quest_rewards: dict | None = None) -> tuple:
+    """Fetches quest rewards from WowSims Forever DB and Nether JSON CDN (zero HTML scraping)."""
+    items = list((wowsims_quest_rewards or {}).get(qid) or [])
+    tip = fetch_quest_tooltip_nether(qid)
+    tip_html = tip.get("tooltip") or ""
+    for m_iid in re.findall(r"item=(\d+)", tip_html):
+        iid = int(m_iid)
+        if iid > 0 and iid not in items:
+            items.append(iid)
+    money_str = ""
+    m_g = re.search(r"(\d+)\s*</span>\s*<span[^>]*moneygold", tip_html, re.I)
+    m_s = re.search(r"(\d+)\s*</span>\s*<span[^>]*moneysilver", tip_html, re.I)
+    m_c = re.search(r"(\d+)\s*</span>\s*<span[^>]*moneycopper", tip_html, re.I)
+    m_parts = []
+    if m_g and int(m_g.group(1)) > 0: m_parts.append(f"{m_g.group(1)}g")
+    if m_s and int(m_s.group(1)) > 0: m_parts.append(f"{m_s.group(1)}s")
+    if m_c and int(m_c.group(1)) > 0: m_parts.append(f"{m_c.group(1)}c")
+    if m_parts:
+        money_str = " ".join(m_parts)
+    return qid, items, money_str
 
-    # 2. Fallback to classicdb.ch (for 1.12 classic quests)
-    if qid < 90000:
-        url = f"https://classicdb.ch/?quest={qid}"
-        html = fetch_url(url, timeout=8)
-        if html:
-            r_idx = html.find("<h3>Reward</h3>")
-            if r_idx != -1:
-                snippet = html[r_idx:r_idx + 2500]
-                end_idx = snippet.find("<h3", 10)
-                if end_idx != -1:
-                    snippet = snippet[:end_idx]
-                items = list(dict.fromkeys([int(x) for x in re.findall(r"\?item=(\d+)", snippet)]))
-                g = re.search(r"(\d+)</span>\s*<span class=\"moneygold\"", snippet)
-                s = re.search(r"(\d+)</span>\s*<span class=\"moneysilver\"", snippet)
-                c = re.search(r"(\d+)</span>\s*<span class=\"moneycopper\"", snippet)
-                m_parts = []
-                if g and int(g.group(1)) > 0: m_parts.append(f"{g.group(1)}g")
-                if s and int(s.group(1)) > 0: m_parts.append(f"{s.group(1)}s")
-                if c and int(c.group(1)) > 0: m_parts.append(f"{c.group(1)}c")
-                return qid, items, " ".join(m_parts)
-
-    return qid, [], ""
 
 def get_or_fetch_quest_rewards(quest_ids: list, local_rewards: dict, refresh: bool = False, refresh_classic: bool = False) -> dict:
     quest_db = {}
@@ -438,35 +459,42 @@ def get_or_fetch_quest_rewards(quest_ids: list, local_rewards: dict, refresh: bo
             else:
                 quest_db[qid_str]["rewardItems"] = items
 
+    _, _, wowsims_quest_rewards, _ = _build_wowsims_dj_indexes(refresh=False)
+
     if refresh_classic:
         missing_qids = list(quest_ids)
     elif refresh:
-        # Incremental refresh: re-fetch custom Forever quests (>= 90000) and any uncached quests
-        missing_qids = [qid for qid in quest_ids if qid >= 90000 or str(qid) not in quest_db]
+        missing_qids = [
+            qid for qid in quest_ids
+            if (str(qid) not in quest_db) or (qid >= 90000 and not quest_db.get(str(qid), {}).get("rewardItems"))
+        ]
     else:
         missing_qids = [qid for qid in quest_ids if str(qid) not in quest_db]
 
     if missing_qids:
-        print(f"Fetching quest rewards for {len(missing_qids)} quests from Wowhead / ClassicDB...")
+        print(f"Resolving quest rewards for {len(missing_qids)} quests via WowSims & Nether JSON...")
         t0 = time.time()
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            results = list(pool.map(fetch_quest_rewards, missing_qids))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda qid: fetch_quest_rewards(qid, wowsims_quest_rewards), missing_qids))
         dt = time.time() - t0
 
         for qid, items, money in results:
             qid_str = str(qid)
-            if qid_str in quest_db and not items and quest_db[qid_str].get("rewardItems"):
-                items = quest_db[qid_str]["rewardItems"]
+            prev_items = quest_db.get(qid_str, {}).get("rewardItems") or []
+            merged_items = list(prev_items)
+            for iid in items:
+                if iid not in merged_items:
+                    merged_items.append(iid)
             prev_sum = quest_db.get(qid_str, {}).get("rewardSummary", "")
             final_sum = prev_sum if prev_sum else money
             quest_db[qid_str] = {
-                "rewardItems": items,
-                "rewardSummary": final_sum
+                "rewardItems": merged_items,
+                "rewardSummary": final_sum,
             }
 
         with open(QUEST_CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(quest_db, f, indent=2)
-        print(f"Fetched {len(missing_qids)} quests in {dt:.2f}s and cached in {QUEST_CACHE_FILE}")
+        print(f"Resolved {len(missing_qids)} quests in {dt:.2f}s and cached in {QUEST_CACHE_FILE}")
 
     return quest_db
 
@@ -681,25 +709,43 @@ def update_dj_camelot(boss_item_map: dict, boss_npcs: dict, rates_db: dict, ques
 
 def discover_new_forever_dungeons(lua_text: str, refresh: bool = False, verbose: bool = False, forever_zones: dict = None) -> list[str]:
     """
-    Checks `load_forever_zones()` for any newly added custom Forever dungeons/raids (`wh_id >= 15000`, `category in (2, 3)`)
-    that are not yet present in `data/dj_camelot.lua`. When `refresh=True`, scrapes `/forever/zone=<wh_id>` (plus any
-    alternate zone IDs and linked Wowhead Dungeon Overview Guides) for bosses (`npcs` with custom equipment drops)
-    and Forever quests (`id >= 90000`) and emits ready-to-insert Lua blocks.
+    Checks Wago Tools (`LFGDungeons`, `DungeonEncounter`) and `wowsims/forever` against `data/dj_camelot.lua`
+    for any custom Forever dungeons/raids (`wh_id >= 15000`, `category in (2, 3)`) not yet registered in `dj_camelot.lua`.
+    Zero `www.wowhead.com` HTML scraping.
     """
     if not refresh:
         return []
 
     existing_norm = set()
-    for m in re.finditer(r'id\s*=\s*"([^"]+)",\s*\n\s*name\s*=\s*"([^"]+)"', lua_text):
+    for m in re.finditer(r'id\s*=\s*"([^"]+)"[^}]*?name\s*=\s*"([^"]+)"', lua_text, re.DOTALL):
         existing_norm.add(norm_name(m.group(1)))
         existing_norm.add(norm_name(m.group(2)))
         existing_norm.add(norm_name(m.group(2).replace("The ", "")))
+    for m in re.finditer(r'\["([^"]+)"\]\s*=\s*\{', lua_text):
+        existing_norm.add(norm_name(m.group(1)))
 
     if forever_zones is None:
         forever_zones = load_forever_zones(refresh=False, verbose=verbose)
-    guide_quests_db = get_or_fetch_wowhead_guide(refresh=False)
-    new_blocks = []
 
+    npc_drops, npc_custom_equip, _, zone_npcs = _build_wowsims_dj_indexes(refresh=False)
+    denc_rows = fetch_wago_db2_csv("DungeonEncounter", refresh=False)
+    lfg_rows = fetch_wago_db2_csv("LFGDungeons", refresh=False)
+    map_rows = fetch_wago_db2_csv("Map", refresh=False)
+
+    map_by_area: dict[int, int] = {}
+    for mr in map_rows:
+        aid = int(mr.get("AreaTableID") or 0)
+        mid = int(mr.get("ID") or 0)
+        if aid > 0 and mid > 0:
+            map_by_area[aid] = mid
+    lfg_by_name = {norm_name(r.get("Name_lang") or ""): int(r.get("MapID") or 0) for r in lfg_rows if r.get("Name_lang")}
+    enc_by_map: dict[int, list[dict]] = {}
+    for dr in denc_rows:
+        mid = int(dr.get("MapID") or 0)
+        if mid > 0:
+            enc_by_map.setdefault(mid, []).append(dr)
+
+    new_blocks = []
     for str_zid, zinfo in sorted(forever_zones.items(), key=lambda x: int(x[0])):
         wh_id = int(zinfo.get("wh_id") or 0)
         cat = zinfo.get("category")
@@ -712,204 +758,51 @@ def discover_new_forever_dungeons(lua_text: str, refresh: bool = False, verbose:
         if znorm in existing_norm or znorm_short in existing_norm:
             continue
 
-        all_wh_ids = [wh_id] + [int(x) for x in (zinfo.get("alt_wh_ids") or []) if int(x) != wh_id]
-        npcs_by_id = {}
-        quests_by_id = {}
-        guide_urls = []
-
-        for zid in all_wh_ids:
-            html = fetch_url(f"https://www.wowhead.com/forever/zone={zid}", timeout=10)
-            if not html:
-                continue
-            _, z_npcs = extract_listview_data(html, "npcs")
-            for n in z_npcs:
-                nid = int(n.get("id") or 0)
-                if nid >= 240000 and (n.get("boss") or n.get("classification") in (1, 2, 3)):
-                    npcs_by_id[nid] = n
-            _, z_quests = extract_listview_data(html, "quests")
-            for q in z_quests:
-                qid = int(q.get("id") or 0)
-                if qid >= 90000 and (q.get("_type") == 1 or q.get("category") in all_wh_ids):
-                    quests_by_id[qid] = q
-            _, z_guides = extract_listview_data(html, "guides")
-            for g in z_guides:
-                gurl = g.get("url")
-                if gurl and gurl not in guide_urls:
-                    guide_urls.append(gurl)
-
-        guide_boss_loot = []
-        for gurl in guide_urls[:2]:
-            if gurl.startswith("/"):
-                gurl = "https://www.wowhead.com" + gurl
-            g_html = fetch_url(gurl, timeout=10)
-            if not g_html:
-                continue
-            for m_gnpcs in re.finditer(r"WH\.Gatherer\.addData\(1,\s*16,\s*(\{.*?\})\);", g_html):
-                try:
-                    g_npcs_dict = json.loads(m_gnpcs.group(1))
-                    for k_str, v_info in g_npcs_dict.items():
-                        nid = int(k_str)
-                        if nid >= 240000 and nid not in npcs_by_id:
-                            npcs_by_id[nid] = {"id": nid, "name": v_info.get("name_enus") or f"Boss {nid}", "classification": 1}
-                except Exception:
-                    pass
-            # Extract boss loot tabs from the official guide (e.g. [tab name="Boss Name"]...[item=273036]...[/tab])
-            for tname, tbody in re.findall(r'\[tab name=\\"([^\\"]+)\\"\](.*?)\[\\/tab\]', g_html, re.DOTALL):
-                if "quest" in tname.lower():
-                    continue
-                t_items = list(dict.fromkeys([int(x) for x in re.findall(r"\[item=(\d+)\]", tbody) if int(x) >= 240000]))
-                if len(t_items) >= 2:
-                    guide_boss_loot.append((tname.strip(), t_items))
-
-        npcs_by_norm_name = {norm_name(n.get("name") or ""): nid for nid, n in npcs_by_id.items() if n.get("name")}
-        if guide_boss_loot:
-            candidate_ids = sorted({
-                npcs_by_norm_name[norm_name(bname_raw)]
-                for bname_raw, _ in guide_boss_loot
-                if norm_name(bname_raw) in npcs_by_norm_name
-            })
-        else:
-            candidate_ids = sorted(npcs_by_id.keys())
-
-        rates_db = get_or_fetch_droprates([], refresh=False)
-        fetched_rates = {}
-        missing_cands = [bid for bid in candidate_ids if str(bid) not in rates_db]
-        for bid in candidate_ids:
-            if str(bid) in rates_db:
-                fetched_rates[bid] = rates_db[str(bid)]
-        if missing_cands:
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                for bid, r in pool.map(fetch_npc_droprates, missing_cands):
-                    fetched_rates[bid] = r
-                    if r:
-                        rates_db[str(bid)] = r
+        map_id = map_by_area.get(wh_id) or lfg_by_name.get(znorm) or lfg_by_name.get(znorm_short) or 0
+        w_npcs = zone_npcs.get(wh_id) or {}
+        d_encs = sorted(enc_by_map.get(map_id, []), key=lambda r: int(r.get("OrderIndex") or 0))
+        if not w_npcs and not d_encs:
+            continue
 
         boss_entries = []
-        seen_boss_ids = set()
-
-        # 1. Add bosses from official guide Loot tabs (preserves exact dungeon encounter order & guide loot tables)
-        for bname_raw, g_items in guide_boss_loot:
-            bid = npcs_by_norm_name.get(norm_name(bname_raw), 0)
-            if bid:
-                seen_boss_ids.add(bid)
-            b_info = npcs_by_id.get(bid, {})
-            b_rates = fetched_rates.get(bid, {}) if isinstance(fetched_rates.get(bid), dict) else {}
-            merged_items = list(g_items)
-            for ce_id in b_rates.get("_custom_equip", []):
-                if ce_id not in merged_items:
-                    merged_items.append(ce_id)
-            even_share = max(1, round(100 / max(1, len(merged_items))))
-            bname_esc = bname_raw.replace('"', '\\"')
-            blvl = str(b_info.get("maxlevel") or b_info.get("minlevel") or zinfo.get("maxlevel") or "??")
-            items_str = ", ".join(str(i) for i in merged_items)
-            rates_str = ", ".join(f"[{i}] = {max(1, round(b_rates.get(str(i), even_share)))}" for i in merged_items)
+        seen_names = set()
+        for er in d_encs:
+            bname = (er.get("Name_lang") or "").strip()
+            if not bname or norm_name(bname) in seen_names:
+                continue
+            seen_names.add(norm_name(bname))
+            matched_nid = next((nid for nid, n in w_npcs.items() if norm_name(n.get("name") or "") == norm_name(bname)), 0)
+            items = npc_custom_equip.get(matched_nid) or npc_drops.get(matched_nid) or []
+            even_share = max(1, round(100 / max(1, len(items))))
+            items_str = ", ".join(str(i) for i in items)
+            rates_str = ", ".join(f"[{i}] = {even_share}" for i in items)
             boss_entries.append(
-                f'            {{ name = "{bname_esc}", displayId = 0, npcID = {bid or "nil"}, level = "{blvl}",\n'
+                f'            {{ name = "{bname.replace(chr(34), chr(92) + chr(34))}", displayId = 0, npcID = {matched_nid or "nil"}, level = "60",\n'
                 f'              items = {{ {items_str} }}, dropRates = {{ {rates_str} }} }},'
             )
 
-        # 2. Add any remaining bosses discovered via crowdsourced custom equipment drops on /forever/zone=<id>
-        for bid in candidate_ids:
-            if bid in seen_boss_ids:
+        for nid, n in sorted(w_npcs.items()):
+            bname = (n.get("name") or "").strip()
+            if not bname or norm_name(bname) in seen_names:
                 continue
-            b = npcs_by_id[bid]
-            b_rates = fetched_rates.get(bid, {})
-            ce = b_rates.get("_custom_equip", []) if isinstance(b_rates, dict) else []
-            if len(ce) >= 2 or (b.get("boss") and len(ce) >= 1):
-                bname = (b.get("name") or f"Boss {bid}").replace('"', '\\"')
-                blvl = str(b.get("maxlevel") or b.get("minlevel") or "??")
-                items_str = ", ".join(str(i) for i in ce)
-                rates_str = ", ".join(f"[{i}] = {max(1, round(b_rates.get(str(i), 25)))}" for i in ce)
-                boss_entries.append(
-                    f'            {{ name = "{bname}", displayId = 0, npcID = {bid}, level = "{blvl}",\n'
-                    f'              items = {{ {items_str} }}, dropRates = {{ {rates_str} }} }},'
-                )
-
-        forever_quests = list(quests_by_id.values())
-        if not boss_entries and not forever_quests:
-            continue
-
-        qlvls = sorted([int(q.get("level") or q.get("reqlevel") or 0) for q in forever_quests if int(q.get("level") or q.get("reqlevel") or 0) > 0])
-        min_l = int(zinfo.get("minlevel") or 0)
-        max_l = int(zinfo.get("maxlevel") or 0)
-        if (min_l == 0 or max_l == 0) and qlvls:
-            min_l = max(1, min(qlvls) - 3)
-            max_l = max(qlvls) + 2
-        if min_l == 0:
-            min_l = 1
-        if max_l == 0:
-            max_l = 60
-
-        slug = re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the\s+", "", zname.lower())).strip("_")
-        lvl_str = f"{min_l} - {max_l}" if min_l > 0 and max_l > 0 else "60"
-
-        seen_quest_keys = set()
-        quest_entries = []
-        for q in sorted(forever_quests, key=lambda x: int(x["id"])):
-            qid = int(q["id"])
-            qname = (q.get("name") or f"Quest {qid}").replace('"', '\\"')
-            side_code = q.get("side")
-            faction = "Alliance" if side_code == 1 else ("Horde" if side_code == 2 else "Both")
-            q_dedup_key = (qname.lower(), faction)
-            if q_dedup_key in seen_quest_keys:
+            items = npc_custom_equip.get(nid) or npc_drops.get(nid) or []
+            if len(items) < 2:
                 continue
-            seen_quest_keys.add(q_dedup_key)
-
-            qlvl = int(q.get("level") or q.get("reqlevel") or max_l or 60)
-            qmin = int(q.get("reqlevel") or min_l or 1)
-
-            r_items = []
-            for pair in (q.get("itemchoices") or []) + (q.get("itemrewards") or []):
-                if isinstance(pair, list) and pair and int(pair[0]) >= 240000 and int(pair[0]) not in r_items:
-                    r_items.append(int(pair[0]))
-
-            r_money = ""
-            money_c = int(q.get("money") or 0)
-            if money_c > 0:
-                g_c, s_c, c_c = money_c // 10000, (money_c % 10000) // 100, money_c % 100
-                m_parts = []
-                if g_c > 0: m_parts.append(f"{g_c}g")
-                if s_c > 0: m_parts.append(f"{s_c}s")
-                if c_c > 0: m_parts.append(f"{c_c}c")
-                r_money = " ".join(m_parts)
-
-            gq = guide_quests_db.get(str(qid), {})
-            pickup_str = gq.get("npc_name") or zname
-            if gq.get("zone") and gq["zone"] not in pickup_str:
-                pickup_str = f"{pickup_str}, {gq['zone']}" if gq.get("npc_name") else gq["zone"]
-            pickup_str = pickup_str.replace('"', '\\"')
-
-            r_items_str = "{ " + ", ".join(str(x) for x in r_items) + " }" if r_items else "{}"
-            quest_entries.append(
-                f'            {{ id = {qid}, name = "{qname}", level = {qlvl}, minLevel = {qmin}, faction = "{faction}",\n'
-                f'              pickup = "{pickup_str}", turnin = "{pickup_str}", pickedUpInDungeon = false, shareable = true,\n'
-                f'              objective = "Complete {qname} in {zname}.",\n'
-                f'              rewardItems = {r_items_str}, rewardSummary = "{r_money}" }},'
+            seen_names.add(norm_name(bname))
+            even_share = max(1, round(100 / max(1, len(items))))
+            items_str = ", ".join(str(i) for i in items)
+            rates_str = ", ".join(f"[{i}] = {even_share}" for i in items)
+            boss_entries.append(
+                f'            {{ name = "{bname.replace(chr(34), chr(92) + chr(34))}", displayId = 0, npcID = {nid}, level = "60",\n'
+                f'              items = {{ {items_str} }}, dropRates = {{ {rates_str} }} }},'
             )
 
-        block = (
-            f"    {{\n"
-            f'        id       = "{slug}",\n'
-            f'        name     = "{zname}",\n'
-            f'        level    = "{lvl_str}",\n'
-            f"        minLevel = {min_l},\n"
-            f"        maxLevel = {max_l},\n"
-            f'        zone     = "{zname}",\n'
-            f"        icon     = 134400,\n"
-            f'        iconStr  = "Interface\\\\Icons\\\\INV_Misc_QuestionMark",\n'
-            f'        category = "camelot",\n'
-            f"        bosses = {{\n"
-            + ("\n".join(boss_entries) + "\n" if boss_entries else "")
-            + f"        }},\n"
-            f"        quests = {{\n"
-            + ("\n".join(quest_entries) + "\n" if quest_entries else "")
-            + f"        }},\n"
-            f"    }},\n\n"
-        )
-        new_blocks.append(block)
+        if not boss_entries:
+            continue
+        slug = re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the\s+", "", zname.lower())).strip("_")
+        print(f"  [Open-Source Forever Instance Candidate] {zname} (wh_id={wh_id}, {len(boss_entries)} bosses; run pack_dj_camelot if adding new instance)")
         existing_norm.add(znorm)
         existing_norm.add(znorm_short)
-        print(f"  [Auto-Discovered Forever Instance] {zname} (wh_id={wh_id}, {len(boss_entries)} bosses, {len(quest_entries)} quests)")
 
     return new_blocks
 

@@ -30,7 +30,11 @@ from sync_core import (
     DATA_DIR,
     REPO_ROOT,
     extract_listview_data,
+    fetch_npc_tooltip_nether,
     fetch_url,
+    fetch_wago_db2_csv,
+    fetch_wowsims_forever_db,
+    fetch_zone_tooltip_nether,
     load_forever_zones,
     parse_relaxed_json,
 )
@@ -800,70 +804,119 @@ def fetch_item_sourcemore(item_id: int) -> tuple[int, list | None, bool]:
     except Exception:
         return item_id, None, False
 
-def fetch_npc_location(npc_id: int) -> dict:
-    url = f"https://www.wowhead.com/forever/npc={npc_id}"
-    try:
-        html = fetch_url(url, timeout=8, max_retries=2)
-        if not html:
-            return { "npcID": npc_id, "mapID": None, "mapName": None, "x": None, "y": None, "error": True }
-        m = re.findall(r"g_mapperData\s*=\s*(\{.*?\});", html)
-        if m:
-            data = json.loads(m[0])
-            for zid, pts in data.items():
-                if pts and len(pts) > 0:
-                    p0 = pts[0]
-                    coords_list = p0.get("coords", [])
-                    c = coords_list[0] if coords_list else None
-                    if c and len(c) == 2:
-                        return {
-                            "npcID": npc_id,
-                            "mapID": p0.get("uiMapId"),
-                            "mapName": p0.get("uiMapName", "").lower(),
-                            "x": round(c[0] / 100.0, 4),
-                            "y": round(c[1] / 100.0, 4),
-                        }
-        # Fallback for dungeon / instance NPCs without outdoor g_mapperData coords:
-        m_zone = re.search(r'This NPC can be found in .*?<a href="[^"]*zone=(\d+)"[^>]*>([^<]+)</a>', html, re.I | re.S)
-        if m_zone:
+def _build_zone_lookup_maps(forever_zones: dict | None = None):
+    fz = forever_zones if forever_zones is not None else load_forever_zones(refresh=False)
+    wh_to_uimap: dict[int, int] = {}
+    wh_to_name: dict[int, str] = {}
+    for k, v in fz.items():
+        if not isinstance(v, dict):
+            continue
+        zid = int(v.get("wh_id") or (k if str(k).isdigit() else 0))
+        uid = v.get("uimap")
+        nm = (v.get("name") or "").strip().lower()
+        if zid > 0:
+            if uid:
+                wh_to_uimap[zid] = int(uid)
+            if nm:
+                wh_to_name[zid] = nm
+        for alt_id in (v.get("alt_wh_ids") or []):
+            aid = int(alt_id or 0)
+            if aid > 0:
+                if uid and aid not in wh_to_uimap:
+                    wh_to_uimap[aid] = int(uid)
+                if nm and aid not in wh_to_name:
+                    wh_to_name[aid] = nm
+    for r in fetch_wago_db2_csv("AreaTable"):
+        aid = int(r.get("ID") or 0)
+        aname = (r.get("AreaName_lang") or "").strip().lower()
+        if aid > 0 and aname and aid not in wh_to_name:
+            wh_to_name[aid] = aname
+    return wh_to_uimap, wh_to_name
+
+
+def _extract_zone_from_npc_tooltip(tip_html: str) -> str | None:
+    if not tip_html:
+        return None
+    m = re.search(r'<a[^>]*href="[^"]*zone=(\d+)"[^>]*>([^<]+)</a>', tip_html, re.I)
+    if m:
+        return m.group(2).strip().lower()
+    return None
+
+
+def fetch_npc_location(
+    npc_id: int,
+    wh_to_uimap: dict[int, int] | None = None,
+    wh_to_name: dict[int, str] | None = None,
+    wowsims_npcs: dict[int, dict] | None = None,
+) -> dict:
+    """Resolves NPC mapID & normalized coordinates via Nether JSON CDN + Wago AreaTable + WowSims fallback."""
+    if wh_to_uimap is None or wh_to_name is None:
+        wh_to_uimap, wh_to_name = _build_zone_lookup_maps()
+
+    info = fetch_npc_tooltip_nether(npc_id)
+    if info:
+        zid = info.get("zone")
+        coords_dict = info.get("coords") or {}
+        for _, pts in coords_dict.items():
+            if isinstance(pts, list) and pts:
+                p0 = pts[0]
+                if isinstance(p0, (list, tuple)) and len(p0) >= 2:
+                    uimap = wh_to_uimap.get(zid) if zid else None
+                    zname = (wh_to_name.get(zid) or WOWHEAD_ZONES.get(zid)) if zid else None
+                    return {
+                        "npcID": npc_id,
+                        "mapID": uimap,
+                        "zoneID": zid,
+                        "mapName": zname,
+                        "x": round(float(p0[0]) / 100.0, 4),
+                        "y": round(float(p0[1]) / 100.0, 4),
+                    }
+        tip_zone = _extract_zone_from_npc_tooltip(info.get("tooltip") or "")
+        zname = (wh_to_name.get(zid) or WOWHEAD_ZONES.get(zid)) if zid else tip_zone
+        if not zname and wowsims_npcs and npc_id in wowsims_npcs:
+            wzid = int(wowsims_npcs[npc_id].get("zoneId") or 0)
+            if wzid:
+                zid = zid or wzid
+                zname = wh_to_name.get(wzid) or WOWHEAD_ZONES.get(wzid)
+        return {
+            "npcID": npc_id,
+            "mapID": None,
+            "zoneID": zid,
+            "mapName": zname,
+            "x": None,
+            "y": None,
+            "no_coords": True,
+            "checked_at": int(time.time()),
+        }
+
+    if wowsims_npcs and npc_id in wowsims_npcs:
+        wzid = int(wowsims_npcs[npc_id].get("zoneId") or 0)
+        zname = wh_to_name.get(wzid) or WOWHEAD_ZONES.get(wzid) if wzid else None
+        if wzid or zname:
             return {
                 "npcID": npc_id,
                 "mapID": None,
-                "mapName": m_zone.group(2).strip().lower(),
-                "zoneID": int(m_zone.group(1)),
+                "zoneID": wzid or None,
+                "mapName": zname,
                 "x": None,
                 "y": None,
+                "no_coords": True,
+                "checked_at": int(time.time()),
             }
-        m_meta_zone = re.search(r'content="[^"]*?\bcan be found in ([^."]+)\.', html, re.I)
-        m_zid = re.search(r'(?:\bzone\s*:\s*|"location"\s*:\s*\[)(\d+)', html)
-        if m_meta_zone or m_zid:
-            zid_val = int(m_zid.group(1)) if m_zid else None
-            zname_val = m_meta_zone.group(1).strip().lower() if m_meta_zone else (WOWHEAD_ZONES.get(zid_val) if zid_val else None)
-            if zname_val:
-                return {
-                    "npcID": npc_id,
-                    "mapID": None,
-                    "mapName": zname_val,
-                    "zoneID": zid_val,
-                    "x": None,
-                    "y": None,
-                }
-        return { "npcID": npc_id, "mapID": None, "mapName": None, "x": None, "y": None, "no_coords": True }
-    except Exception:
-        return { "npcID": npc_id, "mapID": None, "mapName": None, "x": None, "y": None, "error": True }
 
-def fetch_zone_name(zone_id: int) -> dict:
-    url = f"https://www.wowhead.com/forever/zone={zone_id}"
-    try:
-        html = fetch_url(url, timeout=8, max_retries=2)
-        if not html:
-            return {"zoneID": zone_id, "name": None, "error": True}
-        m = re.search(r"<title>(.*?)\s*-\s*Zone", html, re.I)
-        if m:
-            z_name = m.group(1).strip().lower()
-            return {"zoneID": zone_id, "name": z_name}
-        return {"zoneID": zone_id, "name": None, "no_title": True}
-    except Exception:
-        return {"zoneID": zone_id, "name": None, "error": True}
+    return {"npcID": npc_id, "mapID": None, "mapName": None, "x": None, "y": None, "error": True}
+
+
+def fetch_zone_name(zone_id: int, wh_to_name: dict[int, str] | None = None) -> dict:
+    zid = int(zone_id or 0)
+    if wh_to_name and zid in wh_to_name:
+        return {"zoneID": zid, "name": wh_to_name[zid]}
+    if zid in WOWHEAD_ZONES:
+        return {"zoneID": zid, "name": WOWHEAD_ZONES[zid]}
+    info = fetch_zone_tooltip_nether(zid)
+    if info.get("name"):
+        return {"zoneID": zid, "name": info["name"].lower()}
+    return {"zoneID": zid, "name": None, "error": True}
 
 def fetch_recipe_item_rep_and_spec(item_id: int) -> tuple:
     url = f"https://www.wowhead.com/forever/item={item_id}&xml"
@@ -966,9 +1019,233 @@ def find_matching_spell(item_or_name, spells_by_norm: dict) -> dict | None:
 
     return None
 
+def _sync_professions_open_sources(raw_cache: dict, selected_profs: list[str], refresh: bool = False, verbose: bool = False) -> tuple[bool, dict]:
+    """
+    Reconciles profession spells, reagents, recipe scroll items, and item sourcemore metadata
+    against Wago Tools `wowf` DB2 CSVs (`SkillLineAbility`, `SpellName`, `SpellReagents`, `SpellEffect`,
+    `Item`, `ItemSparse`, `ItemEffect`, `ItemXItemEffect`) + `wowsims/forever` `db.json`.
+    Additive-only: never removes existing curated/cached spells, items, or sourcemore entries.
+    Returns `(cache_dirty, wowsims_npcs_by_id)`.
+    """
+    cache_dirty = False
+    wowsims_db = fetch_wowsims_forever_db(refresh=refresh)
+    wowsims_npcs = {int(n["id"]): n for n in (wowsims_db.get("npcs") or []) if isinstance(n, dict) and n.get("id")}
+    wowsims_items = {int(it["id"]): it for it in (wowsims_db.get("items") or []) if isinstance(it, dict) and it.get("id")}
+
+    sla_rows = fetch_wago_db2_csv("SkillLineAbility", refresh=refresh)
+    if not sla_rows:
+        return False, wowsims_npcs
+
+    spell_names = {int(r["ID"]): (r.get("Name_lang") or "").strip() for r in fetch_wago_db2_csv("SpellName", refresh=refresh) if str(r.get("ID") or "").isdigit()}
+    reagents_by_spell: dict[int, list] = {}
+    for r in fetch_wago_db2_csv("SpellReagents", refresh=refresh):
+        sid = int(r.get("SpellID") or 0)
+        if sid <= 0:
+            continue
+        rlist = []
+        for idx in range(8):
+            rid = int(r.get(f"Reagent_{idx}") or 0)
+            rcnt = int(r.get(f"ReagentCount_{idx}") or 0)
+            if rid > 0 and rcnt > 0:
+                rlist.append([rid, rcnt])
+        if rlist:
+            reagents_by_spell[sid] = rlist
+
+    creates_by_spell: dict[int, list] = {}
+    learn_spell_to_taught: dict[int, int] = {}
+    for r in fetch_wago_db2_csv("SpellEffect", refresh=refresh):
+        sid = int(r.get("SpellID") or 0)
+        eff = int(r.get("Effect") or 0)
+        if sid <= 0:
+            continue
+        if eff == 24:  # Create Item
+            oid = int(r.get("EffectItemType") or 0)
+            cnt = max(1, int(float(r.get("EffectBasePointsF") or 0)) + 1)
+            if oid > 0 and sid not in creates_by_spell:
+                creates_by_spell[sid] = [oid, cnt, cnt]
+        elif eff == 36:  # Learn Spell
+            trig = int(r.get("EffectTriggerSpell") or 0)
+            if trig > 0:
+                learn_spell_to_taught[sid] = trig
+
+    item_cls = {int(r["ID"]): int(r.get("ClassID") or 0) for r in fetch_wago_db2_csv("Item", refresh=refresh) if str(r.get("ID") or "").isdigit()}
+    item_sparse: dict[int, dict] = {}
+    for r in fetch_wago_db2_csv("ItemSparse", refresh=refresh):
+        iid = int(r.get("ID") or 0)
+        if iid > 0:
+            item_sparse[iid] = r
+
+    item_effects_by_id = {int(r["ID"]): r for r in fetch_wago_db2_csv("ItemEffect", refresh=refresh) if str(r.get("ID") or "").isdigit()}
+    spell_to_recipe_items: dict[int, list[int]] = {}
+    for r in fetch_wago_db2_csv("ItemXItemEffect", refresh=refresh):
+        iid = int(r.get("ItemID") or 0)
+        eid = int(r.get("ItemEffectID") or 0)
+        if iid <= 0 or eid <= 0:
+            continue
+        eff = item_effects_by_id.get(eid)
+        if not eff:
+            continue
+        sp_id = int(eff.get("SpellID") or 0)
+        taught_id = learn_spell_to_taught.get(sp_id, sp_id)
+        if item_cls.get(iid) == 9:
+            spell_to_recipe_items.setdefault(taught_id, []).append(iid)
+
+    skill_to_prof = {info["skillID"]: p for p, info in PROFESSIONS.items()}
+    sla_by_prof: dict[str, list[dict]] = {p: [] for p in selected_profs}
+    for r in sla_rows:
+        sl = int(r.get("SkillLine") or 0)
+        prof = skill_to_prof.get(sl)
+        if prof and prof in sla_by_prof:
+            sla_by_prof[prof].append(r)
+
+    new_spells_total = 0
+    new_items_total = 0
+    enriched_sm = 0
+    now_ts = int(time.time())
+
+    for p in selected_profs:
+        p_entry = raw_cache.setdefault(p, {"spells": [], "items": []})
+        p_spells = p_entry.setdefault("spells", [])
+        p_items = p_entry.setdefault("items", [])
+
+        spells_by_id = {int(sp.get("id") or 0): sp for sp in p_spells if sp.get("id")}
+        items_by_id = {int(it.get("id") or 0): it for it in p_items if it.get("id")}
+
+        prof_spell_ids: set[int] = set(spells_by_id.keys())
+        for row in sla_by_prof.get(p, []):
+            sid = int(row.get("Spell") or 0)
+            if sid <= 0:
+                continue
+            prof_spell_ids.add(sid)
+            sname = spell_names.get(sid, "")
+            reag = reagents_by_spell.get(sid)
+            creates = creates_by_spell.get(sid)
+            if not sname or (not reag and not creates):
+                continue
+
+            min_rank = int(row.get("MinSkillLineRank") or 0)
+            t_low = int(row.get("TrivialSkillLineRankLow") or 0)
+            t_high = int(row.get("TrivialSkillLineRankHigh") or 0)
+            t_mid = (t_low + t_high) // 2 if (t_low > 0 and t_high > 0) else t_low
+
+            if sid not in spells_by_id:
+                if 100000 <= sid < 1200000:  # exclude SoD / non-Classic / non-Forever spells
+                    continue
+                new_sp = {
+                    "id": sid,
+                    "name": sname,
+                    "learnedat": min_rank,
+                    "colors": [min_rank, t_low, t_mid, t_high] if t_high > 0 else [],
+                }
+                if sid >= 1200000:
+                    new_sp["envChange"] = {"status": "new"}
+                if reag:
+                    new_sp["reagents"] = reag
+                if creates:
+                    new_sp["creates"] = creates
+                p_spells.append(new_sp)
+                spells_by_id[sid] = new_sp
+                new_spells_total += 1
+                cache_dirty = True
+            else:
+                ex = spells_by_id[sid]
+                if not ex.get("reagents") and reag:
+                    ex["reagents"] = reag
+                    cache_dirty = True
+                if not ex.get("creates") and creates:
+                    ex["creates"] = creates
+                    cache_dirty = True
+
+        # Add any newly discovered recipe scroll items teaching these profession spells
+        for sid in sorted(prof_spell_ids):
+            for iid in spell_to_recipe_items.get(sid, []):
+                if iid in items_by_id:
+                    continue
+                if 190000 <= iid < 245000:  # SoD items
+                    continue
+                isp = item_sparse.get(iid)
+                if not isp:
+                    continue
+                iname = (isp.get("Display_lang") or "").strip()
+                if not iname or "OLD" in iname or iname.lower().startswith("deprecated"):
+                    continue
+                req_skill = int(isp.get("RequiredSkillRank") or 0)
+                new_it = {
+                    "id": iid,
+                    "name": iname,
+                    "skill": req_skill,
+                    "level": int(isp.get("ItemLevel") or 1),
+                    "reqlevel": int(isp.get("RequiredLevel") or 0),
+                    "quality": int(isp.get("OverallQualityID") or 1),
+                }
+                if iid >= 245000:
+                    new_it["envChange"] = {"status": "new"}
+                p_items.append(new_it)
+                items_by_id[iid] = new_it
+                new_items_total += 1
+                cache_dirty = True
+
+        # Enrich items missing `sourcemore` via wowsims/forever MIT database
+        for it in p_items:
+            iid = int(it.get("id") or 0)
+            if not iid or it.get("sourcemore"):
+                continue
+            wit = wowsims_items.get(iid)
+            if not wit:
+                continue
+            sm_list = []
+            src_codes = list(it.get("source") or [])
+            for src in (wit.get("sources") or []):
+                if "soldBy" in src:
+                    sb = src["soldBy"]
+                    if sb.get("npcId"):
+                        entry = {"t": 1, "ti": int(sb["npcId"]), "n": sb.get("npcName", ""), "st": "vendor"}
+                        if sb.get("zoneId"):
+                            entry["z"] = int(sb["zoneId"])
+                        sm_list.append(entry)
+                        if 5 not in src_codes:
+                            src_codes.append(5)
+                elif "drop" in src:
+                    dr = src["drop"]
+                    if dr.get("npcId"):
+                        entry = {"t": 1, "ti": int(dr["npcId"]), "n": (wowsims_npcs.get(int(dr["npcId"])) or {}).get("name", ""), "st": "drop"}
+                        if dr.get("zoneId"):
+                            entry["z"] = int(dr["zoneId"])
+                        sm_list.append(entry)
+                    elif dr.get("zoneId"):
+                        sm_list.append({"z": int(dr["zoneId"])})
+                    if 2 not in src_codes:
+                        src_codes.append(2)
+                elif "quest" in src:
+                    qr = src["quest"]
+                    if qr.get("id"):
+                        entry = {"t": 5, "ti": int(qr["id"]), "n": qr.get("name", "")}
+                        if qr.get("zoneId"):
+                            entry["z"] = int(qr["zoneId"])
+                        sm_list.append(entry)
+                        if 4 not in src_codes:
+                            src_codes.append(4)
+            if sm_list:
+                it["sourcemore"] = sm_list[:8]
+                if src_codes:
+                    it["source"] = src_codes
+                it["sm_checked"] = True
+                enriched_sm += 1
+                cache_dirty = True
+
+        if new_spells_total or new_items_total or enriched_sm:
+            p_entry["fetched_at"] = now_ts
+
+    if verbose or new_spells_total or new_items_total or enriched_sm:
+        print(f"Wago DB2 & WowSims recipe sync: +{new_spells_total} spells, +{new_items_total} recipe items, +{enriched_sm} source enrichments.")
+    return cache_dirty, wowsims_npcs
+
+
 def sync(prof_list: list = None, refresh: bool = False, skip_npcs: bool = False, dry_run: bool = False, verbose: bool = False, check_only: bool = False, enrich_rep: bool = False):
     os.makedirs(DATA_DIR, exist_ok=True)
-    
+    forever_zones = load_forever_zones(refresh=False)
+    wh_to_uimap, wh_to_name = _build_zone_lookup_maps(forever_zones)
+
     # 1. Load or initialize scrape cache
     raw_cache = {}
     if os.path.exists(CACHE_FILE):
@@ -987,11 +1264,11 @@ def sync(prof_list: list = None, refresh: bool = False, skip_npcs: bool = False,
         except Exception:
             npc_cache = {}
 
-    # 2.1 Load or initialize Zone cache (seeded with shared forever_zones registry)
+    # 2.1 Load or initialize Zone cache (seeded with shared forever_zones + Wago AreaTable)
     zone_cache = {str(k): v for k, v in WOWHEAD_ZONES.items()}
-    for zid_str, zinfo in load_forever_zones(refresh=False).items():
-        if zinfo.get("name"):
-            zone_cache[str(zid_str)] = zinfo["name"].lower()
+    for zid, znm in wh_to_name.items():
+        if znm:
+            zone_cache[str(zid)] = znm
     if os.path.exists(ZONE_CACHE_FILE):
         try:
             with open(ZONE_CACHE_FILE, "r", encoding="utf-8") as f:
@@ -1021,99 +1298,17 @@ def sync(prof_list: list = None, refresh: bool = False, skip_npcs: bool = False,
         print(f"Error: No valid professions to sync. Supported: {', '.join(PROFESSIONS.keys())}", file=sys.stderr)
         return
 
-    # 3. Fetch/Refresh raw data for selected professions (with cache self-healing)
+    # 3. Sync profession spells, recipe items & sources via Wago DB2 (`wowf`) + WowSims (`db.json`)
     cache_dirty = False
-
-    # Prune any existing legacy cache entries to reduce file size
     if raw_cache:
-        for p_key, entry in raw_cache.items():
+        for _, entry in raw_cache.items():
             if isinstance(entry, dict):
-                orig_sp_len = len(entry.get("spells", []))
                 entry["spells"] = [compact_spell(sp) for sp in entry.get("spells", [])]
                 entry["items"] = [compact_item(it) for it in entry.get("items", [])]
+
+    db_dirty, wowsims_npcs = _sync_professions_open_sources(raw_cache, selected_profs, refresh=refresh, verbose=verbose)
+    if db_dirty:
         cache_dirty = True
-
-    for p in selected_profs:
-        p_info = PROFESSIONS.get(p)
-        if not p_info:
-            continue
-        
-        cached_entry = raw_cache.get(p, {})
-        needs_fetch = refresh or not cached_entry or not cached_entry.get("spells") or not cached_entry.get("items")
-        
-        if needs_fetch:
-            print(f"Fetching {p} from Wowhead Forever...")
-            spells = fetch_spells_for_profession(p, p_info)
-            time.sleep(0.2)
-            items = fetch_recipe_items_for_profession(p)
-            time.sleep(0.2)
-
-            if items and cached_entry.get("items"):
-                prev_by_id = {it["id"]: it for it in cached_entry["items"] if isinstance(it, dict) and "id" in it}
-                for it in items:
-                    prev = prev_by_id.get(it.get("id"))
-                    if prev:
-                        if not it.get("sourcemore") and prev.get("sourcemore"):
-                            it["sourcemore"] = prev["sourcemore"]
-                        if prev.get("sm_checked"):
-                            it["sm_checked"] = True
-
-            if spells or items:
-                raw_cache[p] = {
-                    "spells": spells if spells else cached_entry.get("spells", []),
-                    "items": items if items else cached_entry.get("items", []),
-                    "fetched_at": int(time.time()),
-                }
-                cache_dirty = True
-                print(f"  -> {len(raw_cache[p]['spells'])} spells, {len(raw_cache[p]['items'])} recipe items")
-            else:
-                print(f"  Warning: No data returned for {p}; retaining previous cache if available.", file=sys.stderr)
-
-    # 3.4 Resolve any Forever recipe items whose taught spells were put in Wowhead's Uncategorized Spells
-    if not dry_run and not check_only:
-        for p in selected_profs:
-            p_entry = raw_cache.get(p, {})
-            p_spells = p_entry.get("spells", [])
-            p_items = p_entry.get("items", [])
-            if not p_spells or not p_items:
-                continue
-            by_norm = build_spells_by_norm(p_spells)
-            existing_sids = {int(sp.get("id") or 0) for sp in p_spells}
-            for it in p_items:
-                if is_sod_or_invalid_item(it):
-                    continue
-                if (it.get("envChange") or {}).get("status") != "new" and not it.get("source"):
-                    continue
-                if not find_matching_spell(it, by_norm):
-                    uncat_sp = fetch_uncategorized_spell_for_item(it)
-                    if uncat_sp and int(uncat_sp.get("id") or 0) not in existing_sids:
-                        p_spells.append(uncat_sp)
-                        existing_sids.add(int(uncat_sp["id"]))
-                        by_norm = build_spells_by_norm(p_spells)
-                        cache_dirty = True
-                        if verbose:
-                            print(f"  Resolved uncategorized spell {uncat_sp['id']} ({uncat_sp.get('name')}) for item {it['id']}")
-
-    # 3.5 Enrich custom Forever multi-source / dungeon recipe items missing `sourcemore`
-    if refresh and not dry_run and not check_only:
-        items_to_enrich = {}
-        for p in selected_profs:
-            for it in raw_cache.get(p, {}).get("items", []):
-                iid = int(it.get("id") or 0)
-                srcs = it.get("source") or []
-                if iid >= 249000 and any(s in (2, 4, 5) for s in srcs) and not it.get("sourcemore") and not it.get("sm_checked"):
-                    items_to_enrich[iid] = it
-
-        if items_to_enrich:
-            print(f"Enriching {len(items_to_enrich)} multi-source Forever recipe items from Wowhead...")
-            with ThreadPoolExecutor(max_workers=3) as executor:
-                for iid, sm_list, ok in executor.map(fetch_item_sourcemore, items_to_enrich.keys()):
-                    if ok:
-                        target_it = items_to_enrich[iid]
-                        if sm_list:
-                            target_it["sourcemore"] = sm_list
-                        target_it["sm_checked"] = True
-                        cache_dirty = True
 
     if cache_dirty and not dry_run and not check_only:
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
@@ -1132,18 +1327,23 @@ def sync(prof_list: list = None, refresh: bool = False, skip_npcs: bool = False,
                 if sm.get("t") == 1 and sm.get("ti"):
                     needed_npcs.add(sm.get("ti"))
 
-    missing_npcs = [nid for nid in needed_npcs if str(nid) not in npc_cache]
+    missing_npcs = sorted(
+        nid for nid in needed_npcs
+        if (str(nid) not in npc_cache) or npc_cache.get(str(nid), {}).get("error")
+    )
     if verbose:
-        print(f"Unique NPCs referenced: {len(needed_npcs)} ({len(missing_npcs)} need location lookup)")
+        print(f"Unique NPCs referenced: {len(needed_npcs)} ({len(missing_npcs)} need location lookup via Nether JSON)")
 
     if missing_npcs and not skip_npcs and not dry_run and not check_only:
-        print(f"Fetching coordinates for {len(missing_npcs)} NPCs in parallel...")
+        print(f"Resolving coordinates for {len(missing_npcs)} NPCs via Nether JSON CDN...")
         npc_cache_dirty = False
-        with ThreadPoolExecutor(max_workers=3) as executor:
-            results = executor.map(fetch_npc_location, missing_npcs)
-            for res in results:
+
+        def resolve_one(nid):
+            return fetch_npc_location(nid, wh_to_uimap=wh_to_uimap, wh_to_name=wh_to_name, wowsims_npcs=wowsims_npcs)
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            for res in executor.map(resolve_one, missing_npcs):
                 nid = res["npcID"]
-                # Only cache if valid coordinates or confirmed without coords; do not cache transient errors
                 if not res.get("error"):
                     npc_cache[str(nid)] = res
                     npc_cache_dirty = True
@@ -1154,7 +1354,7 @@ def sync(prof_list: list = None, refresh: bool = False, skip_npcs: bool = False,
             with open(NPC_CACHE_FILE, "w", encoding="utf-8") as f:
                 json.dump(npc_cache, f, indent=2)
 
-    # 4.1 Collect unique Zone IDs and resolve any new/unknown zones (e.g. Camelot additions)
+    # 4.1 Collect unique Zone IDs and resolve any new/unknown zones via Wago AreaTable / Nether JSON
     needed_zones = set()
     for p in PROFESSIONS.keys():
         p_data = raw_cache.get(p, {})
@@ -1169,11 +1369,10 @@ def sync(prof_list: list = None, refresh: bool = False, skip_npcs: bool = False,
 
     missing_zones = [zid for zid in needed_zones if str(zid) not in zone_cache and zid not in zone_cache]
     if missing_zones and not dry_run and not check_only:
-        print(f"Resolving names for {len(missing_zones)} new zone IDs...")
+        print(f"Resolving names for {len(missing_zones)} new zone IDs via Wago/Nether...")
         zone_cache_dirty = False
         for zid in missing_zones:
-            res = fetch_zone_name(zid)
-            time.sleep(0.3)
+            res = fetch_zone_name(zid, wh_to_name=wh_to_name)
             if res.get("name"):
                 zone_cache[str(zid)] = res["name"]
                 zone_cache_dirty = True

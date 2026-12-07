@@ -2,23 +2,23 @@
 """
 SFUI Shared Data Synchronization Core (Camelot / Classic Forever)
 Provides unified infrastructure for all SFUI data synchronizers:
-  - CloudFront WAF-capable HTTP & Gzip client (with headless Firefox Marionette fallback)
-  - Wowhead Forever Nether CDN item metadata fetcher
-  - Shared Listview / relaxed-JSON / g_mapperData parsers
-  - Automatic Wowhead Forever zone, dungeon, and raid discovery (data/forever_zones.json)
-  - Atomic file writer with mandatory `luac -p` syntax verification
+  - HTTP/Gzip client with fail-fast circuit breaker for WAF-gated HTML hosts
+  - Wago.tools Forever (`wowf`) DB2 CSV API client & local build-keyed cache
+  - WowSims Forever MIT GitHub database client
+  - Wowhead Forever Nether CDN JSON tooltip metadata fetcher (item, npc, spell, zone, quest)
+  - Shared Listview / relaxed-JSON parsers & atomic Lua writer with `luac5.1 -p` check
 """
 
+import csv
 import filecmp
 import gzip
+import io
 import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import urllib.error
@@ -28,20 +28,27 @@ import urllib.request
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA_DIR = os.path.join(REPO_ROOT, "data")
 ZONES_CACHE_FILE = os.path.join(DATA_DIR, "forever_zones.json")
+SYNC_STATE_FILE = os.path.join(REPO_ROOT, ".agent", "sync_state.json")
+WAGO_CACHE_DIR = os.path.join(REPO_ROOT, ".agent", "wago_cache")
 
 WOWHEAD_BASE = "https://www.wowhead.com/forever"
 NETHER_BASE = "https://nether.wowhead.com/forever"
+WAGO_BUILDS_URL = "https://wago.tools/api/builds"
+WAGO_DB2_BASE = "https://wago.tools/db2"
+WOWSIMS_FOREVER_DB_URL = "https://raw.githubusercontent.com/wowsims/forever/master/assets/database/db.json"
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "User-Agent": "sfui-sync/2.0 (+https://github.com/telius/sfui)",
+    "Accept": "application/json,text/csv,text/html;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
     "Accept-Encoding": "gzip, deflate",
 }
 
-_WAF_ACQUIRED = False
-_WAF_ATTEMPTED = False
-_WAF_LOCK = threading.Lock()
+_WOWHEAD_BLOCKED = False
+_WOWHEAD_BLOCK_REASON = ""
+_BLOCK_LOCK = threading.Lock()
+_CACHED_WOWF_BUILD = None
+_BUILD_LOCK = threading.Lock()
 
 # ─── Authoritative Classic & Forever Baseline Zones ──────────────────────────
 # category: 0 = Eastern Kingdoms, 1 = Kalimdor, 2 = Dungeon, 3 = Raid, 6 = Battleground
@@ -132,215 +139,321 @@ DEFAULT_FOREVER_ZONES = {
 }
 
 
-# ─── Headless Firefox Marionette CloudFront WAF Solver ───────────────────────
+# ─── Circuit Breaker, Rate Pacing & Open Data Sources ────────────────────────
 
-def _m_recv(sock: socket.socket):
-    buf = b""
-    while b":" not in buf:
-        chunk = sock.recv(64)
-        if not chunk:
-            return None
-        buf += chunk
-    length_str, rest = buf.split(b":", 1)
-    length = int(length_str)
-    while len(rest) < length:
-        chunk = sock.recv(length - len(rest))
-        if not chunk:
-            break
-        rest += chunk
-    return json.loads(rest[:length].decode("utf-8"))
-
-
-def _m_send(sock: socket.socket, msg_id: int, cmd: str, params: dict = None):
-    payload = json.dumps([0, msg_id, cmd, params or {}]).encode("utf-8")
-    sock.sendall(f"{len(payload)}:".encode("utf-8") + payload)
-    return _m_recv(sock)
-
-
-_WAF_CACHE_FILE = os.path.join(tempfile.gettempdir(), "sfui_wowhead_waf.json")
-_LAST_WAF_TS = 0.0
 _RATE_LOCK = threading.Lock()
-_LAST_REQ_TS = 0.0
-_MIN_WOWHEAD_INTERVAL = 0.75
+_LAST_WOWHEAD_REQ_TS = 0.0
+_LAST_NETHER_REQ_TS = 0.0
+_MIN_WOWHEAD_INTERVAL = 1.0
+_MIN_NETHER_INTERVAL = 0.05
 _JITTER_RNG = __import__("random").Random()
 
 
-def _load_cached_waf_cookie() -> bool:
-    global _WAF_ACQUIRED, _LAST_WAF_TS
-    if not os.path.exists(_WAF_CACHE_FILE):
-        return False
-    try:
-        with open(_WAF_CACHE_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        ts = float(data.get("ts") or 0)
-        if time.time() - ts < 3600 and data.get("token") and data.get("ua"):
-            HEADERS["Cookie"] = f"aws-waf-token={data['token']}"
-            HEADERS["User-Agent"] = data["ua"]
-            _WAF_ACQUIRED = True
-            _LAST_WAF_TS = ts
-            return True
-    except Exception:
-        pass
-    return False
+def is_wowhead_blocked() -> bool:
+    return _WOWHEAD_BLOCKED
 
 
-_load_cached_waf_cookie()
+def get_wowhead_block_reason() -> str:
+    return _WOWHEAD_BLOCK_REASON
 
 
-def acquire_wowhead_waf_cookie(force: bool = False) -> bool:
-    """Acquires aws-waf-token cookie using headless Firefox via Marionette (thread-safe & cached across subprocesses)."""
-    global _WAF_ACQUIRED, _WAF_ATTEMPTED, _LAST_WAF_TS
-    with _WAF_LOCK:
-        if _WAF_ACQUIRED and not force:
-            return True
-        if not force and _load_cached_waf_cookie():
-            return True
-        if _WAF_ATTEMPTED and not force:
-            return False
-        _WAF_ATTEMPTED = True
+def reset_wowhead_block():
+    global _WOWHEAD_BLOCKED, _WOWHEAD_BLOCK_REASON
+    with _BLOCK_LOCK:
+        _WOWHEAD_BLOCKED = False
+        _WOWHEAD_BLOCK_REASON = ""
 
-        ff_bin = shutil.which("firefox")
-        if not ff_bin:
-            return False
 
-        print("Acquiring CloudFront WAF session token via headless Firefox...")
-        prof = tempfile.mkdtemp(prefix="sfui_ff_waf_")
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s_port:
-            s_port.bind(("127.0.0.1", 0))
-            port = s_port.getsockname()[1]
+def _trip_wowhead_block(reason: str):
+    global _WOWHEAD_BLOCKED, _WOWHEAD_BLOCK_REASON
+    with _BLOCK_LOCK:
+        if not _WOWHEAD_BLOCKED:
+            _WOWHEAD_BLOCKED = True
+            _WOWHEAD_BLOCK_REASON = reason
+            print(
+                f"Warning: www.wowhead.com returned {reason}; tripping fail-fast circuit breaker (zero retries).",
+                file=sys.stderr,
+            )
 
-        with open(os.path.join(prof, "user.js"), "w", encoding="utf-8") as f:
-            f.write(f'user_pref("marionette.port", {port});\n')
 
-        proc = subprocess.Popen(
-            [ff_bin, "--no-remote", "--headless", "--marionette", "--profile", prof],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+def _pace_request(url: str):
+    """Lightweight pacing for network requests; open APIs run fast while legacy HTML is strictly paced."""
+    global _LAST_WOWHEAD_REQ_TS, _LAST_NETHER_REQ_TS
+    if "www.wowhead.com" in url:
+        with _RATE_LOCK:
+            now = time.time()
+            wait = (_MIN_WOWHEAD_REQ_TS + _MIN_WOWHEAD_INTERVAL + _JITTER_RNG.uniform(0.15, 0.35)) - now
+            if wait > 0:
+                time.sleep(wait)
+            _LAST_WOWHEAD_REQ_TS = time.time()
+    elif "nether.wowhead.com" in url:
+        with _RATE_LOCK:
+            now = time.time()
+            wait = (_LAST_NETHER_REQ_TS + _MIN_NETHER_INTERVAL) - now
+            if wait > 0:
+                time.sleep(wait)
+            _LAST_NETHER_REQ_TS = time.time()
+
+
+def _decode_response(raw: bytes, enc: str) -> str:
+    if "gzip" in (enc or "").lower() or (len(raw) >= 2 and raw[:2] == b"\x1f\x8b"):
         try:
-            sock = None
-            for _ in range(30):
-                try:
-                    sock = socket.create_connection(("127.0.0.1", port), timeout=5)
-                    break
-                except Exception:
-                    time.sleep(0.2)
-            if not sock:
-                return False
-
-            _m_recv(sock)
-            sess = _m_send(sock, 1, "WebDriver:NewSession", {})
-            ua = None
-            if sess and len(sess) >= 4 and isinstance(sess[3], dict):
-                ua = (sess[3].get("capabilities") or {}).get("userAgent")
-
-            _m_send(sock, 2, "WebDriver:Navigate", {"url": f"{WOWHEAD_BASE}/zone=14"})
-
-            token = None
-            for step in range(10):
-                time.sleep(1.0)
-                ck_resp = _m_send(sock, 3 + step * 2, "WebDriver:GetCookies", {})
-                cookies = ck_resp[3] if (ck_resp and len(ck_resp) >= 4 and isinstance(ck_resp[3], list)) else []
-                token = next((c.get("value") for c in cookies if c.get("name") == "aws-waf-token"), None)
-                if token:
-                    break
-                if step == 1:
-                    t_resp = _m_send(sock, 4 + step * 2, "WebDriver:GetTitle", {})
-                    title_val = (t_resp[3].get("value") or "") if (t_resp and len(t_resp) >= 4 and isinstance(t_resp[3], dict)) else ""
-                    if "The request could not be satisfied" in title_val:
-                        print("Warning: CloudFront temporary rate-limit active; waiting for cooldown...", file=sys.stderr)
-                        break
-            if token:
-                HEADERS["Cookie"] = f"aws-waf-token={token}"
-                if ua:
-                    HEADERS["User-Agent"] = ua
-                _WAF_ACQUIRED = True
-                _LAST_WAF_TS = time.time()
-                try:
-                    with open(_WAF_CACHE_FILE, "w", encoding="utf-8") as wf:
-                        json.dump({"token": token, "ua": ua, "ts": _LAST_WAF_TS}, wf)
-                except Exception:
-                    pass
-                return True
-        except Exception as e:
-            print(f"Warning: Failed to acquire WAF cookie via Firefox: {e}", file=sys.stderr)
-        finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=5)
-            except Exception:
-                proc.kill()
-            shutil.rmtree(prof, ignore_errors=True)
-        return False
+            raw = gzip.decompress(raw)
+        except Exception:
+            pass
+    return raw.decode("utf-8", errors="ignore")
 
 
-def _pace_wowhead_request(url: str):
-    """Paces requests to www.wowhead.com so burst scraping never trips CloudFront's rate-based IP block."""
-    global _LAST_REQ_TS
-    if "www.wowhead.com" not in url:
-        return
-    with _RATE_LOCK:
-        now = time.time()
-        target_interval = _MIN_WOWHEAD_INTERVAL + _JITTER_RNG.uniform(0.15, 0.35)
-        wait = target_interval - (now - _LAST_REQ_TS)
-        if wait > 0:
-            time.sleep(wait)
-        _LAST_REQ_TS = time.time()
+def fetch_url(url: str, timeout: int = 12, max_retries: int = 2, allow_waf: bool = False) -> str:
+    """
+    Fetches a URL with gzip support and transient retry.
+    For `www.wowhead.com`, fails fast (0 retries, zero WAF bypass) if bot protection or rate-limiting is detected.
+    """
+    _ = allow_waf  # preserved in signature for caller compatibility
+    is_wh_html = "www.wowhead.com" in url
+    if is_wh_html and _WOWHEAD_BLOCKED:
+        return ""
 
-
-def fetch_url(url: str, timeout: int = 12, max_retries: int = 2, allow_waf: bool = True) -> str:
-    """Fetches URL via urllib with gzip decompression, request pacing, and automatic CloudFront WAF token acquisition."""
-    waf_refreshed = False
     for attempt in range(max_retries + 1):
-        _pace_wowhead_request(url)
+        if is_wh_html and _WOWHEAD_BLOCKED:
+            return ""
+        _pace_request(url)
         req = urllib.request.Request(url, headers=HEADERS)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 status = getattr(resp, "status", 200)
-                raw = resp.read()
-                enc = resp.info().get("Content-Encoding", "").lower()
-                if "gzip" in enc or (len(raw) >= 2 and raw[:2] == b"\x1f\x8b"):
-                    try:
-                        raw = gzip.decompress(raw)
-                    except Exception:
-                        pass
-                text = raw.decode("utf-8", errors="ignore")
-                if status == 202 or "window.gokuProps" in text[:1500]:
-                    if allow_waf and not waf_refreshed:
-                        waf_refreshed = True
-                        if acquire_wowhead_waf_cookie(force=True):
-                            continue
+                text = _decode_response(resp.read(), resp.info().get("Content-Encoding", ""))
+                if is_wh_html and (
+                    status == 202
+                    or "window.gokuProps" in text[:2000]
+                    or "The request could not be satisfied" in text[:2000]
+                ):
+                    _trip_wowhead_block(f"HTTP {status} / WAF challenge")
                     return ""
                 return text
         except urllib.error.HTTPError as e:
-            is_waf_challenge = (e.code == 202) or (e.code == 403 and ("x-amzn-waf-action" in e.headers or not _WAF_ACQUIRED))
-            if is_waf_challenge and allow_waf and not waf_refreshed:
-                waf_refreshed = True
-                if acquire_wowhead_waf_cookie(force=True):
-                    continue
+            if is_wh_html and (e.code in (202, 403, 429) or "x-amzn-waf-action" in e.headers):
+                _trip_wowhead_block(f"HTTP {e.code}")
+                return ""
+            if e.code == 404 or e.code == 400:
+                return ""
             if attempt < max_retries:
-                time.sleep(1.5 * (2 ** attempt) + _JITTER_RNG.uniform(0.2, 0.5))
+                time.sleep(1.0 * (2 ** attempt) + _JITTER_RNG.uniform(0.1, 0.3))
         except Exception:
             if attempt < max_retries:
-                time.sleep(1.5 * (2 ** attempt) + _JITTER_RNG.uniform(0.2, 0.5))
+                time.sleep(1.0 * (2 ** attempt) + _JITTER_RNG.uniform(0.1, 0.3))
     return ""
 
 
-def fetch_item_metadata_nether(item_id: int) -> dict:
-    """Fetches clean item name, quality, and icon from Wowhead Forever Nether CDN."""
-    url = f"{NETHER_BASE}/tooltip/item/{item_id}"
-    raw = fetch_url(url, timeout=6, max_retries=2, allow_waf=False)
+def fetch_tooltip_nether(entity_type: str, entity_id: int) -> dict:
+    """Fetches structured JSON metadata from Wowhead Forever Nether CDN (`item`, `npc`, `spell`, `zone`, `quest`)."""
+    url = f"{NETHER_BASE}/tooltip/{entity_type}/{int(entity_id)}"
+    raw = fetch_url(url, timeout=8, max_retries=2)
     if not raw:
         return {}
     try:
         data = json.loads(raw)
-        return {
-            "name": (data.get("name") or "").strip().lower(),
-            "quality": int(data.get("quality", 1)),
-            "icon": data.get("icon", ""),
-        }
+        return data if isinstance(data, dict) else {}
     except Exception:
         return {}
+
+
+def fetch_item_metadata_nether(item_id: int) -> dict:
+    """Fetches clean item name, quality, and icon from Wowhead Forever Nether CDN."""
+    data = fetch_tooltip_nether("item", item_id)
+    if not data:
+        return {}
+    return {
+        "name": (data.get("name") or "").strip().lower(),
+        "quality": int(data.get("quality", 1)),
+        "icon": data.get("icon", ""),
+    }
+
+
+def fetch_npc_tooltip_nether(npc_id: int) -> dict:
+    """Fetches NPC name, tooltip text, zone ID, and spawn coordinates from Nether JSON CDN."""
+    data = fetch_tooltip_nether("npc", npc_id)
+    if not data:
+        return {}
+    map_info = data.get("map") if isinstance(data.get("map"), dict) else {}
+    return {
+        "name": (data.get("name") or "").strip().lower(),
+        "tooltip": data.get("tooltip") or "",
+        "zone": int(map_info.get("zone") or 0) if map_info.get("zone") else None,
+        "coords": map_info.get("coords") if isinstance(map_info.get("coords"), dict) else {},
+    }
+
+
+def fetch_zone_tooltip_nether(zone_id: int) -> dict:
+    """Fetches zone name and tooltip metadata from Nether JSON CDN."""
+    data = fetch_tooltip_nether("zone", zone_id)
+    if not data:
+        return {}
+    return {
+        "name": (data.get("name") or "").strip(),
+        "tooltip": data.get("tooltip") or "",
+    }
+
+
+def fetch_quest_tooltip_nether(quest_id: int) -> dict:
+    """Fetches quest title and HTML tooltip snippet from Nether JSON CDN."""
+    data = fetch_tooltip_nether("quest", quest_id)
+    if not data:
+        return {}
+    return {
+        "name": (data.get("name") or "").strip(),
+        "tooltip": data.get("tooltip") or "",
+    }
+
+
+def load_sync_state() -> dict:
+    if os.path.exists(SYNC_STATE_FILE):
+        try:
+            with open(SYNC_STATE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {"targets": {}, "last_wowf_build": ""}
+
+
+def save_sync_state(state: dict):
+    os.makedirs(os.path.dirname(SYNC_STATE_FILE), exist_ok=True)
+    tmp = SYNC_STATE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, sort_keys=True)
+    os.replace(tmp, SYNC_STATE_FILE)
+
+
+def get_latest_wowf_build(force: bool = False) -> str:
+    """Resolves the latest `wowf` (WoW Forever) build string from Wago Tools API (`https://wago.tools/api/builds`)."""
+    global _CACHED_WOWF_BUILD
+    with _BUILD_LOCK:
+        if _CACHED_WOWF_BUILD and not force:
+            return _CACHED_WOWF_BUILD
+        raw = fetch_url(WAGO_BUILDS_URL, timeout=10, max_retries=2)
+        if raw:
+            try:
+                data = json.loads(raw)
+                wowf_list = data.get("wowf") or []
+                if isinstance(wowf_list, list) and wowf_list:
+                    ver = str(wowf_list[0].get("version") or "").strip()
+                    if ver:
+                        _CACHED_WOWF_BUILD = ver
+                        return ver
+            except Exception:
+                pass
+        state = load_sync_state()
+        cached = str(state.get("last_wowf_build") or "").strip()
+        if cached:
+            _CACHED_WOWF_BUILD = cached
+            return cached
+        if os.path.isdir(WAGO_CACHE_DIR):
+            dirs = sorted(
+                d for d in os.listdir(WAGO_CACHE_DIR)
+                if re.match(r"^\d+\.\d+\.\d+\.\d+$", d) and os.path.isdir(os.path.join(WAGO_CACHE_DIR, d))
+            )
+            if dirs:
+                _CACHED_WOWF_BUILD = dirs[-1]
+                return dirs[-1]
+        return ""
+
+
+def get_github_head_sha(repo: str, branch: str = "master") -> str:
+    """Returns latest commit SHA (short 12-char) for a public GitHub repo branch, or '' if unavailable."""
+    url = f"https://api.github.com/repos/{repo}/commits/{branch}"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": HEADERS["User-Agent"], "Accept": "application/vnd.github+json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            sha = str(data.get("sha") or "")
+            return sha[:12] if sha else ""
+    except Exception:
+        return ""
+
+
+def fetch_wago_db2_csv(table_name: str, build: str | None = None, refresh: bool = False) -> list[dict]:
+    """
+    Fetches and parses a Wago Tools DB2 table as list of dicts (`csv.DictReader`),
+    cached locally per build in `.agent/wago_cache/<build>/<table_name>.csv`.
+    """
+    ver = build or get_latest_wowf_build()
+    if not ver:
+        return []
+    cache_dir = os.path.join(WAGO_CACHE_DIR, ver)
+    os.makedirs(cache_dir, exist_ok=True)
+    cache_path = os.path.join(cache_dir, f"{table_name}.csv")
+
+    raw_text = ""
+    if not refresh and os.path.exists(cache_path) and os.path.getsize(cache_path) > 0:
+        try:
+            with open(cache_path, "r", encoding="utf-8", errors="ignore") as f:
+                raw_text = f.read()
+        except Exception:
+            raw_text = ""
+
+    if not raw_text:
+        url = f"{WAGO_DB2_BASE}/{urllib.parse.quote(table_name)}/csv?build={urllib.parse.quote(ver)}"
+        fetched = fetch_url(url, timeout=25, max_retries=2)
+        if fetched and "," in fetched.splitlines()[0]:
+            raw_text = fetched
+            try:
+                tmp = cache_path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.write(raw_text)
+                os.replace(tmp, cache_path)
+            except Exception:
+                pass
+        elif os.path.exists(cache_path):
+            try:
+                with open(cache_path, "r", encoding="utf-8", errors="ignore") as f:
+                    raw_text = f.read()
+            except Exception:
+                raw_text = ""
+
+    if not raw_text:
+        return []
+    return list(csv.DictReader(io.StringIO(raw_text)))
+
+
+def fetch_wowsims_forever_db(refresh: bool = False) -> dict:
+    """
+    Downloads and caches `wowsims/forever` MIT `assets/database/db.json` (~3 MB).
+    Retains existing cache on network failure.
+    """
+    os.makedirs(WAGO_CACHE_DIR, exist_ok=True)
+    cache_path = os.path.join(WAGO_CACHE_DIR, "wowsims_forever_db.json")
+    stale = (
+        refresh
+        or (not os.path.exists(cache_path))
+        or ((time.time() - os.path.getmtime(cache_path)) > 43200)
+    )
+    if stale:
+        raw = fetch_url(WOWSIMS_FOREVER_DB_URL, timeout=25, max_retries=2)
+        if raw:
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, dict) and parsed.get("items"):
+                    tmp = cache_path + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        f.write(raw)
+                    os.replace(tmp, cache_path)
+                    return parsed
+            except Exception:
+                pass
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                parsed = json.load(f)
+            if isinstance(parsed, dict):
+                return parsed
+        except Exception:
+            pass
+    return {}
 
 
 # ─── Shared Parsers (Relaxed JSON, Listview, Mapper) ─────────────────────────
@@ -480,107 +593,193 @@ def resolve_zone_uimap_from_wowhead(
     max_lvl: int = 0,
 ) -> tuple[int | None, str | None, int, int, str | None, bool, bool]:
     """
-    Queries `/forever/zone=<wh_zone_id>` (and up to 5 resident NPCs' `g_mapperData[str(wh_zone_id)]`)
-    to resolve:
-      - `uimap` (exact client UiMapID for outdoor zones, or `100000 + wh_zone_id` for instances)
-      - `z_name` (clean zone title)
-      - `min_lvl`, `max_lvl` (inferred from resident combat mobs or quests if `min_lvl == 0`)
-      - `inferred_continent` ('kalimdor' or 'eastern_kingdoms' from quest faction reputations)
-      - `has_fishing` (whether `/forever/zone=<wh_zone_id>` has a `fishing` listview)
-      - `has_forever_content` (True for Classic zones < 15000, or if zone has custom Forever NPCs >= 240000, quests >= 90000, guides, or fishing)
+    Resolves zone metadata (`uimap`, `name`, levels, continent) using free online Wago DB2 + Nether JSON
+    (no `www.wowhead.com` HTML scraping).
     """
-    html = fetch_url(f"{WOWHEAD_BASE}/zone={wh_zone_id}", timeout=10, max_retries=2)
-    if not html:
-        uimap = (100000 + int(wh_zone_id)) if cat in (2, 3) else None
-        return uimap, None, min_lvl, max_lvl, None, False, (wh_zone_id < 15000)
-
-    z_name = None
-    m_title = re.search(r"<title>(.*?)\s*-\s*Zone", html, re.I)
-    if m_title:
-        z_name = m_title.group(1).strip()
-
-    _, npcs = extract_listview_data(html, "npcs")
-    _, quests = extract_listview_data(html, "quests")
-    _, guides = extract_listview_data(html, "guides")
-    tot_fish, fish_items = extract_listview_data(html, "fishing")
-    has_fishing = bool(tot_fish > 0 or fish_items)
-    has_forever_content = (
-        wh_zone_id < 15000
-        or any(int(n.get("id") or 0) >= 240000 for n in npcs)
-        or any(int(q.get("id") or 0) >= 90000 for q in quests)
-        or bool(guides)
-        or has_fishing
-    )
-    if not has_forever_content:
-        return None, z_name, min_lvl, max_lvl, None, False, False
-
-    if min_lvl == 0:
-        mobs = sorted([
-            int(n.get("minlevel") or 0)
-            for n in npcs
-            if n.get("type") != 8 and n.get("react") != [1, 1] and 1 < int(n.get("minlevel") or 0) <= 62
-        ])
-        qlvls = sorted([
-            int(q.get("level") or q.get("reqlevel") or 0)
-            for q in quests
-            if (q.get("_type") == 1 or q.get("category") == wh_zone_id) and int(q.get("level") or q.get("reqlevel") or 0) > 0
-        ])
-        if mobs:
-            min_lvl = mobs[int(len(mobs) * 0.2)]
-            max_lvl = mobs[int(len(mobs) * 0.85)]
-        elif qlvls:
-            min_lvl = max(1, min(qlvls) - 2)
-            max_lvl = max(qlvls) + 2
-
+    z_name = fetch_zone_tooltip_nether(wh_zone_id).get("name")
+    uimap = (100000 + int(wh_zone_id)) if cat in (2, 3) else None
+    area_rows = fetch_wago_db2_csv("AreaTable")
+    uimap_assign = fetch_wago_db2_csv("UiMapAssignment")
     inferred_continent = None
-    if cat not in (0, 1):
-        kal_score, ek_score = 0, 0
-        for q in quests:
-            for rep in (q.get("reprewards") or []):
-                if rep and rep[0] in _KALIMDOR_REPS:
-                    kal_score += 1
-                elif rep and rep[0] in _EK_REPS:
-                    ek_score += 1
-        if kal_score > ek_score:
-            inferred_continent = "kalimdor"
-        elif ek_score > kal_score:
-            inferred_continent = "eastern_kingdoms"
+    for row in area_rows:
+        if int(row.get("ID") or 0) == int(wh_zone_id):
+            z_name = z_name or (row.get("AreaName_lang") or "").strip() or None
+            cid = int(row.get("ContinentID") or -1)
+            inferred_continent = "kalimdor" if cid == 1 else ("eastern_kingdoms" if cid == 0 else None)
+            if not min_lvl:
+                exp = int(row.get("ExplorationLevel") or 0)
+                if exp > 0:
+                    min_lvl = exp
+                    max_lvl = max(max_lvl, exp)
+            break
+    if uimap is None:
+        for row in uimap_assign:
+            if int(row.get("AreaID") or 0) == int(wh_zone_id) and int(row.get("UiMapID") or 0) > 0:
+                uimap = int(row["UiMapID"])
+                break
+    return uimap, z_name, min_lvl, max_lvl, inferred_continent, False, (wh_zone_id < 15000 or uimap is not None)
 
-    uimap = None
-    if cat in (2, 3):
-        uimap = 100000 + int(wh_zone_id)
-    elif cat != 6:
-        m_map = re.search(r'"uiMapId"\s*:\s*(\d+)', html)
-        if m_map:
-            uimap = int(m_map.group(1))
-        if not uimap and npcs:
-            single_zone_npcs = [n for n in npcs if len(n.get("location") or []) == 1]
-            candidates = single_zone_npcs[:2] + [n for n in npcs[:2] if n not in single_zone_npcs[:2]]
-            for n in candidates[:2]:
-                nid = n.get("id")
-                if not nid:
-                    continue
-                nh = fetch_url(f"{WOWHEAD_BASE}/npc={nid}", timeout=8, max_retries=2)
-                m_gm = re.search(r"g_mapperData\s*=\s*(\{.*?\});", nh)
-                if m_gm:
-                    try:
-                        gm = json.loads(m_gm.group(1))
-                        pts = gm.get(str(wh_zone_id))
-                        if pts and len(pts) > 0 and pts[0].get("uiMapId"):
-                            uimap = int(pts[0]["uiMapId"])
-                            break
-                    except Exception:
-                        pass
 
-    return uimap, z_name, min_lvl, max_lvl, inferred_continent, has_fishing, has_forever_content
+def _discover_zones_from_open_sources(zones: dict, refresh: bool = False, verbose: bool = False) -> int:
+    """
+    Auto-discovers newly added Forever open-world zones and instances using Wago Tools (`wowf`) DB2 tables
+    (`AreaTable`, `Map`, `UiMap`, `UiMapAssignment`, `LFGDungeons`) plus `wowsims/forever` `db.json` zones.
+    Additive-only: never removes or shrinks existing entries in `zones`.
+    """
+    build = get_latest_wowf_build()
+    if not build:
+        return 0
+
+    area_rows = fetch_wago_db2_csv("AreaTable", build=build, refresh=refresh)
+    map_rows = fetch_wago_db2_csv("Map", build=build, refresh=refresh)
+    uimap_rows = fetch_wago_db2_csv("UiMap", build=build, refresh=refresh)
+    assign_rows = fetch_wago_db2_csv("UiMapAssignment", build=build, refresh=refresh)
+    lfg_rows = fetch_wago_db2_csv("LFGDungeons", build=build, refresh=refresh)
+    wowsims_db = fetch_wowsims_forever_db(refresh=False)
+
+    area_by_id = {int(r["ID"]): r for r in area_rows if str(r.get("ID") or "").isdigit()}
+    map_by_id = {int(r["ID"]): r for r in map_rows if str(r.get("ID") or "").isdigit()}
+    uimap_by_id = {int(r["ID"]): r for r in uimap_rows if str(r.get("ID") or "").isdigit()}
+
+    area_to_uimap: dict[int, int] = {}
+    for r in assign_rows:
+        aid = int(r.get("AreaID") or 0)
+        uid = int(r.get("UiMapID") or 0)
+        if aid > 0 and uid > 0 and aid not in area_to_uimap:
+            area_to_uimap[aid] = uid
+
+    name_to_key: dict[str, str] = {}
+    known_uimaps: set[int] = set()
+    for k, v in zones.items():
+        nm = (v.get("name") or "").strip().lower()
+        if nm:
+            name_to_key[nm] = k
+            name_to_key[re.sub(r"^the\s+", "", nm)] = k
+        if v.get("uimap"):
+            known_uimaps.add(int(v["uimap"]))
+
+    ignore_keywords = (
+        "test", "unused", "prototype", "crafting", "the great sea",
+        "reuse", "programmer", "kalimdor", "eastern kingdoms", "azeroth",
+    )
+    new_discovered = 0
+
+    def register_zone(wh_id: int, uimap: int | None, zname: str, cat: int, min_l: int, max_l: int, cont: str, fish_skill: int | None):
+        nonlocal new_discovered
+        if not zname:
+            return
+        zlow = zname.lower()
+        znorm = re.sub(r"^the\s+", "", zlow)
+        if any(kw in zlow for kw in ignore_keywords):
+            return
+        str_zid = str(wh_id)
+        if str_zid in zones:
+            return
+        matched_key = name_to_key.get(zlow) or name_to_key.get(znorm)
+        if matched_key:
+            return
+        if uimap and uimap in known_uimaps:
+            return
+        zones[str_zid] = {
+            "wh_id": wh_id,
+            "uimap": uimap,
+            "name": zname,
+            "continent": cont,
+            "category": cat,
+            "minlevel": min_l,
+            "maxlevel": max_l,
+            "fishing_skill": fish_skill,
+            "auto_discovered": True,
+        }
+        name_to_key[zlow] = str_zid
+        name_to_key[znorm] = str_zid
+        if uimap:
+            known_uimaps.add(uimap)
+        new_discovered += 1
+        if verbose:
+            print(f"  [Wago DB2 Zone] wh_id={wh_id} name='{zname}' cat={cat} uimap={uimap} lvl={min_l}-{max_l} cont={cont}")
+
+    # 1. Discover new open-world UiMaps (ID >= 2000, Type == 3 Zone)
+    for uid, ur in sorted(uimap_by_id.items()):
+        if uid < 2000 or int(ur.get("Type") or 0) != 3:
+            continue
+        if uid in known_uimaps:
+            continue
+        zname = (ur.get("Name_lang") or "").strip()
+        parent_uid = int(ur.get("ParentUiMapID") or 0)
+        cont = "kalimdor" if parent_uid == 1414 else ("eastern_kingdoms" if parent_uid == 1415 else "kalimdor")
+        # Match AreaTable by assignment or name
+        wh_id = None
+        min_l, max_l = 0, 0
+        for r in assign_rows:
+            if int(r.get("UiMapID") or 0) == uid and int(r.get("AreaID") or 0) > 0:
+                wh_id = int(r["AreaID"])
+                ar = area_by_id.get(wh_id)
+                if ar:
+                    min_l = int(ar.get("ExplorationLevel") or 0)
+                    max_l = min_l
+                    cid = int(ar.get("ContinentID") or -1)
+                    if cid == 1:
+                        cont = "kalimdor"
+                    elif cid == 0:
+                        cont = "eastern_kingdoms"
+                break
+        if not wh_id:
+            for aid, ar in area_by_id.items():
+                if (ar.get("AreaName_lang") or "").strip().lower() == zname.lower() and int(ar.get("ParentAreaID") or 0) == 0:
+                    wh_id = aid
+                    min_l = int(ar.get("ExplorationLevel") or 0)
+                    max_l = min_l
+                    break
+        if wh_id:
+            cat = 1 if cont == "kalimdor" else 0
+            fskill = estimate_fishing_skill_from_level(min_l or 1)
+            register_zone(wh_id, uid, zname, cat, min_l, max_l, cont, fskill)
+
+    # 2. Discover new dungeons & raids from LFGDungeons + Map + AreaTable
+    for lr in lfg_rows:
+        map_id = int(lr.get("MapID") or 0)
+        ltype = int(lr.get("TypeID") or 0)
+        if map_id <= 0 or ltype not in (1, 2):  # 1 = Dungeon, 2 = Raid
+            continue
+        mr = map_by_id.get(map_id)
+        area_id = int(mr.get("AreaTableID") or 0) if mr else 0
+        zname = (lr.get("Name_lang") or (mr.get("MapName_lang") if mr else "") or "").strip()
+        if area_id <= 0:
+            for aid, ar in area_by_id.items():
+                if (ar.get("AreaName_lang") or "").strip().lower() == zname.lower() and int(ar.get("ParentAreaID") or 0) == 0:
+                    area_id = aid
+                    break
+        if area_id <= 0:
+            continue
+        ar = area_by_id.get(area_id)
+        cid = int(ar.get("ContinentID") or 0) if ar else 0
+        cont = "kalimdor" if cid == 1 else "eastern_kingdoms"
+        cat = 3 if ltype == 2 else 2
+        register_zone(area_id, 100000 + area_id, zname, cat, 0, 0, cont, None)
+
+    # 3. Cross-check custom Forever zones/instances in wowsims/forever `db.json`
+    for wz in (wowsims_db.get("zones") or []):
+        if not isinstance(wz, dict) or not wz.get("id"):
+            continue
+        zid = int(wz["id"])
+        zname = (wz.get("name") or "").strip()
+        if zid < 15000 and str(zid) not in zones:
+            continue
+        atypes = wz.get("areaTypes") or []
+        if 2 in atypes or 3 in atypes:  # dungeon / raid
+            cat = 3 if 3 in atypes else 2
+            register_zone(zid, 100000 + zid, zname, cat, 0, 0, "eastern_kingdoms", None)
+
+    return new_discovered
 
 
 def load_forever_zones(refresh: bool = False, verbose: bool = False) -> dict:
     """
-    Loads authoritative Wowhead Forever zone registry (`str(wh_zone_id) -> dict`),
+    Loads authoritative Forever zone registry (`str(wh_zone_id) -> dict`),
     combining baseline `DEFAULT_FOREVER_ZONES` with `data/forever_zones.json`.
-    When `refresh=True`, scrapes `https://www.wowhead.com/forever/zones` to auto-discover
-    any newly added Forever open-world zones, dungeons, raids, or battlegrounds.
+    When `refresh=True`, auto-discovers newly added zones/dungeons from Wago DB2 (`wowf`)
+    and `wowsims/forever` (zero Wowhead HTML scraping).
     """
     os.makedirs(DATA_DIR, exist_ok=True)
     zones = {str(k): dict(v, wh_id=int(k)) for k, v in DEFAULT_FOREVER_ZONES.items()}
@@ -605,94 +804,10 @@ def load_forever_zones(refresh: bool = False, verbose: bool = False) -> dict:
 
     if refresh:
         if verbose:
-            print("Polling https://www.wowhead.com/forever/zones for newly added Forever zones/dungeons...")
-        html = fetch_url(f"{WOWHEAD_BASE}/zones", timeout=12, max_retries=2)
-        if html:
-            _, raw_zones = extract_listview_data(html, "zones")
-            name_to_key = {}
-            for k, v in zones.items():
-                nm = (v.get("name") or "").strip().lower()
-                if nm:
-                    name_to_key[nm] = k
-                    name_to_key[re.sub(r"^the\s+", "", nm)] = k
-            pending_alts_by_name: dict[str, list[int]] = {}
-            ignore_keywords = ("test map", "test dungeon", "unused", "prototype", "crafting", "the great sea", "reuse", "programmer")
-            ignore_zids = {25, 457, 1397, 1941, 2159, 2257, 3277, 3358}
-
-            new_discovered = 0
-            for z in raw_zones:
-                zid = z.get("id")
-                if not zid:
-                    continue
-                zid_int = int(zid)
-                if zid_int in ignore_zids or (15000 <= zid_int < 16500):
-                    continue
-                str_zid = str(zid_int)
-                if str_zid in zones:
-                    continue
-
-                zname = (z.get("name") or "").strip()
-                zname_low = zname.lower()
-                zname_norm = re.sub(r"^the\s+", "", zname_low)
-                if not zname or any(kw in zname_low for kw in ignore_keywords):
-                    continue
-                # If a custom Forever zone shares a name with another custom Forever zone (e.g. City of Dalaran 16544 & 16560),
-                # attach it as an alternate Wowhead zone ID rather than dropping it.
-                matched_key = name_to_key.get(zname_low) or name_to_key.get(zname_norm)
-                if matched_key:
-                    if int(matched_key) >= 15000 and int(zid) >= 15000:
-                        alts = zones[matched_key].setdefault("alt_wh_ids", [])
-                        if int(zid) not in alts:
-                            alts.append(int(zid))
-                    continue
-
-                cat = z.get("category")
-                inst_type = int(z.get("instance") or 0)
-                min_lvl = int(z.get("minlevel") or 0)
-                max_lvl = int(z.get("maxlevel") or 0)
-                continent = "eastern_kingdoms" if cat == 0 else ("kalimdor" if cat == 1 else None)
-
-                uimap, resolved_name, min_lvl, max_lvl, inf_cont, has_fishing, has_forever_content = resolve_zone_uimap_from_wowhead(
-                    int(zid), cat=cat, min_lvl=min_lvl, max_lvl=max_lvl
-                )
-                if not has_forever_content:
-                    if int(zid) >= 15000:
-                        pending_alts_by_name.setdefault(zname_norm, []).append(int(zid))
-                    continue
-                if resolved_name and not zname:
-                    zname = resolved_name
-                if not continent:
-                    continent = inf_cont or "eastern_kingdoms"
-
-                fishing_skill = None
-                if cat in (0, 1) or (cat == -1 and inst_type == 0):
-                    if uimap and (min_lvl > 0 or has_fishing):
-                        fishing_skill = estimate_fishing_skill_from_level(min_lvl or 1)
-                elif cat in (2, 3) and has_fishing:
-                    fishing_skill = estimate_fishing_skill_from_level(min_lvl or 15)
-
-                entry_dict = {
-                    "wh_id": int(zid),
-                    "uimap": uimap,
-                    "name": zname or f"Zone {zid}",
-                    "continent": continent,
-                    "category": 0 if (cat == -1 and inst_type == 0) else cat,
-                    "minlevel": min_lvl,
-                    "maxlevel": max_lvl,
-                    "fishing_skill": fishing_skill,
-                    "auto_discovered": True,
-                }
-                if zname_norm in pending_alts_by_name:
-                    entry_dict["alt_wh_ids"] = pending_alts_by_name.pop(zname_norm)
-                zones[str_zid] = entry_dict
-                name_to_key[zname.lower()] = str_zid
-                name_to_key[zname_norm] = str_zid
-                new_discovered += 1
-                if verbose:
-                    print(f"  [Auto-Discovered Zone] wh_id={zid} name='{zname}' cat={cat} uimap={uimap} lvl={min_lvl}-{max_lvl} cont={continent} fish={fishing_skill}")
-
-            if new_discovered > 0:
-                print(f"Discovered {new_discovered} new Wowhead Forever zone(s)/instance(s).")
+            print("Checking Wago Tools (`wowf` DB2) & WowSims Forever for new zones/instances...")
+        new_discovered = _discover_zones_from_open_sources(zones, refresh=True, verbose=verbose)
+        if new_discovered > 0:
+            print(f"Discovered {new_discovered} new Forever zone(s)/instance(s) from Wago DB2 / WowSims.")
 
     try:
         with open(ZONES_CACHE_FILE, "w", encoding="utf-8") as f:

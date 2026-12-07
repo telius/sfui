@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
 SFUI Rares, Treasures & Sightings Synchronizer (Camelot / Classic Forever)
-Assembles `data/rares_camelot.lua` from open Forever sources:
-  1. Optional HandyNotes_RaresTreasuresForever seed (`--handynotes PATH`),
-     cached in `data/rares_wowhead.json["seed"]`.
-  2. WoW Forever item metadata (`quality`, `item_class`) from `wow_forever.db`.
-  3. Any cached/fetched Wowhead Forever NPC/object pages (`data/rares_wowhead.json`).
-  4. Optional manual overrides (`MANUAL_COORDS`) and local SavedVariables sightings.
+Assembles `data/rares_camelot.lua` exclusively from free open online & community sources:
+  1. `kemayo/wow-handynotes-forever` GitHub archive (cached in `.agent/wago_cache/`)
+     or optional local `--handynotes PATH` seed merged into `data/rares_wowhead.json["seed"]`.
+  2. Free Wago Tools `wowf` DB2 (`Item`, `ItemSparse`) + `wowsims/forever` + Nether JSON
+     item metadata (`quality`, `is_recipe`).
+  3. Nether CDN NPC JSON (`https://nether.wowhead.com/forever/tooltip/npc/<id>`) for
+     rare NPC coords, zone, level, and classification (zero Wowhead HTML scraping).
+  4. Optional `--rarescanner`, `MANUAL_COORDS`, and SavedVariables sightings.
 
 Usage:
     python3 scripts/sync-rares.py [--handynotes PATH] [--offline]
@@ -22,32 +24,33 @@ import math
 import os
 import re
 import shutil
-import sqlite3
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-import sync_core
 from sync_core import (
     DATA_DIR,
     REPO_ROOT,
-    WOWHEAD_BASE,
-    extract_listview_data,
-    fetch_url,
+    WAGO_CACHE_DIR,
+    fetch_item_metadata_nether,
+    fetch_npc_tooltip_nether,
+    fetch_wago_db2_csv,
+    fetch_wowsims_forever_db,
     load_forever_zones,
-    parse_relaxed_json,
     write_lua_atomically,
 )
 
 CACHE_FILE = os.path.join(DATA_DIR, "rares_wowhead.json")
 LUA_TARGET = os.path.join(DATA_DIR, "rares_camelot.lua")
-WOW_FOREVER_DB_URL = "https://gblaku.github.io/wow-forever-kb/wow_forever.db"
+HANDYNOTES_GITHUB_TARBALL = "https://codeload.github.com/kemayo/wow-handynotes-forever/tar.gz/refs/heads/main"
 
 CHEST_NAME_RE = re.compile(
     r"chest|strongbox|coffer|cache|trunk|footlocker|lockbox|clam|stash|reliquary",
@@ -539,51 +542,204 @@ def _load_item_metadata(
     no_item_db: bool = False,
     verbose: bool = False,
 ):
+    """Resolves rare/treasure drop item quality and recipe class using Wago DB2 (`Item`, `ItemSparse`) + WowSims + Nether JSON."""
     items_cache = cache.setdefault("items", {})
-    missing = sorted(iid for iid in item_ids if refresh or str(iid) not in items_cache)
+    missing = sorted(iid for iid in item_ids if str(iid) not in items_cache)
     if not missing or no_item_db:
         return
 
-    db_path = os.path.join(tempfile.gettempdir(), "sfui_wow_forever.db")
-    stale = (not os.path.exists(db_path)) or refresh or (time.time() - os.path.getmtime(db_path) > 86400)
+    item_rows = fetch_wago_db2_csv("Item", refresh=False)
+    sparse_rows = fetch_wago_db2_csv("ItemSparse", refresh=False)
+    cls_by_id = {int(r["ID"]): int(r.get("ClassID") or 0) for r in item_rows if str(r.get("ID") or "").isdigit()}
+    qual_by_id = {int(r["ID"]): int(r.get("OverallQualityID") or 1) for r in sparse_rows if str(r.get("ID") or "").isdigit()}
+    wdb = fetch_wowsims_forever_db(refresh=False)
+    w_qual = {int(it["id"]): int(it.get("quality") or 1) for it in (wdb.get("items") or []) if isinstance(it, dict) and it.get("id")}
+
+    resolved = 0
+    still_missing = []
+    for iid in missing:
+        q = qual_by_id.get(iid) or w_qual.get(iid)
+        is_rec = 1 if cls_by_id.get(iid) == 9 else 0
+        if q is not None:
+            items_cache[str(iid)] = [int(q), is_rec]
+            resolved += 1
+        else:
+            still_missing.append(iid)
+
+    for iid in still_missing[:40]:
+        meta = fetch_item_metadata_nether(iid)
+        if meta:
+            items_cache[str(iid)] = [int(meta.get("quality", 1)), 1 if cls_by_id.get(iid) == 9 else 0]
+            resolved += 1
+
+    if verbose and resolved:
+        print(f"[Open ItemDB] resolved {resolved}/{len(missing)} items from Wago DB2 / WowSims / Nether.")
+
+
+def _fetch_online_handynotes_seed(refresh: bool = False, verbose: bool = False) -> dict | None:
+    """
+    Fetches and parses `kemayo/wow-handynotes-forever` directly from GitHub tarball (1 HTTP request),
+    extracting `ns.<ZONE>` uiMapIDs and `[coord8] = { npc=..., loot={...} }` rare/treasure points.
+    """
+    cache_dir = os.path.join(WAGO_CACHE_DIR, "handynotes_forever")
+    os.makedirs(cache_dir, exist_ok=True)
+    tgz_path = os.path.join(cache_dir, "main.tar.gz")
+    stale = refresh or (not os.path.exists(tgz_path)) or ((time.time() - os.path.getmtime(tgz_path)) > 43200)
+
     if stale:
         if verbose:
-            print(f"[ItemDB] downloading {WOW_FOREVER_DB_URL} -> {db_path}")
+            print(f"[HandyNotes GitHub] Downloading {HANDYNOTES_GITHUB_TARBALL}...")
         try:
-            tmp_path = db_path + ".tmp"
-            req = urllib.request.Request(WOW_FOREVER_DB_URL, headers={"User-Agent": "sfui-sync"})
-            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, "wb") as out_f:
-                while True:
-                    chunk = resp.read(256 * 1024)
-                    if not chunk:
-                        break
-                    out_f.write(chunk)
-            os.replace(tmp_path, db_path)
+            tmp = tgz_path + ".tmp"
+            req = urllib.request.Request(HANDYNOTES_GITHUB_TARBALL, headers={"User-Agent": "sfui-sync/2.0"})
+            with urllib.request.urlopen(req, timeout=25) as resp, open(tmp, "wb") as out_f:
+                out_f.write(resp.read())
+            os.replace(tmp, tgz_path)
         except Exception as e:
-            print(f"Warning: could not download wow_forever.db ({e}); using cached item metadata.", file=sys.stderr)
+            if verbose:
+                print(f"Warning: could not fetch kemayo/wow-handynotes-forever ({e}); using cache if present.", file=sys.stderr)
 
-    if not os.path.exists(db_path):
-        return
+    if not os.path.exists(tgz_path):
+        return None
 
-    con = sqlite3.connect(db_path)
+    constants_text = ""
+    zone_texts: dict[str, str] = {}
     try:
-        resolved = 0
-        for i in range(0, len(missing), 500):
-            batch = missing[i : i + 500]
-            placeholders = ",".join("?" for _ in batch)
-            rows = con.execute(
-                f"SELECT id, quality, item_class FROM items WHERE id IN ({placeholders})",
-                batch,
-            ).fetchall()
-            for iid, qual, cls in rows:
-                q = int(qual) if qual is not None else 1
-                is_rec = 1 if (cls or "").lower() == "recipe" else 0
-                items_cache[str(int(iid))] = [q, is_rec]
-                resolved += 1
+        with tarfile.open(tgz_path, "r:gz") as tf:
+            for member in tf.getmembers():
+                if not member.isfile():
+                    continue
+                nm = member.name.replace("\\", "/")
+                if nm.endswith("/constants.lua") or nm == "constants.lua":
+                    f = tf.extractfile(member)
+                    if f:
+                        constants_text = f.read().decode("utf-8", errors="ignore")
+                elif "/zones/" in nm and nm.endswith(".lua"):
+                    f = tf.extractfile(member)
+                    if f:
+                        zone_texts[os.path.basename(nm)] = f.read().decode("utf-8", errors="ignore")
+    except Exception as e:
         if verbose:
-            print(f"[ItemDB] resolved {resolved}/{len(missing)} items from {db_path}")
-    finally:
-        con.close()
+            print(f"Warning: failed reading {tgz_path}: {e}", file=sys.stderr)
+        return None
+
+    zone_const_to_uimap: dict[str, int] = {}
+    for m in re.finditer(r"\bns\.([A-Z0-9_]+)\s*=\s*(\d+)", constants_text):
+        zone_const_to_uimap[m.group(1)] = int(m.group(2))
+
+    seed_rares: dict[str, dict] = {}
+    for _, text in sorted(zone_texts.items()):
+        m_reg = re.search(r"ns\.RegisterPoints\s*\(\s*ns\.([A-Z0-9_]+)\s*,", text)
+        if not m_reg:
+            continue
+        uimap = zone_const_to_uimap.get(m_reg.group(1))
+        if not uimap:
+            continue
+        m_str = str(uimap)
+
+        lines = text.splitlines()
+        cur_coord = None
+        cur_name = None
+        cur_coords: list[list[float]] = []
+        cur_npc = None
+        cur_loot: list[list] = []
+        in_loot = False
+
+        def flush_entry():
+            nonlocal cur_coord, cur_name, cur_coords, cur_npc, cur_loot, in_loot
+            if cur_npc and cur_coords:
+                nkey = str(cur_npc)
+                rec = seed_rares.setdefault(nkey, {
+                    "name": (cur_name or f"rare {cur_npc}").lower(),
+                    "minlevel": 0,
+                    "maxlevel": 0,
+                    "elite": False,
+                    "new": cur_npc >= 200000,
+                    "coords": {},
+                    "drops_raw": [],
+                })
+                c_list = rec["coords"].setdefault(m_str, [])
+                for pt in cur_coords:
+                    if pt not in c_list:
+                        c_list.append(pt)
+                seen_iids = {d[0] for d in rec["drops_raw"]}
+                for d in cur_loot:
+                    if d[0] not in seen_iids:
+                        rec["drops_raw"].append(d)
+                        seen_iids.add(d[0])
+            cur_coord, cur_name, cur_coords, cur_npc, cur_loot, in_loot = None, None, [], None, [], False
+
+        for ln in lines:
+            m_pt = re.match(r"^\s*\[(\d{8})\]\s*=\s*\{(?:\s*--\s*(.+))?$", ln)
+            if m_pt:
+                flush_entry()
+                c8 = m_pt.group(1)
+                cur_coord = [round(int(c8[:4]) / 10000.0, 4), round(int(c8[4:]) / 10000.0, 4)]
+                cur_coords = [cur_coord]
+                cur_name = (m_pt.group(2) or "").strip() or None
+                continue
+            if cur_coord is None:
+                continue
+            if re.match(r"^\s*\},?\s*$", ln):
+                if in_loot:
+                    in_loot = False
+                else:
+                    flush_entry()
+                continue
+            m_multi = re.match(r"^\s*--\s*\[([0-9,\s]+)\]\s*$", ln)
+            if m_multi:
+                for tok in re.findall(r"\b(\d{8})\b", m_multi.group(1)):
+                    pt = [round(int(tok[:4]) / 10000.0, 4), round(int(tok[4:]) / 10000.0, 4)]
+                    if pt not in cur_coords:
+                        cur_coords.append(pt)
+                continue
+            m_npc = re.search(r"\bnpc\s*=\s*(\d+)", ln)
+            if m_npc:
+                cur_npc = int(m_npc.group(1))
+                continue
+            if re.search(r"\bloot\s*=\s*\{", ln):
+                if "}" in ln.split("{", 1)[1]:
+                    for iid_s in re.findall(r"\b(\d+)\b", ln.split("{", 1)[1]):
+                        cur_loot.append([int(iid_s), 0.0, True])
+                else:
+                    in_loot = True
+                continue
+            if in_loot:
+                m_it = re.match(r"^\s*(\d+)\s*,", ln)
+                if m_it:
+                    cur_loot.append([int(m_it.group(1)), 0.0, True])
+        flush_entry()
+
+    if verbose:
+        print(f"[HandyNotes GitHub] parsed rares={len(seed_rares)} from kemayo/wow-handynotes-forever")
+    return {"rares": seed_rares, "treasures": {}}
+
+
+def _merge_seeds_additive(base_seed: dict, extra_seed: dict) -> dict:
+    """Merges `extra_seed` into `base_seed` without deleting existing rares, spawns, treasures, or drops."""
+    base_seed = base_seed or {}
+    out = {
+        "rares": {str(k): dict(v) for k, v in (base_seed.get("rares") or {}).items()},
+        "treasures": {str(k): dict(v) for k, v in (base_seed.get("treasures") or {}).items()},
+    }
+    for k, erec in (extra_seed.get("rares") or {}).items():
+        if k not in out["rares"]:
+            out["rares"][k] = dict(erec)
+        else:
+            cur = out["rares"][k]
+            cur_coords = cur.setdefault("coords", {})
+            for m_str, pts in (erec.get("coords") or {}).items():
+                dest = cur_coords.setdefault(str(m_str), [])
+                for pt in pts:
+                    if pt not in dest:
+                        dest.append(pt)
+            cur_drops = cur.setdefault("drops_raw", [])
+            seen_iids = {d[0] for d in cur_drops if isinstance(d, list) and d}
+            for d in (erec.get("drops_raw") or []):
+                if isinstance(d, list) and d and d[0] not in seen_iids:
+                    cur_drops.append(d)
+                    seen_iids.add(d[0])
+    return out
 
 
 def _filter_seed_drops(raw_drops: list[list], items_cache: dict, cap: int) -> list[list]:
@@ -748,7 +904,7 @@ def sync_rares(
     no_item_db: bool = False,
     rarescanner: str | None = None,
 ) -> dict:
-    sync_core._MIN_WOWHEAD_INTERVAL = max(0.75, float(interval or 2.0))
+    _ = interval  # retained in signature for CLI compatibility
     zones_all = load_forever_zones(refresh=False, verbose=verbose)
 
     # Keep open-world zones (category 0 = eastern kingdoms, 1 = kalimdor) with valid uimap
@@ -776,7 +932,12 @@ def sync_rares(
     if handynotes:
         loaded_seed = _load_handynotes_seed(handynotes, verbose=verbose)
         if loaded_seed:
-            cache["seed"] = loaded_seed
+            cache["seed"] = _merge_seeds_additive(cache.get("seed") or {}, loaded_seed)
+
+    if not offline and (refresh or not (cache.get("seed") or {}).get("rares")):
+        online_hn = _fetch_online_handynotes_seed(refresh=refresh, verbose=verbose)
+        if online_hn:
+            cache["seed"] = _merge_seeds_additive(cache.get("seed") or {}, online_hn)
 
     if rarescanner:
         loaded_rs = _load_rarescanner_overlays(rarescanner, verbose=verbose)
@@ -809,98 +970,16 @@ def sync_rares(
             raise ValueError(f"Zone wh_id={only_zone} not found in open-world zones.")
         target_wh_ids = [only_zone]
 
-    fetches_since_save = 0
-    consecutive_empty = 0
-    any_fetch_ok = False
-
-    def safe_fetch(url: str) -> str:
-        nonlocal fetches_since_save, consecutive_empty, any_fetch_ok
-        if offline:
-            return ""
-        html = fetch_url(url, timeout=15, max_retries=2, allow_waf=False)
-        if not html:
-            consecutive_empty += 1
-            if any_fetch_ok or consecutive_empty >= 3:
-                _save_cache(cache)
-                raise WowheadBlockedError(
-                    f"Wowhead returned empty/blocked response (last url: {url}). Partial cache saved."
-                )
-            return ""
-        any_fetch_ok = True
-        consecutive_empty = 0
-        fetches_since_save += 1
-        if fetches_since_save >= 25:
-            _save_cache(cache)
-            fetches_since_save = 0
-        return html
-
-    # 1. Fetch zone pages
+    # Collect rares & chests from cached zones
     zone_rare_ids: set[int] = set()
     zone_chest_ids: set[int] = set()
 
-    for idx, wh_id in enumerate(target_wh_ids, 1):
-        zkey = str(wh_id)
-        if not offline and (refresh or zkey not in cache["zones"]):
-            if verbose:
-                print(f"[zones {idx}/{len(target_wh_ids)}] fetching /forever/zone={wh_id} ({zone_by_wh[wh_id]['name']})")
-            html = safe_fetch(f"{WOWHEAD_BASE}/zone={wh_id}")
-            if not html:
-                continue
-
-            tot_npcs, npcs = extract_listview_data(html, "npcs")
-            if tot_npcs > len(npcs):
-                print(f"Warning: zone={wh_id} npcs listview truncated ({len(npcs)}/{tot_npcs})", file=sys.stderr)
-
-            rares_list = []
-            for n in npcs:
-                if not isinstance(n, dict):
-                    continue
-                cls = n.get("classification")
-                if cls not in (2, 4):
-                    continue
-                nid = int(n.get("id") or 0)
-                if nid <= 0:
-                    continue
-                env_status = ((n.get("envChange") or {}).get("status") or "").lower()
-                rares_list.append({
-                    "id": nid,
-                    "name": str(n.get("name") or f"npc {nid}").lower(),
-                    "minlevel": int(n.get("minlevel") or 0),
-                    "maxlevel": int(n.get("maxlevel") or n.get("minlevel") or 0),
-                    "elite": (cls == 2),
-                    "new": (env_status == "new") or (nid >= 200000),
-                })
-
-            tot_objs, objs = extract_listview_data(html, "objects")
-            if tot_objs > len(objs):
-                print(f"Warning: zone={wh_id} objects listview truncated ({len(objs)}/{tot_objs})", file=sys.stderr)
-
-            chests_list = []
-            for o in objs:
-                if not isinstance(o, dict):
-                    continue
-                otype = o.get("type")
-                oname = str(o.get("name") or "")
-                if otype == -5 or (otype == 3 and CHEST_NAME_RE.search(oname)):
-                    oid = int(o.get("id") or 0)
-                    if oid <= 0:
-                        continue
-                    env_status = ((o.get("envChange") or {}).get("status") or "").lower()
-                    chests_list.append({
-                        "id": oid,
-                        "name": oname.lower(),
-                        "new": (env_status == "new") or (oid >= 200000),
-                    })
-
-            cache["zones"][zkey] = {"npcs": rares_list, "chests": chests_list}
-
-        zentry = cache["zones"].get(zkey) or {}
+    for wh_id in target_wh_ids:
+        zentry = cache["zones"].get(str(wh_id)) or {}
         for r in zentry.get("npcs") or []:
             zone_rare_ids.add(int(r["id"]))
         for c in zentry.get("chests") or []:
             zone_chest_ids.add(int(c["id"]))
-
-    _save_cache(cache)
 
     # Build base rare metadata map across targeted zones
     rare_meta: dict[int, dict] = {}
@@ -922,39 +1001,53 @@ def sync_rares(
             if oid not in chest_meta:
                 chest_meta[oid] = dict(c)
 
-    # 2. Fetch unique rare NPCs
-    sorted_rare_ids = sorted(zone_rare_ids)
-    for idx, nid in enumerate(sorted_rare_ids, 1):
-        nkey = str(nid)
-        if not offline and (refresh or nkey not in cache["npcs"]):
-            if verbose and (idx % 20 == 1 or only_zone is not None):
-                nm = rare_meta.get(nid, {}).get("name", nid)
-                print(f"[rares {idx}/{len(sorted_rare_ids)}] fetching /forever/npc={nid} ({nm})")
-            html = safe_fetch(f"{WOWHEAD_BASE}/npc={nid}")
-            if not html:
+    # Enrich rare NPCs missing coords or metadata via Nether JSON CDN (zero WAF)
+    if not offline and refresh:
+        nether_targets = []
+        for nid_str, srec in seed_rares.items():
+            if not str(nid_str).isdigit():
                 continue
-            coords = _extract_mapper_coords(html, valid_uimaps)
-            tot_drops, drop_rows = extract_listview_data(html, "drops")
-            if tot_drops > len(drop_rows) and verbose:
-                print(f"  npc={nid} drops listview {len(drop_rows)}/{tot_drops}")
-            drops = _filter_and_sort_drops(drop_rows, 16)
-            cache["npcs"][nkey] = {"coords": coords, "drops": drops}
+            nid = int(nid_str)
+            nc = cache["npcs"].get(nid_str) or {}
+            has_coords = bool(nc.get("coords")) or bool(srec.get("coords"))
+            needs_lvl = int(srec.get("minlevel") or 0) == 0 and not (nid in rare_meta and int(rare_meta[nid].get("maxlevel") or 0) > 0)
+            if (not nc and not has_coords) or (needs_lvl and nid_str not in cache["npcs"]):
+                nether_targets.append(nid)
 
-    # 3. Fetch unique chest objects
-    sorted_chest_ids = sorted(zone_chest_ids)
-    for idx, oid in enumerate(sorted_chest_ids, 1):
-        okey = str(oid)
-        if not offline and (refresh or okey not in cache["objects"]):
+        if nether_targets:
             if verbose:
-                nm = chest_meta.get(oid, {}).get("name", oid)
-                print(f"[objects {idx}/{len(sorted_chest_ids)}] fetching /forever/object={oid} ({nm})")
-            html = safe_fetch(f"{WOWHEAD_BASE}/object={oid}")
-            if not html:
-                continue
-            coords = _extract_mapper_coords(html, valid_uimaps)
-            _, drop_rows = extract_listview_data(html, ("contains", "drops"))
-            drops = _filter_and_sort_drops(drop_rows, 12)
-            cache["objects"][okey] = {"coords": coords, "drops": drops}
+                print(f"[Rares Nether] Enriching {len(nether_targets)} rare NPCs via Nether JSON CDN...")
+
+            def fetch_one_rare(nid: int):
+                tip = fetch_npc_tooltip_nether(nid)
+                return nid, tip
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                for nid, tip in pool.map(fetch_one_rare, nether_targets):
+                    if not tip:
+                        continue
+                    nkey = str(nid)
+                    nc = cache["npcs"].setdefault(nkey, {"coords": {}, "drops": []})
+                    zid = tip.get("zone")
+                    zrec = zone_by_wh.get(zid) if zid else None
+                    if zrec and tip.get("coords"):
+                        m_str = str(zrec["uimap"])
+                        pts = nc["coords"].setdefault(m_str, [])
+                        for _, clist in tip["coords"].items():
+                            if isinstance(clist, list):
+                                for pt in clist:
+                                    if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                                        norm_pt = [round(float(pt[0]) / 100.0, 4), round(float(pt[1]) / 100.0, 4)]
+                                        if norm_pt not in pts:
+                                            pts.append(norm_pt)
+                    tip_html = tip.get("tooltip") or ""
+                    m_lvl = re.search(r"Level\s+(\d+)(?:\s*-\s*(\d+))?\s+[^(]*\((Rare(?:\s+Elite)?)\)", tip_html, re.I)
+                    if m_lvl and nkey in seed_rares:
+                        lo = int(m_lvl.group(1))
+                        hi = int(m_lvl.group(2) or lo)
+                        seed_rares[nkey]["minlevel"] = lo
+                        seed_rares[nkey]["maxlevel"] = hi
+                        seed_rares[nkey]["elite"] = "elite" in m_lvl.group(3).lower()
 
     _save_cache(cache)
 

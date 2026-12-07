@@ -27,6 +27,8 @@ from sync_core import (
     extract_listview_data,
     fetch_item_metadata_nether,
     fetch_url,
+    fetch_wago_db2_csv,
+    is_wowhead_blocked,
     load_forever_zones,
     write_lua_atomically,
 )
@@ -685,89 +687,78 @@ def merge_discovered_zones_into_tables(forever_zones: dict):
     ALL_INSTANCE_NAME_TO_ID["temple of atal'hakkar"] = 101477
 
 
-def discover_custom_forever_fish(forever_zones: dict, verbose: bool = False) -> dict[int, list[dict]]:
+def discover_custom_forever_fish(forever_zones: dict, refresh: bool = False, verbose: bool = False) -> dict[int, list[dict]]:
     """
-    Scans Wowhead Forever custom Trade Goods & Consumables (id >= 240000) for newly added
-    catchable Forever fish (non-crafted, fish icon or fish keyword) and maps them to their
-    fished-in zones or custom Forever zones of matching skill bracket.
-    Returns {uimap: [{"itemID": iid, "share": 2.5, "kind": "f", "name": nm}, ...]}.
+    Discovers custom Forever catchable fish (id >= 240000, non-crafted, fish keyword & `inv_misc_fish` icon)
+    directly from Wago Tools `wowf` DB2 (`Item`, `ItemSparse`, `SpellEffect`) + Nether CDN item metadata
+    (zero `www.wowhead.com` HTML scraping).
     """
     discovered_by_uimap: dict[int, list[dict]] = {}
-    search_urls = [
-        f"{WOWHEAD_BASE}/items/trade-goods?filter=151;2;240000",
-        f"{WOWHEAD_BASE}/items/consumables/food-and-drink?filter=151;2;240000",
-    ]
-    seen_ids = set()
-    for url in search_urls:
-        html = fetch_url(url, timeout=15, max_retries=2, allow_waf=True)
-        if not html:
+    item_rows = fetch_wago_db2_csv("Item", refresh=refresh)
+    sparse_rows = fetch_wago_db2_csv("ItemSparse", refresh=refresh)
+    if not item_rows or not sparse_rows:
+        return discovered_by_uimap
+
+    crafted_ids: set[int] = set()
+    for se in fetch_wago_db2_csv("SpellEffect", refresh=refresh):
+        if int(se.get("Effect") or 0) == 24:
+            oid = int(se.get("EffectItemType") or 0)
+            if oid > 0:
+                crafted_ids.add(oid)
+
+    cls_by_id: dict[int, tuple[int, int]] = {}
+    for ir in item_rows:
+        iid = int(ir.get("ID") or 0)
+        if iid >= 240000:
+            cls_by_id[iid] = (int(ir.get("ClassID") or 0), int(ir.get("SubclassID") or 0))
+
+    skip_prefixes = (
+        "ensemble:", "craftsman's writ:", "recipe:", "plans:", "pattern:",
+        "schematic:", "formula:", "manual:", "cooked ", "grilled ", "baked ",
+        "smoked ", "steamed ", "fried ", "spiced ", "poached ", "seasonal ",
+        "expiring ",
+    )
+
+    for sr in sparse_rows:
+        iid = int(sr.get("ID") or 0)
+        if iid < 240000 or iid in EXCLUDE_ITEM_IDS or iid in crafted_ids:
             continue
-        _, items = extract_listview_data(html, "items")
-        for it in items:
-            if not isinstance(it, dict) or "id" not in it:
-                continue
-            iid = int(it["id"])
-            if iid < 240000 or iid in seen_ids or iid in EXCLUDE_ITEM_IDS:
-                continue
-            seen_ids.add(iid)
-            src = it.get("source") or []
-            if isinstance(src, list) and 1 in src:
-                continue  # Crafted item (e.g., cooked fish or potion)
-            nm = (it.get("name") or "").strip().lower()
-            if nm.startswith((
-                "ensemble:", "craftsman's writ:", "recipe:", "plans:", "pattern:",
-                "schematic:", "formula:", "manual:", "cooked ", "grilled ", "baked ",
-                "smoked ", "steamed ", "fried ", "spiced ", "poached ", "seasonal ",
-                "expiring ",
-            )):
-                continue
-            cl = it.get("classs")
-            sb = it.get("subclass")
-            if cl == 0 and sb not in (5, 8, 0, None):
-                continue
-            is_fish_kw = any(w in nm for w in FISH_NAME_KEYWORDS)
-            if not is_fish_kw:
-                continue
-            meta = fetch_item_metadata_nether(iid)
-            icon = (meta.get("icon") or "").lower()
-            if not icon.startswith("inv_misc_fish"):
-                continue
+        cl, sb = cls_by_id.get(iid, (-1, -1))
+        if cl not in (0, 7):  # Consumable or Trade Goods
+            continue
+        if cl == 0 and sb not in (5, 8, 0):
+            continue
+        nm = (sr.get("Display_lang") or "").strip().lower()
+        if not nm or nm.startswith(skip_prefixes):
+            continue
+        if not any(w in nm for w in FISH_NAME_KEYWORDS):
+            continue
 
-            SPECIAL_FISH_IDS.add(iid)
-            if iid not in SPECIES_HABITAT:
-                SPECIES_HABITAT[iid] = "inland"
+        meta = fetch_item_metadata_nether(iid)
+        icon = (meta.get("icon") or "").lower()
+        if not icon.startswith("inv_misc_fish"):
+            continue
 
-            # Check /forever/item=<iid> for explicit fished-in zones
-            target_uimaps = []
-            item_html = fetch_url(f"{WOWHEAD_BASE}/item={iid}", timeout=12, max_retries=2, allow_waf=True)
-            if item_html:
-                _, fished_in = extract_listview_data(item_html, "fished-in")
-                for z in fished_in:
-                    if isinstance(z, dict) and z.get("id"):
-                        zid = int(z["id"])
-                        if zid in WOWHEAD_ZONE_TO_UIMAP:
-                            target_uimaps.append(WOWHEAD_ZONE_TO_UIMAP[zid][0])
+        SPECIAL_FISH_IDS.add(iid)
+        if iid not in SPECIES_HABITAT:
+            SPECIES_HABITAT[iid] = "inland"
 
-            # Fallback: match item level to custom Forever zones of the corresponding fishing skill tier
-            if not target_uimaps:
-                ilvl = int(it.get("level") or 1)
-                if ilvl <= 15:
-                    target_skill = 25
-                elif ilvl <= 25:
-                    target_skill = 75
-                elif ilvl <= 35:
-                    target_skill = 150
-                elif ilvl <= 45:
-                    target_skill = 225
-                elif ilvl <= 55:
-                    target_skill = 300
-                else:
-                    target_skill = 425
-                for wh_id, (uimap, _) in WOWHEAD_ZONE_TO_UIMAP.items():
-                    if (wh_id >= 16000 or (2000 <= uimap < 100000)) and AUTHORITATIVE_ZONE_SKILL.get(uimap) == target_skill:
-                        target_uimaps.append(uimap)
+        ilvl = int(sr.get("ItemLevel") or 1)
+        if ilvl <= 15:
+            target_skill = 25
+        elif ilvl <= 25:
+            target_skill = 75
+        elif ilvl <= 35:
+            target_skill = 150
+        elif ilvl <= 45:
+            target_skill = 225
+        elif ilvl <= 55:
+            target_skill = 300
+        else:
+            target_skill = 425
 
-            for uimap in target_uimaps:
+        for wh_id, (uimap, _) in WOWHEAD_ZONE_TO_UIMAP.items():
+            if (wh_id >= 16000 or (2000 <= uimap < 100000)) and AUTHORITATIVE_ZONE_SKILL.get(uimap) == target_skill:
                 discovered_by_uimap.setdefault(uimap, []).append({
                     "itemID": iid,
                     "share": 2.5,
@@ -775,7 +766,7 @@ def discover_custom_forever_fish(forever_zones: dict, verbose: bool = False) -> 
                     "name": (meta.get("name") or nm).lower(),
                 })
                 if verbose:
-                    print(f"  [Custom Fish Discovery] Mapped {nm} ({iid}) -> zone uimap={uimap}")
+                    print(f"  [Wago/Nether Fish Discovery] Mapped {nm} ({iid}) -> zone uimap={uimap}")
 
     return discovered_by_uimap
 
@@ -786,11 +777,12 @@ def sync_fishing(
     dry_run: bool = False,
     verbose: bool = False,
     check_only: bool = False,
+    refresh_wowhead_zones: bool = False,
 ):
     """Main synchronization pipeline for fishing atlas and waters."""
     os.makedirs(DATA_DIR, exist_ok=True)
 
-    # 0. Sync shared Forever zone registry (discovers any newly added Forever zones)
+    # 0. Sync shared Forever zone registry (discovers any newly added Forever zones via Wago DB2)
     forever_zones = load_forever_zones(refresh=(refresh and not check_only), verbose=verbose)
     merge_discovered_zones_into_tables(forever_zones)
 
@@ -823,60 +815,62 @@ def sync_fishing(
         print_database_summary(species_summary, zone_loot_tables)
         return
 
-    # 2. Poll zone fishing tables from Wowhead Forever
+    # 2. Discover custom Forever fish via Wago DB2 + Nether JSON (additive merge into cache)
     cache_dirty = False
     if refresh or not custom_fish_cache:
-        discovered_custom_fish = discover_custom_forever_fish(forever_zones, verbose=verbose)
+        discovered_custom_fish = discover_custom_forever_fish(forever_zones, refresh=refresh, verbose=verbose)
         if discovered_custom_fish:
-            custom_fish_cache.clear()
             for k, v in discovered_custom_fish.items():
-                custom_fish_cache[str(k)] = v
-            cache_dirty = True
-    else:
-        for _, f_entries in custom_fish_cache.items():
-            for fe in f_entries:
-                iid = int(fe["itemID"])
-                SPECIAL_FISH_IDS.add(iid)
-                if iid not in SPECIES_HABITAT:
-                    SPECIES_HABITAT[iid] = "inland"
+                str_k = str(k)
+                existing_list = custom_fish_cache.setdefault(str_k, [])
+                existing_iids = {int(fe["itemID"]) for fe in existing_list if isinstance(fe, dict) and fe.get("itemID")}
+                for item in v:
+                    if int(item["itemID"]) not in existing_iids:
+                        existing_list.append(item)
+                        existing_iids.add(int(item["itemID"]))
+                        cache_dirty = True
+
+    for f_entries in custom_fish_cache.values():
+        for fe in f_entries:
+            iid = int(fe["itemID"])
+            SPECIAL_FISH_IDS.add(iid)
+            if iid not in SPECIES_HABITAT:
+                SPECIES_HABITAT[iid] = "inland"
 
     zone_items = sorted(WOWHEAD_ZONE_TO_UIMAP.items(), key=lambda x: x[1][0])
     total_zones = len(zone_items)
 
-    for idx, (wh_id, (uimap, zname)) in enumerate(zone_items, start=1):
-        str_uimap = str(uimap)
-        cached_z = zones_cache.get(str_uimap)
-        is_custom_zone = wh_id >= 15000 or (2000 <= uimap < 100000)
-        has_valid_cache = cached_z is not None and bool(cached_z.get("items"))
-        needs_fetch = (
-            refresh_classic
-            or not has_valid_cache
-            or (refresh and is_custom_zone)
-        )
-
-        if needs_fetch:
-            print(f"[{idx}/{total_zones}] Polling zone {zname} (uimap={uimap}, wh_zone={wh_id}) from Wowhead Forever...")
-            html = fetch_url(f"{WOWHEAD_BASE}/zone={wh_id}", timeout=12, max_retries=2, allow_waf=True)
-            total_count, items = extract_zone_fishing_from_html(html)
-            if not html or (not items and has_valid_cache):
-                print(
-                    f"  Warning: No fishing data returned for {zname} (wh_zone={wh_id}); retaining previous cache.",
-                    file=sys.stderr,
-                )
-                continue
-            zones_cache[str_uimap] = {
-                "uimap": uimap,
-                "wh_zone_id": wh_id,
-                "name": zname,
-                "total_count": total_count,
-                "items": items,
-                "fetched_at": int(time.time()),
-            }
-            cache_dirty = True
-            save_cache_file(cache_data)
-            if verbose:
-                print(f"  -> total_count={total_count}, items={len(items)}")
-            time.sleep(0.15)
+    # Routine runs preserve existing cached zone fishing tables cleanly; HTML polling is explicit opt-in (--refresh-wowhead)
+    if refresh_wowhead_zones or refresh_classic:
+        for idx, (wh_id, (uimap, zname)) in enumerate(zone_items, start=1):
+            if is_wowhead_blocked():
+                break
+            str_uimap = str(uimap)
+            cached_z = zones_cache.get(str_uimap)
+            has_valid_cache = cached_z is not None
+            if refresh_classic or refresh_wowhead_zones or not has_valid_cache:
+                print(f"[{idx}/{total_zones}] Polling zone {zname} (uimap={uimap}, wh_zone={wh_id}) from Wowhead Forever...")
+                html = fetch_url(f"{WOWHEAD_BASE}/zone={wh_id}", timeout=12, max_retries=1)
+                total_count, items = extract_zone_fishing_from_html(html)
+                if not html or (not items and cached_z and cached_z.get("items")):
+                    print(
+                        f"  Warning: No fishing data returned for {zname} (wh_zone={wh_id}); retaining previous cache.",
+                        file=sys.stderr,
+                    )
+                    continue
+                zones_cache[str_uimap] = {
+                    "uimap": uimap,
+                    "wh_zone_id": wh_id,
+                    "name": zname,
+                    "total_count": total_count,
+                    "items": items,
+                    "fetched_at": int(time.time()),
+                }
+                cache_dirty = True
+                save_cache_file(cache_data)
+                if verbose:
+                    print(f"  -> total_count={total_count}, items={len(items)}")
+                time.sleep(0.15)
 
     # 3. Classify discovered species across all zones and enrich metadata via Nether CDN
     zone_loot_tables, discovered_species = build_tables_from_zones(zones_cache, species_cache, custom_fish_cache)

@@ -4188,7 +4188,12 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          252683,
+          2,
+          2
+        ]
       },
       {
         "id": 1262978,
@@ -4288,7 +4293,12 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          263507,
+          2,
+          2
+        ]
       },
       {
         "id": 1270633,
@@ -5424,6 +5434,11 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "z": 17
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -5433,12 +5448,7 @@
             "Effects reworded"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "z": 17
-          }
-        ]
+        }
       },
       {
         "id": 6892,
@@ -6375,11 +6385,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6396,7 +6401,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 249886,
@@ -6407,11 +6417,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6428,7 +6433,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 249887,
@@ -6439,11 +6449,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6460,7 +6465,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 249888,
@@ -6471,11 +6481,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6492,7 +6497,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 249889,
@@ -6503,11 +6513,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6524,7 +6529,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 249890,
@@ -6535,11 +6545,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6556,7 +6561,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250173,
@@ -6788,12 +6798,12 @@
             "z": 16667
           }
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 250184,
@@ -6881,11 +6891,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -6902,7 +6907,12 @@
             "z": 17
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250188,
@@ -6959,12 +6969,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 263511,
@@ -8340,6 +8350,32 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 30021,
+        "name": "Crystal Infused Bandage",
+        "learnedat": 1,
+        "colors": [
+          1,
+          300,
+          330,
+          360
+        ],
+        "reagents": [
+          [
+            23567,
+            1
+          ],
+          [
+            14047,
+            10
+          ]
+        ],
+        "creates": [
+          23684,
+          5,
+          5
+        ]
       }
     ],
     "items": [
@@ -8696,7 +8732,7 @@
         }
       }
     ],
-    "fetched_at": 1796364275
+    "fetched_at": 1796653579
   },
   "fishing": {
     "spells": [
@@ -9225,7 +9261,12 @@
             "text": "",
             "notShown": []
           }
-        }
+        },
+        "creates": [
+          2460,
+          2,
+          2
+        ]
       },
       {
         "id": 3101,
@@ -13927,7 +13968,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          213372,
+          2,
+          2
+        ]
       },
       {
         "id": 435971,
@@ -13964,7 +14010,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          215162,
+          6,
+          6
+        ]
       },
       {
         "id": 446226,
@@ -13994,7 +14045,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          221024,
+          2,
+          2
+        ]
       },
       {
         "id": 446851,
@@ -14047,7 +14103,12 @@
             "text": "",
             "notShown": []
           }
-        }
+        },
+        "creates": [
+          221313,
+          2,
+          2
+        ]
       },
       {
         "id": 448085,
@@ -14077,7 +14138,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          222952,
+          2,
+          2
+        ]
       },
       {
         "id": 1230564,
@@ -14624,7 +14690,12 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          250326,
+          2,
+          2
+        ]
       },
       {
         "id": 1250776,
@@ -16800,6 +16871,354 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 17579,
+        "name": "Greater Holy Protection Potion",
+        "learnedat": 1,
+        "colors": [
+          1,
+          305,
+          325,
+          345
+        ],
+        "reagents": [
+          [
+            7069,
+            1
+          ],
+          [
+            13463,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          13460,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 22430,
+        "name": "Refined Scale of Onyxia",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "reagents": [
+          [
+            15410,
+            1
+          ]
+        ],
+        "creates": [
+          17967,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213544,
+        "name": "Flask of Unyielding Sorrow",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16203,
+            1
+          ],
+          [
+            234012,
+            1
+          ],
+          [
+            13511,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233966,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213548,
+        "name": "Flask of the Old Gods",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16203,
+            1
+          ],
+          [
+            234006,
+            1
+          ],
+          [
+            13510,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233965,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213546,
+        "name": "Flask of Ancient Knowledge",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16203,
+            1
+          ],
+          [
+            234011,
+            1
+          ],
+          [
+            13512,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233964,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213552,
+        "name": "Flask of Madness",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16203,
+            1
+          ],
+          [
+            234010,
+            1
+          ],
+          [
+            13513,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233962,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213559,
+        "name": "Elixir of the Honey Badger",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            13465,
+            2
+          ],
+          [
+            234012,
+            2
+          ],
+          [
+            234011,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233967,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213563,
+        "name": "Elixir of the Mage-Lord",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            13466,
+            2
+          ],
+          [
+            234012,
+            2
+          ],
+          [
+            234011,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233968,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213565,
+        "name": "Elixir of the Ironside",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            13467,
+            2
+          ],
+          [
+            234012,
+            2
+          ],
+          [
+            234011,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233969,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213571,
+        "name": "Elixir of Alacrity",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            13463,
+            2
+          ],
+          [
+            234012,
+            2
+          ],
+          [
+            234011,
+            1
+          ],
+          [
+            8925,
+            1
+          ]
+        ],
+        "creates": [
+          233977,
+          2,
+          2
+        ]
       }
     ],
     "items": [
@@ -17197,16 +17616,16 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "z": 17
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 9293,
@@ -17708,18 +18127,18 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Azuregos",
             "t": 1,
             "ti": 6109
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 13488,
@@ -17730,11 +18149,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -17743,7 +18157,12 @@
             "ti": 255377,
             "z": 16620
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 13489,
@@ -17811,11 +18230,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -17824,7 +18238,12 @@
             "ti": 8900,
             "z": 1584
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 13494,
@@ -17879,11 +18298,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Rotting Behemoth",
@@ -17891,7 +18305,12 @@
             "ti": 1812,
             "z": 28
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 13497,
@@ -17942,11 +18361,6 @@
         "skill": 290,
         "level": 58,
         "quality": 2,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Scarlet Alchemist",
@@ -17954,7 +18368,12 @@
             "ti": 240785,
             "z": 16236
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 13501,
@@ -18528,11 +18947,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18549,7 +18963,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250365,
@@ -18560,11 +18979,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18581,7 +18995,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250366,
@@ -18592,11 +19011,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18620,7 +19034,12 @@
             "z": 85
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250367,
@@ -18631,11 +19050,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18652,7 +19066,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250368,
@@ -18686,11 +19105,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18707,7 +19121,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250370,
@@ -18741,11 +19160,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18762,7 +19176,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250372,
@@ -18773,11 +19192,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18794,7 +19208,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250373,
@@ -18805,11 +19224,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18826,7 +19240,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250374,
@@ -18837,11 +19256,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18858,7 +19272,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250375,
@@ -18869,11 +19288,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18890,7 +19304,12 @@
             "z": 215
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250376,
@@ -18901,11 +19320,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18922,7 +19336,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250377,
@@ -18933,11 +19352,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18954,7 +19368,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250378,
@@ -18965,11 +19384,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -18986,7 +19400,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250379,
@@ -18997,11 +19416,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19018,7 +19432,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250380,
@@ -19029,11 +19448,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19050,7 +19464,12 @@
             "z": 14
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250381,
@@ -19061,11 +19480,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19082,7 +19496,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250382,
@@ -19116,11 +19535,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19137,7 +19551,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250384,
@@ -19148,11 +19567,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19169,7 +19583,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250385,
@@ -19203,11 +19622,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19224,7 +19638,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250387,
@@ -19235,11 +19654,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19256,7 +19670,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250388,
@@ -19267,11 +19686,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19288,7 +19702,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250389,
@@ -19322,11 +19741,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19343,7 +19757,12 @@
             "z": 14
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250977,
@@ -19354,11 +19773,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19375,7 +19789,12 @@
             "z": 17
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250978,
@@ -19386,11 +19805,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19407,7 +19821,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250979,
@@ -19469,11 +19888,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19490,7 +19904,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250982,
@@ -19501,11 +19920,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19536,7 +19950,12 @@
             "z": 141
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250983,
@@ -19570,11 +19989,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19591,7 +20005,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250985,
@@ -19653,11 +20072,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19674,7 +20088,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250988,
@@ -19685,11 +20104,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19706,7 +20120,12 @@
             "z": 141
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250989,
@@ -19717,11 +20136,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19738,7 +20152,12 @@
             "z": 17
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250990,
@@ -19749,11 +20168,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19770,7 +20184,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250991,
@@ -19816,11 +20235,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19837,7 +20251,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250994,
@@ -19848,11 +20267,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19869,7 +20283,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250995,
@@ -19880,11 +20299,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19901,7 +20315,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250997,
@@ -19912,11 +20331,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19933,7 +20347,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250998,
@@ -19944,11 +20363,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -19965,7 +20379,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 250999,
@@ -20113,21 +20532,21 @@
         "source": [
           16
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Mount Hyjal",
             "t": 7,
             "ti": 616
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       }
     ],
-    "fetched_at": 1796364277
+    "fetched_at": 1796653579
   },
   "blacksmithing": {
     "spells": [
@@ -29643,7 +30062,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          22762,
+          2,
+          2
+        ]
       },
       {
         "id": 28462,
@@ -29673,7 +30097,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          22763,
+          2,
+          2
+        ]
       },
       {
         "id": 28463,
@@ -29699,7 +30128,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          22764,
+          2,
+          2
+        ]
       },
       {
         "id": 429348,
@@ -29725,7 +30159,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          210794,
+          2,
+          2
+        ]
       },
       {
         "id": 435906,
@@ -29762,7 +30201,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          215167,
+          2,
+          2
+        ]
       },
       {
         "id": 435908,
@@ -29799,7 +30243,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          215161,
+          2,
+          2
+        ]
       },
       {
         "id": 435910,
@@ -29859,7 +30308,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          220738,
+          2,
+          2
+        ]
       },
       {
         "id": 446188,
@@ -29885,7 +30339,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          220740,
+          2,
+          2
+        ]
       },
       {
         "id": 446191,
@@ -29911,7 +30370,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          220739,
+          2,
+          2
+        ]
       },
       {
         "id": 1224636,
@@ -29937,7 +30401,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          238292,
+          2,
+          2
+        ]
       },
       {
         "id": 1224637,
@@ -29963,7 +30432,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          238293,
+          2,
+          2
+        ]
       },
       {
         "id": 1224638,
@@ -29993,7 +30467,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          238294,
+          2,
+          2
+        ]
       },
       {
         "id": 1224639,
@@ -30019,7 +30498,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          238295,
+          2,
+          2
+        ]
       },
       {
         "id": 1230171,
@@ -38221,6 +38705,1402 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 2671,
+        "name": "Rough Bronze Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          115,
+          130,
+          145
+        ],
+        "reagents": [
+          [
+            2841,
+            4
+          ]
+        ],
+        "creates": [
+          2867,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 8366,
+        "name": "Ironforge Chain",
+        "learnedat": 1,
+        "colors": [
+          1,
+          80,
+          100,
+          120
+        ],
+        "reagents": [
+          [
+            2840,
+            12
+          ],
+          [
+            774,
+            2
+          ],
+          [
+            3470,
+            2
+          ]
+        ],
+        "creates": [
+          6730,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 8368,
+        "name": "Ironforge Gauntlets",
+        "learnedat": 1,
+        "colors": [
+          1,
+          140,
+          155,
+          170
+        ],
+        "reagents": [
+          [
+            2841,
+            8
+          ],
+          [
+            1210,
+            3
+          ],
+          [
+            3478,
+            4
+          ]
+        ],
+        "creates": [
+          6733,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 9942,
+        "name": "Mithril Plate Gloves",
+        "learnedat": 1,
+        "colors": [
+          1,
+          215,
+          225,
+          235
+        ],
+        "reagents": [
+          [
+            3860,
+            8
+          ],
+          [
+            4234,
+            6
+          ],
+          [
+            4338,
+            4
+          ]
+        ],
+        "creates": [
+          7925,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 16960,
+        "name": "Thorium Greatsword",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          272,
+          285
+        ],
+        "reagents": [
+          [
+            12359,
+            16
+          ],
+          [
+            12644,
+            2
+          ],
+          [
+            8170,
+            4
+          ]
+        ],
+        "creates": [
+          12764,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 16965,
+        "name": "Bleakwood Hew",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          282,
+          295
+        ],
+        "reagents": [
+          [
+            12359,
+            30
+          ],
+          [
+            12803,
+            6
+          ],
+          [
+            8153,
+            6
+          ],
+          [
+            12799,
+            6
+          ],
+          [
+            12644,
+            2
+          ],
+          [
+            8170,
+            8
+          ]
+        ],
+        "creates": [
+          12769,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 16967,
+        "name": "Inlaid Thorium Hammer",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          282,
+          295
+        ],
+        "reagents": [
+          [
+            12359,
+            30
+          ],
+          [
+            3577,
+            4
+          ],
+          [
+            6037,
+            2
+          ],
+          [
+            12361,
+            2
+          ],
+          [
+            8170,
+            4
+          ]
+        ],
+        "creates": [
+          12772,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 16980,
+        "name": "Rune Edge",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          297,
+          310
+        ],
+        "reagents": [
+          [
+            12359,
+            30
+          ],
+          [
+            12799,
+            2
+          ],
+          [
+            12644,
+            2
+          ],
+          [
+            8170,
+            4
+          ]
+        ],
+        "creates": [
+          12779,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 16986,
+        "name": "Blood Talon",
+        "learnedat": 1,
+        "colors": [
+          1,
+          325,
+          337,
+          350
+        ],
+        "reagents": [
+          [
+            12655,
+            10
+          ],
+          [
+            12360,
+            10
+          ],
+          [
+            12662,
+            8
+          ],
+          [
+            7910,
+            10
+          ],
+          [
+            12644,
+            2
+          ]
+        ],
+        "creates": [
+          12795,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 16987,
+        "name": "Darkspear",
+        "learnedat": 1,
+        "colors": [
+          1,
+          325,
+          337,
+          350
+        ],
+        "reagents": [
+          [
+            12655,
+            20
+          ],
+          [
+            12804,
+            20
+          ],
+          [
+            12364,
+            2
+          ],
+          [
+            12800,
+            2
+          ],
+          [
+            12644,
+            2
+          ]
+        ],
+        "creates": [
+          12802,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213709,
+        "name": "Ironvine Belt",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12655,
+            8
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234288,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213711,
+        "name": "Ironvine Gloves",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12655,
+            12
+          ],
+          [
+            19726,
+            4
+          ],
+          [
+            12803,
+            2
+          ]
+        ],
+        "creates": [
+          234290,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213715,
+        "name": "Ironvine Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12655,
+            14
+          ],
+          [
+            19726,
+            8
+          ],
+          [
+            12360,
+            8
+          ],
+          [
+            12803,
+            4
+          ]
+        ],
+        "creates": [
+          234292,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213748,
+        "name": "Light Obsidian Belt",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22202,
+            14
+          ],
+          [
+            12810,
+            6
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234321,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213746,
+        "name": "Heavy Obsidian Belt",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22202,
+            14
+          ],
+          [
+            12655,
+            4
+          ],
+          [
+            7076,
+            2
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234319,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213481,
+        "name": "Razorspike Headcage",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            15
+          ],
+          [
+            234003,
+            3
+          ],
+          [
+            12810,
+            4
+          ],
+          [
+            8146,
+            10
+          ],
+          [
+            234006,
+            4
+          ]
+        ],
+        "creates": [
+          233795,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213484,
+        "name": "Razorspike Shoulderplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            15
+          ],
+          [
+            234003,
+            3
+          ],
+          [
+            12810,
+            4
+          ],
+          [
+            8146,
+            10
+          ],
+          [
+            234006,
+            4
+          ]
+        ],
+        "creates": [
+          233793,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213490,
+        "name": "Razorspike Battleplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            20
+          ],
+          [
+            234003,
+            4
+          ],
+          [
+            12810,
+            4
+          ],
+          [
+            8146,
+            10
+          ],
+          [
+            234006,
+            8
+          ]
+        ],
+        "creates": [
+          233492,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213492,
+        "name": "Obsidian Reaver",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            40
+          ],
+          [
+            234003,
+            10
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            234004,
+            6
+          ],
+          [
+            20873,
+            4
+          ],
+          [
+            20882,
+            2
+          ]
+        ],
+        "creates": [
+          233491,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213643,
+        "name": "Obsidian Grinding Stone",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22202,
+            5
+          ]
+        ],
+        "creates": [
+          234004,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213498,
+        "name": "Obsidian Champion",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            40
+          ],
+          [
+            234003,
+            10
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            234004,
+            6
+          ],
+          [
+            20872,
+            4
+          ],
+          [
+            20879,
+            2
+          ]
+        ],
+        "creates": [
+          233490,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213500,
+        "name": "Obsidian Destroyer",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            40
+          ],
+          [
+            234003,
+            10
+          ],
+          [
+            234004,
+            8
+          ],
+          [
+            20873,
+            4
+          ],
+          [
+            20872,
+            4
+          ],
+          [
+            20875,
+            2
+          ]
+        ],
+        "creates": [
+          233796,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213502,
+        "name": "Obsidian Stormhammer",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            30
+          ],
+          [
+            234003,
+            8
+          ],
+          [
+            12810,
+            5
+          ],
+          [
+            234004,
+            6
+          ],
+          [
+            20871,
+            3
+          ],
+          [
+            20878,
+            2
+          ]
+        ],
+        "creates": [
+          233797,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213504,
+        "name": "Obsidian Sageblade",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            30
+          ],
+          [
+            234003,
+            8
+          ],
+          [
+            20725,
+            3
+          ],
+          [
+            234004,
+            3
+          ],
+          [
+            20871,
+            3
+          ],
+          [
+            20877,
+            2
+          ]
+        ],
+        "creates": [
+          233798,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213506,
+        "name": "Obsidian Defender",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            30
+          ],
+          [
+            234003,
+            8
+          ],
+          [
+            234004,
+            6
+          ],
+          [
+            20872,
+            3
+          ],
+          [
+            20871,
+            3
+          ],
+          [
+            20874,
+            2
+          ]
+        ],
+        "creates": [
+          233801,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214137,
+        "name": "Obsidian Heartseeker",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            30
+          ],
+          [
+            234003,
+            8
+          ],
+          [
+            234004,
+            6
+          ],
+          [
+            20871,
+            3
+          ],
+          [
+            20867,
+            3
+          ],
+          [
+            20876,
+            2
+          ]
+        ],
+        "creates": [
+          234428,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214257,
+        "name": "Black Grasp of the Destroyer",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22203,
+            8
+          ],
+          [
+            22202,
+            24
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            13512,
+            1
+          ]
+        ],
+        "creates": [
+          234086,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214270,
+        "name": "Jagged Obsidian Shield",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22203,
+            8
+          ],
+          [
+            22202,
+            24
+          ],
+          [
+            12655,
+            8
+          ],
+          [
+            7076,
+            4
+          ]
+        ],
+        "creates": [
+          234459,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214274,
+        "name": "Obsidian Mail Tunic",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22203,
+            15
+          ],
+          [
+            22202,
+            36
+          ],
+          [
+            12810,
+            12
+          ],
+          [
+            12809,
+            10
+          ],
+          [
+            12800,
+            4
+          ]
+        ],
+        "creates": [
+          234460,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214309,
+        "name": "Dreamscale Visor",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            20
+          ],
+          [
+            12810,
+            4
+          ],
+          [
+            8146,
+            8
+          ],
+          [
+            20381,
+            8
+          ],
+          [
+            12803,
+            4
+          ]
+        ],
+        "creates": [
+          234487,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1215507,
+        "name": "Thick Obsidian Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22203,
+            18
+          ],
+          [
+            22202,
+            40
+          ],
+          [
+            12655,
+            12
+          ],
+          [
+            7076,
+            10
+          ],
+          [
+            12364,
+            4
+          ]
+        ],
+        "creates": [
+          235040,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223787,
+        "name": "Icebane Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            7
+          ],
+          [
+            12359,
+            16
+          ],
+          [
+            12360,
+            2
+          ],
+          [
+            7080,
+            4
+          ]
+        ],
+        "creates": [
+          236695,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223789,
+        "name": "Icebane Gauntlets",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            5
+          ],
+          [
+            12359,
+            12
+          ],
+          [
+            12360,
+            2
+          ],
+          [
+            7080,
+            2
+          ]
+        ],
+        "creates": [
+          236697,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223791,
+        "name": "Icebane Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            4
+          ],
+          [
+            12359,
+            12
+          ],
+          [
+            12360,
+            2
+          ],
+          [
+            7080,
+            2
+          ]
+        ],
+        "creates": [
+          236696,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224631,
+        "name": "Scarlet Soldier's Helmet",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            2
+          ],
+          [
+            12359,
+            24
+          ]
+        ],
+        "creates": [
+          238288,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224632,
+        "name": "Scarlet Soldier's Spaulders",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            12359,
+            20
+          ]
+        ],
+        "creates": [
+          238289,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224633,
+        "name": "Scarlet Soldier's Chestplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            1
+          ],
+          [
+            12359,
+            24
+          ]
+        ],
+        "creates": [
+          238290,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224635,
+        "name": "Scarlet Soldier's Protectors",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12359,
+            16
+          ]
+        ],
+        "creates": [
+          238291,
+          2,
+          2
+        ]
       }
     ],
     "items": [
@@ -39207,6 +41087,13 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "n": "Solid Chest",
+            "t": 2,
+            "ti": 153451
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -39216,14 +41103,7 @@
             "Skill Blacksmithing (220) instead of Blacksmithing (245)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Solid Chest",
-            "t": 2,
-            "ti": 153451
-          }
-        ]
+        }
       },
       {
         "id": 8029,
@@ -39234,6 +41114,11 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "z": 33
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -39243,12 +41128,7 @@
             "Skill Blacksmithing (200) instead of Blacksmithing (225)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "z": 33
-          }
-        ]
+        }
       },
       {
         "id": 8030,
@@ -39494,6 +41374,15 @@
         "skill": 255,
         "level": 56,
         "quality": 2,
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Blacksmithing Plans",
+            "t": 2,
+            "ti": 173234,
+            "z": 1584
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -39503,16 +41392,7 @@
             "Skill Blacksmithing (255) instead of Blacksmithing (280)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Blacksmithing Plans",
-            "t": 2,
-            "ti": 173234,
-            "z": 1584
-          }
-        ]
+        }
       },
       {
         "id": 12162,
@@ -39600,6 +41480,12 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "z": 796
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -39609,13 +41495,7 @@
             "Skill Blacksmithing (165) instead of Blacksmithing (190)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "z": 796
-          }
-        ]
+        }
       },
       {
         "id": 12682,
@@ -39833,6 +41713,15 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Nightmare Scalebane",
+            "t": 1,
+            "ti": 5277,
+            "z": 1477
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -39842,16 +41731,7 @@
             "Skill Blacksmithing (255) instead of Blacksmithing (280)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Nightmare Scalebane",
-            "t": 1,
-            "ti": 5277,
-            "z": 1477
-          }
-        ]
+        }
       },
       {
         "id": 12694,
@@ -40186,6 +42066,14 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "n": "Vilebranch Aman'zasi Guard",
+            "t": 1,
+            "ti": 2648,
+            "z": 47
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -40195,15 +42083,7 @@
             "Skill Blacksmithing (290) instead of Blacksmithing (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Vilebranch Aman'zasi Guard",
-            "t": 1,
-            "ti": 2648,
-            "z": 47
-          }
-        ]
+        }
       },
       {
         "id": 12713,
@@ -41465,11 +43345,6 @@
         "skill": 300,
         "level": 63,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "icon": "inv_misc_bag_20",
@@ -41478,7 +43353,12 @@
             "t": 3,
             "ti": 20469
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 20554,
@@ -41640,11 +43520,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Winterfall Shaman",
@@ -41652,7 +43527,12 @@
             "ti": 7439,
             "z": 618
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 22390,
@@ -42013,12 +43893,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251341,
@@ -42029,12 +43909,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251342,
@@ -42045,12 +43925,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251343,
@@ -42061,12 +43941,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251344,
@@ -42077,12 +43957,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251345,
@@ -42093,12 +43973,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251346,
@@ -42109,11 +43989,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -42122,7 +43997,12 @@
             "ti": 639,
             "z": 1581
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251347,
@@ -42133,12 +44013,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251348,
@@ -42149,11 +44029,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -42162,7 +44037,12 @@
             "ti": 639,
             "z": 1581
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251349,
@@ -42173,12 +44053,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251350,
@@ -42189,11 +44069,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -42202,7 +44077,12 @@
             "ti": 6243,
             "z": 719
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251351,
@@ -42213,12 +44093,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251352,
@@ -42229,12 +44109,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251353,
@@ -42245,12 +44125,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251354,
@@ -42261,12 +44141,12 @@
         "source": [
           2
         ],
+        "sm_checked": true,
         "envChange": {
           "status": "new",
           "labels": [],
           "lines": []
-        },
-        "sm_checked": true
+        }
       },
       {
         "id": 251355,
@@ -42277,11 +44157,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42298,7 +44173,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251356,
@@ -42309,11 +44189,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42330,7 +44205,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251357,
@@ -42341,11 +44221,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42362,7 +44237,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251358,
@@ -42373,11 +44253,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42394,7 +44269,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251359,
@@ -42405,11 +44285,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42426,7 +44301,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251360,
@@ -42437,11 +44317,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42458,7 +44333,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251361,
@@ -42469,11 +44349,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42490,7 +44365,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251362,
@@ -42501,11 +44381,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42522,7 +44397,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251363,
@@ -42533,11 +44413,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42554,7 +44429,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251364,
@@ -42565,11 +44445,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42586,7 +44461,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251365,
@@ -42597,11 +44477,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42618,7 +44493,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251366,
@@ -42629,11 +44509,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42650,7 +44525,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251367,
@@ -42661,11 +44541,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -42682,7 +44557,12 @@
             "z": 44
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251368,
@@ -43949,11 +45829,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Plaguebat",
@@ -43961,7 +45836,12 @@
             "ti": 8600,
             "z": 139
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 251445,
@@ -45771,7 +47651,7 @@
         }
       }
     ],
-    "fetched_at": 1796364279
+    "fetched_at": 1796653579
   },
   "enchanting": {
     "spells": [
@@ -52109,7 +53989,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          221028,
+          2,
+          2
+        ]
       },
       {
         "id": 448624,
@@ -55113,6 +56998,901 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 1213593,
+        "name": "Speedstone",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234006,
+            10
+          ],
+          [
+            234010,
+            10
+          ],
+          [
+            20725,
+            6
+          ],
+          [
+            234004,
+            6
+          ],
+          [
+            2452,
+            20
+          ]
+        ],
+        "creates": [
+          233990,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213595,
+        "name": "Tear of the Dreamer",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234006,
+            10
+          ],
+          [
+            234010,
+            10
+          ],
+          [
+            20725,
+            4
+          ],
+          [
+            234003,
+            10
+          ],
+          [
+            234012,
+            10
+          ]
+        ],
+        "creates": [
+          233991,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213598,
+        "name": "Lodestone of Retaliation",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            10
+          ],
+          [
+            234010,
+            5
+          ],
+          [
+            20725,
+            4
+          ],
+          [
+            234003,
+            10
+          ],
+          [
+            234011,
+            10
+          ]
+        ],
+        "creates": [
+          233992,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213600,
+        "name": "Enchanted Stopwatch",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234003,
+            3
+          ],
+          [
+            234005,
+            6
+          ],
+          [
+            14344,
+            4
+          ],
+          [
+            2459,
+            3
+          ]
+        ],
+        "creates": [
+          233993,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213603,
+        "name": "Ruby-Encrusted Broach",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            10
+          ],
+          [
+            234010,
+            5
+          ],
+          [
+            20725,
+            6
+          ],
+          [
+            234003,
+            10
+          ],
+          [
+            234012,
+            10
+          ],
+          [
+            234011,
+            10
+          ]
+        ],
+        "creates": [
+          233994,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213607,
+        "name": "Scroll: Wrath of the Swarm",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16203,
+            1
+          ],
+          [
+            14047,
+            1
+          ]
+        ],
+        "creates": [
+          233995,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213610,
+        "name": "Enchanted Repellent",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234011,
+            3
+          ],
+          [
+            234012,
+            3
+          ],
+          [
+            16204,
+            2
+          ]
+        ],
+        "creates": [
+          233996,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213616,
+        "name": "Enchant Chest - Living Stats",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            2
+          ],
+          [
+            16204,
+            8
+          ],
+          [
+            16203,
+            5
+          ],
+          [
+            13458,
+            10
+          ],
+          [
+            234011,
+            2
+          ],
+          [
+            234010,
+            2
+          ]
+        ]
+      },
+      {
+        "id": 1213628,
+        "name": "Enchanted Prayer Tome",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234008,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            4
+          ]
+        ],
+        "creates": [
+          234000,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213633,
+        "name": "Enchanted Totem",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234012,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            3
+          ]
+        ],
+        "creates": [
+          234001,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1213635,
+        "name": "Enchanted Mushroom",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            2
+          ],
+          [
+            234012,
+            20
+          ],
+          [
+            12810,
+            3
+          ],
+          [
+            234011,
+            4
+          ],
+          [
+            234010,
+            4
+          ]
+        ],
+        "creates": [
+          234002,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216005,
+        "name": "Libram of Righteousness",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234008,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            4
+          ]
+        ],
+        "creates": [
+          234477,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216007,
+        "name": "Libram of the Exorcist",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234008,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            4
+          ]
+        ],
+        "creates": [
+          234475,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216010,
+        "name": "Libram of Sanctity",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234008,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            4
+          ]
+        ],
+        "creates": [
+          234476,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216014,
+        "name": "Totem of Pyroclastic Thunder",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234012,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            3
+          ]
+        ],
+        "creates": [
+          234480,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216016,
+        "name": "Totem of Thunderous Strikes",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234012,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            3
+          ]
+        ],
+        "creates": [
+          234478,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216018,
+        "name": "Totem of Flowing Magma",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            3
+          ],
+          [
+            234012,
+            10
+          ],
+          [
+            234003,
+            2
+          ],
+          [
+            12810,
+            3
+          ]
+        ],
+        "creates": [
+          234479,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216020,
+        "name": "Idol of Sidereal Wrath",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            2
+          ],
+          [
+            234012,
+            20
+          ],
+          [
+            12810,
+            3
+          ],
+          [
+            234011,
+            4
+          ],
+          [
+            234010,
+            4
+          ]
+        ],
+        "creates": [
+          234474,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216022,
+        "name": "Idol of Feline Ferocity",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            2
+          ],
+          [
+            234012,
+            20
+          ],
+          [
+            12810,
+            3
+          ],
+          [
+            234011,
+            4
+          ],
+          [
+            234010,
+            4
+          ]
+        ],
+        "creates": [
+          234469,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1216024,
+        "name": "Idol of Ursin Power",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            2
+          ],
+          [
+            234012,
+            20
+          ],
+          [
+            12810,
+            3
+          ],
+          [
+            234011,
+            4
+          ],
+          [
+            234010,
+            4
+          ]
+        ],
+        "creates": [
+          234468,
+          1,
+          1
+        ]
+      },
+      {
+        "id": 1217203,
+        "name": "Enchant Bracer - Agility",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          340,
+          360
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20725,
+            2
+          ],
+          [
+            16204,
+            10
+          ],
+          [
+            16203,
+            2
+          ],
+          [
+            7082,
+            2
+          ]
+        ]
+      },
+      {
+        "id": 1231128,
+        "name": "Enchant Weapon - Grand Crusader",
+        "learnedat": 1,
+        "colors": [
+          1,
+          305,
+          307,
+          310
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14344,
+            5
+          ],
+          [
+            12811,
+            2
+          ],
+          [
+            20725,
+            2
+          ],
+          [
+            12938,
+            1
+          ]
+        ]
+      },
+      {
+        "id": 1231139,
+        "name": "Enchant 2H Weapon - Grand Arcanist",
+        "learnedat": 1,
+        "colors": [
+          1,
+          305,
+          307,
+          310
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14344,
+            10
+          ],
+          [
+            12811,
+            4
+          ],
+          [
+            20725,
+            4
+          ],
+          [
+            12938,
+            1
+          ]
+        ]
+      },
+      {
+        "id": 1232172,
+        "name": "Enchant 2H Weapon - Grand Inquisitor",
+        "learnedat": 1,
+        "colors": [
+          1,
+          305,
+          307,
+          310
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14344,
+            10
+          ],
+          [
+            12811,
+            6
+          ],
+          [
+            20725,
+            4
+          ],
+          [
+            12938,
+            1
+          ]
+        ]
       }
     ],
     "items": [
@@ -55263,18 +58043,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "stats_changed",
-            "effects_changed"
-          ],
-          "lines": [
-            "Intellect 5 added",
-            "Effects: 5 instead of 3"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -55305,7 +58073,19 @@
             "z": 130
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "stats_changed",
+            "effects_changed"
+          ],
+          "lines": [
+            "Intellect 5 added",
+            "Effects: 5 instead of 3"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 6375,
@@ -55316,18 +58096,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "stats_changed",
-            "effects_changed"
-          ],
-          "lines": [
-            "Spirit 4 added",
-            "Effects: 4 instead of 3"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "t": 2,
@@ -55341,7 +58109,19 @@
             "n": "Large Iron Bound Chest"
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "stats_changed",
+            "effects_changed"
+          ],
+          "lines": [
+            "Spirit 4 added",
+            "Effects: 4 instead of 3"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 6376,
@@ -55369,18 +58149,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "stats_changed",
-            "effects_changed"
-          ],
-          "lines": [
-            "Agility 3 added",
-            "Effects: 3 instead of 1"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -55397,7 +58165,19 @@
             "z": 267
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "stats_changed",
+            "effects_changed"
+          ],
+          "lines": [
+            "Agility 3 added",
+            "Effects: 3 instead of 1"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 11038,
@@ -55408,18 +58188,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "stats_changed",
-            "effects_changed"
-          ],
-          "lines": [
-            "Spirit 5 added",
-            "Effects: 5 instead of 3"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "t": 2,
@@ -55433,7 +58201,19 @@
             "n": "Large Solid Chest"
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "stats_changed",
+            "effects_changed"
+          ],
+          "lines": [
+            "Spirit 5 added",
+            "Effects: 5 instead of 3"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 11039,
@@ -55445,20 +58225,6 @@
           2,
           5
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "stats_changed",
-            "effects_changed",
-            "details_changed"
-          ],
-          "lines": [
-            "Binds when picked up instead of none",
-            "Agility 3 added",
-            "Effects: 3 instead of 1"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "t": 1,
@@ -55485,7 +58251,21 @@
             "n": "Large Iron Bound Chest"
           }
         ],
-        "sm_checked": true
+        "sm_checked": true,
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "stats_changed",
+            "effects_changed",
+            "details_changed"
+          ],
+          "lines": [
+            "Binds when picked up instead of none",
+            "Agility 3 added",
+            "Effects: 3 instead of 1"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 11081,
@@ -55892,6 +58672,13 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "n": "Solid Chest",
+            "t": 2,
+            "ti": 153451
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -55901,14 +58688,7 @@
             "Frost Resistance 8 added"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Solid Chest",
-            "t": 2,
-            "ti": 153451
-          }
-        ]
+        }
       },
       {
         "id": 11225,
@@ -55939,17 +58719,17 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 1176
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 11813,
@@ -56674,6 +59454,12 @@
         "skill": 300,
         "level": 60,
         "quality": 3,
+        "sourcemore": [
+          {
+            "bd": 1,
+            "z": 2717
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -56683,13 +59469,7 @@
             "Spell Power 30 added"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "bd": 1,
-            "z": 2717
-          }
-        ]
+        }
       },
       {
         "id": 18260,
@@ -56892,6 +59672,15 @@
         "skill": 300,
         "level": 70,
         "quality": 3,
+        "sourcemore": [
+          {
+            "bd": 1,
+            "n": "Emperor Vek'nilash",
+            "t": 1,
+            "ti": 15275,
+            "z": 3428
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -56901,16 +59690,7 @@
             "Effects changed"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "bd": 1,
-            "n": "Emperor Vek'nilash",
-            "t": 1,
-            "ti": 15275,
-            "z": 3428
-          }
-        ]
+        }
       },
       {
         "id": 20727,
@@ -57109,11 +59889,6 @@
         "skill": 300,
         "level": 70,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "bd": 1,
@@ -57122,7 +59897,12 @@
             "ti": 15276,
             "z": 3428
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 20736,
@@ -57447,11 +60227,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Vile Fin Tidehunter",
@@ -57459,7 +60234,12 @@
             "ti": 1768,
             "z": 130
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 249475,
@@ -58650,7 +61430,7 @@
         }
       }
     ],
-    "fetched_at": 1796364281
+    "fetched_at": 1796653579
   },
   "engineering": {
     "spells": [
@@ -65353,7 +68133,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          213390,
+          2,
+          2
+        ]
       },
       {
         "id": 435960,
@@ -65390,7 +68175,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          215115,
+          2,
+          2
+        ]
       },
       {
         "id": 435964,
@@ -65504,7 +68294,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          221025,
+          2,
+          2
+        ]
       },
       {
         "id": 446237,
@@ -65542,7 +68337,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          221026,
+          2,
+          2
+        ]
       },
       {
         "id": 446238,
@@ -65580,7 +68380,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          221027,
+          2,
+          2
+        ]
       },
       {
         "id": 1226206,
@@ -65917,7 +68722,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          238781,
+          2,
+          2
+        ]
       },
       {
         "id": 1228088,
@@ -68162,7 +70972,12 @@
           "status": "new",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          280309,
+          2,
+          2
+        ]
       },
       {
         "id": 1308183,
@@ -68920,6 +71735,485 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 12719,
+        "name": "Explosive Arrow",
+        "learnedat": 1,
+        "colors": [
+          1,
+          210,
+          230,
+          250
+        ],
+        "reagents": [
+          [
+            3030,
+            100
+          ],
+          [
+            10505,
+            2
+          ],
+          [
+            3860,
+            2
+          ]
+        ],
+        "creates": [
+          10579,
+          101,
+          101
+        ]
+      },
+      {
+        "id": 12720,
+        "name": "Goblin \"Boom\" Box",
+        "learnedat": 1,
+        "colors": [
+          1,
+          235,
+          245,
+          255
+        ],
+        "reagents": [
+          [
+            10561,
+            1
+          ],
+          [
+            10505,
+            2
+          ],
+          [
+            10558,
+            1
+          ],
+          [
+            3860,
+            2
+          ]
+        ],
+        "creates": [
+          10580,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 12722,
+        "name": "Goblin Radio",
+        "learnedat": 1,
+        "colors": [
+          1,
+          240,
+          250,
+          260
+        ],
+        "reagents": [
+          [
+            10561,
+            1
+          ],
+          [
+            3860,
+            2
+          ],
+          [
+            4389,
+            1
+          ],
+          [
+            10560,
+            1
+          ]
+        ],
+        "creates": [
+          10585,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 12900,
+        "name": "Mobile Alarm",
+        "learnedat": 1,
+        "colors": [
+          1,
+          205,
+          225,
+          245
+        ],
+        "reagents": [
+          [
+            10559,
+            1
+          ],
+          [
+            10560,
+            1
+          ],
+          [
+            3860,
+            4
+          ]
+        ],
+        "creates": [
+          10719,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 12904,
+        "name": "Gnomish Ham Radio",
+        "learnedat": 1,
+        "colors": [
+          1,
+          240,
+          250,
+          260
+        ],
+        "reagents": [
+          [
+            10561,
+            1
+          ],
+          [
+            3860,
+            2
+          ],
+          [
+            4389,
+            1
+          ],
+          [
+            10560,
+            1
+          ]
+        ],
+        "creates": [
+          10723,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213573,
+        "name": "Arcane Megabomb",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16006,
+            1
+          ],
+          [
+            20725,
+            1
+          ],
+          [
+            14047,
+            1
+          ]
+        ],
+        "creates": [
+          233984,
+          6,
+          6
+        ]
+      },
+      {
+        "id": 1213576,
+        "name": "The Fumigator",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234011,
+            1
+          ],
+          [
+            234005,
+            2
+          ],
+          [
+            14047,
+            1
+          ]
+        ],
+        "creates": [
+          233985,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213578,
+        "name": "Obsidian Bomb",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234005,
+            3
+          ],
+          [
+            234007,
+            1
+          ],
+          [
+            234008,
+            1
+          ],
+          [
+            12365,
+            1
+          ]
+        ],
+        "creates": [
+          233986,
+          4,
+          4
+        ]
+      },
+      {
+        "id": 1213586,
+        "name": "G00 DV-1B3 Generator",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234005,
+            20
+          ],
+          [
+            234012,
+            30
+          ],
+          [
+            234009,
+            8
+          ],
+          [
+            234011,
+            8
+          ],
+          [
+            234010,
+            8
+          ],
+          [
+            234007,
+            8
+          ]
+        ],
+        "creates": [
+          233987,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213588,
+        "name": "Tuned Force Reactive Disk",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            18168,
+            1
+          ],
+          [
+            234007,
+            4
+          ],
+          [
+            234003,
+            8
+          ],
+          [
+            234005,
+            5
+          ]
+        ],
+        "creates": [
+          233988,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213646,
+        "name": "Obsidian Blasting Powder",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            22202,
+            2
+          ]
+        ],
+        "creates": [
+          234005,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214145,
+        "name": "Obsidian Shotgun",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12360,
+            30
+          ],
+          [
+            234003,
+            8
+          ],
+          [
+            20725,
+            3
+          ],
+          [
+            20868,
+            3
+          ],
+          [
+            20870,
+            3
+          ],
+          [
+            20881,
+            2
+          ]
+        ],
+        "creates": [
+          234434,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1217207,
+        "name": "Obsidian Scope",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            16000,
+            1
+          ],
+          [
+            12363,
+            1
+          ],
+          [
+            234003,
+            1
+          ]
+        ],
+        "creates": [
+          235529,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1221012,
+        "name": "Creepy Censor Sensors",
+        "learnedat": 1,
+        "colors": [
+          1,
+          275,
+          277,
+          280
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            8170,
+            8
+          ],
+          [
+            12800,
+            2
+          ]
+        ],
+        "creates": [
+          236871,
+          2,
+          2
+        ]
       }
     ],
     "items": [
@@ -69065,16 +72359,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "reworded"
-          ],
-          "lines": [
-            "Effects reworded"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "bd": 1,
@@ -69084,7 +72368,17 @@
             "ti": 7800,
             "z": 721
           }
-        ]
+        ],
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "reworded"
+          ],
+          "lines": [
+            "Effects reworded"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 4416,
@@ -69202,16 +72496,6 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "updated",
-          "labels": [
-            "details_changed"
-          ],
-          "lines": [
-            "Binds when picked up instead of none"
-          ],
-          "notShown": []
-        },
         "sourcemore": [
           {
             "bd": 1,
@@ -69221,7 +72505,17 @@
             "ti": 7800,
             "z": 721
           }
-        ]
+        ],
+        "envChange": {
+          "status": "updated",
+          "labels": [
+            "details_changed"
+          ],
+          "lines": [
+            "Binds when picked up instead of none"
+          ],
+          "notShown": []
+        }
       },
       {
         "id": 7561,
@@ -69658,17 +72952,17 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 2100
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 16045,
@@ -69825,17 +73119,17 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 2100
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 16052,
@@ -69989,17 +73283,17 @@
         "level": 60,
         "reqlevel": 10,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "bd": 1,
             "z": 2717
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 18291,
@@ -70008,17 +73302,17 @@
         "level": 65,
         "reqlevel": 10,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "bd": 1,
             "z": 2717
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 18292,
@@ -70027,17 +73321,17 @@
         "level": 65,
         "reqlevel": 10,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "bd": 1,
             "z": 2717
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 18647,
@@ -70685,6 +73979,15 @@
         "skill": 135,
         "level": 25,
         "quality": 2,
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Sneed",
+            "t": 1,
+            "ti": 643,
+            "z": 1581
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -70694,16 +73997,7 @@
             "Effects added"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Sneed",
-            "t": 1,
-            "ti": 643,
-            "z": 1581
-          }
-        ]
+        }
       },
       {
         "id": 215153,
@@ -71055,11 +74349,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "n": "Dark Iron Demolitionist",
@@ -71067,7 +74356,12 @@
             "ti": 1054,
             "z": 11
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 264209,
@@ -72296,7 +75590,7 @@
         }
       }
     ],
-    "fetched_at": 1796364283
+    "fetched_at": 1796653579
   },
   "leatherworking": {
     "spells": [
@@ -93707,6 +97001,1444 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 19106,
+        "name": "Onyxia Scale Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "reagents": [
+          [
+            8170,
+            40
+          ],
+          [
+            15410,
+            12
+          ],
+          [
+            15416,
+            60
+          ],
+          [
+            14341,
+            2
+          ]
+        ],
+        "creates": [
+          15141,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213717,
+        "name": "Sandstalker Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20501,
+            2
+          ],
+          [
+            20498,
+            20
+          ],
+          [
+            18512,
+            4
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234294,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213720,
+        "name": "Sandstalker Gauntlets",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20501,
+            4
+          ],
+          [
+            20498,
+            30
+          ],
+          [
+            18512,
+            4
+          ],
+          [
+            15407,
+            2
+          ],
+          [
+            19726,
+            6
+          ]
+        ],
+        "creates": [
+          234296,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213723,
+        "name": "Sandstalker Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20501,
+            5
+          ],
+          [
+            20498,
+            40
+          ],
+          [
+            18512,
+            4
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            19726,
+            8
+          ]
+        ],
+        "creates": [
+          234298,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213726,
+        "name": "Spitfire Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20500,
+            2
+          ],
+          [
+            20498,
+            20
+          ],
+          [
+            7078,
+            2
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234300,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213728,
+        "name": "Spitfire Gauntlets",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20500,
+            3
+          ],
+          [
+            20498,
+            30
+          ],
+          [
+            7078,
+            2
+          ],
+          [
+            15407,
+            2
+          ],
+          [
+            19726,
+            6
+          ]
+        ],
+        "creates": [
+          234302,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213731,
+        "name": "Spitfire Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            20500,
+            4
+          ],
+          [
+            20498,
+            40
+          ],
+          [
+            7078,
+            2
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            19726,
+            8
+          ]
+        ],
+        "creates": [
+          234304,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213734,
+        "name": "Bramblewood Belt",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12810,
+            6
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            15407,
+            2
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234306,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213736,
+        "name": "Bramblewood Boots",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12810,
+            6
+          ],
+          [
+            18512,
+            3
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            19726,
+            6
+          ]
+        ],
+        "creates": [
+          234308,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213738,
+        "name": "Bramblewood Helm",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12810,
+            14
+          ],
+          [
+            19726,
+            7
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            15407,
+            4
+          ]
+        ],
+        "creates": [
+          234310,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213751,
+        "name": "Dreamscale Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12810,
+            12
+          ],
+          [
+            20381,
+            6
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            14227,
+            6
+          ]
+        ],
+        "creates": [
+          234324,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213513,
+        "name": "Glowing Chitin Armor Kit",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            5
+          ],
+          [
+            14342,
+            3
+          ],
+          [
+            18251,
+            1
+          ]
+        ],
+        "creates": [
+          233802,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213519,
+        "name": "Sharpened Chitin Armor Kit",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            5
+          ],
+          [
+            15407,
+            3
+          ],
+          [
+            18251,
+            1
+          ]
+        ],
+        "creates": [
+          233803,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213521,
+        "name": "Razorbramble Cowl",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            15
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            234009,
+            8
+          ],
+          [
+            15407,
+            8
+          ]
+        ],
+        "creates": [
+          233808,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213523,
+        "name": "Razorbramble Shoulderpads",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            15
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            234009,
+            8
+          ],
+          [
+            15407,
+            8
+          ]
+        ],
+        "creates": [
+          233804,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213525,
+        "name": "Razorbramble Leathers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234007,
+            22
+          ],
+          [
+            12810,
+            12
+          ],
+          [
+            234009,
+            12
+          ],
+          [
+            15407,
+            12
+          ]
+        ],
+        "creates": [
+          233813,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214303,
+        "name": "Dreamscale Kilt",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12810,
+            12
+          ],
+          [
+            20381,
+            6
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            14227,
+            6
+          ]
+        ],
+        "creates": [
+          234482,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223774,
+        "name": "Icy Scale Breastplate",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            7
+          ],
+          [
+            15408,
+            24
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236699,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223776,
+        "name": "Icy Scale Gauntlets",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            5
+          ],
+          [
+            15408,
+            16
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            15407,
+            3
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236700,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223778,
+        "name": "Icy Scale Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            4
+          ],
+          [
+            15408,
+            16
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            15407,
+            2
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236698,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223780,
+        "name": "Polar Tunic",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            7
+          ],
+          [
+            12810,
+            16
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236702,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223782,
+        "name": "Polar Gloves",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            5
+          ],
+          [
+            12810,
+            12
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            15407,
+            3
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236703,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223784,
+        "name": "Polar Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            4
+          ],
+          [
+            12810,
+            12
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            15407,
+            2
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236701,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224615,
+        "name": "Scarlet Infiltrator's Bandana",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            2
+          ],
+          [
+            8170,
+            12
+          ]
+        ],
+        "creates": [
+          238272,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224616,
+        "name": "Scarlet Infiltrator's Shoulderpads",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            10
+          ]
+        ],
+        "creates": [
+          238273,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224617,
+        "name": "Scarlet Infiltrator's Vest",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            12
+          ]
+        ],
+        "creates": [
+          238274,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224618,
+        "name": "Scarlet Infiltrator's Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            8170,
+            8
+          ]
+        ],
+        "creates": [
+          238275,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224619,
+        "name": "Scarlet Infiltrator's Gloves",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          287,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            10
+          ]
+        ],
+        "creates": [
+          238276,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224620,
+        "name": "Scarlet Infiltrator's Belt",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            10
+          ]
+        ],
+        "creates": [
+          238277,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224621,
+        "name": "Scarlet Infiltrator's Trousers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          280,
+          292,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            12
+          ]
+        ],
+        "creates": [
+          238278,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224622,
+        "name": "Scarlet Infiltrator's Shoes",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          287,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            10
+          ]
+        ],
+        "creates": [
+          238279,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224623,
+        "name": "Scarlet Huntsman's Coif",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            2
+          ],
+          [
+            15408,
+            12
+          ]
+        ],
+        "creates": [
+          238280,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224624,
+        "name": "Scarlet Huntsman's Pauldrons",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            10
+          ]
+        ],
+        "creates": [
+          238281,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224625,
+        "name": "Scarlet Huntsman's Chain",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            12
+          ]
+        ],
+        "creates": [
+          238282,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224626,
+        "name": "Scarlet Huntsman's Wristguards",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            15408,
+            8
+          ]
+        ],
+        "creates": [
+          238283,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224627,
+        "name": "Scarlet Huntsman's Handguards",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          287,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            10
+          ]
+        ],
+        "creates": [
+          238284,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224628,
+        "name": "Scarlet Huntsman's Clasp",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            10
+          ]
+        ],
+        "creates": [
+          238285,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224629,
+        "name": "Scarlet Huntsman's Legguards",
+        "learnedat": 1,
+        "colors": [
+          1,
+          280,
+          292,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            12
+          ]
+        ],
+        "creates": [
+          238286,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224630,
+        "name": "Scarlet Huntsman's Boots",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          287,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            10
+          ]
+        ],
+        "creates": [
+          238287,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1226689,
+        "name": "Scarlet Quiver",
+        "learnedat": 1,
+        "colors": [
+          1,
+          280,
+          285,
+          290
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            8170,
+            24
+          ],
+          [
+            15407,
+            2
+          ]
+        ],
+        "creates": [
+          238925,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1226690,
+        "name": "Scarlet Ammo Pouch",
+        "learnedat": 1,
+        "colors": [
+          1,
+          280,
+          285,
+          290
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            15408,
+            24
+          ],
+          [
+            15407,
+            2
+          ]
+        ],
+        "creates": [
+          238926,
+          2,
+          2
+        ]
       }
     ],
     "items": [
@@ -94562,6 +99294,15 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Ancient Treasure",
+            "t": 2,
+            "ti": 141979,
+            "z": 1337
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -94571,16 +99312,7 @@
             "Skill Leatherworking (175) instead of Leatherworking (200)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Ancient Treasure",
-            "t": 2,
-            "ti": 141979,
-            "z": 1337
-          }
-        ]
+        }
       },
       {
         "id": 7453,
@@ -95173,6 +99905,15 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Skeletal Berserker",
+            "t": 1,
+            "ti": 10391,
+            "z": 2017
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -95185,16 +99926,7 @@
             "Spell Tribal Leatherworking instead of Armorsmith"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Skeletal Berserker",
-            "t": 1,
-            "ti": 10391,
-            "z": 2017
-          }
-        ]
+        }
       },
       {
         "id": 12728,
@@ -95204,6 +99936,15 @@
         "quality": 4,
         "source": [
           2
+        ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Goraluk Anvilcrack",
+            "t": 1,
+            "ti": 10899,
+            "z": 1583
+          }
         ],
         "envChange": {
           "status": "updated",
@@ -95217,16 +99958,7 @@
             "Spell Elemental Leatherworking instead of Armorsmith"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Goraluk Anvilcrack",
-            "t": 1,
-            "ti": 10899,
-            "z": 1583
-          }
-        ]
+        }
       },
       {
         "id": 13287,
@@ -97922,17 +102654,17 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 2437
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252773,
@@ -97943,17 +102675,17 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 2437
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252774,
@@ -98309,17 +103041,17 @@
         "source": [
           5
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 719
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252799,
@@ -98563,11 +103295,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -98576,7 +103303,12 @@
             "ti": 1666,
             "z": 717
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252816,
@@ -99046,11 +103778,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -99059,7 +103786,12 @@
             "ti": 7357,
             "z": 722
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252844,
@@ -99085,11 +103817,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -99098,7 +103825,12 @@
             "ti": 6487,
             "z": 796
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252846,
@@ -99109,11 +103841,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -99122,7 +103849,12 @@
             "ti": 6487,
             "z": 796
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252847,
@@ -99133,11 +103865,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -99146,7 +103873,12 @@
             "ti": 6487,
             "z": 796
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252848,
@@ -99534,11 +104266,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -99547,7 +104274,12 @@
             "ti": 8580,
             "z": 1477
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252872,
@@ -99755,17 +104487,17 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
             "z": 490
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252883,
@@ -100131,11 +104863,6 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "dd": -1,
@@ -100144,7 +104871,12 @@
             "ti": 6487,
             "z": 796
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252900,
@@ -100473,18 +105205,18 @@
         "source": [
           2
         ],
-        "envChange": {
-          "status": "new",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "bd": 1,
             "dd": -1,
             "z": 1176
           }
-        ]
+        ],
+        "envChange": {
+          "status": "new",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 252919,
@@ -102990,7 +107722,7 @@
         }
       }
     ],
-    "fetched_at": 1796364285
+    "fetched_at": 1796653579
   },
   "tailoring": {
     "spells": [
@@ -112277,7 +117009,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          215111,
+          2,
+          2
+        ]
       },
       {
         "id": 435827,
@@ -112349,7 +117086,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          220750,
+          2,
+          2
+        ]
       },
       {
         "id": 446194,
@@ -112383,7 +117125,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          220749,
+          2,
+          2
+        ]
       },
       {
         "id": 446195,
@@ -112421,7 +117168,12 @@
           "status": "unchanged",
           "labels": [],
           "lines": []
-        }
+        },
+        "creates": [
+          220751,
+          2,
+          2
+        ]
       },
       {
         "id": 1224609,
@@ -112474,7 +117226,12 @@
             "text": "",
             "notShown": []
           }
-        }
+        },
+        "creates": [
+          238266,
+          2,
+          2
+        ]
       },
       {
         "id": 1227723,
@@ -120564,6 +125321,1037 @@
           "labels": [],
           "lines": []
         }
+      },
+      {
+        "id": 7636,
+        "name": "Green Woolen Robe",
+        "learnedat": 1,
+        "colors": [
+          1,
+          90,
+          107,
+          125
+        ],
+        "reagents": [
+          [
+            2997,
+            3
+          ],
+          [
+            2321,
+            2
+          ],
+          [
+            2605,
+            1
+          ]
+        ],
+        "creates": [
+          6243,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 8778,
+        "name": "Boots of Darkness",
+        "learnedat": 1,
+        "colors": [
+          1,
+          135,
+          150,
+          165
+        ],
+        "reagents": [
+          [
+            4305,
+            3
+          ],
+          [
+            2319,
+            2
+          ],
+          [
+            6048,
+            1
+          ],
+          [
+            2321,
+            2
+          ]
+        ],
+        "creates": [
+          7027,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213740,
+        "name": "Sylvan Shoulders",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14048,
+            4
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            14227,
+            4
+          ],
+          [
+            19726,
+            3
+          ]
+        ],
+        "creates": [
+          234312,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213742,
+        "name": "Sylvan Crown",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14048,
+            4
+          ],
+          [
+            14342,
+            4
+          ],
+          [
+            12803,
+            3
+          ],
+          [
+            14227,
+            3
+          ],
+          [
+            19726,
+            4
+          ]
+        ],
+        "creates": [
+          234315,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213744,
+        "name": "Sylvan Vest",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14048,
+            4
+          ],
+          [
+            19726,
+            3
+          ],
+          [
+            12803,
+            2
+          ],
+          [
+            14227,
+            3
+          ],
+          [
+            14342,
+            4
+          ]
+        ],
+        "creates": [
+          234317,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213532,
+        "name": "Vampiric Robe",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            25
+          ],
+          [
+            14342,
+            12
+          ],
+          [
+            12810,
+            12
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233837,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213530,
+        "name": "Vampiric Shawl",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            15
+          ],
+          [
+            14342,
+            8
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233833,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213527,
+        "name": "Vampiric Cowl",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            15
+          ],
+          [
+            14342,
+            8
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233826,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213536,
+        "name": "Qiraji Silk Cape",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            9
+          ],
+          [
+            234007,
+            8
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233958,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213538,
+        "name": "Qiraji Silk Cloak",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            9
+          ],
+          [
+            234007,
+            8
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233959,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213540,
+        "name": "Qiraji Silk Drape",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            9
+          ],
+          [
+            234007,
+            8
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233960,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1213534,
+        "name": "Qiraji Silk Scarf",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234009,
+            9
+          ],
+          [
+            234007,
+            8
+          ],
+          [
+            15407,
+            4
+          ],
+          [
+            12810,
+            8
+          ],
+          [
+            14341,
+            1
+          ]
+        ],
+        "creates": [
+          233956,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214173,
+        "name": "Bolt of Qiraji Silk",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          322,
+          330
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            234008,
+            5
+          ]
+        ],
+        "creates": [
+          234009,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214306,
+        "name": "Dreamscale Bracers",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14048,
+            30
+          ],
+          [
+            20381,
+            4
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            14342,
+            4
+          ],
+          [
+            14227,
+            6
+          ]
+        ],
+        "creates": [
+          234484,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1214307,
+        "name": "Dreamscale Mitts",
+        "learnedat": 1,
+        "colors": [
+          1,
+          320,
+          330,
+          340
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14048,
+            30
+          ],
+          [
+            20381,
+            5
+          ],
+          [
+            12803,
+            4
+          ],
+          [
+            14342,
+            4
+          ],
+          [
+            14227,
+            6
+          ]
+        ],
+        "creates": [
+          234485,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223760,
+        "name": "Glacial Vest",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            7
+          ],
+          [
+            14048,
+            8
+          ],
+          [
+            7080,
+            6
+          ],
+          [
+            14227,
+            8
+          ]
+        ],
+        "creates": [
+          236694,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223762,
+        "name": "Glacial Cloak",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            5
+          ],
+          [
+            14048,
+            4
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236690,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223764,
+        "name": "Glacial Gloves",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            5
+          ],
+          [
+            14048,
+            4
+          ],
+          [
+            7080,
+            4
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236692,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223766,
+        "name": "Glacial Wrists",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            4
+          ],
+          [
+            14048,
+            2
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236693,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223768,
+        "name": "Frosty Vest",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            7
+          ],
+          [
+            14048,
+            8
+          ],
+          [
+            7080,
+            6
+          ],
+          [
+            14227,
+            8
+          ]
+        ],
+        "creates": [
+          236706,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223770,
+        "name": "Frosty Gloves",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            5
+          ],
+          [
+            14048,
+            4
+          ],
+          [
+            7080,
+            4
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236705,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1223772,
+        "name": "Frosty Wrists",
+        "learnedat": 1,
+        "colors": [
+          1,
+          315,
+          330,
+          345
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            236656,
+            4
+          ],
+          [
+            14048,
+            2
+          ],
+          [
+            7080,
+            2
+          ],
+          [
+            14227,
+            4
+          ]
+        ],
+        "creates": [
+          236704,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224607,
+        "name": "Scarlet Augur's Hood",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            2
+          ],
+          [
+            14048,
+            12
+          ]
+        ],
+        "creates": [
+          238264,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224608,
+        "name": "Scarlet Augur's Mantle",
+        "learnedat": 1,
+        "colors": [
+          1,
+          285,
+          295,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            14048,
+            10
+          ]
+        ],
+        "creates": [
+          238265,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224610,
+        "name": "Scarlet Augur's Cuffs",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            14048,
+            8
+          ]
+        ],
+        "creates": [
+          238267,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224611,
+        "name": "Scarlet Augur's Mitts",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          287,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            14048,
+            10
+          ]
+        ],
+        "creates": [
+          238268,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224612,
+        "name": "Scarlet Augur's Strap",
+        "learnedat": 1,
+        "colors": [
+          1,
+          260,
+          282,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            14048,
+            10
+          ]
+        ],
+        "creates": [
+          238269,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224613,
+        "name": "Scarlet Augur's Leggings",
+        "learnedat": 1,
+        "colors": [
+          1,
+          280,
+          292,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12938,
+            1
+          ],
+          [
+            12811,
+            1
+          ],
+          [
+            14048,
+            12
+          ]
+        ],
+        "creates": [
+          238270,
+          2,
+          2
+        ]
+      },
+      {
+        "id": 1224614,
+        "name": "Scarlet Augur's Soles",
+        "learnedat": 1,
+        "colors": [
+          1,
+          270,
+          287,
+          305
+        ],
+        "envChange": {
+          "status": "new"
+        },
+        "reagents": [
+          [
+            12811,
+            1
+          ],
+          [
+            14048,
+            10
+          ]
+        ],
+        "creates": [
+          238271,
+          2,
+          2
+        ]
       }
     ],
     "items": [
@@ -122330,6 +128118,14 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "n": "Rotting Cadaver",
+            "t": 1,
+            "ti": 4474,
+            "z": 28
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122339,15 +128135,7 @@
             "Skill Tailoring (240) instead of Tailoring (285)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Rotting Cadaver",
-            "t": 1,
-            "ti": 4474,
-            "z": 28
-          }
-        ]
+        }
       },
       {
         "id": 14492,
@@ -122406,6 +128194,15 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "n": "Atal'ai Slave",
+            "t": 1,
+            "ti": 8318,
+            "z": 1477
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122415,16 +128212,7 @@
             "Skill Tailoring (245) instead of Tailoring (290)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "n": "Atal'ai Slave",
-            "t": 1,
-            "ti": 8318,
-            "z": 1477
-          }
-        ]
+        }
       },
       {
         "id": 14495,
@@ -122484,6 +128272,13 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "n": "Azuregos",
+            "t": 1,
+            "ti": 6109
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122493,14 +128288,7 @@
             "Skill Tailoring (245) instead of Tailoring (290)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "n": "Azuregos",
-            "t": 1,
-            "ti": 6109
-          }
-        ]
+        }
       },
       {
         "id": 14498,
@@ -122647,6 +128435,12 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "z": 616
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122656,13 +128450,7 @@
             "Skill Tailoring (260) instead of Tailoring (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "z": 616
-          }
-        ]
+        }
       },
       {
         "id": 14507,
@@ -122748,6 +128536,12 @@
         "source": [
           2
         ],
+        "sourcemore": [
+          {
+            "dd": -1,
+            "z": 1583
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -122757,13 +128551,7 @@
             "Skill Tailoring (295) instead of Tailoring (300)"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "dd": -1,
-            "z": 1583
-          }
-        ]
+        }
       },
       {
         "id": 14512,
@@ -123010,17 +128798,17 @@
         "skill": 300,
         "level": 64,
         "quality": 3,
-        "envChange": {
-          "status": "unchanged",
-          "labels": [],
-          "lines": []
-        },
         "sourcemore": [
           {
             "bd": 1,
             "z": 2717
           }
-        ]
+        ],
+        "envChange": {
+          "status": "unchanged",
+          "labels": [],
+          "lines": []
+        }
       },
       {
         "id": 18414,
@@ -123937,6 +129725,11 @@
         "skill": 280,
         "level": 1,
         "quality": 3,
+        "sourcemore": [
+          {
+            "z": 16236
+          }
+        ],
         "envChange": {
           "status": "updated",
           "labels": [
@@ -123948,12 +129741,7 @@
             "Effects reworded"
           ],
           "notShown": []
-        },
-        "sourcemore": [
-          {
-            "z": 16236
-          }
-        ]
+        }
       },
       {
         "id": 239149,
@@ -127307,6 +133095,6 @@
         }
       }
     ],
-    "fetched_at": 1796364287
+    "fetched_at": 1796653579
   }
 }

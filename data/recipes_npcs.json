@@ -1643,5 +1643,1521 @@
     "zoneID": 44,
     "x": 0.27,
     "y": 0.45
+  },
+  "46": {
+    "npcID": 46,
+    "mapID": 1429,
+    "zoneID": 12,
+    "mapName": "elwynn forest",
+    "x": 0.749,
+    "y": 0.854
+  },
+  "476": {
+    "npcID": 476,
+    "mapID": 1429,
+    "zoneID": 12,
+    "mapName": "elwynn forest",
+    "x": 0.6,
+    "y": 0.564
+  },
+  "639": {
+    "npcID": 639,
+    "mapID": null,
+    "zoneID": 1581,
+    "mapName": "the deadmines",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653517
+  },
+  "677": {
+    "npcID": 677,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.41,
+    "y": 0.436
+  },
+  "701": {
+    "npcID": 701,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.223,
+    "y": 0.127
+  },
+  "752": {
+    "npcID": 752,
+    "mapID": 1435,
+    "zoneID": 8,
+    "mapName": "swamp of sorrows",
+    "x": 0.604,
+    "y": 0.854
+  },
+  "873": {
+    "npcID": 873,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.238,
+    "y": 0.256
+  },
+  "937": {
+    "npcID": 937,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.434,
+    "y": 0.098
+  },
+  "950": {
+    "npcID": 950,
+    "mapID": 1435,
+    "zoneID": 8,
+    "mapName": "swamp of sorrows",
+    "x": 0.604,
+    "y": 0.858
+  },
+  "1054": {
+    "npcID": 1054,
+    "mapID": 1437,
+    "zoneID": 11,
+    "mapName": "wetlands",
+    "x": 0.464,
+    "y": 0.187
+  },
+  "1094": {
+    "npcID": 1094,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.272,
+    "y": 0.074
+  },
+  "1106": {
+    "npcID": 1106,
+    "mapID": 1435,
+    "zoneID": 8,
+    "mapName": "swamp of sorrows",
+    "x": 0.58,
+    "y": 0.256
+  },
+  "1134": {
+    "npcID": 1134,
+    "mapID": 1426,
+    "zoneID": 1,
+    "mapName": "dun morogh",
+    "x": 0.404,
+    "y": 0.458
+  },
+  "1545": {
+    "npcID": 1545,
+    "mapID": 1420,
+    "zoneID": 85,
+    "mapName": "tirisfal glades",
+    "x": 0.26,
+    "y": 0.478
+  },
+  "1561": {
+    "npcID": 1561,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.256,
+    "y": 0.662
+  },
+  "1666": {
+    "npcID": 1666,
+    "mapID": null,
+    "zoneID": 717,
+    "mapName": "the stockade",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653518
+  },
+  "1784": {
+    "npcID": 1784,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.354,
+    "y": 0.564
+  },
+  "1785": {
+    "npcID": 1785,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.454,
+    "y": 0.517
+  },
+  "1795": {
+    "npcID": 1795,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.378,
+    "y": 0.704
+  },
+  "1809": {
+    "npcID": 1809,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.291,
+    "y": 0.598
+  },
+  "1812": {
+    "npcID": 1812,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.612,
+    "y": 0.352
+  },
+  "1827": {
+    "npcID": 1827,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.418,
+    "y": 0.144
+  },
+  "1831": {
+    "npcID": 1831,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.387,
+    "y": 0.561
+  },
+  "1907": {
+    "npcID": 1907,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.24,
+    "y": 0.624
+  },
+  "1934": {
+    "npcID": 1934,
+    "mapID": 1420,
+    "zoneID": 85,
+    "mapName": "tirisfal glades",
+    "x": 0.344,
+    "y": 0.5
+  },
+  "2007": {
+    "npcID": 2007,
+    "mapID": 1438,
+    "zoneID": 141,
+    "mapName": "teldrassil",
+    "x": 0.644,
+    "y": 0.574
+  },
+  "2015": {
+    "npcID": 2015,
+    "mapID": 1438,
+    "zoneID": 141,
+    "mapName": "teldrassil",
+    "x": 0.334,
+    "y": 0.357
+  },
+  "2169": {
+    "npcID": 2169,
+    "mapID": 1439,
+    "zoneID": 148,
+    "mapName": "darkshore",
+    "x": 0.396,
+    "y": 0.782
+  },
+  "2180": {
+    "npcID": 2180,
+    "mapID": 1439,
+    "zoneID": 148,
+    "mapName": "darkshore",
+    "x": 0.546,
+    "y": 0.332
+  },
+  "2243": {
+    "npcID": 2243,
+    "mapID": 1416,
+    "zoneID": 36,
+    "mapName": "alterac mountains",
+    "x": 0.445,
+    "y": 0.179
+  },
+  "2287": {
+    "npcID": 2287,
+    "mapID": 1416,
+    "zoneID": 36,
+    "mapName": "alterac mountains",
+    "x": 0.343,
+    "y": 0.534
+  },
+  "2318": {
+    "npcID": 2318,
+    "mapID": 1416,
+    "zoneID": 36,
+    "mapName": "alterac mountains",
+    "x": 0.476,
+    "y": 0.174
+  },
+  "2371": {
+    "npcID": 2371,
+    "mapID": 1424,
+    "zoneID": 267,
+    "mapName": "hillsbrad foothills",
+    "x": 0.532,
+    "y": 0.64
+  },
+  "2552": {
+    "npcID": 2552,
+    "mapID": 1417,
+    "zoneID": 45,
+    "mapName": "arathi highlands",
+    "x": 0.31,
+    "y": 0.424
+  },
+  "2567": {
+    "npcID": 2567,
+    "mapID": 1417,
+    "zoneID": 45,
+    "mapName": "arathi highlands",
+    "x": 0.504,
+    "y": 0.742
+  },
+  "2570": {
+    "npcID": 2570,
+    "mapID": 1417,
+    "zoneID": 45,
+    "mapName": "arathi highlands",
+    "x": 0.178,
+    "y": 0.69
+  },
+  "2596": {
+    "npcID": 2596,
+    "mapID": 1417,
+    "zoneID": 45,
+    "mapName": "arathi highlands",
+    "x": 0.19,
+    "y": 0.894
+  },
+  "2640": {
+    "npcID": 2640,
+    "mapID": 1425,
+    "zoneID": 47,
+    "mapName": "the hinterlands",
+    "x": 0.474,
+    "y": 0.694
+  },
+  "2648": {
+    "npcID": 2648,
+    "mapID": 1425,
+    "zoneID": 47,
+    "mapName": "the hinterlands",
+    "x": 0.544,
+    "y": 0.838
+  },
+  "2653": {
+    "npcID": 2653,
+    "mapID": 1425,
+    "zoneID": 47,
+    "mapName": "the hinterlands",
+    "x": 0.32,
+    "y": 0.704
+  },
+  "2656": {
+    "npcID": 2656,
+    "mapID": 1425,
+    "zoneID": 47,
+    "mapName": "the hinterlands",
+    "x": 0.444,
+    "y": 0.43
+  },
+  "2720": {
+    "npcID": 2720,
+    "mapID": 1418,
+    "zoneID": 3,
+    "mapName": "badlands",
+    "x": 0.07,
+    "y": 0.908
+  },
+  "2739": {
+    "npcID": 2739,
+    "mapID": 1418,
+    "zoneID": 3,
+    "mapName": "badlands",
+    "x": 0.513,
+    "y": 0.316
+  },
+  "2963": {
+    "npcID": 2963,
+    "mapID": 1412,
+    "zoneID": 215,
+    "mapName": "mulgore",
+    "x": 0.318,
+    "y": 0.412
+  },
+  "2975": {
+    "npcID": 2975,
+    "mapID": 1412,
+    "zoneID": 215,
+    "mapName": "mulgore",
+    "x": 0.513,
+    "y": 0.687
+  },
+  "3115": {
+    "npcID": 3115,
+    "mapID": 1411,
+    "zoneID": 14,
+    "mapName": "durotar",
+    "x": 0.45,
+    "y": 0.328
+  },
+  "3128": {
+    "npcID": 3128,
+    "mapID": 1411,
+    "zoneID": 14,
+    "mapName": "durotar",
+    "x": 0.554,
+    "y": 0.512
+  },
+  "3280": {
+    "npcID": 3280,
+    "mapID": 1413,
+    "zoneID": 17,
+    "mapName": "the barrens",
+    "x": 0.258,
+    "y": 0.238
+  },
+  "3356": {
+    "npcID": 3356,
+    "mapID": 1454,
+    "zoneID": 1637,
+    "mapName": "orgrimmar",
+    "x": 0.824,
+    "y": 0.234
+  },
+  "3386": {
+    "npcID": 3386,
+    "mapID": 1413,
+    "zoneID": 17,
+    "mapName": "the barrens",
+    "x": 0.258,
+    "y": 0.238
+  },
+  "3919": {
+    "npcID": 3919,
+    "mapID": 1440,
+    "zoneID": 331,
+    "mapName": "ashenvale",
+    "x": 0.544,
+    "y": 0.34
+  },
+  "3931": {
+    "npcID": 3931,
+    "mapID": 1440,
+    "zoneID": 331,
+    "mapName": "ashenvale",
+    "x": 0.66,
+    "y": 0.833
+  },
+  "4116": {
+    "npcID": 4116,
+    "mapID": 1441,
+    "zoneID": 400,
+    "mapName": "thousand needles",
+    "x": 0.098,
+    "y": 0.212
+  },
+  "4323": {
+    "npcID": 4323,
+    "mapID": 1445,
+    "zoneID": 15,
+    "mapName": "dustwallow marsh",
+    "x": 0.374,
+    "y": 0.742
+  },
+  "4329": {
+    "npcID": 4329,
+    "mapID": 1445,
+    "zoneID": 15,
+    "mapName": "dustwallow marsh",
+    "x": 0.372,
+    "y": 0.686
+  },
+  "4334": {
+    "npcID": 4334,
+    "mapID": 1445,
+    "zoneID": 15,
+    "mapName": "dustwallow marsh",
+    "x": 0.473,
+    "y": 0.737
+  },
+  "4357": {
+    "npcID": 4357,
+    "mapID": 1445,
+    "zoneID": 15,
+    "mapName": "dustwallow marsh",
+    "x": 0.314,
+    "y": 0.658
+  },
+  "4467": {
+    "npcID": 4467,
+    "mapID": 1425,
+    "zoneID": 47,
+    "mapName": "the hinterlands",
+    "x": 0.444,
+    "y": 0.654
+  },
+  "4474": {
+    "npcID": 4474,
+    "mapID": 1422,
+    "zoneID": 28,
+    "mapName": "western plaguelands",
+    "x": 0.447,
+    "y": 0.548
+  },
+  "4506": {
+    "npcID": 4506,
+    "mapID": 1434,
+    "zoneID": 33,
+    "mapName": "stranglethorn vale",
+    "x": 0.292,
+    "y": 0.883
+  },
+  "4632": {
+    "npcID": 4632,
+    "mapID": 1443,
+    "zoneID": 405,
+    "mapName": "desolace",
+    "x": 0.678,
+    "y": 0.505
+  },
+  "4658": {
+    "npcID": 4658,
+    "mapID": 1443,
+    "zoneID": 405,
+    "mapName": "desolace",
+    "x": 0.287,
+    "y": 0.608
+  },
+  "4681": {
+    "npcID": 4681,
+    "mapID": 1443,
+    "zoneID": 405,
+    "mapName": "desolace",
+    "x": 0.52,
+    "y": 0.828
+  },
+  "4684": {
+    "npcID": 4684,
+    "mapID": 1443,
+    "zoneID": 405,
+    "mapName": "desolace",
+    "x": 0.482,
+    "y": 0.758
+  },
+  "4711": {
+    "npcID": 4711,
+    "mapID": 1443,
+    "zoneID": 405,
+    "mapName": "desolace",
+    "x": 0.324,
+    "y": 0.234
+  },
+  "4719": {
+    "npcID": 4719,
+    "mapID": 1443,
+    "zoneID": 405,
+    "mapName": "desolace",
+    "x": 0.276,
+    "y": 0.086
+  },
+  "4844": {
+    "npcID": 4844,
+    "mapID": 1418,
+    "zoneID": 3,
+    "mapName": "badlands",
+    "x": 0.345,
+    "y": 0.147
+  },
+  "5232": {
+    "npcID": 5232,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.594,
+    "y": 0.574
+  },
+  "5236": {
+    "npcID": 5236,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.578,
+    "y": 0.702
+  },
+  "5249": {
+    "npcID": 5249,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.692,
+    "y": 0.5
+  },
+  "5254": {
+    "npcID": 5254,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.482,
+    "y": 0.448
+  },
+  "5262": {
+    "npcID": 5262,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.4,
+    "y": 0.186
+  },
+  "5277": {
+    "npcID": 5277,
+    "mapID": null,
+    "zoneID": 1477,
+    "mapName": "sunken temple",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653521
+  },
+  "5296": {
+    "npcID": 5296,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.52,
+    "y": 0.314
+  },
+  "5297": {
+    "npcID": 5297,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.532,
+    "y": 0.318
+  },
+  "5333": {
+    "npcID": 5333,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.254,
+    "y": 0.658
+  },
+  "5336": {
+    "npcID": 5336,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.232,
+    "y": 0.642
+  },
+  "5363": {
+    "npcID": 5363,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.374,
+    "y": 0.154
+  },
+  "5471": {
+    "npcID": 5471,
+    "mapID": 1446,
+    "zoneID": 440,
+    "mapName": "tanaris",
+    "x": 0.378,
+    "y": 0.554
+  },
+  "5474": {
+    "npcID": 5474,
+    "mapID": 1446,
+    "zoneID": 440,
+    "mapName": "tanaris",
+    "x": 0.374,
+    "y": 0.57
+  },
+  "5839": {
+    "npcID": 5839,
+    "mapID": 1427,
+    "zoneID": 51,
+    "mapName": "searing gorge",
+    "x": 0.624,
+    "y": 0.614
+  },
+  "5846": {
+    "npcID": 5846,
+    "mapID": 1427,
+    "zoneID": 51,
+    "mapName": "searing gorge",
+    "x": 0.333,
+    "y": 0.457
+  },
+  "5852": {
+    "npcID": 5852,
+    "mapID": 1427,
+    "zoneID": 51,
+    "mapName": "searing gorge",
+    "x": 0.244,
+    "y": 0.528
+  },
+  "5856": {
+    "npcID": 5856,
+    "mapID": 1427,
+    "zoneID": 51,
+    "mapName": "searing gorge",
+    "x": 0.582,
+    "y": 0.534
+  },
+  "5978": {
+    "npcID": 5978,
+    "mapID": 1419,
+    "zoneID": 4,
+    "mapName": "blasted lands",
+    "x": 0.464,
+    "y": 0.442
+  },
+  "6004": {
+    "npcID": 6004,
+    "mapID": 1419,
+    "zoneID": 4,
+    "mapName": "blasted lands",
+    "x": 0.616,
+    "y": 0.41
+  },
+  "6005": {
+    "npcID": 6005,
+    "mapID": 1419,
+    "zoneID": 4,
+    "mapName": "blasted lands",
+    "x": 0.618,
+    "y": 0.396
+  },
+  "6006": {
+    "npcID": 6006,
+    "mapID": 1419,
+    "zoneID": 4,
+    "mapName": "blasted lands",
+    "x": 0.618,
+    "y": 0.424
+  },
+  "6109": {
+    "npcID": 6109,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.48,
+    "y": 0.754
+  },
+  "6116": {
+    "npcID": 6116,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.134,
+    "y": 0.734
+  },
+  "6126": {
+    "npcID": 6126,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.192,
+    "y": 0.628
+  },
+  "6148": {
+    "npcID": 6148,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.179,
+    "y": 0.594
+  },
+  "6193": {
+    "npcID": 6193,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.234,
+    "y": 0.599
+  },
+  "6196": {
+    "npcID": 6196,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.402,
+    "y": 0.522
+  },
+  "6199": {
+    "npcID": 6199,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.552,
+    "y": 0.264
+  },
+  "6498": {
+    "npcID": 6498,
+    "mapID": 1449,
+    "zoneID": 490,
+    "mapName": "un'goro crater",
+    "x": 0.303,
+    "y": 0.518
+  },
+  "6505": {
+    "npcID": 6505,
+    "mapID": 1449,
+    "zoneID": 490,
+    "mapName": "un'goro crater",
+    "x": 0.575,
+    "y": 0.758
+  },
+  "6508": {
+    "npcID": 6508,
+    "mapID": 1449,
+    "zoneID": 490,
+    "mapName": "un'goro crater",
+    "x": 0.616,
+    "y": 0.516
+  },
+  "6527": {
+    "npcID": 6527,
+    "mapID": 1449,
+    "zoneID": 490,
+    "mapName": "un'goro crater",
+    "x": 0.462,
+    "y": 0.331
+  },
+  "6556": {
+    "npcID": 6556,
+    "mapID": 1449,
+    "zoneID": 490,
+    "mapName": "un'goro crater",
+    "x": 0.564,
+    "y": 0.392
+  },
+  "6557": {
+    "npcID": 6557,
+    "mapID": 1449,
+    "zoneID": 490,
+    "mapName": "un'goro crater",
+    "x": 0.386,
+    "y": 0.162
+  },
+  "6575": {
+    "npcID": 6575,
+    "mapID": null,
+    "zoneID": 796,
+    "mapName": "scarlet monastery",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653522
+  },
+  "7026": {
+    "npcID": 7026,
+    "mapID": 1428,
+    "zoneID": 46,
+    "mapName": "burning steppes",
+    "x": 0.392,
+    "y": 0.552
+  },
+  "7030": {
+    "npcID": 7030,
+    "mapID": null,
+    "zoneID": 1337,
+    "mapName": "uldaman",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653522
+  },
+  "7033": {
+    "npcID": 7033,
+    "mapID": 1428,
+    "zoneID": 46,
+    "mapName": "burning steppes",
+    "x": 0.744,
+    "y": 0.384
+  },
+  "7115": {
+    "npcID": 7115,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.348,
+    "y": 0.592
+  },
+  "7139": {
+    "npcID": 7139,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.45,
+    "y": 0.234
+  },
+  "7149": {
+    "npcID": 7149,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.432,
+    "y": 0.232
+  },
+  "7153": {
+    "npcID": 7153,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.462,
+    "y": 0.892
+  },
+  "7154": {
+    "npcID": 7154,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.462,
+    "y": 0.892
+  },
+  "7235": {
+    "npcID": 7235,
+    "mapID": 1438,
+    "zoneID": 141,
+    "mapName": "teldrassil",
+    "x": 0.68,
+    "y": 0.514
+  },
+  "7357": {
+    "npcID": 7357,
+    "mapID": null,
+    "zoneID": 722,
+    "mapName": "razorfen downs",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653523
+  },
+  "7376": {
+    "npcID": 7376,
+    "mapID": 1430,
+    "zoneID": 41,
+    "mapName": "deadwind pass",
+    "x": 0.364,
+    "y": 0.372
+  },
+  "7379": {
+    "npcID": 7379,
+    "mapID": 1430,
+    "zoneID": 41,
+    "mapName": "deadwind pass",
+    "x": 0.524,
+    "y": 0.602
+  },
+  "7434": {
+    "npcID": 7434,
+    "mapID": 1452,
+    "zoneID": 618,
+    "mapName": "winterspring",
+    "x": 0.48,
+    "y": 0.127
+  },
+  "7439": {
+    "npcID": 7439,
+    "mapID": 1452,
+    "zoneID": 618,
+    "mapName": "winterspring",
+    "x": 0.654,
+    "y": 0.376
+  },
+  "7446": {
+    "npcID": 7446,
+    "mapID": 1452,
+    "zoneID": 618,
+    "mapName": "winterspring",
+    "x": 0.564,
+    "y": 0.712
+  },
+  "7458": {
+    "npcID": 7458,
+    "mapID": 1452,
+    "zoneID": 618,
+    "mapName": "winterspring",
+    "x": 0.524,
+    "y": 0.324
+  },
+  "7523": {
+    "npcID": 7523,
+    "mapID": 1452,
+    "zoneID": 618,
+    "mapName": "winterspring",
+    "x": 0.502,
+    "y": 0.412
+  },
+  "7855": {
+    "npcID": 7855,
+    "mapID": 1446,
+    "zoneID": 440,
+    "mapName": "tanaris",
+    "x": 0.704,
+    "y": 0.428
+  },
+  "7885": {
+    "npcID": 7885,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.654,
+    "y": 0.768
+  },
+  "7886": {
+    "npcID": 7886,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.652,
+    "y": 0.774
+  },
+  "8318": {
+    "npcID": 8318,
+    "mapID": null,
+    "zoneID": 1477,
+    "mapName": "sunken temple",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653523
+  },
+  "8504": {
+    "npcID": 8504,
+    "mapID": 1427,
+    "zoneID": 51,
+    "mapName": "searing gorge",
+    "x": 0.342,
+    "y": 0.54
+  },
+  "8520": {
+    "npcID": 8520,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.533,
+    "y": 0.665
+  },
+  "8523": {
+    "npcID": 8523,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.114,
+    "y": 0.264
+  },
+  "8527": {
+    "npcID": 8527,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.539,
+    "y": 0.308
+  },
+  "8534": {
+    "npcID": 8534,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.133,
+    "y": 0.562
+  },
+  "8545": {
+    "npcID": 8545,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.269,
+    "y": 0.592
+  },
+  "8580": {
+    "npcID": 8580,
+    "mapID": null,
+    "zoneID": 1477,
+    "mapName": "sunken temple",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653524
+  },
+  "8597": {
+    "npcID": 8597,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.399,
+    "y": 0.528
+  },
+  "8600": {
+    "npcID": 8600,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.035,
+    "y": 0.354
+  },
+  "8602": {
+    "npcID": 8602,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.156,
+    "y": 0.287
+  },
+  "8893": {
+    "npcID": 8893,
+    "mapID": null,
+    "zoneID": 1584,
+    "mapName": "blackrock depths",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653524
+  },
+  "8983": {
+    "npcID": 8983,
+    "mapID": null,
+    "zoneID": 1584,
+    "mapName": "blackrock depths",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653524
+  },
+  "9262": {
+    "npcID": 9262,
+    "mapID": 101583,
+    "zoneID": 1583,
+    "mapName": "blackrock spire",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "9318": {
+    "npcID": 9318,
+    "mapID": 1427,
+    "zoneID": 51,
+    "mapName": "searing gorge",
+    "x": 0.43,
+    "y": 0.289
+  },
+  "9583": {
+    "npcID": 9583,
+    "mapID": 101583,
+    "zoneID": 1583,
+    "mapName": "blackrock spire",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "9777": {
+    "npcID": 9777,
+    "mapID": 1428,
+    "zoneID": 46,
+    "mapName": "burning steppes",
+    "x": 0.579,
+    "y": 0.58
+  },
+  "9778": {
+    "npcID": 9778,
+    "mapID": 1428,
+    "zoneID": 46,
+    "mapName": "burning steppes",
+    "x": 0.288,
+    "y": 0.622
+  },
+  "9816": {
+    "npcID": 9816,
+    "mapID": 101583,
+    "zoneID": 1583,
+    "mapName": "blackrock spire",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "9862": {
+    "npcID": 9862,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.362,
+    "y": 0.46
+  },
+  "9878": {
+    "npcID": 9878,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.398,
+    "y": 0.383
+  },
+  "10318": {
+    "npcID": 10318,
+    "mapID": 101583,
+    "zoneID": 1583,
+    "mapName": "blackrock spire",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "10391": {
+    "npcID": 10391,
+    "mapID": null,
+    "zoneID": 2017,
+    "mapName": "stratholme",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "10399": {
+    "npcID": 10399,
+    "mapID": null,
+    "zoneID": 2017,
+    "mapName": "stratholme",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "10417": {
+    "npcID": 10417,
+    "mapID": null,
+    "zoneID": 2017,
+    "mapName": "stratholme",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "10432": {
+    "npcID": 10432,
+    "mapID": null,
+    "zoneID": 2057,
+    "mapName": "scholomance",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "10436": {
+    "npcID": 10436,
+    "mapID": null,
+    "zoneID": 2017,
+    "mapName": "stratholme",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "10498": {
+    "npcID": 10498,
+    "mapID": null,
+    "zoneID": 2057,
+    "mapName": "scholomance",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "10596": {
+    "npcID": 10596,
+    "mapID": 101583,
+    "zoneID": 1583,
+    "mapName": "blackrock spire",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "11058": {
+    "npcID": 11058,
+    "mapID": null,
+    "zoneID": 2017,
+    "mapName": "stratholme",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11261": {
+    "npcID": 11261,
+    "mapID": null,
+    "zoneID": 2057,
+    "mapName": "scholomance",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11291": {
+    "npcID": 11291,
+    "mapID": 1423,
+    "zoneID": 139,
+    "mapName": "eastern plaguelands",
+    "x": 0.23,
+    "y": 0.73
+  },
+  "11441": {
+    "npcID": 11441,
+    "mapID": null,
+    "zoneID": 2557,
+    "mapName": "dire maul",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11443": {
+    "npcID": 11443,
+    "mapID": 1444,
+    "zoneID": 357,
+    "mapName": "feralas",
+    "x": 0.536,
+    "y": 0.449
+  },
+  "11444": {
+    "npcID": 11444,
+    "mapID": null,
+    "zoneID": 2557,
+    "mapName": "dire maul",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11457": {
+    "npcID": 11457,
+    "mapID": null,
+    "zoneID": 2557,
+    "mapName": "dire maul",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11462": {
+    "npcID": 11462,
+    "mapID": null,
+    "zoneID": 2557,
+    "mapName": "dire maul",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11469": {
+    "npcID": 11469,
+    "mapID": null,
+    "zoneID": 2557,
+    "mapName": "dire maul",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653525
+  },
+  "11555": {
+    "npcID": 11555,
+    "mapID": 1448,
+    "zoneID": 361,
+    "mapName": "felwood",
+    "x": 0.652,
+    "y": 0.026
+  },
+  "11982": {
+    "npcID": 11982,
+    "mapID": null,
+    "zoneID": 2717,
+    "mapName": "molten core",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "11988": {
+    "npcID": 11988,
+    "mapID": null,
+    "zoneID": 2717,
+    "mapName": "molten core",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "12178": {
+    "npcID": 12178,
+    "mapID": 1451,
+    "zoneID": 1377,
+    "mapName": "silithus",
+    "x": 0.59,
+    "y": 0.526
+  },
+  "14454": {
+    "npcID": 14454,
+    "mapID": 1451,
+    "zoneID": 1377,
+    "mapName": "silithus",
+    "x": 0.17,
+    "y": 0.294
+  },
+  "14828": {
+    "npcID": 14828,
+    "mapID": 1429,
+    "zoneID": 12,
+    "mapName": "elwynn forest",
+    "x": 0.414,
+    "y": 0.69
+  },
+  "15293": {
+    "npcID": 15293,
+    "mapID": 1451,
+    "zoneID": 1377,
+    "mapName": "silithus",
+    "x": 0.624,
+    "y": 0.5
+  },
+  "16080": {
+    "npcID": 16080,
+    "mapID": 101583,
+    "zoneID": 1583,
+    "mapName": "blackrock spire",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "247248": {
+    "npcID": 247248,
+    "mapID": null,
+    "zoneID": 16554,
+    "mapName": "blackmaw hold",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "248197": {
+    "npcID": 248197,
+    "mapID": 1413,
+    "zoneID": 17,
+    "mapName": "the barrens",
+    "x": 0.498,
+    "y": 0.296
+  },
+  "249224": {
+    "npcID": 249224,
+    "mapID": 2482,
+    "zoneID": 616,
+    "mapName": "mount hyjal",
+    "x": 0.314,
+    "y": 0.424
+  },
+  "249225": {
+    "npcID": 249225,
+    "mapID": 2482,
+    "zoneID": 616,
+    "mapName": "mount hyjal",
+    "x": 0.254,
+    "y": 0.419
+  },
+  "250027": {
+    "npcID": 250027,
+    "mapID": 1447,
+    "zoneID": 16,
+    "mapName": "azshara",
+    "x": 0.343,
+    "y": 0.254
+  },
+  "250283": {
+    "npcID": 250283,
+    "mapID": 1420,
+    "zoneID": 85,
+    "mapName": "tirisfal glades",
+    "x": 0.132,
+    "y": 0.552
+  },
+  "255377": {
+    "npcID": 255377,
+    "mapID": null,
+    "zoneID": 16620,
+    "mapName": "alcaz prison",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "256730": {
+    "npcID": 256730,
+    "mapID": 1433,
+    "zoneID": 44,
+    "mapName": "redridge mountains",
+    "x": 0.104,
+    "y": 0.744
+  },
+  "258516": {
+    "npcID": 258516,
+    "mapID": null,
+    "zoneID": 16554,
+    "mapName": "blackmaw hold",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "258966": {
+    "npcID": 258966,
+    "mapID": null,
+    "zoneID": 16842,
+    "mapName": "krol'dok stronghold",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "259962": {
+    "npcID": 259962,
+    "mapID": 2548,
+    "zoneID": 16591,
+    "mapName": "riverglades",
+    "x": 0.79,
+    "y": 0.542
+  },
+  "261809": {
+    "npcID": 261809,
+    "mapID": null,
+    "zoneID": 16667,
+    "mapName": "the shaper's terrace",
+    "x": null,
+    "y": null,
+    "no_coords": true,
+    "checked_at": 1796653526
+  },
+  "272034": {
+    "npcID": 272034,
+    "mapID": 1438,
+    "zoneID": 141,
+    "mapName": "teldrassil",
+    "x": 0.349,
+    "y": 0.396
+  },
+  "272044": {
+    "npcID": 272044,
+    "mapID": 1438,
+    "zoneID": 141,
+    "mapName": "teldrassil",
+    "x": 0.331,
+    "y": 0.361
   }
 }
