@@ -100,6 +100,7 @@ local function ResolveEffectiveSpecContext(specID, isPvP, roleOverride, freshWei
             force_ilvl      = roleCfg and roleCfg.force_ilvl,
             stat_order      = roleCfg and roleCfg.stat_order,
             stat_equals     = roleCfg and roleCfg.stat_equals,
+            stat_disabled   = roleCfg and roleCfg.stat_disabled,
             pawn_weights    = roleCfg and roleCfg.pawn_weights,
         }
     else

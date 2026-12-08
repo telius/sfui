@@ -288,6 +288,7 @@ local statFullName        = {
     Expertise = "expertise",
     exp = "expertise",
 }
+sfui.gear.statFullName    = statFullName
 
 local STAT_COLORS         = (sfui.config and sfui.config.stat_colors) or {
     haste       = { 0.2, 0.85, 0.3, 1.0 },
@@ -372,6 +373,7 @@ local statBgColors        = setmetatable({
         return statKey and colors[statKey]
     end,
 })
+sfui.gear.statBgColors    = statBgColors
 
 -- Unified PvE / PvP lock colors (used for labels, buttons, tooltips)
 local PVE_COLOR           = { 0.45, 0.65, 1.0 }
@@ -706,9 +708,25 @@ local function refreshStatRowUI(ui, specID, db)
     local pool = (sfui.gear.GetStatPool and sfui.gear.GetStatPool(specID, isTank, role)) or
     { "Crit", "Haste", "Mastery", "Versatility" }
     local numStats = #pool
-    ensureStatRowButtons(ui.card, ui, specID, numStats)
     local currentOrder = resolveStatOrder(specID, db, pool, isTank)
     local equals = (db and db.stat_equals) or {}
+
+    if not sfui.isRetail and sfui.gear.RefreshClassicStatSummary then
+        if ui.statBtns then
+            for j = 1, #ui.statBtns do
+                if ui.statBtns[j] then ui.statBtns[j]:Hide() end
+            end
+        end
+        if ui.statTgls then
+            for j = 1, #ui.statTgls do
+                if ui.statTgls[j] then ui.statTgls[j]:Hide() end
+            end
+        end
+        sfui.gear.RefreshClassicStatSummary(ui, specID, db, pool, currentOrder, equals)
+        return
+    end
+
+    ensureStatRowButtons(ui.card, ui, specID, numStats)
 
     for j = 1, numStats do
         local sBtn = ui.statBtns[j]
@@ -864,6 +882,10 @@ function sfui.gear.UpdateStatUI()
 
         -- Row 3: Stat priority buttons & operator buttons
         refreshStatRowUI(ui, specID, db)
+    end
+
+    if sfui.gear.RefreshStatEditor then
+        sfui.gear.RefreshStatEditor()
     end
 end
 

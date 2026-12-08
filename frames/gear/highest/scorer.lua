@@ -21,6 +21,7 @@ sfui.highest.TANK_SPECS = TANK_SPECS
 local STATIC_CLASSIC_FALLBACK_ORDER = { "AP", "SP", "Hit", "Crit", "Str", "Agi", "Int", "Stam" }
 local STATIC_RETAIL_FALLBACK_ORDER  = { "H", "M", "V", "C" }
 local STATIC_DEFAULT_EQUALS         = { true, false, false }
+local CLASSIC_DEFAULT_EQUALS        = {}
 local CLASSIC_CASTER_RANK_WEIGHTS   = { 10.0, 9.5, 8.5, 3.5, 2.5, 1.2, 1.0, 0.5 }
 
 local ARMOR_SLOTS = {
@@ -56,6 +57,7 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
         for _, w in pairs(pweights) do
             if w > maxW then maxW = w end
         end
+        local isClassicForPawn = sfui.highest.isClassicOrVanilla and sfui.highest.isClassicOrVanilla()
         if maxW > 0 then
             local activePWeights
             if freshTables then
@@ -67,10 +69,12 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
             end
             for k, v in pairs(pweights) do activePWeights[k] = v end
 
-            activePWeights["Intellect"] = activePWeights["Intellect"] or (maxW * 2.0)
-            activePWeights["Agility"]   = activePWeights["Agility"] or (maxW * 2.0)
-            activePWeights["Strength"]  = activePWeights["Strength"] or (maxW * 2.0)
-            pweights                    = activePWeights
+            if not isClassicForPawn then
+                activePWeights["Intellect"] = activePWeights["Intellect"] or (maxW * 2.0)
+                activePWeights["Agility"]   = activePWeights["Agility"] or (maxW * 2.0)
+                activePWeights["Strength"]  = activePWeights["Strength"] or (maxW * 2.0)
+            end
+            pweights = activePWeights
         end
     else
         -- P1 fallback hierarchy: pawn weights > explicitly saved manual stats > stats.lua default dictionary stats > hardcoded generic fallback failover
@@ -91,7 +95,12 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
             (sfui.gear and sfui.gear.GetDefaultStats and sfui.gear.GetDefaultStats(specID, classicRole)) or
             (sfui.default_stats and sfui.default_stats[specID]) or
             (isClassicSpec and STATIC_CLASSIC_FALLBACK_ORDER or STATIC_RETAIL_FALLBACK_ORDER)
-        local equals = (hd and hd.stat_equals) or (specDB and specDB.stat_equals) or STATIC_DEFAULT_EQUALS
+        local equals = (hd and hd.stat_equals) or (specDB and specDB.stat_equals)
+            or (isClassicSpec and CLASSIC_DEFAULT_EQUALS or STATIC_DEFAULT_EQUALS)
+        local disabled = (hd and hd.stat_disabled) or (specDB and specDB.stat_disabled)
+        local function isStatDisabled(st)
+            return disabled ~= nil and st ~= nil and disabled[st] == true
+        end
 
         local statKeys = sfui.highest.statKeys or sfui.stat_keys or (sfui.data and sfui.data.STAT_KEYS)
         sfui.highest.statKeys = statKeys
@@ -172,30 +181,62 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
 
         if isClassicCasterDps then
             local prevWeight = CLASSIC_CASTER_RANK_WEIGHTS[1]
+            local activeRank = 0
+            local groupHasActive = false
             for i = 1, numStats do
                 local stat = order[i]
-                local rankWeight = (i > 1 and equals[i - 1]) and prevWeight or (CLASSIC_CASTER_RANK_WEIGHTS[i] or 0.5)
-                prevWeight = rankWeight
-                if stat and statKeys[stat] then
-                    if not isTankForWeights and (stat == "Def" or stat == "Defense" or stat == "Dodge" or stat == "Parry" or stat == "Block" or stat == "BlockVal" or stat == "BlockValue" or stat == "Arm" or stat == "Armor") then
+                if isStatDisabled(stat) then
+                    if stat and statKeys[stat] then
                         statWeights[statKeys[stat]] = 0
+                    end
+                    if i < numStats and not equals[i] then
+                        groupHasActive = false
+                    end
+                else
+                    local rankWeight
+                    if groupHasActive then
+                        rankWeight = prevWeight
                     else
-                        statWeights[statKeys[stat]] = rankWeight
+                        activeRank = activeRank + 1
+                        rankWeight = CLASSIC_CASTER_RANK_WEIGHTS[activeRank] or 0.5
+                    end
+                    prevWeight = rankWeight
+                    groupHasActive = true
+                    if stat and statKeys[stat] then
+                        if not isTankForWeights and (stat == "Def" or stat == "Defense" or stat == "Dodge" or stat == "Parry" or stat == "Block" or stat == "BlockVal" or stat == "BlockValue" or stat == "Arm" or stat == "Armor") then
+                            statWeights[statKeys[stat]] = 0
+                        else
+                            statWeights[statKeys[stat]] = rankWeight
+                        end
+                    end
+                    if i < numStats and not equals[i] then
+                        groupHasActive = false
                     end
                 end
             end
         else
+            local groupHasActive = false
             for i = 1, numStats do
                 local stat = order[i]
-                if stat and statKeys[stat] then
-                    if not isTankForWeights and (stat == "Def" or stat == "Defense" or stat == "Dodge" or stat == "Parry" or stat == "Block" or stat == "BlockVal" or stat == "BlockValue" or stat == "Arm" or stat == "Armor") then
+                if isStatDisabled(stat) then
+                    if stat and statKeys[stat] then
                         statWeights[statKeys[stat]] = 0
-                    else
-                        statWeights[statKeys[stat]] = (statWeights[statKeys[stat]] or 0) + curWeight
+                    end
+                else
+                    groupHasActive = true
+                    if stat and statKeys[stat] then
+                        if not isTankForWeights and (stat == "Def" or stat == "Defense" or stat == "Dodge" or stat == "Parry" or stat == "Block" or stat == "BlockVal" or stat == "BlockValue" or stat == "Arm" or stat == "Armor") then
+                            statWeights[statKeys[stat]] = 0
+                        else
+                            statWeights[statKeys[stat]] = (statWeights[statKeys[stat]] or 0) + curWeight
+                        end
                     end
                 end
                 if i < numStats and not equals[i] then
-                    curWeight = math.max(0.5, curWeight - step)
+                    if groupHasActive then
+                        curWeight = math.max(0.5, curWeight - step)
+                    end
+                    groupHasActive = false
                 end
             end
         end
@@ -207,30 +248,52 @@ function sfui.highest.ResolveStatWeights(specID, rule, specDB, freshTables)
                 and sfui.data.GetSpellSchoolAffinities(classID, cRoleLower or (isProtPaladin and "prot") or nil, isClassicHealer)
 
             if isClassicHealer then
-                -- Healers: 1 Spell Power (+damage & healing) = 1 Healing
-                local healW = statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0
-                local spW = statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or 0
-                local powerBase = math.max(healW, spW)
-                if healW > spW then
-                    statWeights["ITEM_MOD_SPELL_POWER_SHORT"] = healW
-                end
-                -- Pure damage-only & school-damage stats benefit healers at affinity (default 0.5x vs 1x healing)
-                statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = powerBase * ((affinities and affinities.all_damage) or 0.5)
-                if schoolModKeys then
-                    for school, modKey in pairs(schoolModKeys) do
-                        local mult = affinities and affinities[school] or 0
-                        statWeights[modKey] = (mult > 0) and (powerBase * mult) or 0
+                if isStatDisabled("Heal") and isStatDisabled("SP") then
+                    statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = 0
+                    statWeights["ITEM_MOD_SPELL_POWER_SHORT"] = 0
+                    statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = 0
+                    if schoolModKeys then
+                        for _, modKey in pairs(schoolModKeys) do
+                            statWeights[modKey] = 0
+                        end
+                    end
+                else
+                    -- Healers: 1 Spell Power (+damage & healing) = 1 Healing
+                    local healW = isStatDisabled("Heal") and 0 or (statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] or 0)
+                    local spW = isStatDisabled("SP") and 0 or (statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or 0)
+                    local powerBase = math.max(healW, spW)
+                    if not isStatDisabled("SP") and healW > spW then
+                        statWeights["ITEM_MOD_SPELL_POWER_SHORT"] = healW
+                    end
+                    -- Pure damage-only & school-damage stats benefit healers at affinity (default 0.5x vs 1x healing)
+                    statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = powerBase * ((affinities and affinities.all_damage) or 0.5)
+                    if schoolModKeys then
+                        for school, modKey in pairs(schoolModKeys) do
+                            local mult = affinities and affinities[school] or 0
+                            statWeights[modKey] = (mult > 0) and (powerBase * mult) or 0
+                        end
                     end
                 end
             elseif (rule.stat == 4 or isCasterDps or affinities) and not isHealRole then
-                -- Caster DPS & hybrids: bonus healing converts at 1/3 on Camelot, or 0 on Classic Era
-                local spW = statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or (isCasterDps and 2.5 or 0)
-                statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = isCamelot and (spW / 3) or 0
-                statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = spW * ((affinities and affinities.all_damage) or 1.0)
-                if schoolModKeys then
-                    for school, modKey in pairs(schoolModKeys) do
-                        local mult = affinities and affinities[school] or 0
-                        statWeights[modKey] = (spW > 0 and mult > 0) and (spW * mult) or 0
+                if isStatDisabled("SP") then
+                    statWeights["ITEM_MOD_SPELL_POWER_SHORT"] = 0
+                    statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = 0
+                    statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = 0
+                    if schoolModKeys then
+                        for _, modKey in pairs(schoolModKeys) do
+                            statWeights[modKey] = 0
+                        end
+                    end
+                else
+                    -- Caster DPS & hybrids: bonus healing converts at 1/3 on Camelot, or 0 on Classic Era
+                    local spW = statWeights["ITEM_MOD_SPELL_POWER_SHORT"] or (isCasterDps and 2.5 or 0)
+                    statWeights["ITEM_MOD_SPELL_HEALING_DONE_SHORT"] = isCamelot and (spW / 3) or 0
+                    statWeights["ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"] = spW * ((affinities and affinities.all_damage) or 1.0)
+                    if schoolModKeys then
+                        for school, modKey in pairs(schoolModKeys) do
+                            local mult = affinities and affinities[school] or 0
+                            statWeights[modKey] = (spW > 0 and mult > 0) and (spW * mult) or 0
+                        end
                     end
                 end
             end
@@ -567,14 +630,24 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
                     elseif statName == "ITEM_MOD_EXPERTISE_RATING_SHORT" then
                         simName = "Expertise"
                     elseif statName == "ITEM_MOD_ARMOR_SHORT" or statName == "ITEM_MOD_EXTRA_ARMOR_SHORT" then
-                        simName = isTank and "Armor" or "None"
+                        simName = (isTank or (isClassicSpec and pweights["Armor"] and pweights["Armor"] > 0)) and "Armor" or "None"
                     elseif statName == "ITEM_MOD_INTELLECT_SHORT" or statName == "ITEM_MOD_AGILITY_SHORT" or statName == "ITEM_MOD_STRENGTH_SHORT" then
-                        if rule.stat == 4 then
-                            simName = "Intellect"
-                        elseif rule.stat == 2 then
-                            simName = "Agility"
-                        elseif rule.stat == 1 then
-                            simName = "Strength"
+                        if isClassicSpec then
+                            if statName == "ITEM_MOD_INTELLECT_SHORT" then
+                                simName = "Intellect"
+                            elseif statName == "ITEM_MOD_AGILITY_SHORT" then
+                                simName = "Agility"
+                            elseif statName == "ITEM_MOD_STRENGTH_SHORT" then
+                                simName = "Strength"
+                            end
+                        else
+                            if rule.stat == 4 then
+                                simName = "Intellect"
+                            elseif rule.stat == 2 then
+                                simName = "Agility"
+                            elseif rule.stat == 1 then
+                                simName = "Strength"
+                            end
                         end
                     end
 

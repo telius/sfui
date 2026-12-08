@@ -646,8 +646,35 @@ local function GetPlayerContext()
     if effectiveSpecDB then
         local orderStr = type(effectiveSpecDB.stat_order) == "table" and table.concat(effectiveSpecDB.stat_order, ",") or
         ""
+        local eqStr = ""
+        if type(effectiveSpecDB.stat_equals) == "table" then
+            local eqParts2 = {}
+            for k, v in pairs(effectiveSpecDB.stat_equals) do
+                if v then eqParts2[#eqParts2 + 1] = tostring(k) end
+            end
+            table.sort(eqParts2)
+            eqStr = table.concat(eqParts2, ",")
+        end
+        local disStr = ""
+        if type(effectiveSpecDB.stat_disabled) == "table" then
+            local disParts = {}
+            for k, v in pairs(effectiveSpecDB.stat_disabled) do
+                if v then disParts[#disParts + 1] = tostring(k) end
+            end
+            table.sort(disParts)
+            disStr = table.concat(disParts, ",")
+        end
+        local pwStr = ""
+        if type(effectiveSpecDB.pawn_weights) == "table" then
+            local pwParts = {}
+            for k, v in pairs(effectiveSpecDB.pawn_weights) do
+                pwParts[#pwParts + 1] = tostring(k) .. "=" .. tostring(v)
+            end
+            table.sort(pwParts)
+            pwStr = table.concat(pwParts, ",")
+        end
         local pawnStr = tostring(effectiveSpecDB.pawn_string or "")
-        weightSig = weightSig .. ":" .. orderStr .. ":" .. pawnStr
+        weightSig = weightSig .. ":" .. orderStr .. ":" .. eqStr .. ":" .. disStr .. ":" .. pwStr .. ":" .. pawnStr
     end
 
     local equippedSig = table.concat(eqParts, ";")

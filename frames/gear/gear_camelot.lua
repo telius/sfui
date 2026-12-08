@@ -953,6 +953,7 @@ local function copySpecPayloadToRoleConfig(src, dst, rLower)
     applyRoleFlagsToTable(dst, rLower)
     dst.stat_order = copyArray(src.stat_order)
     dst.stat_equals = copyBoolMap(src.stat_equals)
+    dst.stat_disabled = copyBoolMap(src.stat_disabled)
     if type(src.pawn_weights) == "table" then
         local pw = {}
         for k, v in pairs(src.pawn_weights) do pw[k] = v end
@@ -1156,6 +1157,7 @@ local function applyRoleConfigToSpecTable(dst, roleCfg, rKey, defOrder)
     if roleCfg and (type(roleCfg.stat_order) == "table" or type(roleCfg.pawn_weights) == "table") then
         dst.stat_order = copyArray(roleCfg.stat_order)
         dst.stat_equals = copyBoolMap(roleCfg.stat_equals)
+        dst.stat_disabled = copyBoolMap(roleCfg.stat_disabled)
         if type(roleCfg.pawn_weights) == "table" then
             local pw = {}
             for k, v in pairs(roleCfg.pawn_weights) do pw[k] = v end
@@ -1167,6 +1169,7 @@ local function applyRoleConfigToSpecTable(dst, roleCfg, rKey, defOrder)
     elseif defOrder then
         dst.stat_order = copyArray(defOrder)
         dst.stat_equals = nil
+        dst.stat_disabled = nil
         dst.pawn_weights = nil
         dst.pawn_string = nil
     end
