@@ -381,7 +381,7 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
         elseif isCombatCore then
             baseMultiplier = isPvP and 20 or 10
         else
-            baseMultiplier = isPvP and 10 or 5
+            baseMultiplier = isPvP and 2 or 1
         end
     else
         baseMultiplier = forceIlvl and 100000 or (isPvP and 100 or (prioritizeIlvl and 1000 or 10))
@@ -725,7 +725,9 @@ function sfui.highest.ScoreItem(itm, slotID, specID, rule, pweights, statWeights
                         if statWeights[mappedStatName] then
                             local add = (statAmount * statWeights[mappedStatName])
                             if isClassicSpec and mappedStatName == "ITEM_MOD_ARMOR_SHORT" then
-                                add = add * 0.15
+                                -- Bear Druids multiply leather armor heavily via Dire Bear Form; Plate/Mail tanks value ~25-35 Armor per Stamina
+                                local armorScale = (isTank and classID == 1484) and 0.06 or 0.045
+                                add = add * armorScale
                             end
                             score = score + add
                             statScore = statScore + add

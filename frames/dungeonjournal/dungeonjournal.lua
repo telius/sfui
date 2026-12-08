@@ -166,6 +166,7 @@ sfui.db.RegisterDefaults("dungeonjournal", {
     charHidden          = {},
     showHiddenInSidebar = false,
     autoHideTrivialPins = false,
+    questPinsMatchDungeonLevel = true,
     showAllDungeons     = false,
     onyxiaAlert         = true,
     onyxiaAlertSeen     = {},
@@ -2220,13 +2221,14 @@ function sfui.dungeonjournal.CreateFrame()
     local rowQ       = MakeMenuCheckbox("dungeon quests", "showQuestPins", "show quest pickup icons on the world map.",
         -50)
     local rowLvl     = MakeMenuCheckbox("filter quests by level", "questPinsRequireLevel",
-        "when enabled (default), shows all quests with a lower or equal level requirement (including gray/trivial quests), hiding only quests that require a higher level than your character. uncheck to show higher-level locked quests as well.",
+        "hides quests whose required pickup level is higher than your character's level. uncheck to show locked higher-level quests as well.",
         -72)
-    local rowTriv    = MakeMenuCheckbox("hide outleveled entrances", "autoHideTrivialPins",
-        "automatically hides map pins for dungeon entrances whose recommended level is gray/trivial for your character. (quest pins are never hidden by this setting; all quests of lower level requirement remain visible).",
+    local rowRange   = MakeMenuCheckbox("only dungeons in level range", "questPinsMatchDungeonLevel",
+        "when enabled (default), only shows quest pins for dungeons matching your current level range. uncheck to show quest pins for outleveled or higher-level dungeons as well.",
         -94)
-    local rowLivePos = MakeMenuCheckbox("live in-dungeon position", "djShowLivePos",
-        "show your live class-colored player dot inside calibrated classic & forever dungeon maps.", -116)
+    local rowTriv    = MakeMenuCheckbox("hide outleveled entrances", "autoHideTrivialPins",
+        "automatically hides map pins for dungeon entrances whose recommended level is gray/trivial for your character.",
+        -116)
 
     mapMenu:SetSize(230, 202)
 
@@ -2315,8 +2317,8 @@ function sfui.dungeonjournal.CreateFrame()
             rowEnt:RefreshState()
             rowQ:RefreshState()
             rowLvl:RefreshState()
+            rowRange:RefreshState()
             rowTriv:RefreshState()
-            rowLivePos:RefreshState()
             manageBtn:RefreshState()
             restoreBtn:RefreshState()
             mapMenu:Show()
@@ -2599,6 +2601,8 @@ function sfui.dungeonjournal.GetOption(key)
         return saved.showQuestPins ~= false
     elseif key == "questPinsRequireLevel" then
         return saved.questPinsRequireLevel ~= false
+    elseif key == "questPinsMatchDungeonLevel" then
+        return saved.questPinsMatchDungeonLevel ~= false
     elseif key == "autoDetectInstance" then
         return saved.autoDetectInstance ~= false
     elseif key == "showItemTooltips" then
@@ -2607,8 +2611,6 @@ function sfui.dungeonjournal.GetOption(key)
         return saved.showHiddenInSidebar == true
     elseif key == "autoHideTrivialPins" then
         return saved.autoHideTrivialPins == true
-    elseif key == "djShowLivePos" then
-        return saved.djShowLivePos ~= false
     elseif key == "showAllDungeons" then
         return saved.showAllDungeons == true
     end

@@ -503,7 +503,7 @@ function sfui.gear.GetStatPool(specID, isTank, role)
         elseif classID == 1486 then -- Paladin Tank (uses shield & SP/Str)
             return { "Def", "Stam", "Arm", "SP", "Str", "Block", "Dodge", "Parry", "Hit" }
         else -- Warrior Tank
-            return { "Def", "Stam", "Arm", "Str", "Hit", "Block", "Dodge", "Parry" }
+            return { "Def", "Stam", "Arm", "Str", "Hit", "Block", "Dodge", "Parry", "Spi" }
         end
     end
 
@@ -543,7 +543,7 @@ function sfui.gear.GetStatPool(specID, isTank, role)
     elseif classID == 1490 then -- Warlock (Caster DPS)
         return { "SP", "Hit", "Crit", "Int", "Stam", "Spi", "Arm", "H" }
     elseif classID == 1491 then -- Warrior (Arms / Fury DPS)
-        return { "AP", "Hit", "Crit", "Str", "Agi", "Stam", "Arm", "H" }
+        return { "AP", "Hit", "Crit", "Str", "Agi", "Stam", "Arm", "H", "Spi" }
     end
 
     return { "SP", "AP", "Hit", "Crit", "Str", "Agi", "Int", "Stam", "Arm", "H" }

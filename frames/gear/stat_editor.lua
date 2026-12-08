@@ -465,13 +465,18 @@ local function getPresetsForRole(specID, classID, roleKey)
             return {
                 {
                     label = "mitigation",
-                    order = { "Def", "Stam", "Arm", "Dodge", "Parry", "Block", "Str", "Hit" },
-                    weights = { Defense = 3.5, Stamina = 2.5, Armor = 0.25, Dodge = 2.0, Parry = 2.0, Block = 1.5, Strength = 1.0, Hit = 1.0 },
+                    order = { "Def", "Stam", "Arm", "Dodge", "Parry", "Block", "Str", "Hit", "Spi" },
+                    weights = { Defense = 3.5, Stamina = 2.5, Armor = 0.25, Dodge = 2.0, Parry = 2.0, Block = 1.5, Strength = 1.0, Hit = 1.0, Spirit = 0 },
                 },
                 {
                     label = "threat",
-                    order = { "Hit", "Str", "Stam", "Arm", "Def", "Block", "Dodge", "Parry" },
-                    weights = { Hit = 3.5, Strength = 2.8, Stamina = 2.2, Armor = 0.15, Defense = 1.5, Block = 1.2, Dodge = 1.0, Parry = 1.0 },
+                    order = { "Hit", "Str", "Stam", "Arm", "Def", "Block", "Dodge", "Parry", "Spi" },
+                    weights = { Hit = 3.5, Strength = 2.8, Stamina = 2.2, Armor = 0.15, Defense = 1.5, Block = 1.2, Dodge = 1.0, Parry = 1.0, Spirit = 0 },
+                },
+                {
+                    label = "spi/stam",
+                    order = { "Spi", "Stam", "Arm", "Def", "Str", "Hit", "Block", "Dodge", "Parry" },
+                    weights = { Spirit = 4.0, Stamina = 3.5, Armor = 0.25, Defense = 1.8, Strength = 1.2, Hit = 1.0, Block = 1.0, Dodge = 1.0, Parry = 1.0 },
                 },
             }
         end
@@ -508,6 +513,18 @@ local function getPresetsForRole(specID, classID, roleKey)
                 order = { "SP", "Crit", "H", "Int", "Stam", "MP5", "Spi", "Arm", "Hit" },
                 disabled = { Hit = true },
                 weights = { SpellPower = 3.5, Crit = 2.6, Haste = 2.2, Intellect = 1.4, Stamina = 0.8, ManaRegen = 0.6, Spirit = 0.5, Hit = 0, Armor = 0 },
+            },
+        }
+    end
+
+    if classID == 1491 then
+        return {
+            buildHitPreset(specID, roleKey, true, false),
+            buildHitPreset(specID, roleKey, false, true),
+            {
+                label = "spi/stam",
+                order = { "Spi", "Stam", "Str", "AP", "Hit", "Crit", "Agi", "Arm", "H" },
+                weights = { Spirit = 4.0, Stamina = 3.5, Strength = 2.0, AttackPower = 1.0, Hit = 1.5, Crit = 1.5, Agility = 1.0, Armor = 0.15, Haste = 0.5 },
             },
         }
     end
@@ -618,6 +635,7 @@ local function commitStatChange(specID, deferEquip)
         sfui.gear.SyncActiveSpecToRoleConfig(specID)
     end
     if sfui.highest then
+        if sfui.highest.ClearValidationCache then sfui.highest.ClearValidationCache() end
         if sfui.highest.ClearCache then sfui.highest.ClearCache() end
         if sfui.highest.InvalidateOwnedBaselineCache then sfui.highest.InvalidateOwnedBaselineCache() end
         if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end

@@ -833,19 +833,6 @@ local function CreateMapController(parent, isWorldMapOverlay)
         stepRows = {},
     }
 
-    if parent and parent.HookScript then
-        parent:HookScript("OnHide", function()
-            if sfui.dj_position and sfui.dj_position.Detach then
-                sfui.dj_position.Detach(ctrl)
-            end
-        end)
-        parent:HookScript("OnShow", function()
-            if sfui.dj_position and sfui.dj_position.Attach and not ctrl.showingRoute then
-                sfui.dj_position.Attach(ctrl)
-            end
-        end)
-    end
-
     -- Top toolbar (30px)
     local toolbar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     toolbar:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
@@ -1112,9 +1099,6 @@ local function CreateMapController(parent, isWorldMapOverlay)
             self.pingFrame:SetPoint("CENTER", self.holder, "TOPLEFT", self.pingFrame.normX * artW, -(self.pingFrame.normY * artH))
         end
         if self.RenderPatrols then self:RenderPatrols() end
-        if sfui.dj_position and sfui.dj_position.UpdateDotLayout then
-            sfui.dj_position.UpdateDotLayout(self)
-        end
     end
 
     -- Mousewheel zoom anchored to cursor
@@ -2029,9 +2013,6 @@ local function CreateMapController(parent, isWorldMapOverlay)
         end
 
         if self.RenderPatrols then self:RenderPatrols() end
-        if sfui.dj_position and sfui.dj_position.Attach then
-            sfui.dj_position.Attach(self)
-        end
     end
 
     function ctrl:RenderPatrols()
@@ -2092,9 +2073,6 @@ local function CreateMapController(parent, isWorldMapOverlay)
     function ctrl:RefreshView()
         self:UpdateToolbar()
         if self.showingRoute then
-            if sfui.dj_position and sfui.dj_position.Detach then
-                sfui.dj_position.Detach(self)
-            end
             self.viewport:Hide()
             self.routeDrawer:Show()
             self:RenderRouteDrawer()

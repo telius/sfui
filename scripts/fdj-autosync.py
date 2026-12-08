@@ -133,7 +133,7 @@ def build_agy_prompt(version: str, diff_report: dict, git_stat: str) -> str:
     return (
         f"ForeverDungeonJournal updated to v{version} at {FDJ_DIR}.\n"
         f"Our deterministic scripts (`build_dungeon_maps.py`, `import_fdj_data.py`, `pack_dj_camelot.py`) "
-        f"have already synced textures, patches, boss/trash loot, quests, pins, and DungeonPosition.\n\n"
+        f"have already synced textures, patches, boss/trash loot, quests, and pins.\n\n"
         f"Detected diff before deterministic import:\n{json.dumps(diff_report, indent=2)}\n\n"
         f"Deterministic file changes (`git status --short`):\n{git_stat or '(none)'}\n\n"
         f"Task:\n"
@@ -148,9 +148,9 @@ def build_agy_prompt(version: str, diff_report: dict, git_stat: str) -> str:
         f"- Strictly lowercase text in all UI strings, tooltips, labels, comments, and commit messages ('no caps').\n"
         f"- NEVER create standalone event frames (`CreateFrame` + `RegisterEvent`). Route ALL events and `RegisterUpdate` "
         f"loops through `sfui.events` (`dispatcher.lua`) with an `_initialized` guard and 0% idle CPU when hidden/inactive.\n"
-        f"- Keep heavy cold tables (maps, BLPs, DungeonPosition calibration) inside the `LoadOnDemand: 1` "
+        f"- Keep heavy cold tables (maps, BLPs) inside the `LoadOnDemand: 1` "
         f"companion addon `sfui_dungeon_maps/` so main `sfui` startup heap stays minimal.\n"
-        f"- WalkNet / dynamic waypoint routing is intentionally excluded from `sfui`; do not import or wire it.\n"
+        f"- WalkNet / dynamic waypoint routing and DungeonPosition (`C_Navigation.GetDistance` trilateration, blocked in 1.60.1 build 71309) are intentionally excluded from `sfui`; do not import or wire them.\n"
         f"- Zero taint & secret-value safety: NEVER inspect, compare, branch on, format, or do math on secret values "
         f"(`sfui.safety.issecretvalue`). Guard any secure attributes with `InCombatLockdown()` and `PLAYER_REGEN_ENABLED`.\n"
         f"- Preserve all `sfui`-exclusive assets & features (`PrismaticTalusMap.blp`, upgrade scoring, wishlist, `sets.lua`, "
@@ -185,7 +185,6 @@ def verify_sfui_lua() -> bool:
                 'dofile("data/dj_camelot.lua"); '
                 'dofile("data/dj_maps_camelot.lua"); '
                 'dofile("sfui_dungeon_maps/data/dungeon_maps_camelot.lua"); '
-                'dofile("sfui_dungeon_maps/data/dungeon_position_camelot.lua"); '
                 'assert(sfui.dj_camelot.maps.shapers_terrace and #sfui.dj_camelot.maps.shapers_terrace.floors >= 2)'
             ),
         ],

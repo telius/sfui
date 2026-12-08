@@ -44,7 +44,7 @@ local function GetOption(key)
         return sfui.dungeonjournal.GetOption(key) == true
     end
     local saved = DJ_DB()
-    if key == "showEntrancePins" or key == "showQuestPins" or key == "questPinsRequireLevel" then
+    if key == "showEntrancePins" or key == "showQuestPins" or key == "questPinsRequireLevel" or key == "questPinsMatchDungeonLevel" then
         return saved[key] ~= false
     elseif key == "autoHideTrivialPins" then
         return saved[key] == true
@@ -625,10 +625,11 @@ local function GetQuestPins(mapID, playerLevel, playerFaction)
     local entries = questsByMapID[mapID]
     if not entries then return nil end
 
-    local requireLevel = djdb.questPinsRequireLevel ~= false
-    local pFaction     = playerFaction and playerFaction:lower() or "alliance"
-    local qsRev        = (sfui.queststate and sfui.queststate.GetRevision and sfui.queststate.GetRevision()) or 0
-    local sig          = tostring(djPinCacheRev) .. ":" .. tostring(qsRev) .. ":" .. tostring(playerLevel or 1) .. ":" .. pFaction .. ":" .. (requireLevel and "1" or "0") .. ":" .. tostring(db)
+    local requireLevel      = djdb.questPinsRequireLevel ~= false
+    local matchDungeonLevel = djdb.questPinsMatchDungeonLevel ~= false
+    local pFaction          = playerFaction and playerFaction:lower() or "alliance"
+    local qsRev             = (sfui.queststate and sfui.queststate.GetRevision and sfui.queststate.GetRevision()) or 0
+    local sig               = tostring(djPinCacheRev) .. ":" .. tostring(qsRev) .. ":" .. tostring(playerLevel or 1) .. ":" .. pFaction .. ":" .. (requireLevel and "1" or "0") .. ":" .. (matchDungeonLevel and "1" or "0") .. ":" .. tostring(db)
     if questPinCacheSig ~= sig then
         questPinCacheSig = sig
         wipe(questPinCache)
@@ -638,18 +639,20 @@ local function GetQuestPins(mapID, playerLevel, playerFaction)
         return cached ~= false and cached or nil
     end
 
-    local questCoords  = db.questCoords
-    local groups       = {}
-    local dj           = sfui.dungeonjournal
-    local checkClassRace = dj and dj.IsQuestClassRaceEligible
-    local isDungeonHidden = dj and dj.AreDungeonPinsHidden
+    local questCoords      = db.questCoords
+    local groups           = {}
+    local dj               = sfui.dungeonjournal
+    local checkClassRace   = dj and dj.IsQuestClassRaceEligible
+    local isDungeonHidden  = dj and dj.AreDungeonPinsHidden
+    local isDungeonInRange = dj and dj.IsDungeonInLevelRange
     local isQuestPinHidden = dj and dj.IsQuestPinHidden
-    local getChainInfo = dj and dj.GetQuestChainInfo
+    local getChainInfo     = dj and dj.GetQuestChainInfo
 
     for _, entry in ipairs(entries) do
         local d = entry.dungeon
         local q = entry.quest
-        if not (isDungeonHidden and isDungeonHidden(d.id)) then
+        local dungeonInRange = (not matchDungeonLevel) or (not isDungeonInRange) or isDungeonInRange(d, playerLevel)
+        if dungeonInRange and not (isDungeonHidden and isDungeonHidden(d.id)) then
             local minLevel = q.minLevel or (db.questMinLevels and db.questMinLevels[q.id]) or 1
             local levelEligible = (not requireLevel) or (playerLevel >= minLevel)
             local f = q.faction and q.faction:lower() or "both"
@@ -800,6 +803,7 @@ pins.RegisterTrackingCategory("adventure guide", {
     { text = "dungeon entrances", get = function() return GetOption("showEntrancePins") end, set = function(v) SetOption("showEntrancePins", v) end },
     { text = "dungeon quests", get = function() return GetOption("showQuestPins") end, set = function(v) SetOption("showQuestPins", v) end },
     { text = "filter quests by level", get = function() return GetOption("questPinsRequireLevel") end, set = function(v) SetOption("questPinsRequireLevel", v) end },
+    { text = "only dungeons in level range", get = function() return GetOption("questPinsMatchDungeonLevel") end, set = function(v) SetOption("questPinsMatchDungeonLevel", v) end },
     { text = "hide outleveled entrances", get = function() return GetOption("autoHideTrivialPins") end, set = function(v) SetOption("autoHideTrivialPins", v) end },
 })
 
@@ -829,6 +833,9 @@ if sfui.events and sfui.events.RegisterMessage then
 end
 
 if sfui.events and sfui.events.RegisterEvent then
-    sfui.events.RegisterEvent("PLAYER_LEVEL_UP", InvalidateDJPinCache)
+    sfui.events.RegisterEvent("PLAYER_LEVEL_UP", function()
+        InvalidateDJPinCache()
+        pins.RequestRefresh(0)
+    end)
     sfui.events.RegisterEvent("PLAYER_ENTERING_WORLD", InvalidateDJPinCache)
 end

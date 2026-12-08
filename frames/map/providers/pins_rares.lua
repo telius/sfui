@@ -170,6 +170,7 @@ local function build_pins_for_map()
     local notableOnly = R.Get("notableOnly") == true
     local showAllSpawns = R.Get("showAllSpawns") == true
     local hideTrivialTreasures = R.Get("hideTrivialTreasures") ~= false
+    local hideKilledRares = R.Get("hideKilledRares") ~= false
     local style = R.Get("pinStyle") or "plate"
     local areaMode = R.Get("spawnAreas") or "always"
 
@@ -192,7 +193,9 @@ local function build_pins_for_map()
                 if R.IsHidden and R.IsHidden("rare", entry.id) then
                     skip = true
                 elseif not isFocused then
-                    if R.IsTrivial(entry.maxLevel) and not isWorthy then
+                    if hideKilledRares and R.IsKilled and R.IsKilled(entry.id) then
+                        skip = true
+                    elseif R.IsTrivial(entry.maxLevel) and not isWorthy then
                         skip = true
                     elseif notableOnly and not isWorthy then
                         skip = true
@@ -478,6 +481,11 @@ pins.RegisterTrackingCategory("rares & treasures", {
         text = "hide trivial treasures",
         get  = function() return R.Get("hideTrivialTreasures") ~= false end,
         set  = function(v) R.Set("hideTrivialTreasures", v) end,
+    },
+    {
+        text = "hide killed rares",
+        get  = function() return R.Get("hideKilledRares") ~= false end,
+        set  = function(v) R.Set("hideKilledRares", v) end,
     },
 })
 

@@ -194,8 +194,28 @@ sfui.options.RegisterTab({
                         SfuiDB.dungeonjournal.questPinsRequireLevel = checked
                     end
                 end,
-                "When enabled (default), shows all quest icons with a lower or equal level requirement (including low-level/gray quests). Only hides quests whose requirement is higher than your current level. Uncheck (opt out) to display all quest icons on the map regardless of level.")
+                "when enabled (default), hides quests whose minimum pickup level is higher than your character's level. uncheck to show locked higher-level quests as well.")
             lvl_cb:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
+            yOff = yOff - 28
+
+            local range_cb = create_checkbox(p, "only show quest icons for dungeons in level range",
+                function()
+                    if sfui.dungeonjournal and sfui.dungeonjournal.GetOption then
+                        return sfui.dungeonjournal.GetOption("questPinsMatchDungeonLevel")
+                    end
+                    SfuiDB.dungeonjournal = SfuiDB.dungeonjournal or {}
+                    return SfuiDB.dungeonjournal.questPinsMatchDungeonLevel ~= false
+                end,
+                function(checked)
+                    if sfui.dungeonjournal and sfui.dungeonjournal.SetOption then
+                        sfui.dungeonjournal.SetOption("questPinsMatchDungeonLevel", checked)
+                    else
+                        SfuiDB.dungeonjournal = SfuiDB.dungeonjournal or {}
+                        SfuiDB.dungeonjournal.questPinsMatchDungeonLevel = checked
+                    end
+                end,
+                "when enabled (default), only shows dungeon quest pins for dungeons within your current level range. uncheck to show quest pins for outleveled and higher-level dungeons as well.")
+            range_cb:SetPoint("TOPLEFT", p, "TOPLEFT", 15, yOff)
             yOff = yOff - 28
 
             local auto_inst_cb = create_checkbox(p, "auto-detect current dungeon on open",

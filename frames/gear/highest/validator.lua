@@ -128,6 +128,36 @@ local function getSpellDamageTotals(stats, classID, cRole, isHeal)
     return relevant, total
 end
 
+local function resolveClassicSpecDB(specID, roleOverride)
+    if type(roleOverride) == "string" and roleOverride ~= "" then
+        local roleCfg = sfui.gear and sfui.gear.GetRoleConfig
+            and sfui.gear.GetRoleConfig(roleOverride:lower(), false, specID)
+        if type(roleCfg) == "table" then return roleCfg end
+    end
+    local b = sfui.talents and sfui.talents.SPEC_BRIDGE and sfui.talents.SPEC_BRIDGE[specID]
+    return SfuiDB and SfuiDB.gear and
+        (SfuiDB.gear[specID] or (b and b.camelotID and SfuiDB.gear[b.camelotID]) or (b and b.classID and SfuiDB.gear[b.classID]))
+end
+
+local function isWarriorSpiritPrioritized(specID, roleOverride)
+    local specDB = resolveClassicSpecDB(specID, roleOverride)
+    if type(specDB) ~= "table" then return false end
+    if type(specDB.pawn_weights) == "table" and next(specDB.pawn_weights) then
+        return (tonumber(specDB.pawn_weights["Spirit"]) or 0) > 0
+    end
+    local order = specDB.stat_order
+    if type(order) == "table" then
+        local disabled = specDB.stat_disabled
+        for i = 1, 4 do
+            local st = order[i]
+            if (st == "Spi" or st == "Spirit") and not (disabled and disabled[st]) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
     local isClassic = isClassicOrVanilla()
     local classID = isClassic and
@@ -217,7 +247,12 @@ local function HasPrimaryStat(itemLink, primaryStatName, specID, roleOverride)
                 return false
             end
 
-            if classID == 1488 or classID == 1491 or classID == 1485 then -- Rogue, Warrior, Hunter
+            if classID == 1491 then -- Warrior (allows Spirit/Stam pieces when Spirit is prioritized)
+                local wantsSpirit = isWarriorSpiritPrioritized(specID, roleOverride)
+                if (hasSpell or totalSdVal > 0 or (spiVal > 0 and not wantsSpirit)) and not hasPhysCombat then
+                    return false
+                end
+            elseif classID == 1488 or classID == 1485 then -- Rogue, Hunter
                 if (hasPureSpellOrSpi or totalSdVal > 0) and not hasPhysCombat then
                     return false
                 end
@@ -510,8 +545,13 @@ local function IsItemValidForSpec_Internal(itemLink, specID, ignorePlayerLevel, 
 
     -- Never auto-equip grey (0) or white (1) quality items in Retail — these are cosmetic,
     -- transmog pieces, or vendor junk and should never beat real gear in scoring.
-    -- In Vanilla / Classic Forever, grey and white items are valid starting and leveling equipment.
-    if not isClassic and itemQuality and itemQuality < 2 then return false end
+    -- In Vanilla / Classic Forever, white items are valid starting/leveling pieces, while grey (0) vendor trash is rejected from level 10+.
+    if itemQuality then
+        if not isClassic and itemQuality < 2 then return false end
+        if isClassic and itemQuality == 0 and itemClassID ~= 6 and ((UnitLevel and UnitLevel("player")) or 1) >= 10 then
+            return false
+        end
+    end
 
     -- Check if the player meets the required level for the item
     if not ignorePlayerLevel and itemMinLevel and itemMinLevel > UnitLevel("player") then return false end

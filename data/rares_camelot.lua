@@ -10,7 +10,7 @@ sfui.rares_data = sfui.rares_data or {}
 -- ══════════════════════════════════════════════════════════════════════════════
 
 local D = sfui.rares_data
-D.version = "2026-12-07"
+D.version = "2026-12-08"
 
 -- uiMapID -> { name, continent (1 kalimdor, 2 eastern kingdoms), isNewZone }
 D.ZONES = {

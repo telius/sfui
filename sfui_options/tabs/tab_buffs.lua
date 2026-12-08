@@ -2,9 +2,6 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
--- Only available on Camelot and Classic clients
-if sfui.isRetail then return end
-
 local g = sfui.config
 local common = sfui.common
 
@@ -22,7 +19,195 @@ sfui.options.RegisterTab({
         local create_slider_input = common.create_slider_input
         local white = sfui.config.colors.white
 
-        -- Ensure DB initialization
+        local SECTION_GAP = 18
+        local COL_OFFSET_X = 260
+
+        -- ── Player Buffs & Debuffs (All Clients) ──────────────────────────────
+        local function getAuraDB()
+            if sfui.playerauras and sfui.playerauras.GetDB then
+                return sfui.playerauras.GetDB()
+            end
+            SfuiDB = SfuiDB or {}
+            SfuiDB.playerAuras = SfuiDB.playerAuras or {}
+            return SfuiDB.playerAuras
+        end
+
+        local function refreshAuras(bucketKey)
+            if sfui.playerauras then
+                if bucketKey and sfui.playerauras.RefreshBucket then
+                    sfui.playerauras.RefreshBucket(bucketKey)
+                elseif sfui.playerauras.RefreshAll then
+                    sfui.playerauras.RefreshAll()
+                end
+            end
+        end
+
+        local auras_header = p:CreateFontString(nil, "OVERLAY", g.font_large)
+        auras_header:SetPoint("TOPLEFT", 15, -15)
+        auras_header:SetTextColor(white[1], white[2], white[3])
+        auras_header:SetText("player buffs & debuffs")
+
+        local unlock_auras_btn = CreateFlatButton(p, "unlock movers", 120, 22)
+        unlock_auras_btn:SetPoint("LEFT", auras_header, "RIGHT", 20, 0)
+        unlock_auras_btn:SetScript("OnClick", function()
+            if sfui.movers and sfui.movers.Toggle then
+                sfui.movers.Toggle()
+            end
+        end)
+
+        local reset_auras_btn = CreateFlatButton(p, "reset positions", 120, 22)
+        reset_auras_btn:SetPoint("LEFT", unlock_auras_btn, "RIGHT", 8, 0)
+        reset_auras_btn:SetScript("OnClick", function()
+            if sfui.playerauras and sfui.playerauras.ResetPositions then
+                sfui.playerauras.ResetPositions()
+            end
+        end)
+
+        local skin_enable_cb = create_checkbox(p, "enable buff & debuff skinning", function()
+            return getAuraDB().enabled ~= false
+        end, function(checked)
+            getAuraDB().enabled = checked
+            refreshAuras()
+        end, "skins blizzard buff and debuff buckets with sfui borders, fonts, and layout controls.")
+        skin_enable_cb:SetPoint("TOPLEFT", auras_header, "BOTTOMLEFT", 0, -10)
+
+        local sync_global_cb = create_checkbox(p, "sync global icon style", function()
+            return getAuraDB().syncGlobalStyle ~= false
+        end, function(checked)
+            getAuraDB().syncGlobalStyle = checked
+            refreshAuras()
+        end, "inherits square icon cropping, border weight, and masque settings from tracking manager.")
+        sync_global_cb:SetPoint("LEFT", skin_enable_cb, "LEFT", COL_OFFSET_X, 0)
+
+        local debuff_border_cb = create_checkbox(p, "color debuff & enchant borders", function()
+            return getAuraDB().showDebuffBorderColor ~= false
+        end, function(checked)
+            getAuraDB().showDebuffBorderColor = checked
+            refreshAuras()
+        end, "tints debuff borders by dispel type and weapon enchants purple.")
+        debuff_border_cb:SetPoint("TOPLEFT", skin_enable_cb, "BOTTOMLEFT", 0, -8)
+
+        local hide_collapse_cb = create_checkbox(p, "hide buff collapse arrow", function()
+            return getAuraDB().hideCollapseButton ~= false
+        end, function(checked)
+            getAuraDB().hideCollapseButton = checked
+            refreshAuras("buffs")
+        end, "hides blizzard's collapse and expand toggle button next to player buffs.")
+        hide_collapse_cb:SetPoint("LEFT", debuff_border_cb, "LEFT", COL_OFFSET_X, 0)
+
+        local dur_font_slider = create_slider_input(p, "duration font size:", function()
+            return getAuraDB().durationFontSize or 11
+        end, 8, 20, 1, function(val)
+            getAuraDB().durationFontSize = val
+            refreshAuras()
+        end, "sets the font size for remaining duration timers.")
+        dur_font_slider:SetPoint("TOPLEFT", debuff_border_cb, "BOTTOMLEFT", 0, -10)
+
+        local count_font_slider = create_slider_input(p, "stack count font size:", function()
+            return getAuraDB().countFontSize or 12
+        end, 8, 20, 1, function(val)
+            getAuraDB().countFontSize = val
+            refreshAuras()
+        end, "sets the font size for aura stack counts.")
+        count_font_slider:SetPoint("LEFT", dur_font_slider, "RIGHT", 15, 0)
+
+        local bucketDefs = {
+            { key = "buffs", title = "player buffs" },
+            { key = "debuffs", title = "player debuffs" },
+        }
+        if _G.ExternalDefensivesFrame then
+            bucketDefs[#bucketDefs + 1] = { key = "externalDefensives", title = "external defensives" }
+        end
+
+        local lastAuraWidget = dur_font_slider
+        for _, bDef in ipairs(bucketDefs) do
+            local key = bDef.key
+            local function getBucket()
+                if sfui.playerauras and sfui.playerauras.GetBucketDB then
+                    return sfui.playerauras.GetBucketDB(key)
+                end
+                local adb = getAuraDB()
+                adb[key] = adb[key] or {}
+                return adb[key]
+            end
+
+            local bHeader = p:CreateFontString(nil, "OVERLAY", g.font)
+            bHeader:SetPoint("TOPLEFT", lastAuraWidget, "BOTTOMLEFT", 0, -SECTION_GAP)
+            bHeader:SetTextColor(0, 1, 1, 1)
+            bHeader:SetText(bDef.title)
+
+            local bEnable = create_checkbox(p, "enable", function()
+                return getBucket().enabled ~= false
+            end, function(checked)
+                getBucket().enabled = checked
+                refreshAuras(key)
+            end, "toggles sfui skinning and positioning for " .. bDef.title .. ".")
+            bEnable:SetPoint("TOPLEFT", bHeader, "BOTTOMLEFT", 0, -8)
+
+            local bCenter = create_checkbox(p, "center rows", function()
+                return getBucket().center == true
+            end, function(checked)
+                getBucket().center = checked
+                refreshAuras(key)
+            end, "centers active aura rows horizontally (or columns vertically) within the bucket.")
+            bCenter:SetPoint("LEFT", bEnable, "LEFT", 140, 0)
+
+            local bOverride = create_checkbox(p, "override size & layout", function()
+                return getBucket().overrideLayout == true
+            end, function(checked)
+                getBucket().overrideLayout = checked
+                refreshAuras(key)
+            end, "overrides edit mode icon size, spacing, icons per row, and growth direction.")
+            bOverride:SetPoint("LEFT", bEnable, "LEFT", 280, 0)
+
+            local bGrowUp = create_checkbox(p, "grow up", function()
+                return getBucket().growUp == true
+            end, function(checked)
+                getBucket().growUp = checked
+                refreshAuras(key)
+            end, "grows new rows upward (requires override size & layout).")
+            bGrowUp:SetPoint("TOPLEFT", bEnable, "BOTTOMLEFT", 0, -8)
+
+            local bGrowRight = create_checkbox(p, "grow right", function()
+                return getBucket().growRight == true
+            end, function(checked)
+                getBucket().growRight = checked
+                refreshAuras(key)
+            end, "grows icons left-to-right when not centered (requires override size & layout).")
+            bGrowRight:SetPoint("LEFT", bGrowUp, "LEFT", 140, 0)
+
+            local bSizeSlider = create_slider_input(p, "icon size:", function()
+                return getBucket().iconSize or 36
+            end, 18, 64, 1, function(val)
+                getBucket().iconSize = val
+                refreshAuras(key)
+            end, "icon width and height in pixels when override size & layout is enabled.", 155)
+            bSizeSlider:SetPoint("TOPLEFT", bGrowUp, "BOTTOMLEFT", 0, -10)
+
+            local bSpaceSlider = create_slider_input(p, "spacing:", function()
+                return getBucket().spacing or 4
+            end, 0, 20, 1, function(val)
+                getBucket().spacing = val
+                refreshAuras(key)
+            end, "gap between icons in pixels when override size & layout is enabled.", 155)
+            bSpaceSlider:SetPoint("LEFT", bSizeSlider, "RIGHT", 12, 0)
+
+            local bRowSlider = create_slider_input(p, "icons per row:", function()
+                return getBucket().perRow or 12
+            end, 1, 24, 1, function(val)
+                getBucket().perRow = val
+                refreshAuras(key)
+            end, "maximum icons per row when override size & layout is enabled.", 155)
+            bRowSlider:SetPoint("LEFT", bSpaceSlider, "RIGHT", 12, 0)
+
+            lastAuraWidget = bSizeSlider
+        end
+
+        if sfui.isRetail then
+            return
+        end
+
+        -- Ensure DB initialization for Buff Reminders (Camelot & Classic)
         SfuiDB = SfuiDB or {}
         SfuiDB.buffReminders = SfuiDB.buffReminders or {
             enabled = true,
@@ -53,12 +238,9 @@ sfui.options.RegisterTab({
             y = 42,
         }
 
-        local SECTION_GAP = 18
-        local COL_OFFSET_X = 260
-
         -- ── Header & Action Buttons ──────────────────────────────────────────
         local header = p:CreateFontString(nil, "OVERLAY", g.font_large)
-        header:SetPoint("TOPLEFT", 15, -15)
+        header:SetPoint("TOPLEFT", lastAuraWidget, "BOTTOMLEFT", 0, -24)
         header:SetTextColor(white[1], white[2], white[3])
         header:SetText("buff reminders (camelot)")
 

@@ -18,7 +18,7 @@ tabs/tab_classutility.lua [AllowLoadGameType camelot, classic]
 tabs/tab_portals.lua
 tabs/tab_rares.lua [AllowLoadGameType camelot]
 tabs/tab_ring.lua
-tabs/tab_buffs.lua [AllowLoadGameType camelot, classic]
+tabs/tab_buffs.lua
 tabs/tab_castbars.lua
 tabs/tab_chat.lua
 tabs/tab_combattext.lua

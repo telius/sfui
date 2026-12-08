@@ -18,6 +18,7 @@ local IsControlKeyDown    = _G.IsControlKeyDown
 local ipairs              = _G.ipairs
 local pairs               = _G.pairs
 local tostring            = _G.tostring
+local tonumber            = _G.tonumber
 local wipe                = sfui.common.wipe
 local string_format       = string.format
 local table_insert        = _G.table.insert
@@ -26,6 +27,60 @@ local table_sort          = _G.table.sort
 -- ─── Configuration & Options ──────────────────────────────────────────────────
 sfui.recipes = sfui.recipes or {}
 sfui.recipes.pins = sfui.recipes.pins or {}
+
+local InvalidateProfListCache
+
+local function MakeHiddenKey(mapID, x, y, name)
+    return string_format("%d:%.4f:%.4f:%s", tonumber(mapID) or 0, tonumber(x) or 0, tonumber(y) or 0, tostring(name or "src"))
+end
+
+function sfui.recipes.pins.IsHidden(key)
+    if not key then return false end
+    local tbl = _G.SfuiDB and _G.SfuiDB.recipesHiddenPins
+    return type(tbl) == "table" and tbl[key] == true
+end
+
+function sfui.recipes.pins.SetHidden(key, hide)
+    if not key then return end
+    _G.SfuiDB = _G.SfuiDB or {}
+    local tbl = _G.SfuiDB.recipesHiddenPins
+    if type(tbl) ~= "table" then
+        tbl = {}
+        _G.SfuiDB.recipesHiddenPins = tbl
+    end
+    tbl[key] = hide and true or nil
+    if InvalidateProfListCache then
+        InvalidateProfListCache()
+    end
+    pins.RequestRefresh(0)
+end
+
+function sfui.recipes.pins.GetHiddenCount()
+    local tbl = _G.SfuiDB and _G.SfuiDB.recipesHiddenPins
+    if type(tbl) ~= "table" then return 0 end
+    local n = 0
+    for _ in pairs(tbl) do
+        n = n + 1
+    end
+    return n
+end
+
+function sfui.recipes.pins.RestoreHiddenPins()
+    local tbl = _G.SfuiDB and _G.SfuiDB.recipesHiddenPins
+    if type(tbl) ~= "table" then return 0 end
+    local n = 0
+    for k in pairs(tbl) do
+        tbl[k] = nil
+        n = n + 1
+    end
+    if n > 0 then
+        if InvalidateProfListCache then
+            InvalidateProfListCache()
+        end
+        pins.RequestRefresh(0)
+    end
+    return n
+end
 
 function sfui.recipes.pins.GetOption(key)
     if sfui.db and sfui.db.Get then
@@ -134,8 +189,8 @@ local function OnEnterRecipePin(pin, tooltip, pinData)
 
     tooltip:AddLine(" ")
     tooltip:AddLine("|cff00ff88left-click: open recipe catalogue|r", 1, 1, 1)
-    tooltip:AddLine("|cff80c0ffshift-click: set map waypoint with super-tracking|r", 1, 1, 1)
-    tooltip:AddLine("|cff00e5ffctrl-click: track in objective tracker|r", 1, 1, 1)
+    tooltip:AddLine("|cff00e5ffright-click: track in objective tracker|r", 1, 1, 1)
+    tooltip:AddLine("|cff80c0ffctrl-click: hide pin · shift-click: waypoint|r", 1, 1, 1)
     tooltip:Show()
 end
 
@@ -144,6 +199,18 @@ local function OnClickRecipePin(pin, mouseBtn, pinData)
     if not group then return end
 
     if IsControlKeyDown() then
+        if GameTooltip and GameTooltip.IsShown and GameTooltip:IsShown() then
+            GameTooltip:Hide()
+        end
+        local key = pinData.hiddenKey or MakeHiddenKey(group.mapID, group.x, group.y, group.name)
+        sfui.recipes.pins.SetHidden(key, true)
+        if sfui.common and sfui.common.print then
+            sfui.common.print("hidden pin: " .. tostring(group.name or "recipe source"):lower() .. " (restore in options -> recipes)")
+        end
+        return
+    end
+
+    if mouseBtn == "RightButton" then
         if group.recipes and #group.recipes > 0 and sfui.recipes and sfui.recipes.TogglePinRecipe then
             local first = group.recipes[1]
             if first and first.recipe and first.recipe.id then
@@ -178,7 +245,7 @@ local recipePinCache = {}
 local recipePinCacheSig = nil
 local recipePinRev = 0
 
-local function InvalidateProfListCache()
+InvalidateProfListCache = function()
     cachedProfList = nil
     recipePinRev = recipePinRev + 1
     wipe(recipePinCache)
@@ -296,28 +363,37 @@ local function GetRecipePins(mapID, playerLevel, playerFaction)
     local out = {}
 
     for _, g in ipairs(groupOrder) do
-        local borderCol = SOURCE_BORDER_COLORS[g.type] or DEFAULT_BORDER_COLOR
-        local iconPath = SOURCE_ICONS[g.type] or SOURCE_ICONS.vendor
+        local hiddenKey = MakeHiddenKey(g.mapID, g.x, g.y, g.name)
+        if not sfui.recipes.pins.IsHidden(hiddenKey) then
+            local borderCol = SOURCE_BORDER_COLORS[g.type] or DEFAULT_BORDER_COLOR
+            local iconPath = SOURCE_ICONS[g.type] or SOURCE_ICONS.vendor
 
-        table_sort(g.recipes, CompareGroupRecipes)
+            table_sort(g.recipes, CompareGroupRecipes)
 
-        local numRecipes = #g.recipes
-        table_insert(out, {
-            id          = "recipe_" .. string_format("%.4f:%.4f:%s", g.x, g.y, g.name or "src"),
-            provider    = "recipes",
-            mapID       = g.mapID,
-            x           = g.x,
-            y           = g.y,
-            size        = 18,
-            icon        = iconPath,
-            texCoord    = RECIPE_TEX_COORD,
-            borderColor = borderCol,
-            count       = (numRecipes > 1 and numRecipes) or nil,
-            title       = g.name or "recipe source",
-            group       = g,
-            OnEnter     = OnEnterRecipePin,
-            OnClick     = OnClickRecipePin,
-        })
+            local numRecipes = #g.recipes
+            table_insert(out, {
+                id          = "recipe_" .. string_format("%.4f:%.4f:%s", g.x, g.y, g.name or "src"),
+                hiddenKey   = hiddenKey,
+                provider    = "recipes",
+                mapID       = g.mapID,
+                x           = g.x,
+                y           = g.y,
+                size        = 18,
+                icon        = iconPath,
+                texCoord    = RECIPE_TEX_COORD,
+                borderColor = borderCol,
+                count       = (numRecipes > 1 and numRecipes) or nil,
+                title       = g.name or "recipe source",
+                group       = g,
+                OnEnter     = OnEnterRecipePin,
+                OnClick     = OnClickRecipePin,
+            })
+        end
+    end
+
+    if #out == 0 then
+        recipePinCache[mapID] = false
+        return nil
     end
 
     recipePinCache[mapID] = out

@@ -69,6 +69,9 @@ sfui.options.RegisterTab({
         local cb_done_steps = make_pin_cb("hide completed secret steps", "hideCompletedSteps", true, "hide secret chain pins once completed.")
         cb_done_steps:SetPoint("TOPLEFT", cb_all_spawns, "BOTTOMLEFT", 0, -8)
 
+        local cb_hide_killed = make_pin_cb("hide killed rares", "hideKilledRares", true, "hide rare pins from the world map and minimap once killed by any warband character.")
+        cb_hide_killed:SetPoint("LEFT", cb_done_steps, "LEFT", COL2_X, 0)
+
         local style_label = p:CreateFontString(nil, "OVERLAY", g.font)
         style_label:SetPoint("TOPLEFT", cb_done_steps, "BOTTOMLEFT", 0, -12)
         style_label:SetTextColor(white[1], white[2], white[3])

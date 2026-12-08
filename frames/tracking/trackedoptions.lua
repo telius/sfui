@@ -1757,6 +1757,9 @@ function sfui.trackedoptions.GenerateGlobalSettingsControls(parent)
 
     local function UpdateAll()
         sfui.trackedicons.Update()
+        if sfui.playerauras and sfui.playerauras.RefreshAll then
+            sfui.playerauras.RefreshAll()
+        end
         UpdateGlobalGlowPreview()
     end
 

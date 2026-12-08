@@ -107,6 +107,7 @@ frames/bars/swing.lua [AllowLoadGameType camelot, classic]
 frames/bars/swing_classic.lua [AllowLoadGameType classic]
 frames/bars/castbar.lua
 frames/bars/vehicle.lua
+frames/bars/auras.lua
 frames/bars/soulfragments.lua [AllowLoadGameType standard]
 frames/bars/target.lua [AllowLoadGameType camelot, classic]
 frames/bars/threat.lua [AllowLoadGameType camelot, classic]
@@ -190,7 +191,6 @@ frames/crafting/prices.lua [AllowLoadGameType camelot, classic]
 data/dj_camelot.lua [AllowLoadGameType camelot, classic]
 data/dj_maps_camelot.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_map.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_position.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dungeonjournal.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_itemtags.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_sidebar.lua [AllowLoadGameType camelot, classic]

@@ -285,7 +285,7 @@ sfui.options.RegisterTab({
         sl_max_alts:SetPoint("TOPLEFT", cb_tint, "BOTTOMLEFT", 0, -8)
 
         -- ── 4. Sources, World Map & Objective Tracker (Camelot / Classic) ─────
-        local cb_sources, cb_map_pins, cb_track_pinned, cb_sync_recipes
+        local cb_sources, cb_map_pins, cb_track_pinned, cb_sync_recipes, btn_restore_hidden
         if not isRetail then
             local sep_map = create_section_divider(panel, sl_max_alts, -10)
 
@@ -346,6 +346,20 @@ sfui.options.RegisterTab({
                 end,
                 "synchronizes known recipes and pinned recipe reagent shopping lists across linked accounts.")
             cb_sync_recipes:SetPoint("LEFT", cb_track_pinned, "LEFT", COL_OFFSET_X, 0)
+
+            btn_restore_hidden = create_flat_button(panel, "restore hidden pins", 170, 22, function()
+                local n = (sfui.recipes and sfui.recipes.pins and sfui.recipes.pins.RestoreHiddenPins and sfui.recipes.pins.RestoreHiddenPins()) or 0
+                if panel.RefreshRecipesUI then panel.RefreshRecipesUI() end
+                if common and common.print then
+                    if n > 0 then
+                        common.print(string_format("restored %d hidden recipe pin(s).", n))
+                    else
+                        common.print("no hidden recipe pins to restore.")
+                    end
+                end
+            end)
+            btn_restore_hidden:SetPoint("TOPLEFT", cb_track_pinned, "BOTTOMLEFT", 0, -10)
+            btn_restore_hidden.tooltip = "restores all recipe world map pins hidden via ctrl-click."
         end
 
         -- ── 5. Craft Profit (TSM / Auctionator) ───────────────────────────────
@@ -368,7 +382,7 @@ sfui.options.RegisterTab({
                 end
             end
 
-            local sep_craft = create_section_divider(panel, cb_track_pinned, -10)
+            local sep_craft = create_section_divider(panel, btn_restore_hidden or cb_track_pinned, -10)
 
             local craft_header = panel:CreateFontString(nil, "OVERLAY", g.font)
             craft_header:SetPoint("TOPLEFT", sep_craft, "BOTTOMLEFT", 0, -10)
@@ -527,6 +541,10 @@ sfui.options.RegisterTab({
             if cb_track_pinned then cb_track_pinned:SetChecked(SfuiDB.recipesTrackPinned ~= false) end
             if cb_sync_recipes and sfui.sync and sfui.sync.GetSettings then
                 cb_sync_recipes:SetChecked(sfui.sync.GetSettings().syncRecipes ~= false)
+            end
+            if btn_restore_hidden then
+                local hiddenCount = (sfui.recipes and sfui.recipes.pins and sfui.recipes.pins.GetHiddenCount and sfui.recipes.pins.GetHiddenCount()) or 0
+                btn_restore_hidden:SetText(hiddenCount > 0 and ("restore hidden pins (" .. hiddenCount .. ")") or "restore hidden pins")
             end
 
             if not isRetail and sfui.crafting and sfui.crafting.GetSetting then

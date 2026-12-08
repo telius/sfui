@@ -32,6 +32,7 @@ if sfui.db and sfui.db.RegisterDefaults then
         showAllSpawns        = false,
         hideTrivialTreasures = true,
         hideCompletedSteps   = true,
+        hideKilledRares      = true,
         pinStyle             = "plate",
         spawnAreas           = "always",
         -- Radar
@@ -57,7 +58,7 @@ if sfui.db and sfui.db.RegisterDefaults then
         killed               = {},
         chars                = {},
         hidden               = {},
-    }, 5, function(cur, oldVer)
+    }, 6, function(cur, oldVer)
         if type(cur) == "table" then
             if (oldVer or 0) < 2 then
                 cur.filterTrivial = false
@@ -71,6 +72,9 @@ if sfui.db and sfui.db.RegisterDefaults then
             end
             if (oldVer or 0) < 5 or cur.spawnAreas == nil then
                 cur.spawnAreas = "always"
+            end
+            if (oldVer or 0) < 6 or cur.hideKilledRares == nil then
+                cur.hideKilledRares = true
             end
         end
     end)
