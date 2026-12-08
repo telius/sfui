@@ -7,10 +7,11 @@ Single authoritative runner that orchestrates all SFUI data pipelines using the 
   3. recipes   — Synchronizes all 11 professions, recipes, reagents & sources   -> data/recipes_camelot.lua
   4. fishing   — Synchronizes Fishing Atlas species, waters, pools & habitats   -> data/fishing_camelot.lua
   5. rares     — Synchronizes Rares, Treasures & drop tables                    -> data/rares_camelot.lua
-  6. bonusroll — Synchronizes Retail Bonus Roll chest database (DB2 & Wowhead)  -> frames/gear/bonusroll.lua
+  6. presets   — Synchronizes Forever meta & off-meta EP presets via WoWSims  -> data/presets_camelot.lua
+  7. bonusroll — Synchronizes Retail Bonus Roll chest database (DB2 & Wowhead)  -> frames/gear/bonusroll.lua
 
 Usage:
-    python3 scripts/sync-data.py [--only zones,dj,recipes,fishing,rares,bonusroll] [--refresh] [--dry-run] [--verbose]
+    python3 scripts/sync-data.py [--only zones,dj,recipes,fishing,rares,presets,bonusroll] [--refresh] [--dry-run] [--verbose]
 """
 
 import argparse
@@ -71,8 +72,8 @@ def run_unified_sync(
     check_only: bool = False,
     verbose: bool = False,
 ):
-    valid_targets = ("zones", "dj", "recipes", "fishing", "rares", "bonusroll")
-    default_targets = ("zones", "dj", "recipes", "fishing", "rares")
+    valid_targets = ("zones", "dj", "recipes", "fishing", "rares", "presets", "bonusroll")
+    default_targets = ("zones", "dj", "recipes", "fishing", "rares", "presets")
     if not targets:
         active_targets = list(default_targets)
     elif "all" in targets:
@@ -173,10 +174,23 @@ def run_unified_sync(
             verbose=verbose,
         )
 
-    # 6. Retail Bonus Roll Chest Database
+    # 6. WoWSims Forever Spec & Off-Meta EP Presets
+    if "presets" in active_targets:
+        print("\n-----------------------------------------------------------------")
+        print(" [6/7 Presets] Synchronizing WoWSims Forever meta & off-meta EP weights")
+        print("-----------------------------------------------------------------")
+        presets_mod = _load_script_module("sync_presets", "sync-presets.py")
+        presets_mod.sync_presets(
+            refresh=refresh,
+            recompute=False,
+            dry_run=dry_run or check_only,
+            verbose=verbose,
+        )
+
+    # 7. Retail Bonus Roll Chest Database
     if "bonusroll" in active_targets:
         print("\n-----------------------------------------------------------------")
-        print(" [6/6 Bonus Roll] Synchronizing Retail chest database (DB2 & Wowhead)")
+        print(" [7/7 Bonus Roll] Synchronizing Retail chest database (DB2 & Wowhead)")
         print("-----------------------------------------------------------------")
         br_mod = _load_script_module("sync_bonusroll", "sync-bonusroll.py")
         br_mod.sync_bonusroll(

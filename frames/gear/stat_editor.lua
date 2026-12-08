@@ -427,112 +427,133 @@ local function buildHitPreset(specID, rKey, hitFirst, hitMuted)
     }
 end
 
+local function appendUniquePresets(dst, seenLabels, srcList)
+    if type(srcList) ~= "table" then return end
+    for _, p in ipairs(srcList) do
+        local lbl = type(p) == "table" and type(p.label) == "string" and p.label:lower() or nil
+        if lbl and not seenLabels[lbl] then
+            seenLabels[lbl] = true
+            dst[#dst + 1] = p
+        end
+    end
+end
+
 local function getPresetsForRole(specID, classID, roleKey)
     local rLower = roleKey and roleKey:lower() or "dps"
-    if rLower == "tank" or rLower == "prot" or rLower == "bear" then
-        if classID == 1486 then
-            return {
-                {
-                    label = "threat (sp)",
-                    order = { "SP", "Stam", "Def", "Arm", "Block", "Hit", "Str", "Dodge", "Parry" },
-                    weights = { SpellPower = 4.0, Stamina = 2.0, Defense = 1.8, Armor = 0.15, Block = 1.4, Hit = 1.2, Intellect = 1.5, Strength = 0.8, Dodge = 1.0, Parry = 1.0 },
-                },
-                {
-                    label = "mitigation",
-                    order = { "Def", "Stam", "Arm", "Block", "Dodge", "Parry", "SP", "Str", "Hit" },
-                    weights = { Defense = 3.5, Stamina = 2.5, Armor = 0.25, Block = 2.0, Dodge = 1.8, Parry = 1.8, SpellPower = 1.5, Strength = 0.6, Hit = 0.8 },
-                },
-                {
-                    label = "aoe block",
-                    order = { "SP", "Block", "Arm", "Stam", "Def", "Dodge", "Parry", "Str", "Hit" },
-                    weights = { SpellPower = 3.5, Block = 3.0, Armor = 0.25, Stamina = 2.0, Defense = 1.5, Dodge = 1.0, Parry = 1.0, Strength = 0.5, Hit = 0.5 },
-                },
-            }
-        elseif classID == 1484 then
-            return {
-                {
-                    label = "mitigation",
-                    order = { "Arm", "Stam", "Def", "Dodge", "Agi", "Str", "Hit", "AP" },
-                    weights = { Armor = 0.30, Stamina = 2.8, Defense = 2.2, Dodge = 2.0, Agility = 1.8, Strength = 1.0, Hit = 1.0, AttackPower = 0.5 },
-                },
-                {
-                    label = "threat",
-                    order = { "Hit", "Agi", "Str", "AP", "Stam", "Arm", "Def", "Dodge" },
-                    weights = { Hit = 3.5, Agility = 2.5, Strength = 2.2, AttackPower = 1.0, Stamina = 2.0, Armor = 0.20, Defense = 1.2, Dodge = 1.0 },
-                },
-            }
-        else
-            return {
-                {
-                    label = "mitigation",
-                    order = { "Def", "Stam", "Arm", "Dodge", "Parry", "Block", "Str", "Hit", "Spi" },
-                    weights = { Defense = 3.5, Stamina = 2.5, Armor = 0.25, Dodge = 2.0, Parry = 2.0, Block = 1.5, Strength = 1.0, Hit = 1.0, Spirit = 0 },
-                },
-                {
-                    label = "threat",
-                    order = { "Hit", "Str", "Stam", "Arm", "Def", "Block", "Dodge", "Parry", "Spi" },
-                    weights = { Hit = 3.5, Strength = 2.8, Stamina = 2.2, Armor = 0.15, Defense = 1.5, Block = 1.2, Dodge = 1.0, Parry = 1.0, Spirit = 0 },
-                },
-                {
-                    label = "spi/stam",
-                    order = { "Spi", "Stam", "Arm", "Def", "Str", "Hit", "Block", "Dodge", "Parry" },
-                    weights = { Spirit = 4.0, Stamina = 3.5, Armor = 0.25, Defense = 1.8, Strength = 1.2, Hit = 1.0, Block = 1.0, Dodge = 1.0, Parry = 1.0 },
-                },
-            }
-        end
+    local presets = {}
+    local seen = {}
+
+    local fp = sfui.data and sfui.data.forever_presets
+    local classPresets = fp and fp[classID]
+    if classPresets and classPresets[rLower] then
+        appendUniquePresets(presets, seen, classPresets[rLower])
     end
 
     if rLower == "heal" or rLower == "resto" or rLower == "holy" or rLower == "disc" then
-        return {
-            {
-                label = "throughput",
-                order = { "Heal", "SP", "Crit", "Int", "MP5", "Spi", "Stam", "H", "Arm" },
-                equals = { [1] = true },
-                weights = { Healing = 3.5, SpellPower = 3.5, Crit = 2.5, Intellect = 2.0, ManaRegen = 1.8, Spirit = 1.2, Stamina = 1.0, Haste = 1.5, Armor = 0 },
-            },
-            {
-                label = "regen",
-                order = { "MP5", "Spi", "Heal", "SP", "Int", "Crit", "Stam", "H", "Arm" },
-                equals = { [3] = true },
-                weights = { ManaRegen = 3.5, Spirit = 2.8, Healing = 2.5, SpellPower = 2.5, Intellect = 2.2, Crit = 1.2, Stamina = 1.0, Haste = 0.8, Armor = 0 },
-            },
-        }
+        if #presets < 2 then
+            appendUniquePresets(presets, seen, {
+                {
+                    label = "throughput",
+                    desc = "balanced healing throughput priority",
+                    order = { "Heal", "SP", "Crit", "Int", "MP5", "Spi", "Stam", "H", "Arm" },
+                    equals = { [1] = true },
+                    weights = { Healing = 3.5, SpellPower = 3.5, Crit = 2.5, Intellect = 2.0, ManaRegen = 1.8, Spirit = 1.2, Stamina = 1.0, Haste = 1.5, Armor = 0 },
+                },
+                {
+                    label = "regen",
+                    desc = "mana sustainability and mp5/spirit priority",
+                    order = { "MP5", "Spi", "Heal", "SP", "Int", "Crit", "Stam", "H", "Arm" },
+                    equals = { [3] = true },
+                    weights = { ManaRegen = 3.5, Spirit = 2.8, Healing = 2.5, SpellPower = 2.5, Intellect = 2.2, Crit = 1.2, Stamina = 1.0, Haste = 0.8, Armor = 0 },
+                },
+            })
+        end
+        return presets
     end
 
-    if rLower == "arc" or rLower == "fire" or rLower == "frost" or rLower == "aff"
-        or rLower == "demo" or rLower == "destro" or rLower == "shad" or rLower == "ele" or rLower == "moon"
-    then
-        return {
-            {
-                label = "pre-hit cap",
-                order = { "Hit", "SP", "Crit", "Int", "H", "Spi", "MP5", "Stam", "Arm" },
-                weights = { Hit = 4.0, SpellPower = 3.0, Crit = 2.2, Intellect = 1.2, Haste = 1.8, Spirit = 0.6, ManaRegen = 0.6, Stamina = 0.8, Armor = 0 },
-            },
-            {
-                label = "hit capped",
-                order = { "SP", "Crit", "H", "Int", "Stam", "MP5", "Spi", "Arm", "Hit" },
-                disabled = { Hit = true },
-                weights = { SpellPower = 3.5, Crit = 2.6, Haste = 2.2, Intellect = 1.4, Stamina = 0.8, ManaRegen = 0.6, Spirit = 0.5, Hit = 0, Armor = 0 },
-            },
-        }
-    end
-
-    if classID == 1491 then
-        return {
-            buildHitPreset(specID, roleKey, true, false),
-            buildHitPreset(specID, roleKey, false, true),
+    if classID == 1491 and (rLower == "arms" or rLower == "fury" or rLower == "prot" or rLower == "tank") then
+        appendUniquePresets(presets, seen, {
             {
                 label = "spi/stam",
+                desc = "spirit/stamina leveling and solo sustain build",
                 order = { "Spi", "Stam", "Str", "AP", "Hit", "Crit", "Agi", "Arm", "H" },
                 weights = { Spirit = 4.0, Stamina = 3.5, Strength = 2.0, AttackPower = 1.0, Hit = 1.5, Crit = 1.5, Agility = 1.0, Armor = 0.15, Haste = 0.5 },
             },
-        }
+        })
     end
 
-    return {
-        buildHitPreset(specID, roleKey, true, false),
-        buildHitPreset(specID, roleKey, false, true),
-    }
+    if #presets == 0 then
+        if rLower == "tank" or rLower == "prot" or rLower == "bear" then
+            if classID == 1486 then
+                appendUniquePresets(presets, seen, {
+                    {
+                        label = "threat (sp)",
+                        order = { "SP", "Stam", "Def", "Arm", "Block", "Hit", "Str", "Dodge", "Parry" },
+                        weights = { SpellPower = 4.0, Stamina = 2.0, Defense = 1.8, Armor = 0.15, Block = 1.4, Hit = 1.2, Intellect = 1.5, Strength = 0.8, Dodge = 1.0, Parry = 1.0 },
+                    },
+                    {
+                        label = "mitigation",
+                        order = { "Def", "Stam", "Arm", "Block", "Dodge", "Parry", "SP", "Str", "Hit" },
+                        weights = { Defense = 3.5, Stamina = 2.5, Armor = 0.25, Block = 2.0, Dodge = 1.8, Parry = 1.8, SpellPower = 1.5, Strength = 0.6, Hit = 0.8 },
+                    },
+                    {
+                        label = "aoe block",
+                        order = { "SP", "Block", "Arm", "Stam", "Def", "Dodge", "Parry", "Str", "Hit" },
+                        weights = { SpellPower = 3.5, Block = 3.0, Armor = 0.25, Stamina = 2.0, Defense = 1.5, Dodge = 1.0, Parry = 1.0, Strength = 0.5, Hit = 0.5 },
+                    },
+                })
+            elseif classID == 1484 then
+                appendUniquePresets(presets, seen, {
+                    {
+                        label = "mitigation",
+                        order = { "Arm", "Stam", "Def", "Dodge", "Agi", "Str", "Hit", "AP" },
+                        weights = { Armor = 0.30, Stamina = 2.8, Defense = 2.2, Dodge = 2.0, Agility = 1.8, Strength = 1.0, Hit = 1.0, AttackPower = 0.5 },
+                    },
+                    {
+                        label = "threat",
+                        order = { "Hit", "Agi", "Str", "AP", "Stam", "Arm", "Def", "Dodge" },
+                        weights = { Hit = 3.5, Agility = 2.5, Strength = 2.2, AttackPower = 1.0, Stamina = 2.0, Armor = 0.20, Defense = 1.2, Dodge = 1.0 },
+                    },
+                })
+            else
+                appendUniquePresets(presets, seen, {
+                    {
+                        label = "mitigation",
+                        order = { "Def", "Stam", "Arm", "Dodge", "Parry", "Block", "Str", "Hit", "Spi" },
+                        weights = { Defense = 3.5, Stamina = 2.5, Armor = 0.25, Dodge = 2.0, Parry = 2.0, Block = 1.5, Strength = 1.0, Hit = 1.0, Spirit = 0 },
+                    },
+                    {
+                        label = "threat",
+                        order = { "Hit", "Str", "Stam", "Arm", "Def", "Block", "Dodge", "Parry", "Spi" },
+                        weights = { Hit = 3.5, Strength = 2.8, Stamina = 2.2, Armor = 0.15, Defense = 1.5, Block = 1.2, Dodge = 1.0, Parry = 1.0, Spirit = 0 },
+                    },
+                })
+            end
+        elseif rLower == "arc" or rLower == "fire" or rLower == "frost" or rLower == "aff"
+            or rLower == "demo" or rLower == "destro" or rLower == "shad" or rLower == "ele" or rLower == "moon"
+        then
+            appendUniquePresets(presets, seen, {
+                {
+                    label = "pre-hit cap",
+                    order = { "Hit", "SP", "Crit", "Int", "H", "Spi", "MP5", "Stam", "Arm" },
+                    weights = { Hit = 4.0, SpellPower = 3.0, Crit = 2.2, Intellect = 1.2, Haste = 1.8, Spirit = 0.6, ManaRegen = 0.6, Stamina = 0.8, Armor = 0 },
+                },
+                {
+                    label = "hit capped",
+                    order = { "SP", "Crit", "H", "Int", "Stam", "MP5", "Spi", "Arm", "Hit" },
+                    disabled = { Hit = true },
+                    weights = { SpellPower = 3.5, Crit = 2.6, Haste = 2.2, Intellect = 1.4, Stamina = 0.8, ManaRegen = 0.6, Spirit = 0.5, Hit = 0, Armor = 0 },
+                },
+            })
+        else
+            appendUniquePresets(presets, seen, {
+                buildHitPreset(specID, roleKey, true, false),
+                buildHitPreset(specID, roleKey, false, true),
+            })
+        end
+    end
+
+    return presets
 end
 sfui.gear.stat_editor.GetPresetsForRole = getPresetsForRole
 
@@ -989,15 +1010,43 @@ local function createStatEditorFrame()
     rankModeBtn:SetScript("OnClick", function() switchEditorMode(false) end)
     weightsModeBtn:SetScript("OnClick", function() switchEditorMode(true) end)
 
-    -- Preset Row (up to 3 preset chips + default button)
-    f.presetBtns = {}
-    for i = 1, 4 do
-        local pb = common.create_flat_button(content, "", 74, 19)
-        if i == 1 then
-            pb:SetPoint("TOPLEFT", content, "TOPLEFT", 10, -32)
-        else
-            pb:SetPoint("LEFT", f.presetBtns[i - 1], "RIGHT", 4, 0)
+    -- Preset Row (up to 8 dynamic preset chips + default button, auto-wrapping up to 2 rows)
+    local MAX_PRESET_CHIPS = 8
+    local function showPresetTooltip(b)
+        if b._isDefault then
+            show_tooltip(b, "ANCHOR_TOP", "reset preset", {
+                { "restore default stat priority and clear custom weights.", 0.85, 0.85, 0.85, true },
+            })
+            return
         end
+        local p = b._preset
+        if not p then return end
+        local lines = {}
+        if type(p.desc) == "string" and p.desc ~= "" then
+            lines[#lines + 1] = { p.desc, 0.65, 0.85, 1.0, true }
+        end
+        if type(p.weights) == "table" then
+            local sorted = {}
+            for k, v in pairs(p.weights) do
+                if type(v) == "number" and v > 0 then
+                    sorted[#sorted + 1] = { k = k, v = v }
+                end
+            end
+            table.sort(sorted, function(a, c)
+                if math.abs(a.v - c.v) > 0.001 then return a.v > c.v end
+                return a.k < c.k
+            end)
+            for idx = 1, math.min(5, #sorted) do
+                lines[#lines + 1] = { string.format("  %s: %s", tostring(sorted[idx].k):lower(), formatWeightShort(sorted[idx].v)), 0.9, 0.9, 0.9 }
+            end
+        end
+        show_tooltip(b, "ANCHOR_TOP", p.label or "preset", lines)
+    end
+
+    f.presetBtns = {}
+    for i = 1, MAX_PRESET_CHIPS + 1 do
+        local pb = common.create_flat_button(content, "", 74, 19)
+        pb:SetPoint("TOPLEFT", content, "TOPLEFT", 10, -32)
         pb:SetScript("OnClick", function(b)
             if b._isDefault then
                 resetSpecToDefault(currentSpecID)
@@ -1005,6 +1054,8 @@ local function createStatEditorFrame()
                 applyPresetToSpec(currentSpecID, b._preset)
             end
         end)
+        pb:SetScript("OnEnter", showPresetTooltip)
+        pb:SetScript("OnLeave", function() hide_tooltip() end)
         f.presetBtns[i] = pb
     end
 
@@ -1560,37 +1611,64 @@ local function createStatEditorFrame()
             sfui.theme.SetButtonSelected(weightsModeBtn, isWeightsMode)
         end
 
-        -- Presets
+        -- Presets (auto-wrap across up to 2 rows)
         local presets = getPresetsForRole(tonumber(id) or 0, classID, role)
+        local MAX_ROW_RIGHT = 318
         local curX = 10
-        local presetCount = 0
-        for pIdx = 1, 3 do
+        local curY = -32
+        local numPresetRows = 1
+        local shownPresets = math.min(MAX_PRESET_CHIPS, #presets)
+        for pIdx = 1, MAX_PRESET_CHIPS do
             local pb = f.presetBtns[pIdx]
-            local preset = presets[pIdx]
+            local preset = (pIdx <= shownPresets) and presets[pIdx] or nil
             if preset then
-                local w = math.max(58, math.min(92, (#preset.label * 6) + 18))
+                local w = math.max(54, math.min(104, (#preset.label * 6) + 18))
+                if curX > 10 and (curX + w) > MAX_ROW_RIGHT then
+                    curX = 10
+                    curY = curY - 23
+                    numPresetRows = numPresetRows + 1
+                end
                 pb:SetSize(w, 19)
                 pb:ClearAllPoints()
-                pb:SetPoint("TOPLEFT", content, "TOPLEFT", curX, -32)
+                pb:SetPoint("TOPLEFT", content, "TOPLEFT", curX, curY)
                 pb:SetText(preset.label)
                 pb._preset = preset
                 pb._isDefault = false
                 pb:Show()
                 curX = curX + w + 4
-                presetCount = presetCount + 1
             else
                 pb._preset = nil
                 pb:Hide()
             end
         end
-        local defBtn = f.presetBtns[4]
-        defBtn:SetSize(54, 19)
+        local defBtn = f.presetBtns[MAX_PRESET_CHIPS + 1]
+        local defW = 54
+        if curX > 10 and (curX + defW) > MAX_ROW_RIGHT then
+            curX = 10
+            curY = curY - 23
+            numPresetRows = numPresetRows + 1
+        end
+        defBtn:SetSize(defW, 19)
         defBtn:ClearAllPoints()
-        defBtn:SetPoint("TOPLEFT", content, "TOPLEFT", curX, -32)
+        defBtn:SetPoint("TOPLEFT", content, "TOPLEFT", curX, curY)
         defBtn:SetText("default")
         defBtn._preset = nil
         defBtn._isDefault = true
         defBtn:Show()
+
+        local dividerY = -32 - (numPresetRows * 23) - 1
+        local activeListTopY = dividerY - 6
+        f.topDivider:ClearAllPoints()
+        f.topDivider:SetPoint("TOPLEFT", content, "TOPLEFT", 10, dividerY)
+        f.topDivider:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, dividerY)
+
+        for i = 1, MAX_ROWS do
+            local ry = activeListTopY - ((i - 1) * ROW_STEP_Y)
+            f.rankRows[i]:ClearAllPoints()
+            f.rankRows[i]:SetPoint("TOPLEFT", content, "TOPLEFT", 10, ry)
+            f.weightRows[i]:ClearAllPoints()
+            f.weightRows[i]:SetPoint("TOPLEFT", content, "TOPLEFT", 10, ry)
+        end
 
         local numStats = math.min(MAX_ROWS, #pool)
         f._activeRowCount = numStats
@@ -1624,7 +1702,7 @@ local function createStatEditorFrame()
             end
 
             pawnRow:ClearAllPoints()
-            pawnRow:SetPoint("TOPLEFT", content, "TOPLEFT", 10, LIST_TOP_Y - (numStats * ROW_STEP_Y) - 4)
+            pawnRow:SetPoint("TOPLEFT", content, "TOPLEFT", 10, activeListTopY - (numStats * ROW_STEP_Y) - 4)
             if not pawnBox:HasFocus() then
                 pawnBox:SetText(db.pawn_string or sfui.gear.stat_editor.FormatPawnString(role or "custom", db.pawn_weights, pool))
             end
@@ -1675,7 +1753,7 @@ local function createStatEditorFrame()
             end
         end
 
-        local listBottom = math.abs(LIST_TOP_Y) + (numStats * ROW_STEP_Y) + (isWeightsMode and 32 or 4)
+        local listBottom = math.abs(activeListTopY) + (numStats * ROW_STEP_Y) + (isWeightsMode and 32 or 4)
         local contentHeight = listBottom + 40
         f:SetHeight(contentHeight + 42)
         footerDiv:ClearAllPoints()

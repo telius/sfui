@@ -22,6 +22,7 @@ Libs/LibActionButton-1.0/LibActionButton-1.0.lua
 config.lua
 data/spells.lua [AllowLoadGameType camelot, classic]
 data/stats.lua
+data/presets_camelot.lua [AllowLoadGameType camelot, classic]
 data/rules.lua
 data/season.lua [AllowLoadGameType standard]
 data/flight_camelot.lua [AllowLoadGameType camelot, classic]
