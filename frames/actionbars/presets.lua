@@ -44,6 +44,7 @@ local C_MountJournal         = _G.C_MountJournal
 local C_PetJournal           = _G.C_PetJournal
 local C_SpecializationInfo   = _G.C_SpecializationInfo
 local Enum                   = _G.Enum
+local hooksecurefunc         = _G.hooksecurefunc
 
 local MAX_ACTION_SLOT        = 120
 local SLOTS_PER_BAR          = 12
@@ -68,6 +69,8 @@ local specRestoreGen         = 0
 local lastSeenSpec           = nil
 local pendingRestore         = nil
 local cursorWatchActive      = false
+local retryPending           = false
+local retryGen               = 0
 
 local function is_secret(v)
     if sfui.common and sfui.common.issecretvalue then
@@ -160,6 +163,25 @@ function presets.GetActiveSpecIndex()
         return idx
     end
     return 1
+end
+
+local function resolve_spec_index(event, arg1)
+    if not sfui.isRetail then
+        if event == "ACTIVE_TALENT_GROUP_CHANGED" and type(arg1) == "number" and arg1 >= 1 then
+            return arg1
+        end
+        if event == "ACTIVE_COMBAT_CONFIG_CHANGED" and type(arg1) == "number"
+            and C_SpecializationInfo and C_SpecializationInfo.GetCombatConfigIDForSpecGroup then
+            local numGroups = (_G.GetNumSpecGroups and _G.GetNumSpecGroups()) or 2
+            if numGroups < 2 then numGroups = 2 end
+            for i = 1, numGroups do
+                if C_SpecializationInfo.GetCombatConfigIDForSpecGroup(i) == arg1 then
+                    return i
+                end
+            end
+        end
+    end
+    return presets.GetActiveSpecIndex()
 end
 
 function presets.GetSpecList()
@@ -694,6 +716,9 @@ apply_snapshot_diff = function(targetSlots, opts)
     end
     isRestoring = false
     restoreCooldownUntil = (GetTime and GetTime() or 0) + RESTORE_ECHO_COOLDOWN
+    if opts.fromSpecSwap then
+        specSwapInProgress = false
+    end
 
     if restored > 0 and sfui.actionbars and sfui.actionbars.UpdateRankBadges then
         sfui.actionbars.UpdateRankBadges()
@@ -703,7 +728,12 @@ apply_snapshot_diff = function(targetSlots, opts)
     end
 
     if opts.allowRetry and next(retrySlots) ~= nil and C_Timer and C_Timer.After then
+        retryPending = true
+        retryGen = retryGen + 1
+        local rGen = retryGen
         C_Timer.After(SPEC_RETRY_DELAY, function()
+            if rGen ~= retryGen then return end
+            retryPending = false
             apply_snapshot_diff(nil, {
                 onlySlots     = retrySlots,
                 includeShared = opts.includeShared,
@@ -878,7 +908,7 @@ function presets.SetBarShared(barIdx, isShared)
 end
 
 function presets.IsSwapInProgress()
-    return (specSwapInProgress or isRestoring) == true
+    return (specSwapInProgress or isRestoring or pendingRestore ~= nil or retryPending) == true
 end
 
 local function parse_rank_num(sub)
@@ -969,13 +999,16 @@ local function save_auto_snapshot(specIndex)
 end
 
 local function schedule_auto_save(delaySec)
+    if specSwapInProgress or isRestoring or pendingRestore ~= nil or retryPending then return end
     local charDB = presets.GetCharDB()
     if not charDB.enabled then return end
     autoSaveGen = autoSaveGen + 1
     local gen = autoSaveGen
+    local scheduledSpec = lastSeenSpec or presets.GetActiveSpecIndex()
     local function commit()
-        if gen ~= autoSaveGen or specSwapInProgress or isRestoring then return end
+        if gen ~= autoSaveGen or specSwapInProgress or isRestoring or pendingRestore ~= nil or retryPending then return end
         local activeSpec = presets.GetActiveSpecIndex()
+        if activeSpec ~= scheduledSpec or (lastSeenSpec and activeSpec ~= lastSeenSpec) then return end
         save_auto_snapshot(activeSpec)
     end
     if C_Timer and C_Timer.After then
@@ -995,14 +1028,16 @@ local function run_spec_restore(targetSpec)
     local binding = presets.GetSpecBinding(targetSpec)
     if binding == "off" then
         if next(charDB.sharedBars) ~= nil then
-            apply_snapshot_diff(nil, {
+            local ok = apply_snapshot_diff(nil, {
                 label         = "shared bars",
                 onlySlots     = charDB.sharedSlots,
                 includeShared = false,
                 silent        = true,
                 allowRetry    = false,
                 sharedOverlay = true,
+                fromSpecSwap  = true,
             })
+            if ok == false then return end
         end
         specSwapInProgress = false
         return
@@ -1015,6 +1050,7 @@ local function run_spec_restore(targetSpec)
                 silent        = false,
                 allowRetry    = true,
                 sharedOverlay = true,
+                fromSpecSwap  = true,
             })
         else
             if next(charDB.sharedBars) ~= nil then
@@ -1025,11 +1061,13 @@ local function run_spec_restore(targetSpec)
                     silent        = true,
                     allowRetry    = false,
                     sharedOverlay = true,
+                    fromSpecSwap  = true,
                 })
+            else
+                specSwapInProgress = false
             end
             charDB.autoSnapshots[targetSpec] = presets.SnapshotAllSlots()
         end
-        specSwapInProgress = false
         return
     else
         local snap = charDB.presets[binding]
@@ -1040,9 +1078,11 @@ local function run_spec_restore(targetSpec)
                 silent        = false,
                 allowRetry    = true,
                 sharedOverlay = true,
+                fromSpecSwap  = true,
             })
+        else
+            specSwapInProgress = false
         end
-        specSwapInProgress = false
     end
 end
 
@@ -1063,6 +1103,7 @@ end
 local function on_entering_world()
     lastSeenSpec = presets.GetActiveSpecIndex()
     local function init_baseline()
+        if specSwapInProgress or isRestoring or pendingRestore ~= nil or retryPending then return end
         local charDB = presets.GetCharDB()
         if not charDB.enabled then return end
         local activeSpec = presets.GetActiveSpecIndex()
@@ -1081,8 +1122,17 @@ local function on_entering_world()
     end
 end
 
+local on_spec_changed
+
 local function on_actionbar_slot_changed(_, slot)
-    if isRestoring or specSwapInProgress then return end
+    if isRestoring or specSwapInProgress or pendingRestore ~= nil or retryPending then return end
+
+    local activeSpec = presets.GetActiveSpecIndex()
+    if lastSeenSpec and activeSpec ~= lastSeenSpec then
+        on_spec_changed("ACTIONBAR_SLOT_CHANGED", activeSpec)
+        return
+    end
+
     local now = (GetTime and GetTime()) or 0
     if now < restoreCooldownUntil then return end
 
@@ -1101,11 +1151,13 @@ local function on_actionbar_slot_changed(_, slot)
     schedule_auto_save(AUTO_SAVE_DEBOUNCE)
 end
 
-local function on_spec_changed()
-    local newSpec = presets.GetActiveSpecIndex()
-    if newSpec == lastSeenSpec and not specSwapInProgress then
+on_spec_changed = function(event, arg1, arg2)
+    local newSpec = resolve_spec_index(event, arg1)
+    local explicitSwap = (event == "ACTIVE_TALENT_GROUP_CHANGED" and type(arg1) == "number" and type(arg2) == "number" and arg1 ~= arg2)
+    if newSpec == lastSeenSpec and not specSwapInProgress and not explicitSwap then
         return
     end
+    local isNewTarget = (newSpec ~= lastSeenSpec) or (not specSwapInProgress)
     lastSeenSpec = newSpec
 
     if sfui.actionbars and sfui.actionbars.ApplyAutoPushSetting then
@@ -1113,13 +1165,46 @@ local function on_spec_changed()
     end
 
     local charDB = presets.GetCharDB()
-    if not charDB.enabled then return end
+    if not charDB.enabled then
+        specSwapInProgress = false
+        return
+    end
 
     -- Cancel any pending debounced auto-save so incoming slot changes never overwrite the previous spec
     autoSaveGen = autoSaveGen + 1
-    specSwapInProgress = true
-    swapStartedAt = (GetTime and GetTime()) or 0
-    schedule_spec_restore(newSpec, SPEC_SWAP_SETTLE_DELAY)
+    if isNewTarget then
+        pendingRestore = nil
+        retryPending = false
+        retryGen = retryGen + 1
+        if cursorWatchActive and sfui.events and sfui.events.UnregisterEvent then
+            sfui.events.UnregisterEvent("CURSOR_CHANGED", on_cursor_changed_for_restore)
+        end
+        cursorWatchActive = false
+
+        specSwapInProgress = true
+        swapStartedAt = (GetTime and GetTime()) or 0
+        schedule_spec_restore(newSpec, SPEC_SWAP_SETTLE_DELAY)
+    else
+        local now = (GetTime and GetTime()) or 0
+        if pendingRestore == nil and (now - swapStartedAt) < SPEC_SWAP_MAX_WAIT then
+            schedule_spec_restore(newSpec, SPEC_SWAP_BUMP_DELAY)
+        end
+    end
+end
+
+local function on_pre_spec_group_switch(targetGroup)
+    if specSwapInProgress or isRestoring or pendingRestore ~= nil or retryPending then return end
+    local charDB = presets.GetCharDB()
+    if not charDB.enabled then return end
+    local curSpec = presets.GetActiveSpecIndex()
+    if type(targetGroup) == "number" and targetGroup >= 1 and targetGroup ~= curSpec
+        and (not lastSeenSpec or curSpec == lastSeenSpec) then
+        save_auto_snapshot(curSpec)
+        if next(charDB.sharedBars) ~= nil then
+            capture_shared_bars(charDB)
+        end
+        autoSaveGen = autoSaveGen + 1
+    end
 end
 
 local function on_spells_changed()
@@ -1147,8 +1232,19 @@ function presets.HandleSlash(argStr)
         local list = presets.GetPresetNames()
         local b1 = presets.GetSpecBinding(1)
         local b2 = presets.GetSpecBinding(2)
-        local shared = {}
         local charDB = presets.GetCharDB()
+        local function fmt_binding(idx, b)
+            if b == "auto" then
+                local snap = charDB.autoSnapshots[idx]
+                local cnt = 0
+                if snap and type(snap.slots) == "table" then
+                    for _ in pairs(snap.slots) do cnt = cnt + 1 end
+                end
+                return string_format("auto(%d)", cnt)
+            end
+            return tostring(b)
+        end
+        local shared = {}
         for i = 1, 10 do
             if charDB.sharedBars[i] then
                 shared[#shared + 1] = "bar " .. i
@@ -1157,7 +1253,7 @@ function presets.HandleSlash(argStr)
         print_msg(string_format(
             "actionbars presets: %s | bindings: spec1=%s, spec2=%s | shared: %s",
             (#list > 0 and table.concat(list, ", ") or "none"),
-            tostring(b1), tostring(b2),
+            fmt_binding(1, b1), fmt_binding(2, b2),
             (#shared > 0 and table.concat(shared, ", ") or "none")
         ))
     elseif sub == "bind" then
@@ -1196,8 +1292,18 @@ if sfui.events and sfui.events.RegisterEvent then
     sfui.events.RegisterEvent("ACTIONBAR_SLOT_CHANGED", on_actionbar_slot_changed)
     sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", on_spec_changed)
     sfui.events.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", on_spec_changed)
+    sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", on_spec_changed)
     sfui.events.RegisterEvent("PLAYER_SPECIALIZATION_CHANGED", on_spec_changed)
+    sfui.events.RegisterEvent("ACTIVE_PLAYER_SPECIALIZATION_CHANGED", on_spec_changed)
     sfui.events.RegisterEvent("SPELLS_CHANGED", on_spells_changed)
     sfui.events.RegisterEvent("SPELL_PUSHED_TO_ACTIONBAR", on_spells_changed)
     sfui.events.RegisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR", on_spells_changed)
+end
+
+if not sfui.isRetail and hooksecurefunc then
+    if C_SpecializationInfo and C_SpecializationInfo.SetActiveSpecGroup then
+        hooksecurefunc(C_SpecializationInfo, "SetActiveSpecGroup", on_pre_spec_group_switch)
+    elseif _G.SetActiveSpecGroup then
+        hooksecurefunc("SetActiveSpecGroup", on_pre_spec_group_switch)
+    end
 end

@@ -171,20 +171,6 @@ B.books = {
         notes     = "inside the engineering building next to gazlowe",
     },
     {
-        id        = "narthalas_almanac_barrens",
-        title     = "nar'thalas almanac, vol. 74",
-        itemID    = 209843,
-        questID   = 78124,
-        zone      = "the barrens",
-        location  = "cavern of mists",
-        mapID     = 1413,
-        x         = 0.528,
-        y         = 0.547,
-        container = "scrolls",
-        icon      = "Interface\\Icons\\INV_Scroll_12",
-        notes     = "inside the cavern of mists cave leading to wailing caverns",
-    },
-    {
         id        = "secrets_of_the_dreamers",
         title     = "secrets of the dreamers",
         itemID    = 209846,
@@ -447,20 +433,6 @@ B.books = {
 
     -- ── Loch Modan ────────────────────────────────────────────────────────────
     {
-        id        = "narthalas_almanac_lochmodan",
-        title     = "nar'thalas almanac, vol. 74",
-        itemID    = 209843,
-        questID   = 78124,
-        zone      = "loch modan",
-        location  = "mo'grosh stronghold",
-        mapID     = 1432,
-        x         = 0.774,
-        y         = 0.141,
-        container = "scrolls",
-        icon      = "Interface\\Icons\\INV_Scroll_12",
-        notes     = "inside the ogre camp in mo'grosh stronghold",
-    },
-    {
         id        = "rumi_gnomeregan_lochmodan",
         title     = "rumi of gnomeregan: the collected works",
         itemID    = 208860,
@@ -571,20 +543,6 @@ B.books = {
         objectID  = 409711,
         icon      = "Interface\\Icons\\INV_Holiday_Tow_SpiceBandage",
         notes     = "on top of a barrel inside one of the tents in the grimtotem camp",
-    },
-    {
-        id        = "narthalas_almanac_stonetalon",
-        title     = "nar'thalas almanac, vol. 74",
-        itemID    = 209843,
-        questID   = 78124,
-        zone      = "stonetalon mountains",
-        location  = "grimtotem camp",
-        mapID     = 1442,
-        x         = 0.744,
-        y         = 0.857,
-        container = "scrolls",
-        icon      = "Interface\\Icons\\INV_Scroll_12",
-        notes     = "inside a tent in the grimtotem camp",
     },
 
     -- ── Stranglethorn Vale ────────────────────────────────────────────────────
