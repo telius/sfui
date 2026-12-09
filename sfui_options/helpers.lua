@@ -11,11 +11,25 @@ sfui.options = sfui.options or {}
 local g = sfui.config
 local common = sfui.common
 
+local _G = _G
 local type = _G.type
 
 local ui = {}
 sfui.options.ui = ui
 sfui.options.helpers = ui
+
+-- ─── client capability helpers ───────────────────────────────────────────────
+function ui.is_camelot_client()
+    if sfui.compat and sfui.compat.is_camelot_client then
+        return sfui.compat.is_camelot_client()
+    end
+    return sfui.isCamelot == true
+        or (sfui.compat ~= nil and sfui.compat.is_camelot == true)
+        or (_G.ToggleLegacyChallenges ~= nil)
+        or (_G.LegacySystemFrame_LoadUI ~= nil)
+        or (_G.LegacySystem ~= nil)
+        or (_G.Constants ~= nil and _G.Constants.LegacyConsts ~= nil)
+end
 
 -- ─── Layout & Sizing Tokens ──────────────────────────────────────────────────
 ui.PAD_X          = 15

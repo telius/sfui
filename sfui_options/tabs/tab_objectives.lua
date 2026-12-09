@@ -90,19 +90,23 @@ sfui.options.RegisterTab({
             "shows accumulated boons and stat buffs below the objective tracker in delves and labyrinths."),
             28)
 
-        if sfui.compat.is_camelot_client() then
+        if ui.is_camelot_client() then
             place(ui.checkbox(p, "track legacy challenges in quest log",
                 function()
                     return SfuiDB.questlogTrackChallenges ~= false and SfuiDB.trackChallenges ~= false
                 end,
                 function(checked)
                     SfuiDB.questlogTrackChallenges = checked
-                    for _, mod in ipairs(sfui.tracker.modules) do
-                        if mod.id == "camelot_challenges" then
-                            if mod.MarkDirty then mod:MarkDirty() end
+                    if sfui.tracker then
+                        for _, mod in ipairs(sfui.tracker.modules or {}) do
+                            if mod.id == "camelot_challenges" then
+                                if mod.MarkDirty then mod:MarkDirty() end
+                            end
+                        end
+                        if sfui.tracker.RequestRefresh then
+                            sfui.tracker.RequestRefresh(0.01)
                         end
                     end
-                    sfui.tracker.RequestRefresh(0.01)
                 end,
                 "camelot only: tracks active legacy challenges and points progress in the sfui quest log / objective tracker."),
                 28)
