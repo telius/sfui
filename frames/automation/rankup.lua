@@ -29,6 +29,7 @@ local UnitName              = _G.UnitName
 local C_Spell               = _G.C_Spell
 local C_SpellBook           = _G.C_SpellBook
 local C_ActionBar           = _G.C_ActionBar
+local C_SpecializationInfo  = _G.C_SpecializationInfo
 local Enum                  = _G.Enum
 local tonumber              = _G.tonumber
 local string_format         = _G.string.format
@@ -85,6 +86,17 @@ local function ParseRankNumber(subtext)
     return tonumber(r) or 0
 end
 
+local function get_active_spec_group()
+    local idx = (C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup
+            and C_SpecializationInfo.GetActiveSpecGroup())
+        or (_G.GetActiveSpecGroup and _G.GetActiveSpecGroup())
+        or (_G.GetActiveTalentGroup and _G.GetActiveTalentGroup())
+    if _G.type(idx) == "number" and idx >= 1 then
+        return idx
+    end
+    return 1
+end
+
 local function GetCharStore()
     local guid = UnitGUID and UnitGUID("player")
     if not guid or not _G.SfuiDB then return nil end
@@ -95,12 +107,32 @@ local function GetCharStore()
     end
     local charStore = root[guid]
     if not charStore then
-        charStore = { player = {}, pets = {} }
+        charStore = { player = {}, pets = {}, specs = { [1] = {}, [2] = {} } }
         root[guid] = charStore
-    elseif not charStore.pets then
-        charStore.pets = {}
+    else
+        if not charStore.player then charStore.player = {} end
+        if not charStore.pets then charStore.pets = {} end
+        if not charStore.specs then
+            local specs = { [1] = {}, [2] = {} }
+            for spellName, bestID in pairs(charStore.player) do
+                specs[1][spellName] = bestID
+                specs[2][spellName] = bestID
+            end
+            charStore.specs = specs
+        end
     end
     return charStore
+end
+
+local function GetSpecKnown(store, specIdx)
+    if not store then return nil end
+    store.specs = store.specs or {}
+    local s = store.specs[specIdx]
+    if not s then
+        s = {}
+        store.specs[specIdx] = s
+    end
+    return s
 end
 
 local function GetPetKey()
@@ -287,7 +319,7 @@ local function CollectPetBook(highestByName, lowRanksByName)
     return false
 end
 
-local function ReconcileBook(known, highestByName, lowRanksByName, pending, forceAll)
+local function ReconcileBook(known, highestByName, lowRanksByName, pending, forceAll, incrementalOut)
     local isFirstScan = (next(known) == nil)
     for spellName, bestID in pairs(highestByName) do
         local prevID = known[spellName]
@@ -305,18 +337,50 @@ local function ReconcileBook(known, highestByName, lowRanksByName, pending, forc
                 end
             end
             pending[prevID] = bestID
+            if incrementalOut then
+                for oldID, targetID in pairs(incrementalOut) do
+                    if targetID == prevID then
+                        incrementalOut[oldID] = bestID
+                    end
+                end
+                incrementalOut[prevID] = bestID
+            end
         end
         known[spellName] = bestID
     end
+end
+
+local function BuildFullRankUpgradeMap(highestByName, lowRanksByName)
+    local out = {}
+    for spellName, bestID in pairs(highestByName) do
+        local lows = lowRanksByName[spellName]
+        if lows then
+            for lowID in pairs(lows) do
+                if lowID ~= bestID then
+                    out[lowID] = bestID
+                end
+            end
+        end
+    end
+    return out
 end
 
 local function ScanBooks(forceAll)
     local store = GetCharStore()
     if not store then return end
 
-    local pHighest, pLows = {}, {}
+    local specKnown = GetSpecKnown(store, get_active_spec_group()) or store.player
+    local pHighest, pLows, incremental = {}, {}, {}
     CollectPlayerBook(pHighest, pLows)
-    ReconcileBook(store.player, pHighest, pLows, pendingPlayer, forceAll)
+    ReconcileBook(specKnown, pHighest, pLows, pendingPlayer, forceAll, incremental)
+    for k, v in pairs(pHighest) do
+        store.player[k] = v
+    end
+
+    if next(incremental) ~= nil and sfui.actionbars and sfui.actionbars.presets
+        and sfui.actionbars.presets.ApplyRankUpgrades then
+        sfui.actionbars.presets.ApplyRankUpgrades(incremental, nil)
+    end
 
     local petKey = GetPetKey()
     if petKey then
@@ -377,14 +441,14 @@ end
 local function UpgradeBars()
     if not (next(pendingPlayer) or next(pendingPet)) then
         UnregisterCursorWatch()
-        return
+        return 0, nil
     end
 
     if InCombatLockdown and InCombatLockdown() then
         if sfui.safety and sfui.safety.DeferOutOfCombat then
             sfui.safety.DeferOutOfCombat("rankup_upgrade", sfui.safety.OOC_P1, UpgradeBars)
         end
-        return
+        return 0, "combat"
     end
 
     if GetCursorInfo and GetCursorInfo() then
@@ -392,7 +456,7 @@ local function UpgradeBars()
             cursorRegistered = true
             sfui.events.RegisterEvent("CURSOR_CHANGED", OnRankupEvent)
         end
-        return
+        return 0, "cursor"
     end
 
     UnregisterCursorWatch()
@@ -400,7 +464,7 @@ local function UpgradeBars()
     local hasPet = (C_SpellBook and C_SpellBook.HasPetSpells and C_SpellBook.HasPetSpells())
         or (_G.HasPetSpells and _G.HasPetSpells())
 
-    local upgradedAny = false
+    local upgradedCount = 0
     for action = 1, MAX_ACTION_SLOT do
         local actionType, id = GetActionInfo(action)
         if actionType == "spell" and id and id > 0 then
@@ -414,7 +478,7 @@ local function UpgradeBars()
                     PlaceAction(action)
                     ClearCursor()
                     ReportUpgrade(GetSpellNameSafe(newID), action)
-                    upgradedAny = true
+                    upgradedCount = upgradedCount + 1
                 else
                     ClearCursor()
                 end
@@ -426,7 +490,7 @@ local function UpgradeBars()
                         PlaceAction(action)
                         ClearCursor()
                         ReportUpgrade(GetSpellNameSafe(petNew), action)
-                        upgradedAny = true
+                        upgradedCount = upgradedCount + 1
                     else
                         ClearCursor()
                     end
@@ -440,9 +504,10 @@ local function UpgradeBars()
         for k in pairs(pendingPet) do pendingPet[k] = nil end
     end
 
-    if upgradedAny and sfui.events and sfui.events.SendMessage then
+    if upgradedCount > 0 and sfui.events and sfui.events.SendMessage then
         sfui.events.SendMessage("SFUI_SPELLS_RANK_UPDATED")
     end
+    return upgradedCount, nil
 end
 
 function sfui.rankup.ScanAndUpgrade(forceAll)
@@ -452,11 +517,63 @@ function sfui.rankup.ScanAndUpgrade(forceAll)
     UpgradeBars()
 end
 
-local function RequestScan(forceAll)
+function sfui.rankup.UpgradeAllBarsAndPresets()
+    if not _G.SfuiDB then return 0, 0, 0 end
+
+    local pHighest, pLows = {}, {}
+    CollectPlayerBook(pHighest, pLows)
+    local allLowToHigh = BuildFullRankUpgradeMap(pHighest, pLows)
+
+    ScanBooks(true)
+    local liveCount, deferred = UpgradeBars()
+
+    local savedSlots, savedLayouts = 0, 0
+    if sfui.actionbars and sfui.actionbars.presets
+        and sfui.actionbars.presets.ApplyRankUpgrades then
+        savedSlots, savedLayouts = sfui.actionbars.presets.ApplyRankUpgrades(allLowToHigh, pHighest)
+    end
+
+    local store = GetCharStore()
+    if store and store.specs then
+        for _, specKnown in pairs(store.specs) do
+            if _G.type(specKnown) == "table" then
+                for k, v in pairs(pHighest) do
+                    specKnown[k] = v
+                end
+            end
+        end
+    end
+
+    if (liveCount > 0 or savedSlots > 0) and sfui.events and sfui.events.SendMessage then
+        sfui.events.SendMessage("SFUI_SPELLS_RANK_UPDATED")
+    end
+
+    if sfui.common and sfui.common.print then
+        if deferred == "combat" or deferred == "cursor" then
+            local msg = (savedSlots > 0)
+                and string_format("rank-up: upgraded %d saved/dual-spec slot(s) across %d layout(s); live bars queued (%s).", savedSlots, savedLayouts, deferred)
+                or string_format("rank-up: live bars queued (%s); no saved preset changes needed.", deferred)
+            sfui.common.print(msg)
+        elseif liveCount > 0 or savedSlots > 0 then
+            sfui.common.print(string_format("rank-up: upgraded %d live slot(s) and %d saved/dual-spec slot(s) across %d layout(s).", liveCount, savedSlots, savedLayouts))
+        else
+            sfui.common.print("rank-up: all live and saved/dual-spec bars are already max rank.")
+        end
+    end
+
+    return liveCount, savedSlots, savedLayouts
+end
+
+local function RequestScan(forceAll, delayOverride)
     if _G.SfuiDB and _G.SfuiDB.autoRankUp == false then return end
     isScanning = true
-    sfui.common.debounce("rankup_scan", SCAN_DEBOUNCE, function()
+    sfui.common.debounce("rankup_scan", delayOverride or SCAN_DEBOUNCE, function()
         isScanning = false
+        if not forceAll and sfui.actionbars and sfui.actionbars.presets
+            and sfui.actionbars.presets.IsSwapInProgress
+            and sfui.actionbars.presets.IsSwapInProgress() then
+            return
+        end
         sfui.rankup.ScanAndUpgrade(forceAll)
     end)
 end
@@ -469,6 +586,11 @@ local function SetActive(enable)
             sfui.events.RegisterEvent("SPELLS_CHANGED", OnRankupEvent)
             sfui.events.RegisterEvent("UNIT_PET", OnRankupEvent)
             sfui.events.RegisterEvent("PET_BAR_UPDATE", OnRankupEvent)
+            sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", OnRankupEvent)
+            sfui.events.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", OnRankupEvent)
+        end
+        if sfui.events and sfui.events.RegisterMessage then
+            sfui.events.RegisterMessage("SFUI_ACTIONBAR_PRESETS_RESTORED", OnRankupEvent)
         end
         RequestScan(false)
     else
@@ -476,6 +598,11 @@ local function SetActive(enable)
             sfui.events.UnregisterEvent("SPELLS_CHANGED", OnRankupEvent)
             sfui.events.UnregisterEvent("UNIT_PET", OnRankupEvent)
             sfui.events.UnregisterEvent("PET_BAR_UPDATE", OnRankupEvent)
+            sfui.events.UnregisterEvent("ACTIVE_TALENT_GROUP_CHANGED", OnRankupEvent)
+            sfui.events.UnregisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", OnRankupEvent)
+        end
+        if sfui.events and sfui.events.UnregisterMessage then
+            sfui.events.UnregisterMessage("SFUI_ACTIONBAR_PRESETS_RESTORED", OnRankupEvent)
         end
         UnregisterCursorWatch()
         isScanning = false
@@ -502,6 +629,12 @@ OnRankupEvent = function(event, arg1)
         return
     elseif event == "PET_BAR_UPDATE" then
         if petDirty then RequestScan(false) end
+        return
+    elseif event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "ACTIVE_COMBAT_CONFIG_CHANGED" then
+        RequestScan(false, 0.45)
+        return
+    elseif event == "SFUI_ACTIONBAR_PRESETS_RESTORED" then
+        RequestScan(false, 0.10)
         return
     elseif event == "SPELLS_CHANGED" then
         RequestScan(false)

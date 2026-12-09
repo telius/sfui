@@ -662,6 +662,18 @@ sfui.options.RegisterTab({
         end, "automatically snapshots slots per spec and diffs/restores missing slots on spec swaps without touching shared bars.")
         auto_swap_cb:SetPoint("TOPLEFT", presetsSummary, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
+        if not sfui.isRetail then
+            local rankup_presets_btn = ui.button(panel, "rank-up all bars & presets", "lg", function()
+                if sfui.rankup and sfui.rankup.UpgradeAllBarsAndPresets then
+                    sfui.rankup.UpgradeAllBarsAndPresets()
+                    if refreshPresetsUI then refreshPresetsUI() end
+                end
+            end)
+            rankup_presets_btn:SetPoint("TOPRIGHT", presetsSummary, "BOTTOMRIGHT", 0, ui.GAP_ROW)
+            common.attach_tooltip(rankup_presets_btn, "rank-up all bars & presets",
+                "upgrades all lower-rank spells across your live action bars, dual-spec auto-snapshots, shared bars, and saved presets.")
+        end
+
         local disable_autopush_cb
         if not sfui.isRetail then
             disable_autopush_cb = ui.checkbox(panel, "disable blizzard auto-add spells to bars", function()
@@ -843,7 +855,8 @@ sfui.options.RegisterTab({
             return row
         end
 
-        ui.muted(panel, "slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list",
+        ui.muted(panel, sfui.isRetail and "slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list"
+            or "slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list  •  /sf bars rankup",
             presetListBox, ui.GAP_ROW)
 
         refreshPresetsUI = function()

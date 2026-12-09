@@ -545,7 +545,7 @@ function sfui.talents.invalidate_spec_cache(force)
 
     sfui.talents.invalidate_player_specs_cache()
 
-    if sfui.isRetail then
+    if sfui.talents.invalidate_talent_cache then
         sfui.talents.invalidate_talent_cache()
     end
 

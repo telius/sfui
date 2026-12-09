@@ -69,6 +69,14 @@ local roleEquipTimer = nil
 local lastEquippedItems = {}
 local equipSetOptionsCache = nil
 local lastSpecID = nil
+local pendingForceUpdate = false
+local lastSpecGroup = nil
+local dualSpecSyncUntil = 0
+local handlingSpecChange = false
+
+local function getActiveSpecGroup()
+    return (_G.C_SpecializationInfo and _G.C_SpecializationInfo.GetActiveSpecGroup and _G.C_SpecializationInfo.GetActiveSpecGroup()) or 1
+end
 
 --- Call this to pause automatic equipping from bag changes for `sec` seconds (default 60).
 sfui.gear.pauseAutoEquip = function(sec)
@@ -229,7 +237,9 @@ sfui.gear.setAutoEquipEnabled = setAutoEquipEnabled
 
 local function _OnUpdateCastTimer()
     updateScheduled = false
-    sfui.gear.Update()
+    local force = pendingForceUpdate
+    pendingForceUpdate = false
+    sfui.gear.Update(force)
 end
 
 local function TryEquipSet(setName)
@@ -324,6 +334,7 @@ function sfui.gear.Update(force)
     if not force and autoEquipPaused() then return end
 
     if UnitCastingInfo("player") or UnitChannelInfo("player") then
+        pendingForceUpdate = pendingForceUpdate or (force == true)
         if not updateScheduled then
             updateScheduled = true
             C_Timer.After(0.25, _OnUpdateCastTimer)
@@ -482,24 +493,70 @@ sfui.events.RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player", function()
     end
 end)
 
-local function onSpecOrTalentChanged()
+local function onSpecOrTalentChanged(event)
+    if handlingSpecChange then return end
+    handlingSpecChange = true
+
     equipSetOptionsCache = nil
+
+    local isDualSpecEvent = (event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "ACTIVE_COMBAT_CONFIG_CHANGED")
+    local curGroup = getActiveSpecGroup()
+    local groupChanged = (lastSpecGroup ~= nil and curGroup ~= lastSpecGroup)
+    if groupChanged then
+        lastSpecGroup = curGroup
+        dualSpecSyncUntil = GetTime() + 1.5
+    elseif lastSpecGroup == nil then
+        lastSpecGroup = curGroup
+    end
+    local inDualSpecSwap = isDualSpecEvent or groupChanged or (GetTime() < dualSpecSyncUntil)
+
+    if inDualSpecSwap and isClassicOrVanilla() and event ~= "SFUI_SPEC_CHANGED"
+        and sfui.talents and sfui.talents.invalidate_spec_cache then
+        sfui.talents.invalidate_spec_cache(true)
+    end
+
     local currentSpecID = common.get_current_spec_id()
-    if lastSpecID ~= currentSpecID then
+    local specChanged = (lastSpecID ~= currentSpecID)
+
+    if isClassicOrVanilla() and (inDualSpecSwap or specChanged) and currentSpecID and currentSpecID > 0 then
         lastSpecID = currentSpecID
-        if SfuiGearManagerFrame and SfuiGearManagerFrame.SelectSpecTab and SfuiGearManagerFrame:IsShown() then
-            SfuiGearManagerFrame:SelectSpecTab(currentSpecID)
+        if sfui.gear.SyncClassicRoleToSpec then
+            sfui.gear.SyncClassicRoleToSpec(currentSpecID, {
+                forceRoleSync = inDualSpecSwap,
+                specChanged = specChanged,
+            })
+        else
+            if SfuiGearManagerFrame and SfuiGearManagerFrame.SelectSpecTab then
+                SfuiGearManagerFrame:SelectSpecTab(currentSpecID)
+            end
+            sfui.gear.Update(true)
+        end
+    elseif specChanged then
+        lastSpecID = currentSpecID
+        if SfuiGearManagerFrame and SfuiGearManagerFrame.SelectSpecTab then
+            if SfuiGearManagerFrame.specUIs and SfuiGearManagerFrame.specUIs[currentSpecID] then
+                SfuiGearManagerFrame:SelectSpecTab(currentSpecID)
+            elseif SfuiGearManagerFrame:IsShown() then
+                SfuiGearManagerFrame:SelectSpecTab(currentSpecID)
+            else
+                SfuiGearManagerFrame.activeSpecID = currentSpecID
+            end
         end
         sfui.gear.Update(true)
     else
         sfui.gear.UpdateStatUI()
     end
+
+    handlingSpecChange = false
 end
 
 sfui.events.RegisterEvent("PLAYER_SPECIALIZATION_CHANGED", onSpecOrTalentChanged)
 sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", onSpecOrTalentChanged)
+sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", onSpecOrTalentChanged)
+sfui.events.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", onSpecOrTalentChanged)
 
 sfui.events.RegisterEvent("PLAYER_LOGIN", function()
+    lastSpecGroup = getActiveSpecGroup()
     if not SfuiDB or not SfuiDB.gear then return end
     local spec = common.get_current_spec_id()
     if not spec or spec == 0 then return end
@@ -718,6 +775,7 @@ function sfui.gear.initialize()
     end
 
     lastSpecID = common.get_current_spec_id()
+    lastSpecGroup = getActiveSpecGroup()
 end
 
 local _gearDebug = {}
@@ -730,6 +788,6 @@ function sfui.gear_debug_info()
 end
 
 sfui.gear.OnEnable = function(self) self.initialize() end
-sfui.gear.OnSpecChanged = function(self, specID) self.Update() end
+sfui.gear.OnSpecChanged = function() onSpecOrTalentChanged("SFUI_SPEC_CHANGED") end
 sfui.gear.GetDebugInfo = sfui.gear_debug_info
 sfui.RegisterModule("gear", sfui.gear)

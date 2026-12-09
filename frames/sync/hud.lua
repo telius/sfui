@@ -33,7 +33,9 @@ local table_insert               = table.insert
 local table_concat               = table.concat
 local CreateFrame                = _G.CreateFrame
 local C_Container                = _G.C_Container
+local C_Item                     = _G.C_Item
 local C_Timer                    = _G.C_Timer
+local GetItemCount               = _G.GetItemCount
 local GetMoney                   = _G.GetMoney
 local GetInventoryItemDurability = _G.GetInventoryItemDurability
 local issecretvalue              = sfui.common.issecretvalue
@@ -53,15 +55,18 @@ local ROW_H                      = 18
 local HUD_W                      = 218
 local PAD_X                      = 4
 local PAD_Y                      = 4
+local SOUL_SHARD_ITEM_ID         = 6265
+local SOUL_SHARD_ICON_TAG        = "|T134075:11:11:0:0:64:64:5:59:5:59|t"
 
 local isActive                   = false
 local hudFrame                   = nil
 local hudRows                    = {}
-local liveStats                  = {} -- [cleanKey] = { free, slots, money, dur }
+local liveStats                  = {} -- [cleanKey] = { free, slots, money, dur, shards }
 local lastSentFree               = nil
 local lastSentSlots              = nil
 local lastSentMoney              = nil
 local lastSentDur                = nil
+local lastSentShards             = nil
 local statsBroadcastPend         = false
 local pendingRefresh             = false
 
@@ -99,6 +104,17 @@ local function compute_local_durability()
     return math_floor(lowest)
 end
 
+local function compute_local_soul_shards()
+    if sfui.isRetail or not UnitClass then return nil end
+    local _, cls = UnitClass("player")
+    if issecretvalue and issecretvalue(cls) then return nil end
+    if cls ~= "WARLOCK" then return nil end
+    local cnt = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(SOUL_SHARD_ITEM_ID, false, false, false))
+        or (GetItemCount and GetItemCount(SOUL_SHARD_ITEM_ID, false))
+    if issecretvalue and issecretvalue(cnt) then return 0 end
+    return tonumber(cnt) or 0
+end
+
 local function compute_local_bag_stats()
     local free, total = 0, 0
     local maxBag = (_G.NUM_BAG_SLOTS and _G.NUM_BAG_SLOTS) or 4
@@ -117,15 +133,17 @@ local function compute_local_bag_stats()
             end
         end
     end
-    local money = (GetMoney and GetMoney()) or 0
-    local dur   = compute_local_durability()
-    local myKey = multibox.CleanKey(multibox.FullName("player") or "")
+    local money  = (GetMoney and GetMoney()) or 0
+    local dur    = compute_local_durability()
+    local shards = compute_local_soul_shards()
+    local myKey  = multibox.CleanKey(multibox.FullName("player") or "")
     if myKey ~= "" then
         liveStats[myKey] = {
-            free  = free,
-            slots = total,
-            money = money,
-            dur   = dur,
+            free   = free,
+            slots  = total,
+            money  = money,
+            dur    = dur,
+            shards = shards,
         }
     end
     local myGUID = UnitGUID and UnitGUID("player")
@@ -134,27 +152,30 @@ local function compute_local_bag_stats()
         SfuiDB.alts[myGUID].bagsFree   = free
         SfuiDB.alts[myGUID].bagsTotal  = total
         SfuiDB.alts[myGUID].durability = dur
+        SfuiDB.alts[myGUID].soulShards = shards
     end
-    return free, total, money, dur
+    return free, total, money, dur, shards
 end
 
 local function broadcast_local_stats(force)
     if not isActive or not multibox.IsActiveSyncParty() then return end
-    local free, slots, money, dur = compute_local_bag_stats()
-    if not force and free == lastSentFree and slots == lastSentSlots and money == lastSentMoney and dur == lastSentDur then
+    local free, slots, money, dur, shards = compute_local_bag_stats()
+    if not force and free == lastSentFree and slots == lastSentSlots and money == lastSentMoney and dur == lastSentDur and shards == lastSentShards then
         return
     end
-    lastSentFree  = free
-    lastSentSlots = slots
-    lastSentMoney = money
-    lastSentDur   = dur
-    local s       = sync.GetSettings and sync.GetSettings()
+    lastSentFree   = free
+    lastSentSlots  = slots
+    lastSentMoney  = money
+    lastSentDur    = dur
+    lastSentShards = shards
+    local s        = sync.GetSettings and sync.GetSettings()
     sync.Broadcast("DELTA_HUD_STATS", {
         pass = (s and s.passcode ~= "" and s.passcode) or nil,
         f    = free,
         s    = slots,
         m    = money,
         d    = dur,
+        sh   = shards,
     }, true, false)
 end
 
@@ -192,10 +213,11 @@ local function get_stats_for_char(name)
     end
     local alt = multibox.GetAltByCleanKey and multibox.GetAltByCleanKey(key)
     if type(alt) == "table" then
-        fallbackStatsScratch.free  = tonumber(alt.bagsFree)
-        fallbackStatsScratch.slots = tonumber(alt.bagsTotal)
-        fallbackStatsScratch.money = tonumber(alt.money) or 0
-        fallbackStatsScratch.dur   = tonumber(alt.durability)
+        fallbackStatsScratch.free   = tonumber(alt.bagsFree)
+        fallbackStatsScratch.slots  = tonumber(alt.bagsTotal)
+        fallbackStatsScratch.money  = tonumber(alt.money) or 0
+        fallbackStatsScratch.dur    = tonumber(alt.durability)
+        fallbackStatsScratch.shards = tonumber(alt.soulShards)
         return fallbackStatsScratch
     end
     return nil
@@ -242,6 +264,25 @@ local function format_durability_badge(st)
         or (dur < 60 and "ffcc33")
         or "8899aa"
     return string_format("|cff%s%d%%|r", color, dur)
+end
+
+local function format_soul_shards_badge(st)
+    if not st or st.shards == nil then return "" end
+    local count = tonumber(st.shards) or 0
+    local color = (count == 0 and "ff3333") or (count < 5 and "ff9933") or "c084ff"
+    return string_format("%s|cff%s%d|r", SOUL_SHARD_ICON_TAG, color, count)
+end
+
+local function update_row_shards(row, st)
+    local showShards = (row.class == "WARLOCK") and st and st.shards ~= nil
+    local text = showShards and format_soul_shards_badge(st) or ""
+    row.shardFs:SetText(text)
+    if row._shardAnchored ~= showShards then
+        row._shardAnchored = showShards
+        row.nameFs:ClearAllPoints()
+        row.nameFs:SetPoint("LEFT", row.markFs, "RIGHT", 2, 0)
+        row.nameFs:SetPoint("RIGHT", showShards and row.shardFs or row.durFs, "LEFT", -4, 0)
+    end
 end
 
 local function push_member(idx, name, key, unit, isMe, inGrp, guid, class)
@@ -342,6 +383,9 @@ local function show_footer_tooltip(owner)
         local durStr = (st and st.dur ~= nil)
             and (" " .. format_durability_badge(st))
             or ""
+        local shardStr = (m.class == "WARLOCK" and st and st.shards ~= nil)
+            and (" " .. format_soul_shards_badge(st))
+            or ""
         local bagStr = (st and st.free ~= nil and st.slots and st.slots > 0)
             and string_format(" |cff%s(%d/%d free)|r", dtHex, st.free, st.slots)
             or ""
@@ -352,7 +396,7 @@ local function show_footer_tooltip(owner)
         if m.unit and m.unit ~= "" then
             nameStr = nameStr .. " |cff" .. dtHex .. "(" .. string_lower(m.unit) .. ")|r"
         end
-        tip:AddDoubleLine(nameStr .. durStr .. bagStr, format_gold(money), 1, 1, 1, 1, 1, 1)
+        tip:AddDoubleLine(nameStr .. shardStr .. durStr .. bagStr, format_gold(money), 1, 1, 1, 1, 1, 1)
     end
 
     tip:AddLine(" ")
@@ -411,11 +455,16 @@ local function acquire_hud_row(index)
     row.durFs:SetWidth(34)
     row.durFs:SetJustifyH("RIGHT")
 
+    row.shardFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    row.shardFs:SetPoint("RIGHT", row.durFs, "LEFT", -5, 0)
+    row.shardFs:SetJustifyH("RIGHT")
+
     row.nameFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     row.nameFs:SetPoint("LEFT", row.markFs, "RIGHT", 2, 0)
     row.nameFs:SetPoint("RIGHT", row.durFs, "LEFT", -4, 0)
     row.nameFs:SetJustifyH("LEFT")
     row.nameFs:SetWordWrap(false)
+    row._shardAnchored = false
 
     row:SetScript("PreClick", function(self, button, down)
         if down then return end
@@ -460,13 +509,16 @@ local function acquire_hud_row(index)
 
         local st = get_stats_for_char(self.memberName)
         if st then
+            local shardPart = (self.class == "WARLOCK" and st.shards ~= nil)
+                and ("   •   shards: " .. format_soul_shards_badge(st))
+                or ""
             local durPart = (st.dur ~= nil)
                 and ("   •   durability: " .. format_durability_badge(st))
                 or ""
             local bagPart = (st.free ~= nil and st.slots and st.slots > 0)
                 and string_format("   •   %d/%d bag slots free", st.free, st.slots)
                 or ""
-            tip:AddLine(format_gold(st.money or 0) .. durPart .. bagPart, 0.85, 0.85, 0.9)
+            tip:AddLine(format_gold(st.money or 0) .. shardPart .. durPart .. bagPart, 0.85, 0.85, 0.9)
         end
 
         if sync.IsAway(self.memberName) then
@@ -765,6 +817,7 @@ function hud.RefreshStatsOnly()
     for _, row in ipairs(hudRows) do
         if row:IsShown() and row.memberName then
             local st = get_stats_for_char(row.memberName)
+            update_row_shards(row, st)
             row.durFs:SetText(format_durability_badge(st))
             row.bagsFs:SetText(format_bag_free_badge(st))
             if st and tonumber(st.money) then
@@ -842,6 +895,7 @@ function hud.Refresh()
         row.nameFs:SetText(dispName)
 
         local st = get_stats_for_char(m.name)
+        update_row_shards(row, st)
         row.durFs:SetText(format_durability_badge(st))
         row.bagsFs:SetText(format_bag_free_badge(st))
         if st and tonumber(st.money) then
@@ -849,7 +903,11 @@ function hud.Refresh()
         end
         row:SetShown(not isCompact)
 
-        table_insert(compactParts, dispName)
+        local compactEntry = dispName
+        if m.class == "WARLOCK" and st and st.shards ~= nil then
+            compactEntry = compactEntry .. " " .. format_soul_shards_badge(st)
+        end
+        table_insert(compactParts, compactEntry)
     end
 
     for i = #members + 1, #hudRows do
@@ -887,11 +945,13 @@ function hud.HandleSyncMessage(sender, msgType, data)
     local slots    = tonumber(data.s)
     local money    = tonumber(data.m) or 0
     local dur      = tonumber(data.d)
+    local shards   = data.sh ~= nil and tonumber(data.sh) or nil
     liveStats[key] = {
-        free  = free,
-        slots = slots,
-        money = money,
-        dur   = dur,
+        free   = free,
+        slots  = slots,
+        money  = money,
+        dur    = dur,
+        shards = shards,
     }
     if multibox.GetAltByCleanKey then
         local alt = multibox.GetAltByCleanKey(key)
@@ -900,6 +960,7 @@ function hud.HandleSyncMessage(sender, msgType, data)
             if slots ~= nil then alt.bagsTotal = slots end
             if data.m ~= nil then alt.money = money end
             if dur ~= nil then alt.durability = dur end
+            if shards ~= nil then alt.soulShards = shards end
         end
     end
     hud.RefreshStatsOnly()

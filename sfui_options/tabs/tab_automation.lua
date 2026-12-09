@@ -56,10 +56,19 @@ sfui.options.RegisterTab({
                 if checked and sfui.rankup and sfui.rankup.ScanAndUpgrade then
                     sfui.rankup.ScanAndUpgrade(true)
                 end
-            end, "automatically replaces lower-rank player and pet spells on action bars when learning new ranks.")
+            end, "automatically replaces lower-rank player and pet spells on live, dual-spec, and saved preset bars when learning new ranks.")
             auto_rankup_cb:SetPoint("TOPLEFT", auto_sign_cb, "BOTTOMLEFT", 0, -10)
             auto_alt_ids_cb:SetPoint("LEFT", auto_rankup_cb, "LEFT", COL2_X, 0)
             train_all_cb:SetPoint("TOPLEFT", auto_rankup_cb, "BOTTOMLEFT", 0, -10)
+
+            local rankup_all_btn = ui.button(automation_panel, "rank-up all bars & presets", "lg", function()
+                if sfui.rankup and sfui.rankup.UpgradeAllBarsAndPresets then
+                    sfui.rankup.UpgradeAllBarsAndPresets()
+                end
+            end)
+            rankup_all_btn:SetPoint("LEFT", train_all_cb, "LEFT", COL2_X, 0)
+            common.attach_tooltip(rankup_all_btn, "rank-up all bars & presets",
+                "upgrades all lower-rank spells on your live action bars, dual-spec snapshots, shared bars, and saved presets to your highest known ranks.")
             last_general_anchor = train_all_cb
         else
             auto_alt_ids_cb:SetPoint("TOPLEFT", auto_sign_cb, "BOTTOMLEFT", 0, -10)

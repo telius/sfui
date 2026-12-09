@@ -160,6 +160,7 @@ local function InvalidateCamelotTalentCache()
     _camelotTalentCacheConfigID = nil
 end
 sfui.talents.invalidate_camelot_talent_cache = InvalidateCamelotTalentCache
+sfui.talents.invalidate_talent_cache         = InvalidateCamelotTalentCache
 
 local function RecordTraitDefinitionSpells(configID, entryID)
     local C_Traits = _G.C_Traits
@@ -268,6 +269,7 @@ if sfui.events and sfui.events.RegisterEvent then
     sfui.events.RegisterEvent("PLAYER_TALENT_UPDATE", InvalidateCamelotTalentCache)
     sfui.events.RegisterEvent("CHARACTER_POINTS_CHANGED", InvalidateCamelotTalentCache)
     sfui.events.RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", InvalidateCamelotTalentCache)
+    sfui.events.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", InvalidateCamelotTalentCache)
     sfui.events.RegisterEvent("SPELLS_CHANGED", InvalidateCamelotTalentCache)
 end
 

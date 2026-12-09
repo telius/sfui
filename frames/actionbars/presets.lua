@@ -698,6 +698,9 @@ apply_snapshot_diff = function(targetSlots, opts)
     if restored > 0 and sfui.actionbars and sfui.actionbars.UpdateRankBadges then
         sfui.actionbars.UpdateRankBadges()
     end
+    if sfui.events and sfui.events.SendMessage then
+        sfui.events.SendMessage("SFUI_ACTIONBAR_PRESETS_RESTORED", opts.label, restored)
+    end
 
     if opts.allowRetry and next(retrySlots) ~= nil and C_Timer and C_Timer.After then
         C_Timer.After(SPEC_RETRY_DELAY, function()
@@ -872,6 +875,79 @@ function presets.SetBarShared(barIdx, isShared)
     end
     notify_ui_updated()
     return true
+end
+
+function presets.IsSwapInProgress()
+    return (specSwapInProgress or isRestoring) == true
+end
+
+local function parse_rank_num(sub)
+    if type(sub) ~= "string" or sub == "" then return 0 end
+    return tonumber(sub:match("(%d+)")) or 0
+end
+
+local function upgrade_slot_table(slotMap, upgradeByID, highestByName)
+    if type(slotMap) ~= "table" then return 0 end
+    local upgraded = 0
+    for _, entry in pairs(slotMap) do
+        if type(entry) == "table" and entry.t == "spell" then
+            local newID = entry.id and upgradeByID and upgradeByID[entry.id]
+            if not newID and highestByName and entry.n then
+                local bestID = highestByName[entry.n]
+                if bestID and bestID ~= entry.id then
+                    local isLow = (sfui.rankup and sfui.rankup.IsLowRankSpell and sfui.rankup.IsLowRankSpell(entry.id))
+                        or (parse_rank_num(entry.sub) > 0 and parse_rank_num(get_spell_subtext(bestID)) > parse_rank_num(entry.sub))
+                    if isLow then
+                        newID = bestID
+                    end
+                end
+            end
+            if newID and newID ~= entry.id and is_spell_known(newID) then
+                entry.id  = newID
+                entry.n   = get_spell_name(newID) or entry.n
+                entry.sub = get_spell_subtext(newID) or entry.sub
+                upgraded  = upgraded + 1
+            end
+        end
+    end
+    return upgraded
+end
+
+function presets.ApplyRankUpgrades(upgradeByID, highestByName)
+    local charDB = presets.GetCharDB()
+    local totalSlots = 0
+    local touchedLayouts = 0
+
+    for _, snap in pairs(charDB.autoSnapshots) do
+        if type(snap) == "table" and type(snap.slots) == "table" then
+            local n = upgrade_slot_table(snap.slots, upgradeByID, highestByName)
+            if n > 0 then
+                totalSlots = totalSlots + n
+                touchedLayouts = touchedLayouts + 1
+            end
+        end
+    end
+
+    for _, snap in pairs(charDB.presets) do
+        if type(snap) == "table" and type(snap.slots) == "table" then
+            local n = upgrade_slot_table(snap.slots, upgradeByID, highestByName)
+            if n > 0 then
+                totalSlots = totalSlots + n
+                touchedLayouts = touchedLayouts + 1
+            end
+        end
+    end
+
+    local sharedUpgraded = upgrade_slot_table(charDB.sharedSlots, upgradeByID, highestByName)
+    if sharedUpgraded > 0 then
+        totalSlots = totalSlots + sharedUpgraded
+        touchedLayouts = touchedLayouts + 1
+    end
+
+    if totalSlots > 0 then
+        notify_ui_updated()
+    end
+    return totalSlots, touchedLayouts
 end
 
 function presets.IsEnabled()
@@ -1104,8 +1180,14 @@ function presets.HandleSlash(argStr)
         else
             print_msg("usage: /sf bars shared <1-10>")
         end
+    elseif sub == "rankup" or sub == "uprank" then
+        if sfui.rankup and sfui.rankup.UpgradeAllBarsAndPresets then
+            sfui.rankup.UpgradeAllBarsAndPresets()
+        else
+            print_msg("actionbars: rank-up is only available on classic / camelot.")
+        end
     else
-        print_msg("usage: /sf bars <save|load|delete|list|bind|shared> ...")
+        print_msg("usage: /sf bars <save|load|delete|list|bind|shared|rankup> ...")
     end
 end
 

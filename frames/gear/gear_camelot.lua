@@ -1183,11 +1183,14 @@ local function applyRoleConfigToSpecTable(dst, roleCfg, rKey, defOrder)
     end
 end
 
-function sfui.gear.SelectClassicRole(specID, rKey)
+function sfui.gear.SelectClassicRole(specID, rKey, opts)
+    local fromSpecSwap = opts and opts.fromSpecSwap == true
     local numID = tonumber(specID) or 0
-    if sfui.gear.SetNakedPaused then sfui.gear.SetNakedPaused(false, true) end
-    if sfui.gear.SetActiveResistSchool then sfui.gear.SetActiveResistSchool(nil, true) end
-    if sfui.gear.pauseAutoEquip then sfui.gear.pauseAutoEquip(0) end
+    if not fromSpecSwap then
+        if sfui.gear.SetNakedPaused then sfui.gear.SetNakedPaused(false, true) end
+        if sfui.gear.SetActiveResistSchool then sfui.gear.SetActiveResistSchool(nil, true) end
+        if sfui.gear.pauseAutoEquip then sfui.gear.pauseAutoEquip(0) end
+    end
     SfuiDB = SfuiDB or {}
     SfuiDB.gear = SfuiDB.gear or {}
     SfuiDB.gear[specID] = SfuiDB.gear[specID] or {}
@@ -1249,6 +1252,10 @@ function sfui.gear.SelectClassicRole(specID, rKey)
         sfui.events.SendMessage("SFUI_ROLE_CONTEXT_CHANGED", rKey, specID)
     end
     sfui.gear.UpdateStatUI()
+    if fromSpecSwap then
+        sfui.gear.Update(true)
+        return
+    end
     sfui.gear.Update()
 
     local curSpec = common.get_current_spec_id()
@@ -1263,6 +1270,44 @@ function sfui.gear.SelectClassicRole(specID, rKey)
             end
         end)
     end
+end
+
+function sfui.gear.SyncClassicRoleToSpec(specID, opts)
+    opts = opts or {}
+    local id = specID or (common and common.get_current_spec_id and common.get_current_spec_id())
+    if not id or id == 0 then return false end
+
+    local resolvedRole = sfui.gear.GetClassicRole and sfui.gear.GetClassicRole(id, nil)
+    local targetLower = resolvedRole and resolvedRole:lower()
+
+    if SfuiGearManagerFrame then
+        if SfuiGearManagerFrame.SelectSpecTab and SfuiGearManagerFrame.specUIs and SfuiGearManagerFrame.specUIs[id] then
+            SfuiGearManagerFrame:SelectSpecTab(id)
+        else
+            SfuiGearManagerFrame.activeSpecID = id
+        end
+    end
+
+    local curRole = SfuiDB and SfuiDB.gear and SfuiDB.gear[id] and SfuiDB.gear[id].classic_role
+    local curLower = (type(curRole) == "string" and curRole ~= "") and curRole:lower() or nil
+
+    if targetLower and targetLower ~= "" and curLower ~= targetLower
+        and (opts.forceRoleSync or opts.specChanged or not curLower) then
+        sfui.gear.SelectClassicRole(id, targetLower, { fromSpecSwap = true })
+        return true
+    end
+
+    if sfui.highest then
+        if sfui.highest.ClearValidationCache then sfui.highest.ClearValidationCache() end
+        if sfui.highest.InvalidateUpgradeEvalCache then sfui.highest.InvalidateUpgradeEvalCache() end
+    end
+    if sfui.gear.UpdateStatUI then
+        sfui.gear.UpdateStatUI()
+    end
+    if opts.forceRoleSync or opts.specChanged then
+        sfui.gear.Update(true)
+    end
+    return false
 end
 
 -- -------------------------------------------------------------------------
