@@ -178,7 +178,7 @@ local function make_sub_tab(parent, label, key, anchorRef, width)
     else
         btn:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -1)
     end
-    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     fs:SetPoint("CENTER")
     fs:SetText(label)
     btn.fs = fs
@@ -216,10 +216,10 @@ function B.MountPanel(parentContainer)
     sb:SetSize(170, 22)
     sb:SetPoint("LEFT", secBtn, "RIGHT", 10, 0)
     sb:SetAutoFocus(false)
-    sb:SetFontObject("GameFontHighlightSmall")
+    sb:SetFontObject("SfuiFontHighlightSmall")
     if theme and theme.ApplyInputStyle then theme.ApplyInputStyle(sb) end
 
-    local ph = sb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local ph = sb:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     ph:SetPoint("LEFT", sb, "LEFT", 6, 0)
     ph:SetText("search...")
     sb:SetScript("OnTextChanged", function(self)
@@ -262,7 +262,7 @@ function B.MountPanel(parentContainer)
         prevToggle = tog
     end
 
-    local statusText = toolbar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local statusText = toolbar:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     statusText:SetPoint("RIGHT", toolbar, "RIGHT", -4, 0)
     statusText:SetJustifyH("RIGHT")
     ui.statusText = statusText

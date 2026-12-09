@@ -108,8 +108,7 @@ local function create_ghost(parent)
     end
 
     local fs = g:CreateFontString(nil, "OVERLAY")
-    local fontFile = sfui.common.get_font_file()
-    fs:SetFont(fontFile, 11, "")
+    sfui.common.apply_font(fs, 11)
     fs:SetWordWrap(false)
     fs:SetJustifyH("CENTER")
     fs:SetPoint("LEFT", g, "LEFT", 6, 0)
@@ -226,7 +225,7 @@ local function style_ghost(g, cf, isActive, isTemp)
             tr, tg, tb, ta = tc[1], tc[2], tc[3], tc[4] or 1
         end
         g._fs:SetTextColor(tr, tg, tb, ta)
-        g._fs:SetShadowOffset(0, 0)
+        sfui.common.clear_font_shadow(g._fs)
 
         if isActive then
             g._underline:SetColorTexture(colors.accent[1], colors.accent[2], colors.accent[3], colors.accent[4] or 1)

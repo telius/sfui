@@ -2,7 +2,6 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 
 local UIParent = _G.UIParent
@@ -16,30 +15,21 @@ sfui.options.RegisterTab({
     name = "main",
     icon = "Interface\\Icons\\Spell_Shadow_Shadowform",
     build = function(main_panel, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local create_checkbox = common.create_checkbox
-        local create_slider_input = common.create_slider_input
-        local white = sfui.config.colors.white
+        local ui = sfui.options.ui
         local notify_spec_colors_updated = sfui.options.notify_spec_colors_updated
 
-        local main_text = main_panel:CreateFontString(nil, "OVERLAY", g.font)
-        main_text:SetPoint("TOPLEFT", 15, -15)
-        main_text:SetTextColor(white[1], white[2], white[3])
-        main_text:SetText("welcome to sfui. please select a category on the left.")
+        local main_text = ui.title(main_panel, "welcome to sfui. please select a category on the left.")
 
-        local reload_button = CreateFlatButton(main_panel, "reload ui", 100, 22)
-        reload_button:SetPoint("TOPLEFT", main_text, "BOTTOMLEFT", 0, -20)
-        reload_button:SetScript("OnClick", function()
+        local reload_button = ui.button(main_panel, "reload ui", "sm", function()
             if C_UI and C_UI.Reload then
                 C_UI.Reload()
             elseif _G.ReloadUI then
                 _G.ReloadUI()
             end
         end)
+        reload_button:SetPoint("TOPLEFT", main_text, "BOTTOMLEFT", 0, -20)
 
-        local open_cv_main = CreateFlatButton(main_panel, "tracking manager", 140, 22)
-        open_cv_main:SetPoint("LEFT", reload_button, "RIGHT", 10, 0)
-        open_cv_main:SetScript("OnClick", function()
+        local open_cv_main = ui.button(main_panel, "tracking manager", "md", function()
             sfui.trackedoptions.toggle_viewer()
 
             if SfuiCooldownsViewer and SfuiCooldownsViewer:IsShown() and options_frame then
@@ -55,8 +45,9 @@ sfui.options.RegisterTab({
                 SfuiCooldownsViewer:SetPoint("TOPLEFT", options_frame, "TOPRIGHT", 5, 0)
             end
         end)
+        open_cv_main:SetPoint("LEFT", reload_button, "RIGHT", 10, 0)
 
-        local enable_tracking_manager_cb = create_checkbox(main_panel, "enable tracking manager", function()
+        local enable_tracking_manager_cb = ui.checkbox(main_panel, "enable tracking manager", function()
             if SfuiDB.enableTrackingManager ~= nil then return SfuiDB.enableTrackingManager end
             return true
         end, function(checked)
@@ -67,42 +58,25 @@ sfui.options.RegisterTab({
             if not checked and SfuiCooldownsViewer and SfuiCooldownsViewer:IsShown() then
                 SfuiCooldownsViewer:Hide()
             end
-        end, "Enables or disables the tracking manager module.")
+        end, "enables or disables the tracking manager module.")
         enable_tracking_manager_cb:SetPoint("LEFT", open_cv_main, "RIGHT", 15, 0)
 
         if SfuiDB.enableTrackingManager == false then
             open_cv_main:Disable()
         end
 
-        local open_gear_main = CreateFlatButton(main_panel, "gear manager", 110, 22)
-        open_gear_main:SetPoint("TOPLEFT", reload_button, "BOTTOMLEFT", 0, -10)
-        open_gear_main:SetScript("OnClick", function()
-            sfui.gear.toggle()
-        end)
-
-        local open_alts_main = CreateFlatButton(main_panel, "alts viewer", 100, 22)
-        open_alts_main:SetPoint("LEFT", open_gear_main, "RIGHT", 10, 0)
-        open_alts_main:SetScript("OnClick", function()
-            sfui.alts.Toggle()
-        end)
-
-        local prevBtn = open_alts_main
+        local nav_specs = {
+            { "gear manager", "sm", function() sfui.gear.toggle() end },
+            { "alts viewer", "sm", function() sfui.alts.Toggle() end },
+        }
         if sfui.isRetail or sfui.lootviewer then
-            local open_loot_main = CreateFlatButton(main_panel, "loot viewer", 100, 22)
-            open_loot_main:SetPoint("LEFT", prevBtn, "RIGHT", 10, 0)
-            open_loot_main:SetScript("OnClick", function()
-                sfui.lootviewer.Toggle()
-            end)
-            prevBtn = open_loot_main
+            nav_specs[#nav_specs + 1] = { "loot viewer", "sm", function() sfui.lootviewer.Toggle() end }
         end
+        nav_specs[#nav_specs + 1] = { "pet manager", "sm", function() sfui.select_options_tab("pets") end }
+        local nav_btns = ui.button_row(main_panel, nav_specs, reload_button, -10, 10)
+        local open_gear_main = nav_btns[1]
 
-        local open_pets_main = CreateFlatButton(main_panel, "pet manager", 100, 22)
-        open_pets_main:SetPoint("LEFT", prevBtn, "RIGHT", 10, 0)
-        open_pets_main:SetScript("OnClick", function()
-            sfui.select_options_tab("pets")
-        end)
-
-        local hide_minimap_icon_cb = create_checkbox(main_panel, "hide minimap icon", function()
+        local hide_minimap_icon_cb = ui.checkbox(main_panel, "hide minimap icon", function()
             return (SfuiDB.minimap_icon and SfuiDB.minimap_icon.hide) or false
         end, function(checked)
             SfuiDB.minimap_icon = SfuiDB.minimap_icon or {}
@@ -118,7 +92,7 @@ sfui.options.RegisterTab({
         end, "hides the sfui minimap icon.")
         hide_minimap_icon_cb:SetPoint("TOPLEFT", open_gear_main, "BOTTOMLEFT", 0, -15)
 
-        local enable_questlog_cb = create_checkbox(main_panel, "enable quest log", function()
+        local enable_questlog_cb = ui.checkbox(main_panel, "enable quest log", function()
             return sfui.questlog.is_enabled()
         end, function(checked)
             SfuiDB.questlogEnabled = checked
@@ -127,38 +101,38 @@ sfui.options.RegisterTab({
         end, "toggles the sfui custom quest log and objectives tracker (enabled by default).")
         enable_questlog_cb:SetPoint("LEFT", hide_minimap_icon_cb, "RIGHT", 150, 0)
 
-        local enable_ring_cursor_cb = create_checkbox(main_panel, "enable ring cursor", "enableCursorRing", function(checked)
+        local enable_ring_cursor_cb = ui.checkbox(main_panel, "enable ring cursor", "enableCursorRing", function(checked)
             sfui.cursor.toggle(checked)
         end, "toggles the ring cursor around the mouse.")
         enable_ring_cursor_cb:SetPoint("TOPLEFT", hide_minimap_icon_cb, "BOTTOMLEFT", 0, -10)
 
-        local cursor_scale_slider = create_slider_input(main_panel, "cursor ring scale:", "cursorRingScale", 0.5, 2.0, 0.05,
-            function(val)
+        local cursor_scale_slider = ui.slider(main_panel, "cursor ring scale:", "cursorRingScale", 0.5, 2.0, 0.05,
+            function()
                 sfui.cursor.update_scale()
             end)
         cursor_scale_slider:SetPoint("LEFT", enable_ring_cursor_cb, "RIGHT", 150, 0)
 
-        local enable_144hz_cb = create_checkbox(main_panel, "enable 144hz cursor ring", "cursorRing144hz", function(checked)
+        local enable_144hz_cb = ui.checkbox(main_panel, "enable 144hz cursor ring", "cursorRing144hz", function(checked)
             if sfui.cursor and sfui.cursor.set_high_refresh then
                 sfui.cursor.set_high_refresh(checked)
             end
         end, "updates the cursor ring at ~144hz (0.007s) instead of 60hz (0.016s) for high-refresh monitors.")
         enable_144hz_cb:SetPoint("TOPLEFT", enable_ring_cursor_cb, "BOTTOMLEFT", 0, -10)
 
-        local enable_auto_compare_cb = create_checkbox(main_panel, "enable auto compare", "enableAutoCompare",
-            function(checked)
+        local enable_auto_compare_cb = ui.checkbox(main_panel, "enable auto compare", "enableAutoCompare",
+            function()
                 sfui.compare.init()
             end, "automatically sets 'alwaysCompareItems' cvar.")
         enable_auto_compare_cb:SetPoint("TOPLEFT", enable_144hz_cb, "BOTTOMLEFT", 0, -10)
 
-        local use_spec_color_cb = create_checkbox(main_panel, "use spec color", "useSpecColor", function(checked)
+        local use_spec_color_cb = ui.checkbox(main_panel, "use spec color", "useSpecColor", function()
             notify_spec_colors_updated()
-        end, "toggles whether the UI uses specialization/class based colors globally.")
+        end, "toggles whether the ui uses specialization/class based colors globally.")
         use_spec_color_cb:SetPoint("TOPLEFT", enable_auto_compare_cb, "BOTTOMLEFT", 0, -20)
 
-        local fallback_label = main_panel:CreateFontString(nil, "OVERLAY", g.font)
+        local fallback_label = ui.label(main_panel, "fallback:")
+        fallback_label:ClearAllPoints()
         fallback_label:SetPoint("LEFT", use_spec_color_cb, "RIGHT", 150, 0)
-        fallback_label:SetText("fallback:")
 
         local fallback_swatch = common.create_color_swatch(main_panel, SfuiDB.specColorFallback or { 1, 1, 1, 1 },
             function(r, green, b)
@@ -180,7 +154,7 @@ sfui.options.RegisterTab({
             end
         end
 
-        local function on_texture_selected(val, texturePath)
+        local function on_texture_selected(val)
             SfuiDB._barTextureCustomized = true
             sfui.theme.ApplyThemeBarTexture(val)
         end
@@ -190,7 +164,7 @@ sfui.options.RegisterTab({
             200,
             on_texture_selected,
             initialTexture,
-            "Primary Texture"
+            "primary texture"
         )
         texture_dropdown:SetPoint("TOPLEFT", use_spec_color_cb, "BOTTOMLEFT", 0, -20)
         main_panel.texture_dropdown = texture_dropdown
@@ -204,10 +178,7 @@ sfui.options.RegisterTab({
         end)
 
         -- Spec Colors Customization
-        local spec_header = main_panel:CreateFontString(nil, "OVERLAY", g.font)
-        spec_header:SetPoint("TOPLEFT", texture_dropdown, "BOTTOMLEFT", 0, -25)
-        spec_header:SetTextColor(white[1], white[2], white[3])
-        spec_header:SetText("specialization colors:")
+        local spec_header = ui.section(main_panel, "specialization colors:", texture_dropdown, -25)
 
         local spec_swatches = {}
         local specs, specIDs = common.get_spec_color_options()
@@ -220,18 +191,13 @@ sfui.options.RegisterTab({
             if specID then
                 local iconTex = main_panel:CreateTexture(nil, "ARTWORK")
                 iconTex:SetSize(16, 16)
-                if i == 1 then
-                    iconTex:SetPoint("TOPLEFT", spec_header, "BOTTOMLEFT", 0, -10)
-                else
-                    iconTex:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -8)
-                end
+                iconTex:SetPoint("TOPLEFT", (i == 1) and spec_header or prevAnchor, "BOTTOMLEFT", 0, (i == 1) and -10 or -8)
                 iconTex:SetTexture(icon)
                 common.set_square_icon_coords(iconTex)
 
-                local specText = main_panel:CreateFontString(nil, "OVERLAY", g.font)
+                local specText = ui.label(main_panel, specName and string_lower(specName) or "")
+                specText:ClearAllPoints()
                 specText:SetPoint("LEFT", iconTex, "RIGHT", 6, 0)
-                specText:SetTextColor(1, 1, 1, 1)
-                specText:SetText(specName and string_lower(specName) or "")
 
                 local curCol = (SfuiDB and SfuiDB.spec_colors and SfuiDB.spec_colors[specID])
                     or (sfui.config and sfui.config.spec_colors and sfui.config.spec_colors[specID])
@@ -257,13 +223,7 @@ sfui.options.RegisterTab({
             end
         end
 
-        local reset_spec_btn = CreateFlatButton(main_panel, "reset spec colors", 130, 20)
-        if prevAnchor ~= spec_header then
-            reset_spec_btn:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -12)
-        else
-            reset_spec_btn:SetPoint("TOPLEFT", spec_header, "BOTTOMLEFT", 0, -12)
-        end
-        reset_spec_btn:SetScript("OnClick", function()
+        local reset_spec_btn = ui.button(main_panel, "reset spec colors", "md", function()
             for _, specID in ipairs(specIDs or {}) do
                 if specID then
                     local equivSpecID = common.to_retail_spec_id and common.to_retail_spec_id(specID)
@@ -286,5 +246,6 @@ sfui.options.RegisterTab({
             end
             notify_spec_colors_updated()
         end)
+        reset_spec_btn:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -12)
     end,
 })

@@ -361,17 +361,11 @@ end
 
 local function StyleStackFontString(fs)
     if not fs then return end
+    local numFontObj = (sfui.config and sfui.config.font_number) or "SfuiFontNumber"
     if common and common.style_text then
-        common.style_text(fs, "NumberFontNormal", 13, "OUTLINE")
-    elseif _G.NumberFontNormal then
-        local font = _G.NumberFontNormal:GetFont()
-        if font then
-            fs:SetFont(font, 13, "OUTLINE")
-        else
-            fs:SetFontObject(_G.NumberFontNormal)
-        end
-    else
-        fs:SetFont("Fonts\\ARIALN.TTF", 13, "OUTLINE")
+        common.style_text(fs, numFontObj, 13)
+    elseif common and common.apply_font then
+        common.apply_font(fs, 13)
     end
     fs:SetTextColor(1, 1, 1, 1)
     fs:SetJustifyH("RIGHT")
@@ -484,7 +478,7 @@ local function GetOrCreatePreviewSlot(index)
     local appFrame = CreateFrame("Frame", nil, slot)
     appFrame:SetAllPoints(slot)
     appFrame:SetFrameLevel(cd:GetFrameLevel() + 5)
-    local appText = appFrame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    local appText = appFrame:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_number) or "SfuiFontNumber")
     appText:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -2, 2)
     StyleStackFontString(appText)
     slot.appFrame = appFrame
@@ -741,7 +735,7 @@ CreateSocketContainer = function()
             { borderCol[1], borderCol[2], borderCol[3], 1 })
     end
 
-    local label = mover:CreateFontString(nil, "OVERLAY", (cfg and cfg.font) or "GameFontNormal")
+    local label = mover:CreateFontString(nil, "OVERLAY", (cfg and cfg.font) or "SfuiFontNormal")
     label:SetPoint("CENTER", mover, "CENTER", 0, 0)
     label:SetText("tracked buffs")
     label:SetTextColor(1, 1, 1, 1)

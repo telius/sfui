@@ -246,7 +246,7 @@ local function ensure_button_advisor_badge(btn, isDialogueUI)
     bg:SetColorTexture(0.05, 0.06, 0.08, 0.94)
     b.bg = bg
 
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local fs = b:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     if fs.SetDrawLayer then
         fs:SetDrawLayer("OVERLAY", 7)
     end

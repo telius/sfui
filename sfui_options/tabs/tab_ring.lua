@@ -2,9 +2,9 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 local _G = _G
+local CreateFrame = _G.CreateFrame
 local GetCursorInfo = _G.GetCursorInfo
 local ClearCursor = _G.ClearCursor
 local InCombatLockdown = _G.InCombatLockdown
@@ -14,36 +14,28 @@ local ShowUIPanel = _G.ShowUIPanel
 local KeyBindingFrame = _G.KeyBindingFrame
 local tonumber = _G.tonumber
 local tostring = _G.tostring
+local pcall = _G.pcall
 
 sfui.options.RegisterTab({
     id = "ring",
     name = "rings",
     icon = "Interface\\Icons\\Spell_Shadow_DeathPact",
     build = function(p, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local white = sfui.config.colors.white
+        local ui = sfui.options.ui
 
         -- ── Header ──────────────────────────────────────────────────────────
-        local main_header = p:CreateFontString(nil, "OVERLAY", g.font_large)
-        main_header:SetPoint("TOPLEFT", 15, -15)
-        main_header:SetTextColor(white[1], white[2], white[3])
-        main_header:SetText("radial action rings")
+        local main_header = ui.title(p, "radial action rings")
 
-        local main_desc = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
-        main_desc:SetPoint("TOPLEFT", main_header, "BOTTOMLEFT", 0, -4)
-        main_desc:SetTextColor(0.7, 0.7, 0.7)
-        main_desc:SetText("opie-style quickdraw action rings. hold key, flick toward slot, release to cast.")
+        local main_desc = ui.desc(p,
+            "opie-style quickdraw action rings. hold key, flick toward slot, release to cast.",
+            main_header, ui.GAP_TITLE_DESC)
 
         -- ── Section 1: Dedicated Hardware Keybinds ────────────────────────────
-        local keybind_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        keybind_header:SetPoint("TOPLEFT", main_desc, "BOTTOMLEFT", 0, -18)
-        keybind_header:SetTextColor(0, 1, 1, 1)
-        keybind_header:SetText("ring keybindings")
+        local keybind_header = ui.section(p, "ring keybindings", main_desc, ui.GAP_SECTION)
 
-        local keybind_desc = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
-        keybind_desc:SetPoint("TOPLEFT", keybind_header, "BOTTOMLEFT", 0, -4)
-        keybind_desc:SetTextColor(0.7, 0.7, 0.7)
-        keybind_desc:SetText("assign hardware keybinds for each radial ring. click to bind, right-click to clear.")
+        local keybind_desc = ui.desc(p,
+            "assign hardware keybinds for each radial ring. click to bind, right-click to clear.",
+            keybind_header, ui.GAP_TITLE_DESC)
 
         -- keybind rows
         local isCam = (sfui.isCamelot or (sfui.compat and sfui.compat.is_camelot))
@@ -85,19 +77,13 @@ sfui.options.RegisterTab({
         end
 
         -- ── Section 2: Class Utility & Custom Drop Slots ──────────────────────
-        local custom_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        custom_header:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -18)
-        custom_header:SetTextColor(0, 1, 1, 1)
-        custom_header:SetText("custom ring actions (spec profile)")
+        local custom_header = ui.section(p, "custom ring actions (spec profile)", prevAnchor, ui.GAP_SECTION)
 
-        local spec_info = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
-        spec_info:SetPoint("TOPLEFT", custom_header, "BOTTOMLEFT", 0, -4)
-        spec_info:SetTextColor(0.85, 0.85, 0.85)
+        local spec_info = ui.desc(p, "", custom_header, ui.GAP_TITLE_DESC)
 
-        local custom_desc = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
-        custom_desc:SetPoint("TOPLEFT", spec_info, "BOTTOMLEFT", 0, -4)
-        custom_desc:SetTextColor(0.7, 0.7, 0.7)
-        custom_desc:SetText("drag spells, abilities, items, toys, or macros onto any slot. right-click to clear.")
+        local custom_desc = ui.desc(p,
+            "drag spells, abilities, items, toys, or macros onto any slot. right-click to clear.",
+            spec_info, ui.GAP_TITLE_DESC)
 
         local slotButtons = {}
         local refresh_all_slots
@@ -109,7 +95,7 @@ sfui.options.RegisterTab({
             local util = sfui.ring.utility
             if not util then return end
 
-            local is_toy = (sfui.common and sfui.common.is_item_toy) or function(id)
+            local is_toy = (common and common.is_item_toy) or function(id)
                 if not id then return false end
                 local num = tonumber(id)
                 if not num then return false end
@@ -311,7 +297,7 @@ sfui.options.RegisterTab({
         -- create 12 interactive drop buttons (2 rows of 6)
         local slotSize = 40
         local slotSpacing = 8
-        local slotsContainer = _G.CreateFrame("Frame", nil, p)
+        local slotsContainer = CreateFrame("Frame", nil, p)
         slotsContainer:SetSize(6 * slotSize + 5 * slotSpacing, 2 * slotSize + slotSpacing)
         slotsContainer:SetPoint("TOPLEFT", custom_desc, "BOTTOMLEFT", 0, -10)
 
@@ -319,7 +305,7 @@ sfui.options.RegisterTab({
             local row = (i <= 6) and 1 or 2
             local col = (i <= 6) and i or (i - 6)
 
-            local btn = _G.CreateFrame("Button", nil, slotsContainer)
+            local btn = CreateFrame("Button", nil, slotsContainer)
             btn:SetSize(slotSize, slotSize)
             btn:SetPoint("TOPLEFT", slotsContainer, "TOPLEFT", (col - 1) * (slotSize + slotSpacing), -((row - 1) * (slotSize + slotSpacing)))
             btn:EnableMouse(true)
@@ -332,9 +318,9 @@ sfui.options.RegisterTab({
 
             sfui.widgets.apply_round_icon_style(btn, icon, 1.5, { 0.2, 0.2, 0.2, 0.85 })
 
-            local slotNum = btn:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
+            local slotNum = btn:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
             slotNum:SetPoint("CENTER", btn, "CENTER", 0, 0)
-            slotNum:SetTextColor(0.45, 0.45, 0.45, 1)
+            ui.apply_color(slotNum, "muted")
             slotNum:SetText(tostring(i))
             btn.slotNum = slotNum
 
@@ -422,167 +408,112 @@ sfui.options.RegisterTab({
             end
         end
 
-        local reset_btn = CreateFlatButton(p, "reset spec to defaults", 150, 22, function()
-            local util = sfui.ring.utility
-            if not util then return end
-            local playerClass, specID = util.get_class_and_spec()
-            util.reset_spec_to_defaults(playerClass, specID)
-            refresh_all_slots()
-        end)
-        reset_btn:SetPoint("TOPLEFT", slotsContainer, "BOTTOMLEFT", 0, -10)
-
-        local clear_btn = CreateFlatButton(p, "clear all slots", 120, 22, function()
-            local util = sfui.ring.utility
-            if not util then return end
-            local playerClass, specID = util.get_class_and_spec()
-            util.clear_all_spec_slots(playerClass, specID)
-            refresh_all_slots()
-        end)
-        clear_btn:SetPoint("LEFT", reset_btn, "RIGHT", 10, 0)
+        local slot_btns = ui.button_row(p, {
+            {
+                "reset spec to defaults",
+                "lg",
+                function()
+                    local util = sfui.ring.utility
+                    if not util then return end
+                    local playerClass, specID = util.get_class_and_spec()
+                    util.reset_spec_to_defaults(playerClass, specID)
+                    refresh_all_slots()
+                end,
+            },
+            {
+                "clear all slots",
+                "md",
+                function()
+                    local util = sfui.ring.utility
+                    if not util then return end
+                    local playerClass, specID = util.get_class_and_spec()
+                    util.clear_all_spec_slots(playerClass, specID)
+                    refresh_all_slots()
+                end,
+            },
+        }, slotsContainer, -10, 10)
+        local reset_btn = slot_btns[1]
 
         -- ── Section 3: General Settings ───────────────────────────────────────
-        local settings_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        settings_header:SetPoint("TOPLEFT", reset_btn, "BOTTOMLEFT", 0, -18)
-        settings_header:SetTextColor(0, 1, 1, 1)
-        settings_header:SetText("appearance & interaction")
+        local settings_header = ui.section(p, "appearance & interaction", reset_btn, ui.GAP_SECTION)
 
-        local cb_enabled = sfui.widgets.create_checkbox(
-            p,
-            "enable radial rings",
-            function() return sfui.db.Get("ring", "enabled", true) end,
-            function(val) sfui.db.Set("ring", "enabled", val) end,
-            "master toggle for the radial action rings module."
-        )
-        cb_enabled:SetPoint("TOPLEFT", settings_header, "BOTTOMLEFT", 0, -8)
+        local cb_enabled = ui.db_checkbox(p, "ring", "enabled", "enable radial rings", true,
+            "master toggle for the radial action rings module.")
+        cb_enabled:SetPoint("TOPLEFT", settings_header, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local cb_labels = sfui.widgets.create_checkbox(
-            p,
-            "show slice labels",
-            function() return sfui.db.Get("ring", "show_labels", true) end,
-            function(val) sfui.db.Set("ring", "show_labels", val) end,
-            "display text labels below each radial slot icon."
-        )
+        local cb_labels = ui.db_checkbox(p, "ring", "show_labels", "show slice labels", true,
+            "display text labels below each radial slot icon.")
         cb_labels:SetPoint("TOPLEFT", cb_enabled, "BOTTOMLEFT", 0, -4)
 
-        local cb_cooldowns = sfui.widgets.create_checkbox(
-            p,
-            "show cooldown numbers",
-            function() return sfui.db.Get("ring", "show_cooldowns", true) end,
-            function(val) sfui.db.Set("ring", "show_cooldowns", val) end,
-            "display digital cooldown countdown timers on radial slice icons."
-        )
+        local cb_cooldowns = ui.db_checkbox(p, "ring", "show_cooldowns", "show cooldown numbers", true,
+            "display digital cooldown countdown timers on radial slice icons.")
         cb_cooldowns:SetPoint("TOPLEFT", cb_labels, "BOTTOMLEFT", 0, -4)
 
-        local cb_sounds = sfui.widgets.create_checkbox(
-            p,
-            "play sound cues on hover",
-            function() return sfui.db.Get("ring", "sound_cues", true) end,
-            function(val) sfui.db.Set("ring", "sound_cues", val) end,
-            "play a subtle click sound when cursor flicks to a new slot."
-        )
+        local cb_sounds = ui.db_checkbox(p, "ring", "sound_cues", "play sound cues on hover", true,
+            "play a subtle click sound when cursor flicks to a new slot.")
         cb_sounds:SetPoint("TOPLEFT", cb_cooldowns, "BOTTOMLEFT", 0, -4)
 
-        local cb_animations = sfui.widgets.create_checkbox(
-            p,
-            "enable smooth animations",
-            function() return sfui.db.Get("ring", "animations", true) end,
-            function(val) sfui.db.Set("ring", "animations", val) end,
-            "smooth radial entrance expansion and hover scale transitions."
-        )
+        local cb_animations = ui.db_checkbox(p, "ring", "animations", "enable smooth animations", true,
+            "smooth radial entrance expansion and hover scale transitions.")
         cb_animations:SetPoint("TOPLEFT", cb_sounds, "BOTTOMLEFT", 0, -4)
 
-        local cb_remember_last = sfui.widgets.create_checkbox(
-            p,
-            "remember last action (session)",
-            function() return sfui.db.Get("ring", "remember_last", true) end,
-            function(val) sfui.db.Set("ring", "remember_last", val) end,
-            "pre-selects the last used action when opening a ring again so tapping the keybind repeats it. resets on reload/logout."
-        )
+        local cb_remember_last = ui.db_checkbox(p, "ring", "remember_last", "remember last action (session)", true,
+            "pre-selects the last used action when opening a ring again so tapping the keybind repeats it. resets on reload/logout.")
         cb_remember_last:SetPoint("TOPLEFT", cb_animations, "BOTTOMLEFT", 0, -4)
 
-        local slider_radius = sfui.widgets.create_slider_input(
-            p,
-            "ring radius",
+        local slider_radius = ui.slider(p, "ring radius",
             function() return sfui.db.Get("ring", "radius", 95) end,
             70, 180, 5,
             function(val) sfui.db.Set("ring", "radius", val) end,
             "distance of slot icons from the ring center.",
-            220
-        )
-        slider_radius:SetPoint("TOPLEFT", cb_remember_last, "BOTTOMLEFT", 0, -12)
+            "md")
+        slider_radius:SetPoint("TOPLEFT", cb_remember_last, "BOTTOMLEFT", 0, ui.GAP_CTRL)
 
-        local slider_deadzone = sfui.widgets.create_slider_input(
-            p,
-            "deadzone radius",
+        local slider_deadzone = ui.slider(p, "deadzone radius",
             function() return sfui.db.Get("ring", "deadzone", 28) end,
             15, 60, 2,
             function(val) sfui.db.Set("ring", "deadzone", val) end,
             "minimum cursor travel before a slice is highlighted. releasing inside repeats the last action (or cancels if none).",
-            220
-        )
-        slider_deadzone:SetPoint("TOPLEFT", slider_radius, "BOTTOMLEFT", 0, -12)
+            "md")
+        slider_deadzone:SetPoint("TOPLEFT", slider_radius, "BOTTOMLEFT", 0, ui.GAP_CTRL)
 
-        local slider_size = sfui.widgets.create_slider_input(
-            p,
-            "slot size",
+        local slider_size = ui.slider(p, "slot size",
             function() return sfui.db.Get("ring", "slot_size", 40) end,
             28, 64, 2,
             function(val) sfui.db.Set("ring", "slot_size", val) end,
             "pixel dimensions of each radial slot icon.",
-            220
-        )
-        slider_size:SetPoint("TOPLEFT", slider_deadzone, "BOTTOMLEFT", 0, -12)
+            "md")
+        slider_size:SetPoint("TOPLEFT", slider_deadzone, "BOTTOMLEFT", 0, ui.GAP_CTRL)
 
         -- ── Section 4: Quest & Inventory Items Ring ──────────────────────────
-        local quest_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        quest_header:SetPoint("TOPLEFT", slider_size, "BOTTOMLEFT", 0, -18)
-        quest_header:SetTextColor(0, 1, 1, 1)
-        quest_header:SetText("quest & inventory ring")
+        local quest_header = ui.section(p, "quest & inventory ring", slider_size, ui.GAP_SECTION)
 
-        local quest_desc = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
-        quest_desc:SetPoint("TOPLEFT", quest_header, "BOTTOMLEFT", 0, -4)
-        quest_desc:SetTextColor(0.7, 0.7, 0.7)
-        quest_desc:SetText("auto-populate the quest items ring with openable containers, knowledge items, and collectibles.")
+        local quest_desc = ui.desc(p,
+            "auto-populate the quest items ring with openable containers, knowledge items, and collectibles.",
+            quest_header, ui.GAP_TITLE_DESC)
 
-        local cb_chests = sfui.widgets.create_checkbox(
-            p,
-            "include openable chests & caches",
-            function() return sfui.db.Get("ring", "quest_include_chests", true) end,
-            function(val)
-                sfui.db.Set("ring", "quest_include_chests", val)
+        local cb_chests = ui.db_checkbox(p, "ring", "quest_include_chests", "include openable chests & caches", true,
+            "include reward caches, lockboxes, paragon chests, and threshold bundles (e.g. 100 coffer key shards).",
+            function()
                 if sfui.ring and sfui.ring.request_rebuild then sfui.ring.request_rebuild("questitems") end
-            end,
-            "include reward caches, lockboxes, paragon chests, and threshold bundles (e.g. 100 coffer key shards)."
-        )
-        cb_chests:SetPoint("TOPLEFT", quest_desc, "BOTTOMLEFT", 0, -8)
+            end)
+        cb_chests:SetPoint("TOPLEFT", quest_desc, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local cb_knowledge = sfui.widgets.create_checkbox(
-            p,
-            "include profession knowledge & treatises",
-            function() return sfui.db.Get("ring", "quest_include_knowledge", true) end,
-            function(val)
-                sfui.db.Set("ring", "quest_include_knowledge", val)
+        local cb_knowledge = ui.db_checkbox(p, "ring", "quest_include_knowledge", "include profession knowledge & treatises", true,
+            "include weekly inscription treatises (until completed for the week) and usable profession knowledge items.",
+            function()
                 if sfui.ring and sfui.ring.request_rebuild then sfui.ring.request_rebuild("questitems") end
-            end,
-            "include weekly inscription treatises (until completed for the week) and usable profession knowledge items."
-        )
+            end)
         cb_knowledge:SetPoint("TOPLEFT", cb_chests, "BOTTOMLEFT", 0, -4)
 
-        local cb_collectibles = sfui.widgets.create_checkbox(
-            p,
-            "include uncollected toys, mounts & pets",
-            function() return sfui.db.Get("ring", "quest_include_collectibles", true) end,
-            function(val)
-                sfui.db.Set("ring", "quest_include_collectibles", val)
+        local cb_collectibles = ui.db_checkbox(p, "ring", "quest_include_collectibles", "include uncollected toys, mounts & pets", true,
+            "include unlearned toys, mounts, and battle pet items sitting in bags ready to be added to your collection.",
+            function()
                 if sfui.ring and sfui.ring.request_rebuild then sfui.ring.request_rebuild("questitems") end
-            end,
-            "include unlearned toys, mounts, and battle pet items sitting in bags ready to be added to your collection."
-        )
+            end)
         cb_collectibles:SetPoint("TOPLEFT", cb_knowledge, "BOTTOMLEFT", 0, -4)
 
-        local slider_max_items = sfui.widgets.create_slider_input(
-            p,
-            "max items in ring",
+        local slider_max_items = ui.slider(p, "max items in ring",
             function() return sfui.db.Get("ring", "quest_max_slices", 14) end,
             8, 24, 1,
             function(val)
@@ -590,12 +521,11 @@ sfui.options.RegisterTab({
                 if sfui.ring and sfui.ring.request_rebuild then sfui.ring.request_rebuild("questitems") end
             end,
             "maximum number of items shown on the radial wheel (sorted by quest proximity and item priority).",
-            220
-        )
-        slider_max_items:SetPoint("TOPLEFT", cb_collectibles, "BOTTOMLEFT", 0, -12)
+            "md")
+        slider_max_items:SetPoint("TOPLEFT", cb_collectibles, "BOTTOMLEFT", 0, ui.GAP_CTRL)
 
         -- ── Section 5: Shortcuts & Hints ──────────────────────────────────────
-        local blizz_btn = CreateFlatButton(p, "blizzard keybindings", 150, 22, function()
+        local blizz_btn = ui.button(p, "blizzard keybindings", "lg", function()
             if InCombatLockdown and InCombatLockdown() then return end
             if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
                 Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
@@ -606,17 +536,12 @@ sfui.options.RegisterTab({
         end)
         blizz_btn:SetPoint("TOPLEFT", slider_max_items, "BOTTOMLEFT", 0, -16)
 
-        local tips_text = p:CreateFontString(nil, "OVERLAY", g.font_small or g.font)
-        tips_text:SetPoint("TOPLEFT", blizz_btn, "BOTTOMLEFT", 0, -12)
-        tips_text:SetTextColor(0.65, 0.65, 0.65, 1)
-        tips_text:SetWidth(500)
-        tips_text:SetJustifyH("LEFT")
-        tips_text:SetText(
+        ui.muted(p,
             "• |cffffffffhold & release|r: press and hold the key to open the ring at your cursor. flick toward any slice and let go of the key to cast.\n\n" ..
             "• |cffffffffrepeat last action|r: pressing the keybind again pre-selects your last action for the current session; quick-tap to repeat it (not saved between sessions).\n\n" ..
             "• |cffffffffescape cancel|r: press escape while holding a ring to cancel without performing an action.\n\n" ..
-            "• |cffffffffcombat safe|r: bindings and slices are securely cached so the ring works seamlessly during combat."
-        )
+            "• |cffffffffcombat safe|r: bindings and slices are securely cached so the ring works seamlessly during combat.",
+            blizz_btn, ui.GAP_CTRL)
 
         -- update displays on show or bindings change
         p:HookScript("OnShow", function()
@@ -648,8 +573,8 @@ sfui.options.RegisterTab({
 
         local function on_item_asset_loaded()
             if not p:IsVisible() then return end
-            if sfui.common and sfui.common.debounce then
-                sfui.common.debounce("tab_ring_item_load", 0.1, on_spec_or_spells_updated)
+            if common and common.debounce then
+                common.debounce("tab_ring_item_load", 0.1, on_spec_or_spells_updated)
             else
                 on_spec_or_spells_updated()
             end

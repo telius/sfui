@@ -144,7 +144,7 @@ local function get_or_create_popup()
     f.headerFrame = headerFrame
 
     -- Header Title
-    local title = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local title = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -8)
     title:SetPoint("TOPRIGHT", closeBtn, "TOPLEFT", -6, 0)
     title:SetJustifyH("LEFT")
@@ -214,7 +214,7 @@ local function get_or_create_popup()
     card.warn = warn
 
     -- Dungeon Name Text
-    local dName = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local dName = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
     dName:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -2)
     dName:SetPoint("RIGHT", card, "RIGHT", -6, 0)
     dName:SetJustifyH("LEFT")
@@ -227,7 +227,7 @@ local function get_or_create_popup()
     roleIcon:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 2)
     card.roleIcon = roleIcon
 
-    local roleText = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local roleText = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     roleText:SetPoint("LEFT", roleIcon, "RIGHT", 4, 0)
     roleText:SetJustifyH("LEFT")
     card.roleText = roleText

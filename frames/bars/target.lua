@@ -96,6 +96,8 @@ local GetBarTexture = sfui.widgets.get_bar_texture
 function sfui.target.SetBarTexture(texturePath)
     if not texturePath or texturePath == "" then
         texturePath = GetBarTexture()
+    elseif sfui.widgets and sfui.widgets.resolve_statusbar_texture then
+        texturePath = sfui.widgets.resolve_statusbar_texture(texturePath)
     end
     if healthBar and healthBar.SetStatusBarTexture then
         healthBar:SetStatusBarTexture(texturePath)
@@ -110,9 +112,6 @@ function sfui.target.SetBarTexture(texturePath)
         absorbBar:SetStatusBarTexture(texturePath)
     end
 end
-
--- ─── Font Path Resolver ───────────────────────────────────────────────────────
-local GetFontPath = sfui.common.get_font_file
 
 -- ─── Health Color Resolver ───────────────────────────────────────────────────
 local cachedHealthR, cachedHealthG, cachedHealthB
@@ -286,7 +285,7 @@ local function CreateClassicAuraContainer(name, parent, unit, filter, maxCount, 
         btn.icon = icon
 
         local count = btn:CreateFontString(nil, "OVERLAY")
-        count:SetFont(GetFontPath(), 9, "OUTLINE")
+        sfui.common.apply_font(count, 9)
         count:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
         count:SetTextColor(1, 1, 1, 1)
         btn.count = count
@@ -410,7 +409,7 @@ local function InitializeBuffButton(frame)
     frame:SetIcon(icon)
 
     local count = frame:CreateFontString(nil, "OVERLAY")
-    count:SetFont(GetFontPath(), 9, "OUTLINE")
+    sfui.common.apply_font(count, 9)
     count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
     count:SetTextColor(1, 1, 1, 1)
     frame:SetApplicationCount(count)
@@ -438,7 +437,7 @@ local function InitializeDebuffButton(frame)
     frame:SetIcon(icon)
 
     local count = frame:CreateFontString(nil, "OVERLAY")
-    count:SetFont(GetFontPath(), 9, "OUTLINE")
+    sfui.common.apply_font(count, 9)
     count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
     count:SetTextColor(1, 1, 1, 1)
     frame:SetApplicationCount(count)
@@ -483,23 +482,26 @@ local function CreateCleanBar(name, parent, width, height, padding, bgColor)
     return bar
 end
 
--- ─── Target Frame Theming (Camelot Nameplate Bezel vs Modern Minimalist Clean) ─
+-- ─── Target Frame Theming (Camelot Nameplate Bezel vs Theme Compliant Flat) ──
 ApplyTargetStyle = function(hBar, lFrame)
-    if InCombatLockdown and InCombatLockdown() then return end
+    local inCombat = InCombatLockdown and InCombatLockdown()
     hBar = hBar or healthBar
     lFrame = lFrame or levelFrame
     if not hBar or not hBar.backdrop then return end
 
+    local activeID = sfui.theme and sfui.theme.GetActiveThemeID and sfui.theme.GetActiveThemeID()
+    local themeDef = sfui.theme and sfui.theme.GetTheme and sfui.theme.GetTheme(activeID)
+    local bars_def = (themeDef and themeDef.bars) or {}
     local isCamelot = sfui.theme and sfui.theme.IsCamelotActive and sfui.theme.IsCamelotActive()
     local hasNameplateAtlas = sfui.theme and sfui.theme.HasAtlas and
-    sfui.theme.HasAtlas("UI-HUD-CoolDownManager-Selected-yellow")
+        sfui.theme.HasAtlas("UI-HUD-CoolDownManager-Selected-yellow")
     local useCamelotArtwork = isCamelot and hasNameplateAtlas
 
     local bd = hBar.backdrop
     local pal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or
-    (sfui.config and sfui.config.appearance) or {}
-    local bgCol = pal.backdropColor or { 0.05, 0.05, 0.05, 0.85 }
-    local bdCol = pal.borderColor or { 0, 0, 0, 1 }
+        (sfui.config and sfui.config.appearance) or {}
+    local bgCol = (bars_def.target and bars_def.target.backdropColor) or bars_def.backdropColor or pal.backdropColor or { 0.05, 0.05, 0.05, 0.85 }
+    local bdCol = (bars_def.target and bars_def.target.borderColor)   or bars_def.borderColor   or pal.borderColor   or { 0, 0, 0, 1 }
 
     if useCamelotArtwork then
         -- ═════════════════════════════════════════════════════════════════════
@@ -526,17 +528,14 @@ ApplyTargetStyle = function(hBar, lFrame)
         bd.nameplateBorder:SetPoint("BOTTOMRIGHT", bd.nameplateBG, "BOTTOMRIGHT", 0, 2)
         bd.nameplateBorder:Show()
 
-        -- Suppress standard flat backdrop border when nameplate border is shown
-        if bd.SetBackdropBorderColor then
-            bd:SetBackdropBorderColor(0, 0, 0, 0)
-        end
-
         -- 3. Dedicated Level Frame Badge (Top-Right, no borders or backdrop)
         if lFrame then
-            lFrame:Show()
-            lFrame:ClearAllPoints()
-            lFrame:SetPoint("BOTTOMRIGHT", bd, "TOPRIGHT", 0, 4)
-            lFrame:SetSize(32, 14)
+            if not inCombat then
+                lFrame:Show()
+                lFrame:ClearAllPoints()
+                lFrame:SetPoint("BOTTOMRIGHT", bd, "TOPRIGHT", 0, 4)
+                lFrame:SetSize(32, 14)
+            end
 
             -- Hide Camelot atlas textures (no borders, no backdrop)
             if lFrame.bg then lFrame.bg:Hide() end
@@ -566,7 +565,7 @@ ApplyTargetStyle = function(hBar, lFrame)
         end
     else
         -- ═════════════════════════════════════════════════════════════════════
-        -- MODERN MINIMALIST: Clean Flat Bars Matching bars.lua (bar0)
+        -- NON-CAMELOT THEMES: Clean Theme-Compliant Bars & Level Badge
         -- ═════════════════════════════════════════════════════════════════════
         -- Hide all Camelot nameplate artwork
         if bd.nameplateBG then bd.nameplateBG:Hide() end
@@ -574,22 +573,17 @@ ApplyTargetStyle = function(hBar, lFrame)
         if lFrame and lFrame.border then lFrame.border:Hide() end
         if lFrame and lFrame.bg then lFrame.bg:Hide() end
 
-        -- Apply crisp 1px solid black border & dark slate backdrop (identical to bars.lua)
-        if bd.SetBackdrop then
-            bd:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
-            bd:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.85)
-            bd:SetBackdropBorderColor(bdCol[1], bdCol[2], bdCol[3], bdCol[4] or 1)
-        end
-
         -- Clean flat level badge matching the healthbar style
         if lFrame then
-            lFrame:ClearAllPoints()
-            lFrame:SetPoint("LEFT", bd, "RIGHT", 2, 0)
-            local barH = (SfuiDB and SfuiDB.targetBar_height) or
-            (sfui.config and sfui.config.targetBar and sfui.config.targetBar.height) or 13
-            local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or
-            1
-            lFrame:SetSize(24, barH + pad * 2)
+            if not inCombat then
+                lFrame:ClearAllPoints()
+                lFrame:SetPoint("LEFT", bd, "RIGHT", 2, 0)
+                local barH = (SfuiDB and SfuiDB.targetBar_height) or
+                    (sfui.config and sfui.config.targetBar and sfui.config.targetBar.height) or 13
+                local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or
+                    1
+                lFrame:SetSize(24, barH + pad * 2)
+            end
 
             if lFrame.SetBackdrop then
                 lFrame:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
@@ -609,25 +603,26 @@ ApplyTargetStyle = function(hBar, lFrame)
         end
     end
 
-    -- Style the power bar backdrop to match
-    if powerBar and powerBar.backdrop and powerBar.backdrop.SetBackdrop then
-        powerBar.backdrop:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
-        powerBar.backdrop:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.85)
-        powerBar.backdrop:SetBackdropBorderColor(bdCol[1], bdCol[2], bdCol[3], bdCol[4] or 1)
+    -- Delegate health and power bar backdrop/border styling to the theme engine
+    if sfui.theme and sfui.theme.ApplyStatusBarStyle then
+        sfui.theme.ApplyStatusBarStyle(hBar, "target")
+        if powerBar then
+            sfui.theme.ApplyStatusBarStyle(powerBar, "target")
+        end
     end
 
     -- Ensure health bar is centered horizontally inside container
-    if hBar and hBar.backdrop and targetContainer then
+    if not inCombat and hBar and hBar.backdrop and targetContainer then
         hBar.backdrop:ClearAllPoints()
         hBar.backdrop:SetPoint("TOP", targetContainer, "TOP", 0, -22)
     end
 
     -- Symmetrical container width matching health bar backdrop
-    if targetContainer and not (_G.InCombatLockdown and _G.InCombatLockdown()) then
+    if targetContainer and not inCombat then
         local barW = (SfuiDB and SfuiDB.targetBar_width) or
-        (sfui.config and sfui.config.targetBar and sfui.config.targetBar.width) or 230
+            (sfui.config and sfui.config.targetBar and sfui.config.targetBar.width) or 230
         local pad = (sfui.config and sfui.config.targetBar and sfui.config.targetBar.backdrop and sfui.config.targetBar.backdrop.padding) or
-        1
+            1
         targetContainer:SetWidth(barW + pad * 2)
     end
 
@@ -1730,9 +1725,7 @@ local function CreateTargetFrame()
     levelFrame:RegisterForClicks("AnyUp", "AnyDown")
 
     levelText = levelFrame:CreateFontString(nil, "OVERLAY", nil, 5)
-    levelText:SetFont(GetFontPath(), 11, "OUTLINE")
-    levelText:SetShadowOffset(1, -1)
-    levelText:SetShadowColor(0, 0, 0, 0.8)
+    sfui.common.apply_font(levelText, 11)
     levelText:SetPoint("CENTER", levelFrame, "CENTER", 0, 0)
     levelText:SetJustifyH("CENTER")
     levelText:SetTextColor(1, 1, 1)
@@ -1749,18 +1742,14 @@ local function CreateTargetFrame()
 
     -- 4. Health Percentage Text (Inside Health Bar)
     hpText = healthBar:CreateFontString(nil, "OVERLAY", nil, 5)
-    hpText:SetFont(GetFontPath(), 10, "OUTLINE")
-    hpText:SetShadowOffset(1, -1)
-    hpText:SetShadowColor(0, 0, 0, 0.8)
+    sfui.common.apply_font(hpText, 10)
     hpText:SetPoint("CENTER", healthBar, "CENTER", 0, 0)
     hpText:SetJustifyH("CENTER")
     hpText:SetTextColor(1, 1, 1)
 
     -- 5. Target Name (Centered above health bar)
     nameText = f:CreateFontString(nil, "OVERLAY", nil, 2)
-    nameText:SetFont(GetFontPath(), 11, "OUTLINE")
-    nameText:SetShadowOffset(1, -1)
-    nameText:SetShadowColor(0, 0, 0, 0.8)
+    sfui.common.apply_font(nameText, 11)
     nameText:SetPoint("BOTTOM", healthBar.backdrop, "TOP", 0, 4)
     nameText:SetJustifyH("CENTER")
     nameText:SetWordWrap(false)

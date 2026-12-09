@@ -590,7 +590,7 @@ local function ClearFlaskCache()
 end
 sfui.buffs.consumables.ClearFlaskCache = ClearFlaskCache
 
-local function IsFlaskOrElixir(itemID, name, classID, subClassID)
+local function IsFlaskOrElixir(itemID, name, classID, subClassID, isCraftingReagent)
     if not itemID then return false end
     local cached = isFlaskCache[itemID]
     if cached ~= nil then
@@ -613,10 +613,22 @@ local function IsFlaskOrElixir(itemID, name, classID, subClassID)
         isFlaskCache[itemID] = true
         return true
     end
+    if isCraftingReagent then
+        isFlaskCache[itemID] = false
+        return false
+    end
+    local consumableClass = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Consumable) or 0
+    if classID == nil then
+        return false -- cold item; do not cache false until classID is resolved
+    end
+    if classID ~= consumableClass then
+        isFlaskCache[itemID] = false
+        return false
+    end
     if not ln then
         return false -- cold item; do not cache false until name is resolved
     end
-    if classID == 0 and (subClassID == 2 or subClassID == 3) then
+    if classID == consumableClass and (subClassID == 2 or subClassID == 3) then
         isFlaskCache[itemID] = true
         return true
     end
@@ -647,7 +659,7 @@ ScanInventoryFlasks = function()
     if sfui.common and sfui.common.for_each_bag_item then
         sfui.common.for_each_bag_item(function(_, _, itemID, itemLink, info)
             if not itemID then return end
-            local rawName, _, _, ilvl, minLevel, _, _, _, _, texture, _, classID, subClassID = sfui.common.get_item_info(itemLink or itemID)
+            local rawName, _, _, ilvl, minLevel, _, _, _, _, texture, _, classID, subClassID, _, _, _, isCraftingReagent = sfui.common.get_item_info(itemLink or itemID)
             if (classID == nil or subClassID == nil) and sfui.common.get_item_instant_info then
                 local _, _, _, _, instantTex, instClassID, instSubClassID = sfui.common.get_item_instant_info(itemLink or itemID)
                 texture = texture or instantTex
@@ -655,10 +667,10 @@ ScanInventoryFlasks = function()
                 subClassID = subClassID or instSubClassID
             end
             local resolvedName, isCold = ResolveItemName(rawName, itemLink, info, itemID)
-            if isCold and (classID == nil or classID == 0) then
+            if (isCold or rawName == nil) and (classID == nil or classID == 0) then
                 anyCold = true
             end
-            if IsFlaskOrElixir(itemID, resolvedName, classID, subClassID) and pLevel >= (minLevel or 0) then
+            if IsFlaskOrElixir(itemID, resolvedName, classID, subClassID, isCraftingReagent) and pLevel >= (minLevel or 0) then
                 local rawSpellName, rawSpellID = nil, nil
                 if cItem and cItem.GetItemSpell then
                     rawSpellName, rawSpellID = cItem.GetItemSpell(itemLink or itemID)
@@ -991,7 +1003,7 @@ local function HasTemporaryWeaponTooltip(bag, slot, itemID, itemLink)
     return false, true
 end
 
-local function IsWeaponOilOrStone(bag, slot, itemID, itemLink, name, classID)
+local function IsWeaponOilOrStone(bag, slot, itemID, itemLink, name, classID, isCraftingReagent)
     if not itemID then return false end
     local cached = isWeaponOilCache[itemID]
     if cached ~= nil then
@@ -1002,21 +1014,34 @@ local function IsWeaponOilOrStone(bag, slot, itemID, itemLink, name, classID)
         isWeaponOilCache[itemID] = true
         return true
     end
+    if isCraftingReagent then
+        isWeaponOilCache[itemID] = false
+        return false
+    end
+    local consumableClass = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Consumable) or 0
+    local tradeGoodsClass = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Tradegoods) or 7
+    if classID == nil then
+        return false -- cold item; do not cache false until classID is resolved
+    end
+    if classID ~= consumableClass and classID ~= tradeGoodsClass then
+        isWeaponOilCache[itemID] = false
+        return false
+    end
     if not name or name == "" then
         return false -- cold item; do not cache false
     end
     local ln = name:lower()
-    if ln:find("sharpening stone", 1, true)
+    if classID == consumableClass and (ln:find("sharpening stone", 1, true)
         or ln:find("weightstone", 1, true)
         or ln:find("wizard oil", 1, true)
         or ln:find("mana oil", 1, true)
         or ln == "shadow oil"
         or ln == "frost oil"
-        or (isRogue and ln:find("poison", 1, true) ~= nil and not ln:find("anti-venom", 1, true)) then
+        or (isRogue and ln:find("poison", 1, true) ~= nil and not ln:find("anti-venom", 1, true))) then
         isWeaponOilCache[itemID] = true
         return true
     end
-    if classID == 0 or classID == 7 then
+    if classID == consumableClass or classID == tradeGoodsClass then
         local isTempWeapon, tooltipLoaded = HasTemporaryWeaponTooltip(bag, slot, itemID, itemLink)
         if isTempWeapon then
             isWeaponOilCache[itemID] = true
@@ -1044,17 +1069,17 @@ ScanInventoryWeaponOils = function()
     if sfui.common and sfui.common.for_each_bag_item then
         sfui.common.for_each_bag_item(function(bag, slot, itemID, itemLink, info)
             if not itemID then return end
-            local rawName, _, _, ilvl, minLevel, _, _, _, _, texture, _, classID = sfui.common.get_item_info(itemLink or itemID)
+            local rawName, _, _, ilvl, minLevel, _, _, _, _, texture, _, classID, _, _, _, _, isCraftingReagent = sfui.common.get_item_info(itemLink or itemID)
             if classID == nil and sfui.common.get_item_instant_info then
                 local _, _, _, _, instantTex, instClassID = sfui.common.get_item_instant_info(itemLink or itemID)
                 texture = texture or instantTex
                 classID = instClassID
             end
             local resolvedName, isCold = ResolveItemName(rawName, itemLink, info, itemID)
-            if isCold and (classID == nil or classID == 0 or classID == 7 or KNOWN_WEAPON_OIL_IDS[itemID] or KNOWN_ROGUE_POISON_IDS[itemID]) then
+            if (isCold or rawName == nil) and (classID == nil or classID == 0 or classID == 7 or KNOWN_WEAPON_OIL_IDS[itemID] or KNOWN_ROGUE_POISON_IDS[itemID]) then
                 anyCold = true
             end
-            if IsWeaponOilOrStone(bag, slot, itemID, itemLink, resolvedName, classID) and pLevel >= (minLevel or 0) then
+            if IsWeaponOilOrStone(bag, slot, itemID, itemLink, resolvedName, classID, isCraftingReagent) and pLevel >= (minLevel or 0) then
                 local count = (info and info.stackCount) or 1
                 if not oilScratchCounts[itemID] then
                     oilScratchCounts[itemID] = count

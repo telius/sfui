@@ -646,6 +646,14 @@ local cachedSelectedPet = nil
 local sacTargetDirty = true
 local cachedSacTarget = nil
 
+local warlockStoneDirty = true
+local cachedWarlockStoneAutoKey = nil
+
+function sfui.buffs.data.InvalidateWarlockStoneCache()
+    warlockStoneDirty = true
+    cachedWarlockStoneAutoKey = nil
+end
+
 function sfui.buffs.data.InvalidateDemonicSacrificeCache()
     sacTargetDirty = true
     cachedSacTarget = nil
@@ -656,6 +664,8 @@ function sfui.buffs.pets.InvalidatePetCache()
     cachedSelectedPet = nil
     sacTargetDirty = true
     cachedSacTarget = nil
+    warlockStoneDirty = true
+    cachedWarlockStoneAutoKey = nil
 end
 
 function sfui.buffs.pets.GetAvailablePets()
@@ -1236,6 +1246,11 @@ local function GetBestCastSpell(entry, activeEnchantName)
         end
     end
 
+    if entry.key == "weapon_stone" and playerClass == "WARLOCK" then
+        local _, _, _, icon, stoneDef, bagItemID, _, itemName, createSpellName, createID = sfui.buffs.data.GetWarlockStoneAction()
+        return itemName or createSpellName, icon, bagItemID or createID
+    end
+
     if entry.key == "demonic_sacrifice" and playerClass == "WARLOCK" then
         local target = sfui.buffs.data.GetDemonicSacrificeTarget and sfui.buffs.data.GetDemonicSacrificeTarget()
         if target and not (sfui.buffs.data.IsActivePetSacrificeTarget and sfui.buffs.data.IsActivePetSacrificeTarget(target)) then
@@ -1293,6 +1308,8 @@ sfui.buffs.data.DEMONIC_SACRIFICE_SPELL_ID = 18788
 sfui.buffs.data.DEMONIC_PACT_TALENT_ID = 425464
 sfui.buffs.data.IMPROVED_IMP_TALENT_IDS = { 18694, 18695, 18696 }
 sfui.buffs.data.IMPROVED_SUCCUBUS_TALENT_IDS = { 18754, 18755, 18756 }
+sfui.buffs.data.WARLOCK_FIRE_TALENT_IDS = { 18694, 18695, 18696, 412758 }
+sfui.buffs.data.WARLOCK_SHADOW_TALENT_IDS = { 18754, 18755, 18756, 17793, 17794, 17795, 17796, 17797 }
 sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_IDS = { 18789, 18790, 18791, 18792 }
 sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_LOWER_NAMES = {
     "burning wish",
@@ -1300,6 +1317,228 @@ sfui.buffs.data.DEMONIC_SACRIFICE_BUFF_LOWER_NAMES = {
     "touch of shadow",
     "fel energy",
 }
+
+local WARLOCK_STONE_DATA = {
+    firestone = {
+        key = "firestone",
+        name = "Firestone",
+        displayName = "firestone",
+        createFallbackName = "Create Firestone",
+        createSpellIDs = { 6366, 17951, 17952, 17953 },
+        itemIDs = { 1254, 13699, 13700, 13701 },
+        icon = "Interface\\Icons\\INV_Misc_Gem_Bloodstone_02",
+    },
+    spellstone = {
+        key = "spellstone",
+        name = "Spellstone",
+        displayName = "spellstone",
+        createFallbackName = "Create Spellstone",
+        createSpellIDs = { 2362, 17727, 17728 },
+        itemIDs = { 5522, 13602, 13603 },
+        icon = "Interface\\Icons\\INV_Misc_Gem_Sapphire_01",
+    },
+}
+sfui.buffs.data.WARLOCK_STONE_DATA = WARLOCK_STONE_DATA
+
+local cachedWarlockStones = {}
+
+local function IsWarlockDestroSpec()
+    local talents = sfui.talents
+    if not talents then return false end
+    local domSpec = talents.get_dominant_spec_id and talents.get_dominant_spec_id()
+    local curSpec = talents.get_current_spec_id and talents.get_current_spec_id()
+    for _, sid in ipairs({ domSpec, curSpec }) do
+        if sid == 267 or sid == 14903 then
+            return true
+        end
+        if sid and talents.get_spec_name then
+            local sName = talents.get_spec_name(sid)
+            if type(sName) == "string" and sName:lower() == "destruction" then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function ResolvePreferredWarlockStoneKey()
+    if playerClass ~= "WARLOCK" then
+        return nil
+    end
+    if not warlockStoneDirty then
+        return cachedWarlockStoneAutoKey
+    end
+
+    warlockStoneDirty = false
+    cachedWarlockStoneAutoKey = nil
+
+    local hasFirestone = IsAnySpellKnown(WARLOCK_STONE_DATA.firestone.createSpellIDs)
+    local hasSpellstone = IsAnySpellKnown(WARLOCK_STONE_DATA.spellstone.createSpellIDs)
+    if not hasFirestone and not hasSpellstone then
+        return nil
+    end
+
+    local isFire = IsAnySpellKnown(sfui.buffs.data.WARLOCK_FIRE_TALENT_IDS) or IsWarlockDestroSpec()
+    if isFire then
+        cachedWarlockStoneAutoKey = hasFirestone and "firestone" or "spellstone"
+    else
+        cachedWarlockStoneAutoKey = hasSpellstone and "spellstone" or "firestone"
+    end
+
+    return cachedWarlockStoneAutoKey
+end
+
+local function GetHighestKnownWarlockStoneSpell(stoneDef)
+    if not stoneDef then return nil, nil, nil end
+    for i = #stoneDef.createSpellIDs, 1, -1 do
+        local id = stoneDef.createSpellIDs[i]
+        if IsSpellActuallyKnown(id) then
+            return ResolveSpellName(id, stoneDef.createFallbackName), ResolveTexture(id, stoneDef.icon), id
+        end
+    end
+    return nil, nil, nil
+end
+
+local function FindBestWarlockStoneInBags(stoneDef)
+    if not stoneDef or not stoneDef.itemIDs then
+        return nil, 0, nil, nil
+    end
+    local cItem = _G.C_Item
+    for i = #stoneDef.itemIDs, 1, -1 do
+        local itemID = stoneDef.itemIDs[i]
+        local count = (sfui.items and sfui.items.get_item_count and sfui.items.get_item_count(itemID, false, false))
+            or (cItem and cItem.GetItemCount and cItem.GetItemCount(itemID, false, false))
+            or (_G.GetItemCount and _G.GetItemCount(itemID, false, false))
+            or 0
+        if count and count > 0 then
+            local itemName = (cItem and cItem.GetItemNameByID and cItem.GetItemNameByID(itemID))
+                or (sfui.common and sfui.common.get_item_info and sfui.common.get_item_info(itemID))
+                or stoneDef.name
+            local itemIcon = (sfui.common and sfui.common.get_item_instant_info and select(5, sfui.common.get_item_instant_info(itemID)))
+                or (cItem and cItem.GetItemIconByID and cItem.GetItemIconByID(itemID))
+                or (_G.GetItemIcon and _G.GetItemIcon(itemID))
+                or stoneDef.icon
+            return itemID, count, itemName, itemIcon
+        end
+    end
+    return nil, 0, nil, nil
+end
+
+function sfui.buffs.data.GetAvailableWarlockStones()
+    _G.wipe(cachedWarlockStones)
+    local autoKey = ResolvePreferredWarlockStoneKey()
+    if not autoKey then
+        return cachedWarlockStones
+    end
+
+    local order = (autoKey == "firestone") and { "firestone", "spellstone" } or { "spellstone", "firestone" }
+    for i = 1, #order do
+        local def = WARLOCK_STONE_DATA[order[i]]
+        local spellName, icon, spellID = GetHighestKnownWarlockStoneSpell(def)
+        if spellName and spellID then
+            cachedWarlockStones[#cachedWarlockStones + 1] = {
+                key = def.key,
+                displayName = def.displayName,
+                spellName = spellName,
+                spellID = spellID,
+                icon = icon or def.icon,
+            }
+        end
+    end
+    return cachedWarlockStones
+end
+
+function sfui.buffs.data.GetSelectedWarlockStone()
+    local autoKey = ResolvePreferredWarlockStoneKey()
+    local available = sfui.buffs.data.GetAvailableWarlockStones()
+    if not autoKey then
+        return nil, available
+    end
+
+    local cfg = SfuiDB and SfuiDB.buffReminders
+    local pref = cfg and cfg.warlockStone
+    if type(pref) == "table" then
+        if pref.specDefault == autoKey and pref.key and WARLOCK_STONE_DATA[pref.key] then
+            local chosenDef = WARLOCK_STONE_DATA[pref.key]
+            if IsAnySpellKnown(chosenDef.createSpellIDs) then
+                return chosenDef, available
+            end
+        elseif pref.specDefault ~= autoKey then
+            cfg.warlockStone = nil
+        end
+    end
+
+    return WARLOCK_STONE_DATA[autoKey], available
+end
+
+function sfui.buffs.data.CycleWarlockStone(delta)
+    local curDef, available = sfui.buffs.data.GetSelectedWarlockStone()
+    if not available or #available <= 1 then
+        return nil
+    end
+
+    local curIdx = 1
+    if curDef then
+        for i = 1, #available do
+            if available[i].key == curDef.key then
+                curIdx = i
+                break
+            end
+        end
+    end
+
+    local nextIdx = curIdx + (delta > 0 and 1 or -1)
+    if nextIdx > #available then
+        nextIdx = 1
+    elseif nextIdx < 1 then
+        nextIdx = #available
+    end
+
+    local chosen = available[nextIdx]
+    if chosen then
+        local autoKey = ResolvePreferredWarlockStoneKey()
+        SfuiDB = SfuiDB or {}
+        SfuiDB.buffReminders = SfuiDB.buffReminders or {}
+        SfuiDB.buffReminders.warlockStone = {
+            specDefault = autoKey,
+            key = chosen.key,
+        }
+        if sfui.buffs.scan and sfui.buffs.scan.GetResults then
+            local results = sfui.buffs.scan.GetResults()
+            if results then
+                for i = 1, #results do
+                    local rec = results[i]
+                    if rec and rec.entry and rec.entry.key == "weapon_stone" then
+                        rec.icon = chosen.icon
+                    end
+                end
+            end
+        end
+        if sfui.buffs.UpdateDisplay then
+            sfui.buffs.UpdateDisplay()
+        end
+        if sfui.ring and sfui.ring.request_rebuild then
+            sfui.ring.request_rebuild("specs")
+        end
+        return chosen
+    end
+    return nil
+end
+
+function sfui.buffs.data.GetWarlockStoneAction()
+    local stoneDef = sfui.buffs.data.GetSelectedWarlockStone()
+    if not stoneDef then
+        return nil, nil, nil, nil, nil, nil, 0, nil, nil, nil
+    end
+
+    local createSpellName, createIcon, createID = GetHighestKnownWarlockStoneSpell(stoneDef)
+    local bagItemID, bagCount, itemName, itemIcon = FindBestWarlockStoneInBags(stoneDef)
+    if bagItemID then
+        return "item", "item:" .. bagItemID, 16, itemIcon or createIcon or stoneDef.icon, stoneDef, bagItemID, bagCount or 1, itemName, createSpellName, createID
+    end
+
+    return "spell", createSpellName or createID, nil, createIcon or stoneDef.icon, stoneDef, nil, 0, nil, createSpellName, createID
+end
 
 local SACRIFICE_TARGETS = {
     succubus = {
@@ -1729,6 +1968,26 @@ local CLASS_BUFFS = {
             spellIDs = { 19028 },
             names = { "Soul Link" },
             fallbackIcon = "Interface\\Icons\\Spell_Shadow_SoulLeech_3",
+        },
+        {
+            key = "weapon_stone",
+            name = "firestone / spellstone",
+            type = "weapon_enchant",
+            slot = 16,
+            enchantFilter = "imbue",
+            spellIDs = {
+                6366, 17951, 17952, 17953, -- Create Firestone
+                2362, 17727, 17728,        -- Create Spellstone
+            },
+            names = { "Firestone", "Spellstone" },
+            threshold = 300,
+            fallbackIcon = "Interface\\Icons\\INV_Misc_Gem_Bloodstone_02",
+            isKnownCheck = function(entry)
+                if not (sfui.isCamelot or sfui.isClassic) then
+                    return false
+                end
+                return IsAnySpellKnown(entry.spellIDs)
+            end,
         },
     },
 
@@ -2166,6 +2425,51 @@ if P and P.Register then
                 P.AddClickPrompt(tip, "cast", castSpell and castSpell:lower(), isTestMode)
             else
                 PopulateStandardSpellTooltip(tip, rec, nil, isTestMode)
+            end
+        end,
+    })
+
+    P.Register("warlock_stone", {
+        scanType = "weapon_enchant",
+        resolveScanIcon = function(_, icon)
+            local _, _, _, actionIcon = sfui.buffs.data.GetWarlockStoneAction()
+            return (P.IsValidTexture(actionIcon) and actionIcon) or (P.IsValidTexture(icon) and icon) or nil
+        end,
+        resolveVisual = function(rec)
+            local _, _, _, actionIcon, stoneDef, _, bagCount = sfui.buffs.data.GetWarlockStoneAction()
+            local icon = (P.IsValidTexture(actionIcon) and actionIcon)
+                or (rec and rec.icon)
+                or (stoneDef and stoneDef.icon)
+                or P.QUESTION_MARK_ICON
+            local tex = (P.IsValidTexture(icon) and icon) or P.QUESTION_MARK_ICON
+            local countText = (bagCount and bagCount > 1 and tostring(bagCount)) or P.DefaultCountText(rec)
+            return tex, countText
+        end,
+        resolveAction = function()
+            local actionType, actionVal, targetSlot = sfui.buffs.data.GetWarlockStoneAction()
+            if actionType and actionVal then
+                return actionType, actionVal, targetSlot, nil
+            end
+            return nil
+        end,
+        cycle = function(_, delta)
+            return sfui.buffs.data.CycleWarlockStone(delta) ~= nil
+        end,
+        populateTooltip = function(tip, rec, _, isTestMode)
+            local actionType, _, _, _, stoneDef, bagItemID, bagCount, itemName, createSpellName = sfui.buffs.data.GetWarlockStoneAction()
+            local label = (stoneDef and stoneDef.displayName) or (rec.entry and rec.entry.name) or "weapon stone"
+            P.AddStatusHeader(tip, rec, label)
+            if actionType == "item" and bagItemID then
+                local qtyLabel = (bagCount and bagCount > 1) and (" (" .. bagCount .. " in bags)") or " (in bags)"
+                tip:AddLine("apply " .. ((itemName or label):lower()) .. qtyLabel, 0.6, 0.6, 0.6)
+                P.AddClickPrompt(tip, "apply", (itemName or label):lower(), isTestMode)
+            else
+                tip:AddLine("conjure " .. label .. " (none in bags)", 0.6, 0.6, 0.6)
+                P.AddClickPrompt(tip, "cast", (createSpellName or label):lower(), isTestMode)
+            end
+            local allStones = sfui.buffs.data.GetAvailableWarlockStones()
+            if allStones and #allStones > 1 and stoneDef then
+                P.AddSpellChoiceList(tip, "scroll wheel to select stone:", allStones, "key", stoneDef.key)
             end
         end,
     })

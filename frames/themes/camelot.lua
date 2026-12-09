@@ -102,55 +102,46 @@ sfui.theme.RegisterTheme({
     --   • backdropColor  : deep warm charcoal (near-black, slight amber warmth)
     --   • borderColor    : burnished bronze, 1-pixel edge
     bars           = {
-        style      = "castbar", -- default bar style for Camelot: "inset" (Dark Inset Well) | "bezel" | "darkbronze" | "castbar" | "heavy" | "thin" | "glow"
         texture    = "Blizzard Nameplate",
         health     = {
             backdropColor = { 0.05, 0.04, 0.03, 0.92 }, -- Near-black charcoal, very slight amber
             borderColor   = { 0.14, 0.10, 0.06, 0.98 }, -- Dark antique bronze / deep charcoal
             borderSize    = 1,
-            cornerSize    = 8,
         },
         power      = {
             backdropColor = { 0.05, 0.04, 0.03, 0.92 },
             borderColor   = { 0.14, 0.10, 0.06, 0.98 },
             borderSize    = 1,
-            cornerSize    = 6,
         },
         secondary  = {
             backdropColor = { 0.05, 0.04, 0.03, 0.92 },
             borderColor   = { 0.14, 0.10, 0.06, 0.98 },
             borderSize    = 1,
-            cornerSize    = 6,
         },
         rune       = {
             backdropColor = { 0.06, 0.05, 0.04, 0.90 },
             borderColor   = { 0.14, 0.10, 0.06, 0.95 },
             borderSize    = 1,
-            cornerSize    = 5,
         },
         vigor      = {
             backdropColor = { 0.05, 0.04, 0.03, 0.92 },
             borderColor   = { 0.14, 0.10, 0.06, 0.98 },
             borderSize    = 1,
-            cornerSize    = 6,
         },
         mountspeed = {
             backdropColor = { 0.05, 0.04, 0.03, 0.92 },
             borderColor   = { 0.14, 0.10, 0.06, 0.98 },
             borderSize    = 1,
-            cornerSize    = 6,
         },
         threat     = {
             backdropColor = { 0.06, 0.04, 0.03, 0.92 },
             borderColor   = { 0.16, 0.11, 0.07, 0.98 },
             borderSize    = 1,
-            cornerSize    = 4,
         },
         castbar    = {
             backdropColor    = { 0.05, 0.04, 0.03, 0.92 },
             borderColor      = { 0.14, 0.10, 0.06, 0.98 },
             borderSize       = 1,
-            cornerSize       = 8,
             iconBorderColor  = { 0.00, 0.00, 0.00, 1.0 },
             sparkColor       = { 1.0,  0.85, 0.55, 1.0  }, -- Radiant gold spark
         },
@@ -158,13 +149,11 @@ sfui.theme.RegisterTheme({
             backdropColor = { 0.05, 0.04, 0.03, 0.92 },
             borderColor   = { 0.14, 0.10, 0.06, 0.98 },
             borderSize    = 1,
-            cornerSize    = 5,
         },
         target     = {
             backdropColor = { 0.05, 0.04, 0.03, 0.92 },
             borderColor   = { 0.14, 0.10, 0.06, 0.98 },
             borderSize    = 1,
-            cornerSize    = 6,
         },
     },
 })

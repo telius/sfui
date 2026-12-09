@@ -96,28 +96,25 @@ function base.CreateTrackedBar(opts)
     textFrame:SetAllPoints(container)
     textFrame:EnableMouse(false)
 
-    local fontObj = (sfui.config and sfui.config.font) or "GameFontHighlightSmall"
+    local fontObj = (sfui.config and sfui.config.font) or "SfuiFontNormal"
 
     local textLeft = textFrame:CreateFontString(nil, "OVERLAY", fontObj)
     textLeft:SetPoint("LEFT", textFrame, "LEFT", textInset, 0)
     textLeft:SetJustifyH("LEFT")
     textLeft:SetTextColor(opts.leftR or 0.92, opts.leftG or 0.92, opts.leftB or 0.92, 1.0)
-    textLeft:SetShadowOffset(1, -1)
-    textLeft:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(textLeft)
 
     local textCenter = textFrame:CreateFontString(nil, "OVERLAY", fontObj)
     textCenter:SetPoint("CENTER", textFrame, "CENTER", 0, 0)
     textCenter:SetJustifyH("CENTER")
     textCenter:SetTextColor(1.0, 1.0, 1.0, 1.0)
-    textCenter:SetShadowOffset(1, -1)
-    textCenter:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(textCenter)
 
     local textRight = textFrame:CreateFontString(nil, "OVERLAY", fontObj)
     textRight:SetPoint("RIGHT", textFrame, "RIGHT", -textInset, 0)
     textRight:SetJustifyH("RIGHT")
     textRight:SetTextColor(0.85, 0.85, 0.85, 1.0)
-    textRight:SetShadowOffset(1, -1)
-    textRight:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(textRight)
 
     if opts.registerTheme ~= false and sfui.theme and sfui.theme.RegisterBar then
         sfui.theme.RegisterBar(container, styleKey)
@@ -324,7 +321,7 @@ function base.SetUnlocked(barObj, unlocked, opts)
                 sfui.widgets.create_border(overlay, 1, opts.borderColor or { 0.2, 0.8, 1, 1 })
             end
 
-            local lbl = overlay:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "GameFontNormalSmall")
+            local lbl = overlay:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall")
             lbl:SetPoint("CENTER", overlay, "CENTER", 0, 0)
             lbl:SetText(opts.label or "|cff00ffffexperience bar|r |cffaaaaaa(drag to move)|r")
             overlay.lbl = lbl

@@ -109,14 +109,14 @@ local function ensure_toast_frame()
     f.iconBtn = iconBtn
     f.iconTex = iconTex
 
-    local nameText = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local nameText = content:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     nameText:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, -1)
     nameText:SetPoint("RIGHT", content, "RIGHT", -28, 0)
     nameText:SetJustifyH("LEFT")
     nameText:SetWordWrap(false)
     f.nameText = nameText
 
-    local subText = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local subText = content:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     subText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -3)
     subText:SetPoint("RIGHT", content, "RIGHT", -28, 0)
     subText:SetJustifyH("LEFT")

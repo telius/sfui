@@ -255,10 +255,10 @@ local function CreateBar(cooldownID)
         bar._isMasqued = true
     end
 
-    -- Text (spell names use standard font; numeric timers & stacks use tabular NumberFontNormalSmall)
+    -- Text (spell names use standard font; numeric timers & stacks use tabular SfuiFontNumberSmall)
     local fontsCfg = cfg.fonts or _emptyTable
     local nameFont = fontsCfg.standard or sfui.config.font_small
-    local numFont = fontsCfg.number or "NumberFontNormalSmall"
+    local numFont = fontsCfg.number or "SfuiFontNumberSmall"
     local nameSize = fontsCfg.nameSize or 10
     local numSize = fontsCfg.standardSize or 11
 
@@ -392,7 +392,7 @@ local function SetupBarState(bar, config, cfg)
 
     local fontsCfg = (cfg and cfg.fonts) or _emptyTable
     local nameFont = fontsCfg.standard or sfui.config.font_small
-    local numFont = fontsCfg.number or "NumberFontNormalSmall"
+    local numFont = fontsCfg.number or "SfuiFontNumberSmall"
     local nameSize = fontsCfg.nameSize or 10
     local numSize = fontsCfg.standardSize or 11
     local largeNumSize = fontsCfg.stackModeDurationSize or 14

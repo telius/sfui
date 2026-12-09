@@ -81,7 +81,7 @@ local function AcquireItemSlot(parent)
         common.set_square_icon_coords(icon)
         btn.icon = icon
 
-        local del = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local del = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         del:SetPoint("TOPRIGHT", 2, 2)
         del:SetText("x")
         del:SetTextColor(1, 0.3, 0.3, 1)
@@ -478,7 +478,7 @@ function mail.CreateConfigFrame()
         local yPos = startY - ((i - 1) * rowSpacing)
         cb:SetPoint("TOPLEFT", 8, yPos)
 
-        local routedText = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local routedText = cb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         routedText:SetPoint("TOPLEFT", cb, "BOTTOMLEFT", 25, -2)
         routedText:SetPoint("RIGHT", catContent, "RIGHT", -4, 0)
         routedText:SetJustifyH("LEFT")
@@ -574,7 +574,7 @@ RefreshUI = function()
             nameText:SetWordWrap(false)
             btn.nameText = nameText
 
-            local noProfText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local noProfText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             noProfText:SetPoint("BOTTOMLEFT", 10, 5)
             noProfText:SetJustifyH("LEFT")
             noProfText:SetTextColor(0.45, 0.45, 0.52, 1)
@@ -593,7 +593,7 @@ RefreshUI = function()
                 common.set_square_icon_coords(tex)
                 iconBtn.texture = tex
 
-                local rankText = iconBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                local rankText = iconBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                 rankText:SetPoint("LEFT", iconBtn, "RIGHT", 3, 0)
                 rankText:SetTextColor(0.65, 0.65, 0.72, 1)
                 iconBtn.rankText = rankText

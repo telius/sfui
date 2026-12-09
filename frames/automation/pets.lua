@@ -467,7 +467,7 @@ local function hook_collections_journal()
     cb:SetSize(22, 22)
     cb:SetPoint("BOTTOMLEFT", _G.CollectionsJournal, "BOTTOMLEFT", 20, 14)
     if cb.text then
-        cb.text:SetFontObject("GameFontNormalSmall")
+        cb.text:SetFontObject("SfuiFontNormalSmall")
         cb.text:SetText("char favs (sfui)")
     end
 

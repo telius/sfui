@@ -1652,7 +1652,7 @@ function sfui.mem.create_mem_panel()
     frame.header = headerFrame
 
     -- Header Title (Lowercase)
-    local title = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightMedium")
+    local title = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightMedium")
     title:SetPoint("TOPLEFT", 12, -8)
     title:SetText("|cff6600ffsfui|r  |cffffffffmemory & diagnostics|r")
     frame.title = title
@@ -1678,12 +1678,12 @@ function sfui.mem.create_mem_panel()
         card:SetBackdropColor(0.08, 0.08, 0.11, 0.8)
         card:SetBackdropBorderColor(0, 0, 0, 1)
 
-        local lbl = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local lbl = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         lbl:SetPoint("TOPLEFT", 8, -5)
         lbl:SetText(titleText:lower())
         lbl:SetTextColor(0.55, 0.55, 0.62, 1)
 
-        local val = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        local val = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
         val:SetPoint("BOTTOMLEFT", 8, 5)
         val:SetText("--")
 
@@ -1735,12 +1735,12 @@ function sfui.mem.create_mem_panel()
     statusBar:SetBackdropColor(0.06, 0.06, 0.09, 0.85)
     statusBar:SetBackdropBorderColor(0, 0, 0, 1)
 
-    local statusPrefix = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local statusPrefix = statusBar:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     statusPrefix:SetPoint("LEFT", 8, 0)
     statusPrefix:SetText("status:")
     statusPrefix:SetTextColor(0.55, 0.55, 0.62, 1)
 
-    local actionStatus = statusBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local actionStatus = statusBar:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     actionStatus:SetPoint("LEFT", statusPrefix, "RIGHT", 6, 0)
     actionStatus:SetPoint("RIGHT", -8, 0)
     actionStatus:SetJustifyH("LEFT")
@@ -1793,7 +1793,7 @@ function sfui.mem.create_mem_panel()
         secHeader:SetBackdropColor(0.06, 0.06, 0.09, 0.75)
         secHeader:SetBackdropBorderColor(0.18, 0.12, 0.28, 0.8)
 
-        local secTitle = secHeader:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local secTitle = secHeader:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         secTitle:SetPoint("LEFT", 8, 0)
         secTitle:SetText("|cff6600ff•|r |cffffffff" .. sec.title:lower() .. "|r")
 
@@ -1815,25 +1815,25 @@ function sfui.mem.create_mem_panel()
             card:SetBackdropColor(0.09, 0.09, 0.12, 0.7)
             card:SetBackdropBorderColor(0, 0, 0, 1)
 
-            card.status = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            card.status = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             card.status:SetPoint("TOPRIGHT", -6, -4)
             card.status:SetJustifyH("RIGHT")
             card.status:SetText("|cff888888idle|r")
 
-            card.title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            card.title = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             card.title:SetPoint("TOPLEFT", 6, -4)
             card.title:SetPoint("RIGHT", card.status, "LEFT", -4)
             card.title:SetJustifyH("LEFT")
             card.title:SetText("|cff00ffff" .. key .. "|r")
 
-            card.line1 = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            card.line1 = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             card.line1:SetPoint("TOPLEFT", 6, -20)
             card.line1:SetPoint("RIGHT", -6, 0)
             card.line1:SetJustifyH("LEFT")
             card.line1:SetTextColor(0.8, 0.8, 0.85, 1)
             card.line1:SetText("telemetry active")
 
-            card.line2 = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            card.line2 = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             card.line2:SetPoint("TOPLEFT", 6, -36)
             card.line2:SetPoint("RIGHT", -6, 0)
             card.line2:SetJustifyH("LEFT")
@@ -1869,27 +1869,27 @@ function sfui.mem.create_mem_panel()
     th:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
     th:SetBackdropColor(0.12, 0.12, 0.16, 0.9)
 
-    local hRank = th:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hRank = th:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hRank:SetPoint("LEFT", 8, 0)
     hRank:SetText("#")
     hRank:SetTextColor(0.6, 0.6, 0.65, 1)
 
-    local hSource = th:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hSource = th:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hSource:SetPoint("LEFT", 36, 0)
     hSource:SetText("event / update loop")
     hSource:SetTextColor(0.6, 0.6, 0.65, 1)
 
-    local hCalls = th:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hCalls = th:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hCalls:SetPoint("LEFT", 260, 0)
     hCalls:SetText("calls")
     hCalls:SetTextColor(0.6, 0.6, 0.65, 1)
 
-    local hTotal = th:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hTotal = th:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hTotal:SetPoint("LEFT", 380, 0)
     hTotal:SetText("total allocated")
     hTotal:SetTextColor(0.6, 0.6, 0.65, 1)
 
-    local hMax = th:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hMax = th:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hMax:SetPoint("LEFT", 510, 0)
     hMax:SetText("max spike")
     hMax:SetTextColor(0.6, 0.6, 0.65, 1)
@@ -1902,26 +1902,26 @@ function sfui.mem.create_mem_panel()
         row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         row:SetBackdropColor(i % 2 == 0 and 0.08 or 0.06, i % 2 == 0 and 0.08 or 0.06, i % 2 == 0 and 0.1 or 0.08, 0.7)
 
-        row.rank = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        row.rank = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         row.rank:SetPoint("LEFT", 8, 0)
 
-        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.name = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         row.name:SetPoint("LEFT", 36, 0)
 
-        row.calls = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.calls = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         row.calls:SetPoint("LEFT", 260, 0)
 
-        row.total = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.total = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         row.total:SetPoint("LEFT", 380, 0)
 
-        row.max = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.max = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         row.max:SetPoint("LEFT", 510, 0)
 
         row:Hide()
         leaderboardRows[i] = row
     end
 
-    local emptyHint = lbFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local emptyHint = lbFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     emptyHint:SetPoint("CENTER", 0, 0)
     emptyHint:SetTextColor(0.55, 0.55, 0.62, 1)
     emptyHint:SetText("click 'watch 10s' or 'watch 30s' above to profile memory allocations")

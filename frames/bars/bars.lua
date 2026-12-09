@@ -398,8 +398,7 @@ do
         if sfui.isClassic then
             local fsrText = bar:CreateFontString(nil, "OVERLAY")
             local fontSize = (cfg.powerBar and cfg.powerBar.fontSize) or 10
-            fsrText:SetFont(sfui.common.get_font_file(), fontSize, "")
-            fsrText:SetShadowOffset(0, 0)
+            sfui.common.apply_font(fsrText, fontSize)
             fsrText:SetPoint("CENTER", bar, "CENTER", 0, 0)
             fsrText:SetTextColor(1, 1, 1, 0.9)
             fsrText:Hide()
@@ -413,8 +412,7 @@ do
         if isClassicOrCamelot and pClass == "HUNTER" then
             local ammoText = bar:CreateFontString(nil, "OVERLAY")
             local fontSize = (cfg.powerBar and cfg.powerBar.fontSize) or 10
-            ammoText:SetFont(sfui.common.get_font_file(), fontSize, "")
-            ammoText:SetShadowOffset(0, 0)
+            sfui.common.apply_font(ammoText, fontSize)
             ammoText:SetPoint("LEFT", bar, "LEFT", 4, 0)
             ammoText:SetTextColor(1, 1, 1, 0.9)
             ammoText:Hide()
@@ -976,7 +974,7 @@ do
             rune:SetBackdropColor(0.1, 0.1, 0.1, 0.8)
             rune:SetBackdropBorderColor(0, 0, 0, 1)
 
-            -- Theme engine: register rune bar so it automatically follows theme & barStyle
+            -- Theme engine: register rune bar so it automatically follows theme
             rune.backdrop = rune
             sfui.theme.RegisterBar(rune, "rune")
 
@@ -1165,9 +1163,8 @@ do
         if bar.backdrop then
             bar.backdrop:SetSize(cfg.width + pad * 2, targetH + pad * 2)
         end
-        bar.TextValue = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        bar.TextValue:SetFont(sfui.common.get_font_file(), cfg.fontSize or 18, "")
-        bar.TextValue:SetShadowOffset(1, -1)
+        bar.TextValue = bar:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+        sfui.common.apply_font(bar.TextValue, cfg.fontSize or 18)
         bar.TextValue:SetPoint("CENTER")
         bar1 = bar
         sfui.theme.RegisterBar(bar, "secondary")
@@ -1281,8 +1278,8 @@ do
         cd:SetAllPoints()
         frame.cooldown = cd
 
-        local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        text:SetFont(sfui.common.get_font_file(), 10, "OUTLINE")
+        local text = frame:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+        sfui.common.apply_font(text, 10)
         text:SetPoint("TOP", frame, "BOTTOM", 0, -2)
         frame.countText = text
 
@@ -1292,9 +1289,9 @@ do
     get_vigor_bar = function()
         if vigor_bar then return vigor_bar end
         local bar = common.create_bar("vigorBar", "StatusBar", UIParent)
-        bar.TextValue = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        bar.TextValue:SetFont(sfui.common.get_font_file(), cfg.secondaryPowerBar.fontSize, "")
-        bar.TextValue:SetShadowOffset(1, -1); bar.TextValue:SetPoint("CENTER")
+        bar.TextValue = bar:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+        sfui.common.apply_font(bar.TextValue, cfg.secondaryPowerBar.fontSize)
+        bar.TextValue:SetPoint("CENTER")
         local iconSize = 40
         bar.whirlingSurgeIcon = create_icon(bar, "sfui_WhirlingSurgeIcon", iconSize, 361584)
         bar.secondWindIcon = create_icon(bar, "sfui_SecondWindIcon", iconSize, 425782)
@@ -1367,9 +1364,8 @@ do
     get_mount_speed_bar = function()
         if mount_speed_bar then return mount_speed_bar end
         local bar = common.create_bar("mountSpeedBar", "StatusBar", UIParent)
-        bar.TextValue = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        bar.TextValue:SetFont(sfui.common.get_font_file(), 12, "")
-        bar.TextValue:SetShadowOffset(1, -1)
+        bar.TextValue = bar:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+        sfui.common.apply_font(bar.TextValue, 12)
         bar.TextValue:SetPoint("CENTER")
         bar.lastSpeed = 0 -- Cache for change detection
         bar:SetMinMaxValues(0, 1200)

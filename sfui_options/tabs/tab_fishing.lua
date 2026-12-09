@@ -2,9 +2,6 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
-local common = sfui.common
-
 local Settings = _G.Settings
 local ShowUIPanel = _G.ShowUIPanel
 local KeyBindingFrame = _G.KeyBindingFrame
@@ -22,111 +19,90 @@ sfui.options.RegisterTab({
     name = "fishing",
     icon = "Interface\\Icons\\Spell_Shadow_ChillTouch",
     build = function(p, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local create_checkbox = common.create_checkbox
-        local create_slider_input = common.create_slider_input
-        local white = sfui.config.colors.white
+        local ui = sfui.options.ui
+        local COL2_X = ui.COL2_X
+        local SECTION_GAP = 22
         local notify_setting_changed = sfui.options.notify_setting_changed
 
-        local COL_OFFSET_X = 265
-        local SECTION_GAP = 22
-
-        -- Header
-        local fishing_header = p:CreateFontString(nil, "OVERLAY", g.font_large)
-        fishing_header:SetPoint("TOPLEFT", 15, -15)
-        fishing_header:SetTextColor(white[1], white[2], white[3])
-        fishing_header:SetText("fishing automation")
-
-        local atlas_btn = CreateFlatButton(p, "open fishing atlas", 130, 22)
-        atlas_btn:SetPoint("LEFT", fishing_header, "RIGHT", 20, 0)
-        atlas_btn:SetScript("OnClick", function()
-            if sfui.fishing and sfui.fishing.atlas and sfui.fishing.atlas.Toggle then
-                sfui.fishing.atlas.Toggle()
-            end
-        end)
+        -- Header & Quick Actions
+        local fishing_header = ui.title(p, "fishing automation")
 
         local hud_enable_cb
-        local hud_toggle_btn = CreateFlatButton(p, "toggle hud", 90, 22)
-        hud_toggle_btn:SetPoint("LEFT", atlas_btn, "RIGHT", 6, 0)
-        hud_toggle_btn:SetScript("OnClick", function()
-            if sfui.fishing and sfui.fishing.hud then
-                SfuiDB = SfuiDB or {}
-                SfuiDB.fishing = SfuiDB.fishing or {}
-                SfuiDB.fishing.hud = SfuiDB.fishing.hud or {}
-                local cur = (SfuiDB.fishing.hud.enabled ~= false)
-                SfuiDB.fishing.hud.enabled = not cur
-                if hud_enable_cb and hud_enable_cb.SetChecked then
-                    hud_enable_cb:SetChecked(SfuiDB.fishing.hud.enabled)
+        local hud_lock_btn
+        local quick_btns = ui.button_row(p, {
+            { "open fishing atlas", "md", function()
+                if sfui.fishing and sfui.fishing.atlas and sfui.fishing.atlas.Toggle then
+                    sfui.fishing.atlas.Toggle()
                 end
-                if sfui.fishing.hud.CheckVisibility then
-                    sfui.fishing.hud.CheckVisibility()
+            end },
+            { "toggle hud", "sm", function()
+                if sfui.fishing and sfui.fishing.hud then
+                    SfuiDB = SfuiDB or {}
+                    SfuiDB.fishing = SfuiDB.fishing or {}
+                    SfuiDB.fishing.hud = SfuiDB.fishing.hud or {}
+                    local cur = (SfuiDB.fishing.hud.enabled ~= false)
+                    SfuiDB.fishing.hud.enabled = not cur
+                    if hud_enable_cb and hud_enable_cb.SetChecked then
+                        hud_enable_cb:SetChecked(SfuiDB.fishing.hud.enabled)
+                    end
+                    if sfui.fishing.hud.CheckVisibility then
+                        sfui.fishing.hud.CheckVisibility()
+                    end
                 end
-            end
-        end)
-
-        local hud_lock_btn = CreateFlatButton(p, "lock / unlock hud", 115, 22)
-        hud_lock_btn:SetPoint("LEFT", hud_toggle_btn, "RIGHT", 6, 0)
-        hud_lock_btn:SetScript("OnClick", function()
-            if sfui.fishing and sfui.fishing.hud and sfui.fishing.hud.ToggleLock then
-                local locked = sfui.fishing.hud.ToggleLock()
-                hud_lock_btn:SetText(locked and "unlock hud" or "lock hud")
-            end
-        end)
+            end },
+            { "lock / unlock hud", "md", function()
+                if sfui.fishing and sfui.fishing.hud and sfui.fishing.hud.ToggleLock then
+                    local locked = sfui.fishing.hud.ToggleLock()
+                    hud_lock_btn:SetText(locked and "unlock hud" or "lock hud")
+                end
+            end },
+        }, fishing_header, -10, 8)
+        hud_lock_btn = quick_btns[3]
 
         -- ── Section 1: Casting & Interaction ─────────────────────────────────
-        local cast_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        cast_header:SetPoint("TOPLEFT", fishing_header, "BOTTOMLEFT", 0, -18)
-        cast_header:SetTextColor(0, 1, 1, 1)
-        cast_header:SetText("casting & interaction")
+        local cast_header = ui.section(p, "casting & interaction", quick_btns[1], -16)
 
         if SfuiDB.fishingEnabled == nil then SfuiDB.fishingEnabled = true end
-        local fishing_enable_cb = create_checkbox(p, "enable fishing automation", "fishingEnabled", function(checked)
+        local fishing_enable_cb = ui.checkbox(p, "enable fishing automation", "fishingEnabled", function(checked)
             notify_setting_changed("fishing", "enabled", checked)
         end, "enables 1-key fishing cast, reel-in, and auto-loot.")
-        fishing_enable_cb:SetPoint("TOPLEFT", cast_header, "BOTTOMLEFT", 0, -10)
+        fishing_enable_cb:SetPoint("TOPLEFT", cast_header, "BOTTOMLEFT", 0, ui.GAP_HEADER)
 
         if SfuiDB.fishingAutoLoot == nil then SfuiDB.fishingAutoLoot = true end
-        local fishing_autoloot_cb = create_checkbox(p, "auto-loot caught fish", "fishingAutoLoot", function(checked)
+        local fishing_autoloot_cb = ui.checkbox(p, "auto-loot caught fish", "fishingAutoLoot", function(checked)
             notify_setting_changed("fishing", "autoLoot", checked)
         end, "automatically loots all caught fish and items immediately upon reeling in.")
-        fishing_autoloot_cb:SetPoint("LEFT", fishing_enable_cb, "LEFT", COL_OFFSET_X, 0)
+        fishing_autoloot_cb:SetPoint("LEFT", fishing_enable_cb, "LEFT", COL2_X, 0)
 
         -- ── Section 2: Bobber & Audio Enhancements ───────────────────────────
-        local bobber_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        bobber_header:SetPoint("TOPLEFT", fishing_enable_cb, "BOTTOMLEFT", 0, -SECTION_GAP)
-        bobber_header:SetTextColor(0, 1, 1, 1)
-        bobber_header:SetText("bobber & audio enhancements")
+        local bobber_header = ui.section(p, "bobber & audio enhancements", fishing_enable_cb, -SECTION_GAP)
 
         if SfuiDB.fishingSoftTarget == nil then SfuiDB.fishingSoftTarget = true end
-        local fishing_soft_cb = create_checkbox(p, "soft-target bobber interact", "fishingSoftTarget", function(checked)
+        local fishing_soft_cb = ui.checkbox(p, "soft-target bobber interact", "fishingSoftTarget", function(checked)
             notify_setting_changed("fishing", "softTarget", checked)
-        end, "automatically highlights and interacts with the bobber using soft-targeting CVars.")
-        fishing_soft_cb:SetPoint("TOPLEFT", bobber_header, "BOTTOMLEFT", 0, -10)
+        end, "automatically highlights and interacts with the bobber using soft-targeting cvars.")
+        fishing_soft_cb:SetPoint("TOPLEFT", bobber_header, "BOTTOMLEFT", 0, ui.GAP_HEADER)
 
         if SfuiDB.fishingEnhanceSounds == nil then SfuiDB.fishingEnhanceSounds = true end
-        local fishing_sound_cb = create_checkbox(p, "enhance fishing audio", "fishingEnhanceSounds", function(checked)
+        local fishing_sound_cb = ui.checkbox(p, "enhance fishing audio", "fishingEnhanceSounds", function(checked)
             notify_setting_changed("fishing", "enhanceSounds", checked)
         end, "boosts splash effects and mutes ambience/music during cast.")
-        fishing_sound_cb:SetPoint("LEFT", fishing_soft_cb, "LEFT", COL_OFFSET_X, 0)
+        fishing_sound_cb:SetPoint("LEFT", fishing_soft_cb, "LEFT", COL2_X, 0)
 
         if SfuiDB.fishingSoundScale == nil then SfuiDB.fishingSoundScale = 1.0 end
-        local fishing_vol_slider = create_slider_input(p, "sound volume:", "fishingSoundScale", 0.1, 1.0, 0.05,
+        local fishing_vol_slider = ui.slider(p, "sound volume:", "fishingSoundScale", 0.1, 1.0, 0.05,
             function(val)
                 notify_setting_changed("fishing", "enhanceSoundsScale", val)
-            end, "volume multiplier for fishing splash sound effects.", 220)
+            end, "volume multiplier for fishing splash sound effects.", "sm")
         fishing_vol_slider:SetPoint("TOPLEFT", fishing_soft_cb, "BOTTOMLEFT", 0, -14)
 
-        local sound_reset_btn = CreateFlatButton(p, "restore sound defaults", 150, 20)
-        sound_reset_btn:SetPoint("LEFT", fishing_vol_slider, "LEFT", COL_OFFSET_X, 0)
-        sound_reset_btn:SetScript("OnClick", function()
+        local sound_reset_btn = ui.button(p, "restore sound defaults", "lg", function()
             sfui.fishing.RestoreSoundDefaults()
         end)
+        sound_reset_btn:SetPoint("LEFT", fishing_vol_slider, "LEFT", COL2_X, 0)
 
         -- ── Section 3: Floating Fishing HUD ──────────────────────────────────
-        local hud_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        hud_header:SetPoint("TOPLEFT", fishing_vol_slider, "BOTTOMLEFT", 0, -SECTION_GAP)
-        hud_header:SetTextColor(0, 1, 1, 1)
-        hud_header:SetText("floating fishing hud")
+        local hud_header = ui.section(p, "floating fishing hud", fishing_vol_slider, -SECTION_GAP)
 
         local function get_hud_tbl()
             SfuiDB = SfuiDB or {}
@@ -135,7 +111,7 @@ sfui.options.RegisterTab({
             return SfuiDB.fishing.hud
         end
 
-        hud_enable_cb = create_checkbox(p, "show floating fishing hud", function()
+        hud_enable_cb = ui.checkbox(p, "show floating fishing hud", function()
             return get_hud_tbl().enabled ~= false
         end, function(checked)
             get_hud_tbl().enabled = checked and true or false
@@ -143,9 +119,9 @@ sfui.options.RegisterTab({
                 sfui.fishing.hud.CheckVisibility()
             end
         end, "shows the floating zone species, lure, skillup, and catch tracker hud whenever a fishing pole is equipped.")
-        hud_enable_cb:SetPoint("TOPLEFT", hud_header, "BOTTOMLEFT", 0, -10)
+        hud_enable_cb:SetPoint("TOPLEFT", hud_header, "BOTTOMLEFT", 0, ui.GAP_HEADER)
 
-        local hud_trophies_cb = create_checkbox(p, "hide <1% trophy fish unless caught", function()
+        local hud_trophies_cb = ui.checkbox(p, "hide <1% trophy fish unless caught", function()
             return get_hud_tbl().hideTrophies ~= false
         end, function(checked)
             get_hud_tbl().hideTrophies = checked and true or false
@@ -153,27 +129,22 @@ sfui.options.RegisterTab({
                 sfui.fishing.hud.Update()
             end
         end, "hides rare <1% trophy fish and minor crates from the hud table until caught in the zone or targeted.")
-        hud_trophies_cb:SetPoint("LEFT", hud_enable_cb, "LEFT", COL_OFFSET_X, 0)
+        hud_trophies_cb:SetPoint("LEFT", hud_enable_cb, "LEFT", COL2_X, 0)
 
         -- ── Section 4: Keybinds & Instructions ───────────────────────────────
-        local tips_header = p:CreateFontString(nil, "OVERLAY", g.font)
-        tips_header:SetPoint("TOPLEFT", hud_enable_cb, "BOTTOMLEFT", 0, -SECTION_GAP)
-        tips_header:SetTextColor(0, 1, 1, 1)
-        tips_header:SetText("keybinds & instructions")
-
-        local keybind_status = p:CreateFontString(nil, "OVERLAY", g.font)
-        keybind_status:SetPoint("TOPLEFT", tips_header, "BOTTOMLEFT", 0, -8)
+        local tips_header = ui.section(p, "keybinds & instructions", hud_enable_cb, -SECTION_GAP)
+        local keybind_status = ui.label(p, "", tips_header, ui.GAP_ROW)
 
         local is_listening = false
-        local bind_btn = CreateFlatButton(p, "bind key", 110, 20)
-        bind_btn:SetPoint("TOPLEFT", keybind_status, "BOTTOMLEFT", 0, -8)
+        local keybind_btns = ui.button_row(p, {
+            { "bind key", "sm" },
+            { "unbind", "xs" },
+            { "keybindings menu", "md" },
+        }, keybind_status, ui.GAP_ROW, 8)
+        local bind_btn = keybind_btns[1]
+        local unbind_btn = keybind_btns[2]
+        local keybind_btn = keybind_btns[3]
         bind_btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-
-        local unbind_btn = CreateFlatButton(p, "unbind", 65, 20)
-        unbind_btn:SetPoint("LEFT", bind_btn, "RIGHT", 8, 0)
-
-        local keybind_btn = CreateFlatButton(p, "keybindings menu", 130, 20)
-        keybind_btn:SetPoint("LEFT", unbind_btn, "RIGHT", 8, 0)
 
         local function update_keybind_display()
             if is_listening then return end
@@ -210,8 +181,7 @@ sfui.options.RegisterTab({
             if InCombatLockdown and InCombatLockdown() then return end
             is_listening = true
             bind_btn:SetText("|cffffff00press a key...|r")
-            local cyan = { 0, 1, 1 }
-            bind_btn:SetBackdropBorderColor(cyan[1], cyan[2], cyan[3], 1)
+            bind_btn:SetBackdropBorderColor(ui.COLORS.section[1], ui.COLORS.section[2], ui.COLORS.section[3], 1)
             keybind_status:SetText("active keybind: |cffffff00press key to bind (esc to cancel)|r")
 
             catcher:Show()
@@ -244,16 +214,14 @@ sfui.options.RegisterTab({
             return table.concat(chord, "-")
         end
 
-        catcher:SetScript("OnKeyDown", function(self, key)
+        catcher:SetScript("OnKeyDown", function(_, key)
             if key == "ESCAPE" then
                 stop_listening()
                 return
             end
-
             if is_meta_key(key) or key == "UNKNOWN" or key == "PRINTSCREEN" then
                 return
             end
-
             local chord = build_key_chord(key)
             if chord and chord ~= "" then
                 sfui.fishing.set_keybind(chord)
@@ -261,8 +229,7 @@ sfui.options.RegisterTab({
             stop_listening()
         end)
 
-
-        catcher:SetScript("OnMouseWheel", function(self, delta)
+        catcher:SetScript("OnMouseWheel", function(_, delta)
             local key = delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN"
             local chord = build_key_chord(key)
             if chord and chord ~= "" then
@@ -281,12 +248,12 @@ sfui.options.RegisterTab({
             Button8      = "BUTTON8",
         }
 
-        catcher:SetScript("OnMouseDown", function(self, button)
+        catcher:SetScript("OnMouseDown", function(_, button)
             if button == "LeftButton" or button == "RightButton" then
                 stop_listening()
             else
                 local mapped = mouse_button_map[button] or
-                (_G.GetConvertedKeyOrButton and _G.GetConvertedKeyOrButton(button))
+                    (_G.GetConvertedKeyOrButton and _G.GetConvertedKeyOrButton(button))
                 if mapped and mapped ~= "BUTTON1" and mapped ~= "BUTTON2" then
                     local chord = build_key_chord(mapped)
                     if chord and chord ~= "" then
@@ -297,7 +264,7 @@ sfui.options.RegisterTab({
             end
         end)
 
-        bind_btn:SetScript("OnClick", function(self, button)
+        bind_btn:SetScript("OnClick", function(_, button)
             if InCombatLockdown and InCombatLockdown() then return end
             if button == "RightButton" then
                 if is_listening then
@@ -346,17 +313,12 @@ sfui.options.RegisterTab({
         attach_tooltip(unbind_btn, "clear keybind", "removes active fishing keybind.")
         attach_tooltip(keybind_btn, "blizzard keybindings", "opens the standard world of warcraft keybindings interface.")
 
-        local tips_text = p:CreateFontString(nil, "OVERLAY", g.font_small)
-        tips_text:SetPoint("TOPLEFT", bind_btn, "BOTTOMLEFT", 0, -14)
-        tips_text:SetTextColor(0.7, 0.7, 0.7, 1)
-        tips_text:SetWidth(480)
-        tips_text:SetJustifyH("LEFT")
-        tips_text:SetText(
+        ui.desc(p,
             "• |cffffffff1-key cast, catch & loot|r: press your bound key once to cast. when the bobber splashes, press the exact same key to reel in. caught fish are looted automatically.\n\n" ..
             "• |cfffffffffishing atlas & journal|r: type |cff00ffff/sffish|r or |cff00ffff/sffish atlas|r to view all species, drop rates, zone skill requirements, and personal catch logs.\n\n" ..
             "• |cfffffffffloating status hud|r: appears when a pole is equipped, listing zone fish, session/total counts, bag goals (alt-click/scroll), bite windows, clickable lure & container buttons, and skillup progress.\n\n" ..
-            "• |cffffffffmacro & slash|r: use |cff00ffff/sffish|r or |cff00ffff/click SfuiFishingButton|r in macros or chat."
-        )
+            "• |cffffffffmacro & slash|r: use |cff00ffff/sffish|r or |cff00ffff/click SfuiFishingButton|r in macros or chat.",
+            bind_btn, -14, true)
 
         p:HookScript("OnShow", function()
             update_keybind_display()
@@ -368,13 +330,9 @@ sfui.options.RegisterTab({
                 hud_trophies_cb:SetChecked(h.hideTrophies ~= false)
             end
         end)
-        p:HookScript("OnHide", function()
-            stop_listening()
-        end)
+        p:HookScript("OnHide", stop_listening)
         if options_frame then
-            options_frame:HookScript("OnHide", function()
-                stop_listening()
-            end)
+            options_frame:HookScript("OnHide", stop_listening)
         end
 
         sfui.events.RegisterEvent("UPDATE_BINDINGS", function()
@@ -382,8 +340,6 @@ sfui.options.RegisterTab({
                 update_keybind_display()
             end
         end)
-        sfui.events.RegisterEvent("PLAYER_REGEN_DISABLED", function()
-            stop_listening()
-        end)
+        sfui.events.RegisterEvent("PLAYER_REGEN_DISABLED", stop_listening)
     end,
 })

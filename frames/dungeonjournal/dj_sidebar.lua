@@ -677,7 +677,7 @@ local function AcquireButton(pool, parent)
     wishIcon:Hide()
 
     -- Name
-    local name = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local name = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     btn.nameText = name
     name:SetPoint("TOPLEFT", ico, "TOPRIGHT", 6, -6)
     name:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -6, -6)
@@ -685,7 +685,7 @@ local function AcquireButton(pool, parent)
     name:SetWordWrap(false)
 
     -- Level badge & Quest Notifier
-    local badge = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local badge = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.levelText = badge
     badge:SetPoint("BOTTOMLEFT", ico, "BOTTOMRIGHT", 6, 6)
     badge:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -4, 6)
@@ -886,7 +886,7 @@ local function RefreshSidebarImpl()
             empty:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", -6, -20)
             empty:SetHeight(120)
 
-            local msg = empty:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local msg = empty:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             empty.msg = msg
             msg:SetPoint("TOP", empty, "TOP", 0, -8)
             msg:SetWidth(168)
@@ -898,7 +898,7 @@ local function RefreshSidebarImpl()
             btn:SetPoint("TOP", msg, "BOTTOM", 0, -12)
             common.apply_flat_backdrop(btn, { 0.12, 0.12, 0.16, 0.95 }, { 1, 0.78, 0.2, 0.6 })
 
-            local bText = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            local bText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             btn.text = bText
             bText:SetPoint("CENTER")
             bText:SetTextColor(1, 0.82, 0, 1)
@@ -1064,11 +1064,11 @@ local function OnFrameCreated(arg1, arg2)
     sidebarFrame.searchBox = searchBox
     searchBox:SetPoint("TOPLEFT",  searchIcon, "TOPRIGHT",    4, 0)
     searchBox:SetPoint("BOTTOMRIGHT", clearBtn, "BOTTOMLEFT", -2, 0)
-    searchBox:SetFontObject("GameFontHighlightSmall")
+    searchBox:SetFontObject("SfuiFontHighlightSmall")
     searchBox:SetAutoFocus(false)
     searchBox:SetTextInsets(0, 0, 0, 0)
 
-    local placeholder = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local placeholder = searchBox:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", searchBox, "LEFT", 0, 0)
     placeholder:SetText("search...")
     placeholder:SetTextColor(0.45, 0.45, 0.5, 0.7)

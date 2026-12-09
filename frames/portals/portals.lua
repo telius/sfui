@@ -348,7 +348,7 @@ sfui.portals.track_dynamic = track_dynamic
 
 local function make_section_header(parent, text, yOffset)
     local host = (parent and parent.overlayFrame) or parent
-    local fs = host:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fs = host:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 5, yOffset)
     fs:SetText("|cff6600ff" .. text .. "|r")
     return track_dynamic(parent, fs)
@@ -539,9 +539,8 @@ local function make_icon_tile(parent, opts)
     end
 
     if opts.label and opts.label ~= "" then
-        local fontFile = sfui.common.get_font_file()
         local text = frame:CreateFontString(nil, "OVERLAY")
-        text:SetFont(fontFile, opts.fontSize or 9, "OUTLINE")
+        sfui.common.apply_font(text, opts.fontSize or 9)
         text:SetPoint("TOP", frame, "BOTTOM", 0, -2)
         if opts.wrapLabel then
             text:SetWidth(size + 8)
@@ -696,7 +695,7 @@ local function make_action_row(parent, spellID, portalID, toyID, name, icon, yPo
     ic:SetPoint("LEFT", 4, 0)
     sfui.common.set_square_icon_coords(ic)
 
-    local label = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local label = frame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     label:SetPoint("LEFT", 22, 0)
     label:SetPoint("RIGHT", -36, 0)
     label:SetJustifyH("LEFT")
@@ -723,7 +722,7 @@ local function make_action_row(parent, spellID, portalID, toyID, name, icon, yPo
     end
     update_row_icon()
 
-    local cdLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local cdLabel = frame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     cdLabel:SetPoint("RIGHT", -4, 0)
     cdLabel:SetTextColor(1, 0.55, 0.1, 1)
     cdLabel:SetText("")

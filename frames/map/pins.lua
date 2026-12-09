@@ -334,12 +334,9 @@ local function AcquirePin(parent, defaultSize)
     end
 
     local countText = pin:CreateFontString(nil, "OVERLAY")
-    local fontPath = sfui.common.get_font_file()
-    countText:SetFont(fontPath, 9, "OUTLINE")
+    sfui.common.apply_font(countText, 9)
     countText:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", 2, -2)
     countText:SetTextColor(1, 1, 1, 1)
-    countText:SetShadowColor(0, 0, 0, 1)
-    countText:SetShadowOffset(1, -1)
     pin.countText = countText
 
     -- Interactive Tooltip & Hover Polish Handlers
@@ -1205,12 +1202,9 @@ local function AcquireMinimapPin(parent, defaultSize)
     end
 
     local countText = pin:CreateFontString(nil, "OVERLAY")
-    local fontPath = sfui.common.get_font_file()
-    countText:SetFont(fontPath, 8, "OUTLINE")
+    sfui.common.apply_font(countText, 8)
     countText:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", 2, -2)
     countText:SetTextColor(1, 1, 1, 1)
-    countText:SetShadowColor(0, 0, 0, 1)
-    countText:SetShadowOffset(1, -1)
     pin.countText = countText
 
     pin:SetScript("OnEnter", function(self)

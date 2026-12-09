@@ -101,7 +101,6 @@ local necrolordTheme = {
         style = "minimal_flat",
     },
     bars = {
-        style      = "thin",
         texture    = "Flat",
         sparkColor = { 0.35, 0.85, 0.55, 1.0 },
         castbar    = {

@@ -3,29 +3,21 @@ sfui = sfui or {}
 sfui.options = sfui.options or {}
 
 local g = sfui.config
-local common = sfui.common
 
 sfui.options.RegisterTab({
     id = "castbars",
     name = "castbars",
     icon = "Interface\\Icons\\Spell_Shadow_Haunting",
-    build = function(castbar_panel, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local create_checkbox = common.create_checkbox
-        local create_slider_input = common.create_slider_input
-        local white = sfui.config.colors.white
+    build = function(castbar_panel)
+        local ui = sfui.options.ui
         local notify_setting_changed = sfui.options.notify_setting_changed
 
-        local castbar_header = castbar_panel:CreateFontString(nil, "OVERLAY", g.font)
-        castbar_header:SetPoint("TOPLEFT", 15, -15)
-        castbar_header:SetTextColor(white[1], white[2], white[3])
-        castbar_header:SetText("castbar settings")
+        local castbar_header = ui.title(castbar_panel, "castbar settings")
 
-        local test_all_btn = CreateFlatButton(castbar_panel, "test preview (both)", 150, 22)
-        test_all_btn:SetPoint("LEFT", castbar_header, "RIGHT", 25, 0)
-        test_all_btn:SetScript("OnClick", function()
+        local test_all_btn = ui.button(castbar_panel, "test preview (both)", "md", function()
             sfui.castbar.show_test_preview(8)
         end)
+        test_all_btn:SetPoint("LEFT", castbar_header, "RIGHT", 25, 0)
 
         -- Helper to ensure position update is applied immediately to previewed bar
         local function on_pos_changed(unit, key, val)
@@ -40,82 +32,51 @@ sfui.options.RegisterTab({
             end
         end
 
-        -- Player Castbar
-        local player_header = castbar_panel:CreateFontString(nil, "OVERLAY", g.font)
-        player_header:SetPoint("TOPLEFT", castbar_header, "BOTTOMLEFT", 0, -20)
-        player_header:SetTextColor(white[1], white[2], white[3])
-        player_header:SetText("player castbar")
+        local function build_castbar_section(titleText, anchorTo, unit, enableKey, enableTip, xKey, yKey, cfgKey)
+            local hdr = ui.section(castbar_panel, titleText, anchorTo, -20)
 
-        local enable_player_cb = create_checkbox(castbar_panel, "enable", "castBarEnabled", function(checked)
-            notify_setting_changed("castbar", "castBarEnabled", checked)
-        end, "toggles the player castbar.")
-        enable_player_cb:SetPoint("TOPLEFT", player_header, "BOTTOMLEFT", 0, -10)
+            local enable_cb = ui.checkbox(castbar_panel, "enable", enableKey, function(checked)
+                notify_setting_changed("castbar", enableKey, checked)
+            end, enableTip)
+            enable_cb:SetPoint("TOPLEFT", hdr, "BOTTOMLEFT", 0, ui.GAP_HEADER)
 
-        local player_x_slider = create_slider_input(castbar_panel, "x:", "castBarX", -1000, 1000, 1, function(val)
-            on_pos_changed("player", "castBarX", val)
-        end)
-        player_x_slider:SetPoint("TOPLEFT", enable_player_cb, "BOTTOMLEFT", 0, -10)
+            local x_slider = ui.slider(castbar_panel, "x:", xKey, -1000, 1000, 1, function(val)
+                on_pos_changed(unit, xKey, val)
+            end)
+            x_slider:SetPoint("TOPLEFT", enable_cb, "BOTTOMLEFT", 0, ui.GAP_HEADER)
 
-        local player_y_slider = create_slider_input(castbar_panel, "y:", "castBarY", -1000, 1000, 1, function(val)
-            on_pos_changed("player", "castBarY", val)
-        end)
-        player_y_slider:SetPoint("LEFT", player_x_slider, "RIGHT", 10, 0)
+            local y_slider = ui.slider(castbar_panel, "y:", yKey, -1000, 1000, 1, function(val)
+                on_pos_changed(unit, yKey, val)
+            end)
+            y_slider:SetPoint("LEFT", x_slider, "RIGHT", 10, 0)
 
-        local reset_player_cast_btn = CreateFlatButton(castbar_panel, "reset position", 120, 20)
-        reset_player_cast_btn:SetPoint("TOPLEFT", player_x_slider, "BOTTOMLEFT", 0, -10)
-        reset_player_cast_btn:SetScript("OnClick", function()
-            local def = sfui.config.castBar.pos
-            SfuiDB.castBarX = def.x
-            SfuiDB.castBarY = def.y
-            player_x_slider:SetSliderValue(def.x)
-            player_y_slider:SetSliderValue(def.y)
-            on_pos_changed("player", "castBarX", def.x)
-            on_pos_changed("player", "castBarY", def.y)
-        end)
+            local btns = ui.button_row(castbar_panel, {
+                { "reset position", "md", function()
+                    local def = sfui.config[cfgKey].pos
+                    SfuiDB[xKey] = def.x
+                    SfuiDB[yKey] = def.y
+                    x_slider:SetSliderValue(def.x)
+                    y_slider:SetSliderValue(def.y)
+                    on_pos_changed(unit, xKey, def.x)
+                    on_pos_changed(unit, yKey, def.y)
+                end },
+                { "test preview", "sm", function()
+                    sfui.castbar.show_test_preview(8)
+                end },
+            }, x_slider, ui.GAP_HEADER, 10)
 
-        local test_player_btn = CreateFlatButton(castbar_panel, "test preview", 100, 20)
-        test_player_btn:SetPoint("LEFT", reset_player_cast_btn, "RIGHT", 10, 0)
-        test_player_btn:SetScript("OnClick", function()
-            sfui.castbar.show_test_preview(8)
-        end)
+            return btns[1]
+        end
 
-        -- Target Castbar
-        local target_header = castbar_panel:CreateFontString(nil, "OVERLAY", g.font)
-        target_header:SetPoint("TOPLEFT", reset_player_cast_btn, "BOTTOMLEFT", 0, -20)
-        target_header:SetTextColor(white[1], white[2], white[3])
-        target_header:SetText("target castbar")
-
-        local enable_target_cb = create_checkbox(castbar_panel, "enable", "targetCastBarEnabled", function(checked)
-            notify_setting_changed("castbar", "targetCastBarEnabled", checked)
-        end, "toggles the target castbar.")
-        enable_target_cb:SetPoint("TOPLEFT", target_header, "BOTTOMLEFT", 0, -10)
-
-        local target_x_slider = create_slider_input(castbar_panel, "x:", "targetCastBarX", -1000, 1000, 1, function(val)
-            on_pos_changed("target", "targetCastBarX", val)
-        end)
-        target_x_slider:SetPoint("TOPLEFT", enable_target_cb, "BOTTOMLEFT", 0, -10)
-
-        local target_y_slider = create_slider_input(castbar_panel, "y:", "targetCastBarY", -1000, 1000, 1, function(val)
-            on_pos_changed("target", "targetCastBarY", val)
-        end)
-        target_y_slider:SetPoint("LEFT", target_x_slider, "RIGHT", 10, 0)
-
-        local reset_target_cast_btn = CreateFlatButton(castbar_panel, "reset position", 120, 20)
-        reset_target_cast_btn:SetPoint("TOPLEFT", target_x_slider, "BOTTOMLEFT", 0, -10)
-        reset_target_cast_btn:SetScript("OnClick", function()
-            local def = sfui.config.targetCastBar.pos
-            SfuiDB.targetCastBarX = def.x
-            SfuiDB.targetCastBarY = def.y
-            target_x_slider:SetSliderValue(def.x)
-            target_y_slider:SetSliderValue(def.y)
-            on_pos_changed("target", "targetCastBarX", def.x)
-            on_pos_changed("target", "targetCastBarY", def.y)
-        end)
-
-        local test_target_btn = CreateFlatButton(castbar_panel, "test preview", 100, 20)
-        test_target_btn:SetPoint("LEFT", reset_target_cast_btn, "RIGHT", 10, 0)
-        test_target_btn:SetScript("OnClick", function()
-            sfui.castbar.show_test_preview(8)
-        end)
+        local last_player = build_castbar_section(
+            "player castbar", castbar_header, "player",
+            "castBarEnabled", "toggles the player castbar.",
+            "castBarX", "castBarY", "castBar"
+        )
+        build_castbar_section(
+            "target castbar", last_player, "target",
+            "targetCastBarEnabled", "toggles the target castbar.",
+            "targetCastBarX", "targetCastBarY", "targetCastBar"
+        )
     end,
 })

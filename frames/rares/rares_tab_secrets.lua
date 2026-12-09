@@ -53,21 +53,21 @@ local function create_step_row(parent)
     end)
     row.wpBtn = wpBtn
 
-    local title = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local title = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     title:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -7)
     title:SetPoint("RIGHT", wpBtn, "LEFT", -8, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
     row.title = title
 
-    local desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local desc = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
     desc:SetPoint("RIGHT", row, "RIGHT", -8, 0)
     desc:SetJustifyH("LEFT")
     desc:SetWordWrap(true)
     row.desc = desc
 
-    local whereText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local whereText = row:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     whereText:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -3)
     whereText:SetPoint("RIGHT", row, "RIGHT", -8, 0)
     whereText:SetJustifyH("LEFT")
@@ -117,14 +117,14 @@ function B.CreateSecretsView(parent)
     end
     sv.rightCard = card
 
-    local title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local title = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     title:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -10)
     title:SetPoint("RIGHT", card, "RIGHT", -120, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
     card.title = title
 
-    local progLabel = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local progLabel = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     progLabel:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -12)
     progLabel:SetJustifyH("RIGHT")
     card.progLabel = progLabel
@@ -142,21 +142,21 @@ function B.CreateSecretsView(parent)
     end
     card.bar = bar
 
-    local rewardText = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local rewardText = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     rewardText:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -8)
     rewardText:SetPoint("RIGHT", card, "RIGHT", -12, 0)
     rewardText:SetJustifyH("LEFT")
     rewardText:SetWordWrap(true)
     card.rewardText = rewardText
 
-    local reqText = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local reqText = card:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     reqText:SetPoint("TOPLEFT", rewardText, "BOTTOMLEFT", 0, -4)
     reqText:SetPoint("RIGHT", card, "RIGHT", -12, 0)
     reqText:SetJustifyH("LEFT")
     reqText:SetWordWrap(true)
     card.reqText = reqText
 
-    local hintText = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local hintText = card:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     hintText:SetPoint("TOPLEFT", reqText, "BOTTOMLEFT", 0, -6)
     hintText:SetPoint("RIGHT", card, "RIGHT", -12, 0)
     hintText:SetJustifyH("LEFT")

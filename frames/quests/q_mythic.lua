@@ -111,9 +111,8 @@ local FormatTime = common.format_timer_clock
 
 
 local function MakeText(parent, fontObj, r, g2, b, a, justify)
-    local fs = parent:CreateFontString(nil, "OVERLAY", fontObj or "GameFontNormal")
-    fs:SetShadowOffset(0, 0)
-    fs:SetShadowColor(0, 0, 0, 0)
+    local fs = parent:CreateFontString(nil, "OVERLAY", fontObj or "SfuiFontNormal")
+    sfui.common.clear_font_shadow(fs)
     if r then fs:SetTextColor(r, g2, b, a or 1) end
     if justify then fs:SetJustifyH(justify) end
     return fs
@@ -1187,18 +1186,18 @@ local function BuildHUDFrame()
     hdr:SetHeight(24)
     MF.header = hdr
 
-    MF.levelText = MakeText(hdr, "GameFontNormalLarge", 1, 0.82, 0, 1)
+    MF.levelText = MakeText(hdr, "SfuiFontNormalLarge", 1, 0.82, 0, 1)
     MF.levelText:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", 0, 2)
     MF.levelText:SetJustifyH("RIGHT")
     MF.levelText:SetText("+?")
 
-    MF.dungeonText = MakeText(hdr, "GameFontNormal", unpack(COLORS.cyan))
+    MF.dungeonText = MakeText(hdr, "SfuiFontNormal", unpack(COLORS.cyan))
     MF.dungeonText:SetPoint("TOPLEFT", hdr, "TOPLEFT", 0, 0)
     MF.dungeonText:SetPoint("RIGHT", MF.levelText, "LEFT", -6)
     MF.dungeonText:SetJustifyH("LEFT")
     MF.dungeonText:SetText("mythic+")
 
-    MF.pbText = MakeText(hdr, "GameFontNormalSmall", CLR_DIM_R, CLR_DIM_G, CLR_DIM_B, 1, "LEFT")
+    MF.pbText = MakeText(hdr, "SfuiFontNormalSmall", CLR_DIM_R, CLR_DIM_G, CLR_DIM_B, 1, "LEFT")
     MF.pbText:SetPoint("BOTTOMLEFT", hdr, "BOTTOMLEFT", 0, 0)
     MF.pbText:SetText("")
     MF.pbText:Hide()
@@ -1219,7 +1218,7 @@ local function BuildHUDFrame()
     delveLivesFrame:EnableMouse(true)
     MF.delveLivesFrame = delveLivesFrame
 
-    MF.delveLivesText = MakeText(delveLivesFrame, "GameFontNormalSmall", 0.3, 1, 0.3, 1, "RIGHT")
+    MF.delveLivesText = MakeText(delveLivesFrame, "SfuiFontNormalSmall", 0.3, 1, 0.3, 1, "RIGHT")
     MF.delveLivesText:SetPoint("RIGHT", delveLivesFrame, "RIGHT", 0, 0)
     MF.delveLivesText:SetJustifyH("RIGHT")
     MF.delveLivesText:SetText("")
@@ -1243,7 +1242,7 @@ local function BuildHUDFrame()
     delveNemesisFrame:EnableMouse(true)
     MF.delveNemesisFrame = delveNemesisFrame
 
-    MF.delveNemesisText = MakeText(delveNemesisFrame, "GameFontNormalSmall", 0.75, 0.40, 1.00, 1, "RIGHT")
+    MF.delveNemesisText = MakeText(delveNemesisFrame, "SfuiFontNormalSmall", 0.75, 0.40, 1.00, 1, "RIGHT")
     MF.delveNemesisText:SetPoint("RIGHT", delveNemesisFrame, "RIGHT", 0, 0)
     MF.delveNemesisText:SetJustifyH("RIGHT")
     MF.delveNemesisText:SetText("")
@@ -1279,7 +1278,7 @@ local function BuildHUDFrame()
     deathFrame:SetFrameLevel(MF.affixRow:GetFrameLevel() + 2)
     MF.deathFrame = deathFrame
 
-    MF.deathText = MakeText(deathFrame, "GameFontHighlightSmall", 1, 0.25, 0.25, 1, "RIGHT")
+    MF.deathText = MakeText(deathFrame, "SfuiFontHighlightSmall", 1, 0.25, 0.25, 1, "RIGHT")
     MF.deathText:SetPoint("RIGHT", deathFrame, "RIGHT", 0, 0)
     MF.deathText:SetJustifyH("RIGHT")
     MF.deathText:SetText("")
@@ -1341,7 +1340,7 @@ local function BuildHUDFrame()
     resFrame:SetFrameLevel(MF.affixRow:GetFrameLevel() + 2)
     MF.resFrame = resFrame
 
-    MF.resText = MakeText(resFrame, "GameFontHighlightSmall", 0.20, 1.00, 0.40, 1, "RIGHT")
+    MF.resText = MakeText(resFrame, "SfuiFontHighlightSmall", 0.20, 1.00, 0.40, 1, "RIGHT")
     MF.resText:SetPoint("RIGHT", resFrame, "RIGHT", 0, 0)
     MF.resText:SetJustifyH("RIGHT")
     MF.resText:SetText("")
@@ -1398,12 +1397,12 @@ local function BuildHUDFrame()
     timerOverlay:SetFrameLevel(MF.timerBar:GetFrameLevel() + 5)
     MF.timerOverlay = timerOverlay
 
-    MF.timerText = MakeText(timerOverlay, "GameFontHighlightSmall", 1, 1, 1, 1, "LEFT")
+    MF.timerText = MakeText(timerOverlay, "SfuiFontHighlightSmall", 1, 1, 1, 1, "LEFT")
     MF.timerText:SetPoint("LEFT", timerOverlay, "LEFT", 4, 0)
     MF.timerText:SetJustifyH("LEFT")
     MF.timerText:SetText("--:-- / --:--")
 
-    MF.chestText = MakeText(timerOverlay, "GameFontHighlightSmall", 0.20, 1.00, 0.40, 1, "RIGHT")
+    MF.chestText = MakeText(timerOverlay, "SfuiFontHighlightSmall", 0.20, 1.00, 0.40, 1, "RIGHT")
     MF.chestText:SetPoint("RIGHT", timerOverlay, "RIGHT", -4, 0)
     MF.chestText:SetJustifyH("RIGHT")
     MF.chestText:SetText("+3 --:--")
@@ -1459,12 +1458,12 @@ local function BuildHUDFrame()
     forcesOverlay:SetFrameLevel(MF.forcesBar:GetFrameLevel() + 5)
     MF.forcesOverlay = forcesOverlay
 
-    MF.forcesText = MakeText(forcesOverlay, "GameFontHighlightSmall", 1, 1, 1, 1, "LEFT")
+    MF.forcesText = MakeText(forcesOverlay, "SfuiFontHighlightSmall", 1, 1, 1, 1, "LEFT")
     MF.forcesText:SetPoint("LEFT", forcesOverlay, "LEFT", 4, 0)
     MF.forcesText:SetJustifyH("LEFT")
     MF.forcesText:SetText("0.00%")
 
-    MF.forcesCountText = MakeText(forcesOverlay, "GameFontHighlightSmall", 0.95, 0.95, 0.95, 1, "RIGHT")
+    MF.forcesCountText = MakeText(forcesOverlay, "SfuiFontHighlightSmall", 0.95, 0.95, 0.95, 1, "RIGHT")
     MF.forcesCountText:SetPoint("RIGHT", forcesOverlay, "RIGHT", -4, 0)
     MF.forcesCountText:SetText("")
 
@@ -1492,12 +1491,12 @@ local function BuildHUDFrame()
     companionOverlay:EnableMouse(true)
     MF.companionOverlay = companionOverlay
 
-    MF.companionLeftText = MakeText(companionOverlay, "GameFontHighlightSmall", 1, 1, 1, 1, "LEFT")
+    MF.companionLeftText = MakeText(companionOverlay, "SfuiFontHighlightSmall", 1, 1, 1, 1, "LEFT")
     MF.companionLeftText:SetPoint("LEFT", companionOverlay, "LEFT", 4, 0)
     MF.companionLeftText:SetJustifyH("LEFT")
     MF.companionLeftText:SetText("")
 
-    MF.companionRightText = MakeText(companionOverlay, "GameFontHighlightSmall", 0.95, 0.95, 0.95, 1, "RIGHT")
+    MF.companionRightText = MakeText(companionOverlay, "SfuiFontHighlightSmall", 0.95, 0.95, 0.95, 1, "RIGHT")
     MF.companionRightText:SetPoint("RIGHT", companionOverlay, "RIGHT", -4, 0)
     MF.companionRightText:SetText("")
 
@@ -1583,10 +1582,10 @@ local function GetOrCreateDelveBadge(idx)
     icon:SetSize(16, 16)
     icon:SetPoint("LEFT", frame, "LEFT", 0, 0)
 
-    local text = MakeText(frame, "GameFontNormalSmall", 1, 1, 1, 1, "LEFT")
+    local text = MakeText(frame, "SfuiFontNormalSmall", 1, 1, 1, 1, "LEFT")
     text:SetPoint("LEFT", icon, "RIGHT", 4, 0)
 
-    local stackText = MakeText(frame, "GameFontNormalSmall", 1, 1, 1, 1, "RIGHT")
+    local stackText = MakeText(frame, "SfuiFontNormalSmall", 1, 1, 1, 1, "RIGHT")
     stackText:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -1)
 
     frame:SetScript("OnEnter", function(self)
@@ -1649,13 +1648,13 @@ local function GetOrCreateBossRow(idx)
     checkTex:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -1)
     checkTex:Hide()
 
-    local nameText = MakeText(row, "GameFontNormalSmall", CLR_WHITE_R, CLR_WHITE_G, CLR_WHITE_B)
+    local nameText = MakeText(row, "SfuiFontNormalSmall", CLR_WHITE_R, CLR_WHITE_G, CLR_WHITE_B)
     nameText:SetPoint("TOPLEFT", icon, "TOPRIGHT", 4, 0)
     nameText:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     nameText:SetJustifyH("LEFT")
     nameText:SetWordWrap(true)
 
-    local splitText = MakeText(row, "GameFontNormalSmall", CLR_DIM_R, CLR_DIM_G, CLR_DIM_B)
+    local splitText = MakeText(row, "SfuiFontNormalSmall", CLR_DIM_R, CLR_DIM_G, CLR_DIM_B)
     splitText:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, 0)
     splitText:SetJustifyH("RIGHT")
     splitText:SetText("")

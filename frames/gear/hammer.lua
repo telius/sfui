@@ -526,7 +526,7 @@ local function create_hammer_popup()
     pushed:SetColorTexture(0, 0, 0, 0.3)
     hammerPopup:SetPushedTexture(pushed)
 
-    local text = hammerPopup:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local text = hammerPopup:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     text:SetPoint("BOTTOM", 0, -20)
     text:SetText("repair")
     hammerPopup.text = text

@@ -206,13 +206,13 @@ local function make_legacy_dropdown(parent, group, yPos)
         row:SetPoint("TOPLEFT", 4, rowY)
         row:EnableMouse(true)
 
-        local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         fs:SetPoint("LEFT", 4, 0)
         fs:SetPoint("RIGHT", -36, 0)
         fs:SetJustifyH("LEFT")
         fs:SetText(opt.name)
 
-        local cdFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local cdFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         cdFs:SetPoint("RIGHT", -2, 0)
         cdFs:SetTextColor(1, 0.55, 0.1, 1)
 

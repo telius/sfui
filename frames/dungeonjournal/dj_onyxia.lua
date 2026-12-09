@@ -97,7 +97,6 @@ end
 -- ─── Safe Helpers ─────────────────────────────────────────────────────────────
 local SafeNum = sfui.safety.safe_num
 local SafeStr = sfui.safety.safe_str
-local GetFont = sfui.common.get_font
 
 local function GetTooltip()
     return sfui.common.get_tooltip()
@@ -326,8 +325,7 @@ local function BuildToast()
     f.icon = ico
 
     local title = f:CreateFontString(nil, "OVERLAY")
-    local ff, _ = GetFont(12, "")
-    title:SetFont(ff, 12, "")
+    sfui.common.apply_font(title, 12)
     title:SetPoint("TOPLEFT", ico, "TOPRIGHT", 10, -2)
     title:SetPoint("RIGHT", f, "RIGHT", -10, 0)
     title:SetJustifyH("LEFT")
@@ -335,7 +333,7 @@ local function BuildToast()
     f.title = title
 
     local sub = f:CreateFontString(nil, "OVERLAY")
-    sub:SetFont(ff, 11, "")
+    sfui.common.apply_font(sub, 11)
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
     sub:SetPoint("RIGHT", f, "RIGHT", -10, 0)
     sub:SetJustifyH("LEFT")
@@ -344,7 +342,7 @@ local function BuildToast()
     f.sub = sub
 
     local hint = f:CreateFontString(nil, "OVERLAY")
-    hint:SetFont(ff, 10, "")
+    sfui.common.apply_font(hint, 10)
     hint:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -2)
     hint:SetPoint("RIGHT", f, "RIGHT", -10, 0)
     hint:SetJustifyH("LEFT")
@@ -455,8 +453,7 @@ function sfui.dungeonjournal.onyxia.AttachHeaderButton(parentFrame, anchorBtn)
     sfui.widgets.set_square_icon_coords(ico)
 
     local label = b:CreateFontString(nil, "OVERLAY")
-    local ff, _ = GetFont(11, "")
-    label:SetFont(ff, 11, "")
+    sfui.common.apply_font(label, 11)
     label:SetPoint("LEFT", ico, "RIGHT", 4, 0)
     label:SetPoint("RIGHT", b, "RIGHT", -5, 0)
     label:SetJustifyH("LEFT")

@@ -56,25 +56,133 @@ function sfui.common.get_font_file()
     local cfg = sfui.config
     if cfg then
         local f = cfg.fontFile
-        if f and f ~= "" and f ~= "GameFontNormal" then
+        if f and f ~= "" and f ~= "GameFontNormal" and f ~= "SfuiFontNormal" then
             return f
         end
         local fp = cfg.font_path
-        if fp and fp ~= "" and fp ~= "GameFontNormal" then
+        if fp and fp ~= "" and fp ~= "GameFontNormal" and fp ~= "SfuiFontNormal" then
             return fp
         end
     end
     local gf = _G.GameFontNormal and _G.GameFontNormal.GetFont and _G.GameFontNormal:GetFont()
-    if gf and gf ~= "" and gf ~= "GameFontNormal" then
+    if gf and gf ~= "" and gf ~= "GameFontNormal" and gf ~= "SfuiFontNormal" then
         return gf
     end
     return _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 end
 
---- Returns font path, size, and flags tuple for FontString:SetFont().
-function sfui.common.get_font(size, flags)
-    return sfui.common.get_font_file(), size or 12, flags or ""
+--- Returns font path, size, and standardized flags tuple for FontString:SetFont().
+function sfui.common.get_font(size)
+    local flags = (sfui.config and sfui.config.font_flags) or ""
+    return sfui.common.get_font_file(), size or 12, flags
 end
+
+--- Explicitly clears font drop shadow offset and color on a FontString or Font object.
+function sfui.common.clear_font_shadow(fs)
+    if not fs then return end
+    if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+    if fs.SetShadowColor then fs:SetShadowColor(0, 0, 0, 0) end
+end
+
+--- Applies standardized font path, size, zero-outline flags, and zero shadow to a FontString.
+function sfui.common.apply_font(fs, size, fontFile)
+    if not fs or not fs.SetFont then return end
+    local curFile, curSize
+    if fs.GetFont then
+        local f, s = fs:GetFont()
+        if f and not (sfui.common.issecretvalue and sfui.common.issecretvalue(f)) then
+            curFile = f
+        end
+        if type(s) == "number" and not (sfui.common.issecretvalue and sfui.common.issecretvalue(s)) then
+            curSize = s
+        end
+    end
+    local path = fontFile or sfui.common.get_font_file() or curFile
+    local finalSize = size or curSize or 12
+    local flags = (sfui.config and sfui.config.font_flags) or ""
+    if path then
+        fs:SetFont(path, finalSize, flags)
+    end
+    sfui.common.clear_font_shadow(fs)
+end
+
+--- Creates clean global SfuiFont* Font objects with no outline and no drop shadow.
+function sfui.common.init_fonts()
+    local CreateFont = _G.CreateFont
+    if not CreateFont then
+        if sfui.config then
+            sfui.config.font = "GameFontNormal"
+            sfui.config.font_small = "GameFontNormalSmall"
+            sfui.config.font_medium = "GameFontNormal"
+            sfui.config.font_large = "GameFontNormalLarge"
+            sfui.config.font_highlight = "GameFontHighlight"
+            sfui.config.font_highlight_small = "GameFontHighlightSmall"
+            sfui.config.font_highlight_medium = "GameFontHighlight"
+            sfui.config.font_highlight_large = "GameFontHighlightLarge"
+            sfui.config.font_disable = "GameFontDisable"
+            sfui.config.font_disable_small = "GameFontDisableSmall"
+            sfui.config.font_number = "NumberFontNormal"
+            sfui.config.font_number_small = "NumberFontNormalSmall"
+            sfui.config.font_chat = "ChatFontNormal"
+        end
+        return
+    end
+
+    local defaultPath = sfui.common.get_font_file()
+    local flags = (sfui.config and sfui.config.font_flags) or ""
+
+    local specs = {
+        { name = "SfuiFontNormal",          base = "GameFontNormal",          fallbackSize = 12, keepBaseFile = false },
+        { name = "SfuiFontNormalSmall",     base = "GameFontNormalSmall",     fallbackSize = 10, keepBaseFile = false },
+        { name = "SfuiFontNormalMedium",    base = "GameFontNormalMed2",      fallbackBase = "GameFontNormal", fallbackSize = 14, keepBaseFile = false },
+        { name = "SfuiFontNormalLarge",     base = "GameFontNormalLarge",     fallbackSize = 16, keepBaseFile = false },
+        { name = "SfuiFontHighlight",       base = "GameFontHighlight",       fallbackSize = 12, keepBaseFile = false },
+        { name = "SfuiFontHighlightSmall",  base = "GameFontHighlightSmall",  fallbackSize = 10, keepBaseFile = false },
+        { name = "SfuiFontHighlightMedium", base = "GameFontHighlightMedium", fallbackBase = "GameFontHighlightMed2", fallbackBase2 = "GameFontHighlight", fallbackSize = 14, keepBaseFile = false },
+        { name = "SfuiFontHighlightLarge",  base = "GameFontHighlightLarge",  fallbackSize = 16, keepBaseFile = false },
+        { name = "SfuiFontDisable",         base = "GameFontDisable",         fallbackSize = 12, keepBaseFile = false },
+        { name = "SfuiFontDisableSmall",    base = "GameFontDisableSmall",    fallbackSize = 10, keepBaseFile = false },
+        { name = "SfuiFontNumber",          base = "NumberFontNormal",        fallbackSize = 14, keepBaseFile = true },
+        { name = "SfuiFontNumberSmall",     base = "NumberFontNormalSmall",   fallbackSize = 12, keepBaseFile = true },
+        { name = "SfuiFontChat",            base = "ChatFontNormal",          fallbackSize = 12, keepBaseFile = false },
+    }
+
+    for _, spec in ipairs(specs) do
+        local fontObj = _G[spec.name] or CreateFont(spec.name)
+        local baseObj = _G[spec.base] or (spec.fallbackBase and _G[spec.fallbackBase]) or (spec.fallbackBase2 and _G[spec.fallbackBase2])
+        local path = defaultPath
+        local size = spec.fallbackSize
+        local r, g, b, a = 1, 1, 1, 1
+
+        if baseObj then
+            if baseObj.GetFont then
+                local bf, bs = baseObj:GetFont()
+                if spec.keepBaseFile and bf and bf ~= "" then
+                    path = bf
+                end
+                if type(bs) == "number" and bs > 0 then
+                    size = bs
+                end
+            end
+            if baseObj.GetTextColor then
+                local br, bg, bb, ba = baseObj:GetTextColor()
+                if br and bg and bb then
+                    r, g, b, a = br, bg, bb, ba or 1
+                end
+            end
+        end
+
+        if fontObj.SetFont then
+            fontObj:SetFont(path, size, flags)
+        end
+        sfui.common.clear_font_shadow(fontObj)
+        if fontObj.SetTextColor then
+            fontObj:SetTextColor(r, g, b, a)
+        end
+    end
+end
+
+sfui.common.init_fonts()
 
 --- Rounds a number to the specified number of decimal places (default 0)
 --- @param num number|nil

@@ -158,7 +158,8 @@ for i = 1, MAX_BUTTONS do
     btn.cooldown = cd
 
     -- Keybind label
-    btn.kb = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    btn.kb = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+    sfui.common.clear_font_shadow(btn.kb)
     btn.kb:SetPoint("TOPRIGHT", -2, -2)
 
     -- Highlight & Pushed textures (matching trackedicons style)
@@ -407,12 +408,14 @@ castIcon:SetPoint("TOPLEFT", 1, -1)
 castIcon:SetPoint("BOTTOMRIGHT", -1, 1)
 castIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
-local castNameText = castStatusBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local castNameText = castStatusBar:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+sfui.common.clear_font_shadow(castNameText)
 castNameText:SetPoint("LEFT", 4, 0)
 castNameText:SetPoint("RIGHT", castStatusBar, "RIGHT", -40, 0)
 castNameText:SetJustifyH("LEFT")
 
-local castTimerText = castStatusBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local castTimerText = castStatusBar:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+sfui.common.clear_font_shadow(castTimerText)
 castTimerText:SetPoint("RIGHT", -4, 0)
 castTimerText:SetJustifyH("RIGHT")
 

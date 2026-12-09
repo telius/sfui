@@ -115,7 +115,7 @@ local function CreateCastBar(configName, unit)
 
     bar.backdrop:SetScript("OnShow", on_backdrop_show)
 
-    local fontObject = g.font_highlight or "GameFontHighlight"
+    local fontObject = g.font_highlight or "SfuiFontHighlight"
     bar.Text = bar:CreateFontString(nil, "OVERLAY", fontObject)
     bar.Text:SetPoint("CENTER", 0, 0)
 

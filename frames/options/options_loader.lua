@@ -33,12 +33,15 @@ local DEFAULT_TAB_ICONS = {
     ["objectives"]   = "Interface\\Icons\\Spell_Shadow_DarkRitual",
     ["pets"]         = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker",
     ["portals"]      = "Interface\\Icons\\Spell_Shadow_Teleport",
+    ["rares"]        = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
     ["recipes"]      = "Interface\\Icons\\INV_Scroll_03",
     ["research"]     = "Interface\\Icons\\Spell_Shadow_TomeOfSacrifice",
     ["ring"]         = "Interface\\Icons\\Spell_Shadow_DeathPact",
     ["sync"]         = "Interface\\Icons\\Spell_Shadow_MindTwisting",
     ["theme"]        = "Interface\\Icons\\Spell_Shadow_AntiShadow",
 }
+
+sfui.options.DEFAULT_TAB_ICONS = DEFAULT_TAB_ICONS
 
 local _loaded = false
 sfui.options._pendingTabs = sfui.options._pendingTabs or {}
@@ -122,11 +125,11 @@ local function register_blizzard_settings()
         local canvas = CreateFrame("Frame", "SFUIOptionsBlizzardCanvas", UIParent)
         canvas:Hide()
 
-        local title = canvas:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+        local title = canvas:CreateFontString(nil, "ARTWORK", "SfuiFontNormalLarge")
         title:SetPoint("TOPLEFT", 16, -16)
         title:SetText("|cff6600ffsf|rui")
 
-        local desc = canvas:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        local desc = canvas:CreateFontString(nil, "ARTWORK", "SfuiFontHighlight")
         desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
         desc:SetText("modular and dynamic ui for world of warcraft.")
 

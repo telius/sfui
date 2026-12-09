@@ -121,7 +121,7 @@ local function AcquireCell(parent)
     local f = table.remove(cellPool)
     if not f then
         f = CreateFrame("Frame", nil, parent)
-        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        f.text = f:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         f.text:SetPoint("CENTER")
         f.text:SetJustifyH("CENTER")
         f.text:SetWidth(0)
@@ -139,7 +139,7 @@ local function AcquireCell(parent)
             f.text:ClearAllPoints()
             f.text:SetText("")
             f.text:SetTextColor(unpack(sfui.config.colors.white))
-            f.text:SetFontObject("GameFontHighlightSmall")
+            f.text:SetFontObject("SfuiFontHighlightSmall")
             f.text:SetPoint("CENTER")
             f.text:SetJustifyH("CENTER")
             f.text:SetWidth(0)
@@ -1177,13 +1177,13 @@ local function CreateSettingsPanel()
     settingsPanel.closeBtn = pClose
 
     -- Title
-    local title = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local title = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     title:SetPoint("TOPLEFT", 12, -10)
     title:SetText("alts configuration")
     title:SetTextColor(unpack((sfui.config and sfui.config.appearance and sfui.config.appearance.highlightColor) or { 0.4, 0, 1, 1 }))
 
     -- 1. SORT BY
-    local sortHeader = settingsPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local sortHeader = settingsPanel:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     sortHeader:SetPoint("TOPLEFT", 12, -36)
     sortHeader:SetText("sort by")
     sortHeader:SetTextColor(1, 0.82, 0)
@@ -1214,7 +1214,7 @@ local function CreateSettingsPanel()
     end
 
     -- 2. SECTIONS
-    local secHeader = settingsPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local secHeader = settingsPanel:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     secHeader:SetPoint("TOPLEFT", 12, -84)
     secHeader:SetText("sections")
     secHeader:SetTextColor(1, 0.82, 0)
@@ -1226,7 +1226,7 @@ local function CreateSettingsPanel()
     settingsPanel.sectionsContainer = sectionsContainer
 
     -- 3. CHARACTERS
-    local charHeader = settingsPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local charHeader = settingsPanel:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     charHeader:SetText("characters")
     charHeader:SetTextColor(1, 0.82, 0)
     settingsPanel.charHeader = charHeader
@@ -1651,7 +1651,7 @@ function sfui.alts.CreateFrame()
     scrollFrame:SetScrollChild(content)
     frame.content = content
 
-    local emptyText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    local emptyText = frame:CreateFontString(nil, "OVERLAY", "SfuiFontDisable")
     emptyText:SetPoint("CENTER", scrollFrame, "CENTER", 0, 0)
     emptyText:Hide()
     frame.emptyText = emptyText
@@ -1891,7 +1891,7 @@ function sfui.alts.UpdateUI(force)
             text:SetPoint("LEFT", 5, 0)
 
             if cat.type == "header" then
-                text:SetFontObject("GameFontNormal")
+                text:SetFontObject("SfuiFontNormal")
                 text:SetTextColor(unpack(sfui.config.appearance.highlightColor or { 0.4, 0, 1, 1 }))
                 text:SetText(cat.label)
 
@@ -1905,7 +1905,7 @@ function sfui.alts.UpdateUI(force)
                     row._onEnter = nil
                 end
             else
-                text:SetFontObject("GameFontHighlightSmall")
+                text:SetFontObject("SfuiFontHighlightSmall")
                 text:SetTextColor(unpack(sfui.config.colors.white))
                 text:SetText(cat.label)
                 row:EnableMouse(false)
@@ -1981,7 +1981,7 @@ function sfui.alts.UpdateUI(force)
             if not handled then
                 if cat.type == "header" then
                     if cat.name == "GENERAL" then
-                        text:SetFontObject("GameFontNormal")
+                        text:SetFontObject("SfuiFontNormal")
                         text:SetWidth(colW - 6)
                         text:SetWordWrap(false)
 

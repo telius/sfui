@@ -88,7 +88,7 @@ function sfui.trackedoptions.CreateSection(parent, title, subtitle, yOffset, wid
     section.accent = accent
 
     -- Title
-    local titleFS = section:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local titleFS = section:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     titleFS:SetPoint("TOPLEFT", ACCENT_W + PADDING, -PADDING)
     titleFS:SetText(title or "")
     section.titleFS = titleFS
@@ -98,7 +98,7 @@ function sfui.trackedoptions.CreateSection(parent, title, subtitle, yOffset, wid
 
     -- Subtitle (optional dim description)
     if subtitle then
-        local subFS = section:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local subFS = section:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         subFS:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, -4)
         subFS:SetTextColor(0.5, 0.5, 0.5, 1)
         subFS:SetText(subtitle)
@@ -174,7 +174,7 @@ function sfui.trackedoptions.CreateGrowthCross(parent, panel, onUpdate)
         btn:SetSize(22, 22)
         btn:SetPoint("TOPLEFT", info.x, info.y)
         btn:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
-        local text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local text = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         text:SetPoint("CENTER")
         text:SetText(info.label)
 
@@ -439,7 +439,7 @@ function sfui.trackedoptions.initialize()
         })
         btn:SetBackdropColor(0, 0, 0, 0)
 
-        local t = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightMedium")
+        local t = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightMedium")
         t:SetPoint("CENTER")
         t:SetText(text)
         btn.text = t
@@ -650,7 +650,7 @@ local function CreateSealColorsSubRow(secContent, yOffset, width, camelot, db, r
     local hl = (pal and pal.highlightColor) or cfg.appearance.highlightColor or { 0.4, 0.8, 1, 1 }
     accent:SetColorTexture(hl[1], hl[2], hl[3], 1)
 
-    local label = sealRow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local label = sealRow:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     label:SetPoint("LEFT", 14, 0)
     label:SetText("seal colors:")
 
@@ -821,7 +821,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
     local s1y = 0
 
     -- Col 1: Visibility
-    local lVis = sec1c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local lVis = sec1c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     lVis:SetPoint("TOPLEFT", 0, s1y)
     lVis:SetText("visibility & behaviour")
 
@@ -854,7 +854,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
 
     -- Col 2: Position & Size
     local col2x = 350
-    local lPos = sec1c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local lPos = sec1c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     lPos:SetPoint("TOPLEFT", col2x, s1y)
     lPos:SetText("position & size")
 
@@ -918,28 +918,17 @@ function sfui.trackedoptions.RenderBarsTab(parent)
     -- SECTION 2: APPEARANCE
     -- ═══════════════════════════════════
     local sec2, sec2c, h2 = sfui.trackedoptions.CreateSection(parent, "Appearance",
-        "Customize colors and textures.", yPos, WIDTH)
+        "customize colors and backdrop.", yPos, WIDTH)
     sec2:SetPoint("TOPLEFT", 10, yPos)
     local s2y = 0
-
-    -- Texture
-    local lTex = sec2c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    lTex:SetPoint("TOPLEFT", 0, s2y); lTex:SetText("bar texture:")
-    local barTextures = bar_cfg.barTextures or sfui.config.barTextures or
-        { { text = "Flat", value = "Interface/Buttons/WHITE8X8" } }
-    local texDropDown = common.create_dropdown(sec2c, 160, barTextures,
-        function(val)
-            db.barTexture = val; Refresh()
-        end, db.barTexture or bar_cfg.barTexture or (sfui.config and sfui.config.barTexture))
-    texDropDown:SetPoint("LEFT", lTex, "RIGHT", 5, 0)
 
     -- Backdrop Alpha
     BSlider(sec2c, "Backdrop Alpha", function() return (db.backdropAlpha or 0.5) * 100 end, 0, 100, 1,
         function(v)
             db.backdropAlpha = v / 100; Refresh()
-        end, 350, s2y + 10, 200)
+        end, 0, s2y + 10, 200)
 
-    local lCol = sec2c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lCol = sec2c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lCol:SetPoint("TOPLEFT", 0, s2y - 40); lCol:SetText("default bar color:")
 
     local function CS(l, idx, x)
@@ -971,7 +960,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
     -- Column Headers
     local headerY = s3y
     local function Header(text, x, width)
-        local h = sec3c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local h = sec3c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         h:SetPoint("TOPLEFT", x, headerY)
         if width then h:SetWidth(width) end
         h:SetJustifyH("LEFT")
@@ -1041,7 +1030,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
             -- Icon & Name
             local iconTex = row:CreateTexture(nil, "ARTWORK"); iconTex:SetSize(32, 32); iconTex:SetPoint("LEFT", 4, 0); iconTex
                 :SetTexture(icon)
-            local lName = row:CreateFontString(nil, "OVERLAY", "GameFontNormal");
+            local lName = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormal");
             lName:SetPoint("LEFT", iconTex, "RIGHT", 4, 0);
             lName:SetWidth(95); lName:SetWordWrap(false); lName:SetJustifyH("LEFT");
             lName:SetText(name)
@@ -1400,18 +1389,18 @@ local function AcquireBuffRow(parent, sec2c, index, width)
         iconBorder:SetPoint("BOTTOMRIGHT", iconTex, "BOTTOMRIGHT", 1, -1)
         iconBorder:SetColorTexture(0, 0, 0, 1)
 
-        local lName = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local lName = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         lName:SetPoint("LEFT", iconTex, "RIGHT", 8, 0)
         lName:SetWidth(260)
         lName:SetWordWrap(false)
         lName:SetJustifyH("LEFT")
         row.lName = lName
 
-        local lID = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local lID = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         lID:SetPoint("LEFT", lName, "RIGHT", 10, 0)
         row.lID = lID
 
-        local lStatus = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local lStatus = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         lStatus:SetPoint("RIGHT", row, "RIGHT", -10, 0)
         row.lStatus = lStatus
 
@@ -1445,7 +1434,7 @@ function sfui.trackedoptions.RefreshBuffsList(parent)
 
     if statusText and statusCode ~= "ok" then
         if not parent._statusBanner then
-            local banner = sec2c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local banner = sec2c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             banner:SetJustifyH("LEFT")
             banner:SetWordWrap(true)
             parent._statusBanner = banner
@@ -1471,7 +1460,7 @@ function sfui.trackedoptions.RefreshBuffsList(parent)
 
     if numBuffs == 0 then
         if not parent._emptyMsg then
-            local emptyMsg = sec2c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local emptyMsg = sec2c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             emptyMsg:SetJustifyH("LEFT")
             parent._emptyMsg = emptyMsg
         elseif parent._emptyMsg:GetParent() ~= sec2c then
@@ -1606,7 +1595,7 @@ function sfui.trackedoptions.RenderBuffsTab(parent)
     local s1y = 0
 
     -- Col 1: Visibility & Filters
-    local lVis = sec1c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local lVis = sec1c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     lVis:SetPoint("TOPLEFT", 0, s1y)
     lVis:SetText("visibility & filters")
 
@@ -1635,7 +1624,7 @@ function sfui.trackedoptions.RenderBuffsTab(parent)
 
     -- Col 2: Position & Size
     local col2x = 350
-    local lPos = sec1c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local lPos = sec1c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     lPos:SetPoint("TOPLEFT", col2x, s1y)
     lPos:SetText("position & size")
 
@@ -1804,7 +1793,7 @@ function sfui.trackedoptions.GenerateGlobalSettingsControls(parent)
     s1y = s1y - 30
 
     -- Glow Type & Color inline
-    local lGT = s1c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lGT = s1c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lGT:SetPoint("TOPLEFT", 0, s1y); lGT:SetText("type:")
     local gtDropDown = common.create_dropdown(s1c, 100, glowTypes, function(val)
         igs.glowType = val
@@ -1812,7 +1801,7 @@ function sfui.trackedoptions.GenerateGlobalSettingsControls(parent)
     end, igs.glowType or defaults.glowType)
     gtDropDown:SetPoint("LEFT", lGT, "RIGHT", 5, 0)
 
-    local lGC = s1c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lGC = s1c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lGC:SetPoint("LEFT", gtDropDown, "RIGHT", 15, 0); lGC:SetText("color:")
     local gcSwatch = common.create_color_swatch(s1c, igs.glowColor or defaults.glowColor, function(r, g, b)
         igs.glowColor = { r, g, b, 1 }
@@ -1882,7 +1871,7 @@ function sfui.trackedoptions.GenerateGlobalSettingsControls(parent)
     MakeCheck(s3c, "Enable Tooltips", "showTooltips", "Show tooltips when hovering over icons.", 0, s3y)
     s3y = s3y - 35
 
-    local lTC = s3c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lTC = s3c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lTC:SetPoint("TOPLEFT", 0, s3y); lTC:SetText("text color:")
     local tcSwatch = common.create_color_swatch(s3c, igs.textColor or defaults.textColor, function(r, g, b)
         igs.textColor = { r, g, b, 1 }
@@ -1943,7 +1932,7 @@ function sfui.trackedoptions.GenerateGlobalSettingsControls(parent)
 
         pf.icon = iconFrame
 
-        local label = pf:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local label = pf:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         label:SetPoint("BOTTOM", 0, 10)
         label:SetText("glow preview")
 
@@ -2071,9 +2060,9 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
         "Auto-scale icons to fill the target frame width (only active with 4 or more icons).", 0, s2y)
     s2y = s2y - 35
 
-    local lG = s2c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lG = s2c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lG:SetPoint("TOPLEFT", 0, s2y); lG:SetText("growth:")
-    local lAP = s2c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lAP = s2c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lAP:SetPoint("TOPLEFT", 130, s2y); lAP:SetText("anchor point:")
     s2y = s2y - 18
 
@@ -2107,7 +2096,7 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
 
     local xSlider, ySlider
 
-    local lA = s3c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lA = s3c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lA:SetPoint("TOPLEFT", 0, s3y); lA:SetText("anchor to:")
     local anchorTargets = common.get_all_anchor_targets(panel.name)
     local pUpper = panel.name and string.upper(panel.name)
@@ -2136,7 +2125,7 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
     end, defaultAnchorTo)
     anchorTo:SetPoint("LEFT", lA, "RIGHT", 5, 0)
 
-    local lRP = s3c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lRP = s3c:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lRP:SetPoint("TOPLEFT", 0, s3y - 30); lRP:SetText("relative pt:")
     local points = {
         { text = "Top",  value = "TOP" }, { text = "Bottom", value = "BOTTOM" },
@@ -2200,11 +2189,11 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
         local s4y = 0
 
         -- Draw Header
-        local hIcon = s4c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local hIcon = s4c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         hIcon:SetPoint("TOPLEFT", 10, s4y); hIcon:SetWidth(150); hIcon:SetJustifyH("LEFT"); hIcon:SetText(
             "assigned spell")
 
-        local hFilter = s4c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local hFilter = s4c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         hFilter:SetPoint("TOPLEFT", 160, s4y); hFilter:SetWidth(180); hFilter:SetJustifyH("LEFT"); hFilter:SetText(
             (#heroSpecs > 0) and "filter / aura / alert" or "aura / alert")
         s4y = s4y - 25
@@ -2259,7 +2248,7 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
             local tex, _ = sfui.trackedicons.GetIconTexture(id, typeHint, entry)
             iconTex:SetTexture(tex or 134400)
 
-            local lName = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            local lName = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             lName:SetPoint("LEFT", iconTex, "RIGHT", 8, 0)
             lName:SetWidth(120); lName:SetJustifyH("LEFT")
             lName:SetText(name)

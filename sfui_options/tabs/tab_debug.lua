@@ -2,7 +2,6 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 
 local tostring = _G.tostring
@@ -21,8 +20,8 @@ sfui.options.RegisterTab({
     name = "debug",
     icon = "Interface\\Icons\\Spell_Shadow_EvilEye",
     build = function(debug_panel, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local white = sfui.config.colors.white
+        local ui = sfui.options.ui
+        local COL2_LEFT = ui.PAD_X + ui.COL2_X
 
         local function get_power_type_name(power_enum)
             if not power_enum then return "none" end
@@ -35,198 +34,110 @@ sfui.options.RegisterTab({
             return tostring(power_enum)
         end
 
-        local debug_header = debug_panel:CreateFontString(nil, "OVERLAY", g.font_large)
-        debug_header:SetPoint("TOPLEFT", 15, -15)
-        debug_header:SetTextColor(white[1], white[2], white[3])
-        debug_header:SetText("diagnostics & debug")
+        local function add_kv(label_text, anchor_to, offset_y)
+            local lbl = ui.label(debug_panel, label_text, anchor_to, offset_y or -10)
+            local val = debug_panel:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
+            val:SetPoint("LEFT", lbl, "RIGHT", 5, 0)
+            return lbl, val
+        end
 
-        local debug_refresh_button = CreateFlatButton(debug_panel, "refresh", 100, 22)
-        debug_refresh_button:SetPoint("TOPLEFT", debug_header, "BOTTOMLEFT", 0, -10)
+        local debug_header = ui.title(debug_panel, "diagnostics & debug")
 
-        local memory_button = CreateFlatButton(debug_panel, "memory profiler", 130, 22)
-        memory_button:SetPoint("LEFT", debug_refresh_button, "RIGHT", 10, 0)
-        memory_button:SetScript("OnClick", function()
-            sfui.mem.ToggleGUI()
-        end)
+        local top_btns = ui.button_row(debug_panel, {
+            { "refresh", "sm", nil },
+            { "memory profiler", "md", function() sfui.mem.ToggleGUI() end },
+        }, debug_header, -10, 10)
+        local debug_refresh_button = top_btns[1]
 
         -- ── Column 1 Top: Character & Spec ────────────────────────────────────
-        local col1_header = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        col1_header:SetPoint("TOPLEFT", debug_refresh_button, "BOTTOMLEFT", 0, -18)
-        col1_header:SetTextColor(0, 1, 1, 1)
-        col1_header:SetText("character & spec")
+        local col1_header = ui.section(debug_panel, "character & spec", debug_refresh_button, ui.GAP_SECTION)
 
-        local spec_id_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        spec_id_label:SetPoint("TOPLEFT", col1_header, "BOTTOMLEFT", 0, -10)
-        spec_id_label:SetText("spec id:")
-
-        local spec_id_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        spec_id_value:SetPoint("LEFT", spec_id_label, "RIGHT", 5, 0)
+        local spec_id_label, spec_id_value = add_kv("spec id:", col1_header, -10)
 
         local color_swatch = debug_panel:CreateTexture(nil, "ARTWORK")
         color_swatch:SetSize(16, 16)
-        color_swatch:SetPoint("LEFT", spec_id_value, "RIGHT", 8, 0)
+        color_swatch:SetPoint("LEFT", spec_id_value, "RIGHT", ui.GAP_INLINE, 0)
         color_swatch:SetTexture("Interface/Buttons/WHITE8X8")
 
-        local primary_power_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        primary_power_label:SetPoint("TOPLEFT", spec_id_label, "BOTTOMLEFT", 0, -10)
-        primary_power_label:SetText("primary power:")
-        local primary_power_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        primary_power_value:SetPoint("LEFT", primary_power_label, "RIGHT", 5, 0)
-
-        local secondary_power_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        secondary_power_label:SetPoint("TOPLEFT", primary_power_label, "BOTTOMLEFT", 0, -10)
-        secondary_power_label:SetText("secondary power:")
-        local secondary_power_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        secondary_power_value:SetPoint("LEFT", secondary_power_label, "RIGHT", 5, 0)
-
-        local form_id_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        form_id_label:SetPoint("TOPLEFT", secondary_power_label, "BOTTOMLEFT", 0, -10)
-        form_id_label:SetText("current form id:")
-        local form_id_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        form_id_value:SetPoint("LEFT", form_id_label, "RIGHT", 5, 0)
+        local primary_power_label, primary_power_value = add_kv("primary power:", spec_id_label, -10)
+        local secondary_power_label, secondary_power_value = add_kv("secondary power:", primary_power_label, -10)
+        local _, form_id_value = add_kv("current form id:", secondary_power_label, -10)
 
         -- ── Column 2 Top: Modules & Automation ────────────────────────────────
-        local col2_header = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        col2_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", 280, -75)
-        col2_header:SetTextColor(0, 1, 1, 1)
-        col2_header:SetText("modules & automation")
+        local col2_header = ui.section(debug_panel, "modules & automation")
+        col2_header:ClearAllPoints()
+        col2_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", COL2_LEFT, -75)
 
-        local pet_warning_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        pet_warning_label:SetPoint("TOPLEFT", col2_header, "BOTTOMLEFT", 0, -10)
-        pet_warning_label:SetText("pet warning status:")
-        local pet_warning_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        pet_warning_value:SetPoint("LEFT", pet_warning_label, "RIGHT", 5, 0)
-
-        local hammer_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        hammer_label:SetPoint("TOPLEFT", pet_warning_label, "BOTTOMLEFT", 0, -10)
-        hammer_label:SetText("master's hammer:")
-        local hammer_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        hammer_value:SetPoint("LEFT", hammer_label, "RIGHT", 5, 0)
-
-        local hammer_id_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        hammer_id_label:SetPoint("TOPLEFT", hammer_label, "BOTTOMLEFT", 0, -10)
-        hammer_id_label:SetText("hammer item id:")
-        local hammer_id_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        hammer_id_value:SetPoint("LEFT", hammer_id_label, "RIGHT", 5, 0)
+        local pet_warning_label, pet_warning_value = add_kv("pet warning status:", col2_header, -10)
+        local hammer_label, hammer_value = add_kv("master's hammer:", pet_warning_label, -10)
+        local _, hammer_id_value = add_kv("hammer item id:", hammer_label, -10)
 
         -- ── Column 1 Bottom: Spec Resolver (talents_camelot) ──────────────────
-        local resolver_header = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        resolver_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", 15, -195)
-        resolver_header:SetTextColor(0, 1, 1, 1)
-        resolver_header:SetText("spec resolver (talents_camelot)")
+        local resolver_header = ui.section(debug_panel, "spec resolver (talents_camelot)")
+        resolver_header:ClearAllPoints()
+        resolver_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", ui.PAD_X, -195)
 
-        local res_status_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_status_label:SetPoint("TOPLEFT", resolver_header, "BOTTOMLEFT", 0, -10)
-        res_status_label:SetText("resolver status:")
-        local res_status_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_status_value:SetPoint("LEFT", res_status_label, "RIGHT", 5, 0)
-
-        local res_id_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_id_label:SetPoint("TOPLEFT", res_status_label, "BOTTOMLEFT", 0, -10)
-        res_id_label:SetText("camelot spec id:")
-        local res_id_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_id_value:SetPoint("LEFT", res_id_label, "RIGHT", 5, 0)
-
-        local res_tree_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_tree_label:SetPoint("TOPLEFT", res_id_label, "BOTTOMLEFT", 0, -10)
-        res_tree_label:SetText("dominant tree:")
-        local res_tree_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_tree_value:SetPoint("LEFT", res_tree_label, "RIGHT", 5, 0)
-
-        local res_role_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_role_label:SetPoint("TOPLEFT", res_tree_label, "BOTTOMLEFT", 0, -10)
-        res_role_label:SetText("predicted role:")
-        local res_role_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_role_value:SetPoint("LEFT", res_role_label, "RIGHT", 5, 0)
-
-        local res_points_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_points_label:SetPoint("TOPLEFT", res_role_label, "BOTTOMLEFT", 0, -10)
-        res_points_label:SetText("talent points:")
-        local res_points_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_points_value:SetPoint("LEFT", res_points_label, "RIGHT", 5, 0)
-
-        local res_equiv_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_equiv_label:SetPoint("TOPLEFT", res_points_label, "BOTTOMLEFT", 0, -10)
-        res_equiv_label:SetText("retail equiv id:")
-        local res_equiv_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        res_equiv_value:SetPoint("LEFT", res_equiv_label, "RIGHT", 5, 0)
+        local res_status_label, res_status_value = add_kv("resolver status:", resolver_header, -10)
+        local res_id_label, res_id_value = add_kv("camelot spec id:", res_status_label, -10)
+        local res_tree_label, res_tree_value = add_kv("dominant tree:", res_id_label, -10)
+        local res_role_label, res_role_value = add_kv("predicted role:", res_tree_label, -10)
+        local res_points_label, res_points_value = add_kv("talent points:", res_role_label, -10)
+        local _, res_equiv_value = add_kv("retail equiv id:", res_points_label, -10)
 
         -- ── Column 2 Bottom: Available Swing Bars ─────────────────────────────
-        local swing_header = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", 280, -195)
-        swing_header:SetTextColor(0, 1, 1, 1)
-        swing_header:SetText("available swing bars")
+        local swing_header = ui.section(debug_panel, "available swing bars")
+        swing_header:ClearAllPoints()
+        swing_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", COL2_LEFT, -195)
 
-        local swing_status_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_status_label:SetPoint("TOPLEFT", swing_header, "BOTTOMLEFT", 0, -10)
-        swing_status_label:SetText("swing engine:")
-        local swing_status_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_status_value:SetPoint("LEFT", swing_status_label, "RIGHT", 5, 0)
-
-        local swing_main_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_main_label:SetPoint("TOPLEFT", swing_status_label, "BOTTOMLEFT", 0, -10)
-        swing_main_label:SetText("main-hand bar:")
-        local swing_main_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_main_value:SetPoint("LEFT", swing_main_label, "RIGHT", 5, 0)
-
-        local swing_off_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_off_label:SetPoint("TOPLEFT", swing_main_label, "BOTTOMLEFT", 0, -10)
-        swing_off_label:SetText("off-hand bar:")
-        local swing_off_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_off_value:SetPoint("LEFT", swing_off_label, "RIGHT", 5, 0)
-
-        local swing_ranged_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_ranged_label:SetPoint("TOPLEFT", swing_off_label, "BOTTOMLEFT", 0, -10)
-        swing_ranged_label:SetText("ranged / wand bar:")
-        local swing_ranged_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_ranged_value:SetPoint("LEFT", swing_ranged_label, "RIGHT", 5, 0)
-
-        local swing_state_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_state_label:SetPoint("TOPLEFT", swing_ranged_label, "BOTTOMLEFT", 0, -10)
-        swing_state_label:SetText("combat state:")
-        local swing_state_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_state_value:SetPoint("LEFT", swing_state_label, "RIGHT", 5, 0)
-
-        local swing_bars_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_bars_label:SetPoint("TOPLEFT", swing_state_label, "BOTTOMLEFT", 0, -10)
-        swing_bars_label:SetText("active bars:")
-        local swing_bars_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        swing_bars_value:SetPoint("LEFT", swing_bars_label, "RIGHT", 5, 0)
+        local swing_status_label, swing_status_value = add_kv("swing engine:", swing_header, -10)
+        local swing_main_label, swing_main_value = add_kv("main-hand bar:", swing_status_label, -10)
+        local swing_off_label, swing_off_value = add_kv("off-hand bar:", swing_main_label, -10)
+        local swing_ranged_label, swing_ranged_value = add_kv("ranged / wand bar:", swing_off_label, -10)
+        local swing_state_label, swing_state_value = add_kv("combat state:", swing_ranged_label, -10)
+        local _, swing_bars_value = add_kv("active bars:", swing_state_label, -10)
 
         -- ── Row 3: sfuibug (inhouse bugtracker) ──────────────────────────────
-        local sfuibug_header = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        sfuibug_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", 15, -450)
-        sfuibug_header:SetTextColor(0, 1, 1, 1)
-        sfuibug_header:SetText("sfuibug (inhouse bugtracker)")
+        local sfuibug_header = ui.section(debug_panel, "sfuibug (inhouse bugtracker)")
+        sfuibug_header:ClearAllPoints()
+        sfuibug_header:SetPoint("TOPLEFT", debug_panel, "TOPLEFT", ui.PAD_X, -450)
 
-        local sfuibug_list_btn = CreateFlatButton(debug_panel, "list errors", 90, 22)
-        sfuibug_list_btn:SetPoint("TOPLEFT", sfuibug_header, "BOTTOMLEFT", 0, -8)
-        sfuibug_list_btn:SetScript("OnClick", function()
-            if _G.sfuibug and _G.sfuibug.List then
-                _G.sfuibug.List()
-            end
-        end)
+        local bug_btns = ui.button_row(debug_panel, {
+            {
+                "list errors",
+                "sm",
+                function()
+                    if _G.sfuibug and _G.sfuibug.List then
+                        _G.sfuibug.List()
+                    end
+                end,
+            },
+            {
+                "inspect last",
+                "sm",
+                function()
+                    if _G.sfuibug and _G.sfuibug.Inspect then
+                        _G.sfuibug.Inspect("last")
+                    end
+                end,
+            },
+            {
+                "clear errors",
+                "sm",
+                function()
+                    if _G.sfuibug and _G.sfuibug.Clear then
+                        _G.sfuibug.Clear()
+                    end
+                    if debug_panel.update_debug_info then
+                        debug_panel.update_debug_info()
+                    end
+                end,
+            },
+        }, sfuibug_header, ui.GAP_ROW)
+        local sfuibug_list_btn = bug_btns[1]
+        local sfuibug_inspect_btn = bug_btns[2]
+        local sfuibug_clear_btn = bug_btns[3]
 
-        local sfuibug_inspect_btn = CreateFlatButton(debug_panel, "inspect last", 95, 22)
-        sfuibug_inspect_btn:SetPoint("LEFT", sfuibug_list_btn, "RIGHT", 8, 0)
-        sfuibug_inspect_btn:SetScript("OnClick", function()
-            if _G.sfuibug and _G.sfuibug.Inspect then
-                _G.sfuibug.Inspect("last")
-            end
-        end)
-
-        local sfuibug_clear_btn = CreateFlatButton(debug_panel, "clear errors", 95, 22)
-        sfuibug_clear_btn:SetPoint("LEFT", sfuibug_inspect_btn, "RIGHT", 8, 0)
-        sfuibug_clear_btn:SetScript("OnClick", function()
-            if _G.sfuibug and _G.sfuibug.Clear then
-                _G.sfuibug.Clear()
-            end
-            if debug_panel.update_debug_info then
-                debug_panel.update_debug_info()
-            end
-        end)
-
-        local sfuibug_minimap_cb = common.create_checkbox(
+        local sfuibug_minimap_cb = ui.checkbox(
             debug_panel,
             "show minimap icon",
             function()
@@ -244,43 +155,20 @@ sfui.options.RegisterTab({
         sfuibug_minimap_cb:SetPoint("LEFT", sfuibug_clear_btn, "RIGHT", 14, 0)
 
         -- Column 1
-        local bug_status_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_status_label:SetPoint("TOPLEFT", sfuibug_list_btn, "BOTTOMLEFT", 0, -12)
-        bug_status_label:SetText("hook status:")
-        local bug_status_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_status_value:SetPoint("LEFT", bug_status_label, "RIGHT", 5, 0)
-
-        local bug_active_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_active_label:SetPoint("TOPLEFT", bug_status_label, "BOTTOMLEFT", 0, -10)
-        bug_active_label:SetText("active errors:")
-        local bug_active_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_active_value:SetPoint("LEFT", bug_active_label, "RIGHT", 5, 0)
-
-        local bug_total_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_total_label:SetPoint("TOPLEFT", bug_active_label, "BOTTOMLEFT", 0, -10)
-        bug_total_label:SetText("total recorded:")
-        local bug_total_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_total_value:SetPoint("LEFT", bug_total_label, "RIGHT", 5, 0)
+        local bug_status_label, bug_status_value = add_kv("hook status:", sfuibug_list_btn, ui.GAP_CTRL)
+        local bug_active_label, bug_active_value = add_kv("active errors:", bug_status_label, -10)
+        local bug_total_label, bug_total_value = add_kv("total recorded:", bug_active_label, -10)
 
         -- Column 2
-        local bug_file_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_file_label:SetPoint("LEFT", debug_panel, "LEFT", 280, 0)
+        local bug_file_label = ui.label(debug_panel, "savedvariables:")
+        bug_file_label:ClearAllPoints()
+        bug_file_label:SetPoint("LEFT", debug_panel, "LEFT", COL2_LEFT, 0)
         bug_file_label:SetPoint("TOP", bug_status_label, "TOP", 0, 0)
-        bug_file_label:SetText("savedvariables:")
-        local bug_file_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
+        local bug_file_value = debug_panel:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
         bug_file_value:SetPoint("LEFT", bug_file_label, "RIGHT", 5, 0)
 
-        local bug_minimap_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_minimap_label:SetPoint("TOPLEFT", bug_file_label, "BOTTOMLEFT", 0, -10)
-        bug_minimap_label:SetText("minimap button:")
-        local bug_minimap_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_minimap_value:SetPoint("LEFT", bug_minimap_label, "RIGHT", 5, 0)
-
-        local bug_recent_label = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_recent_label:SetPoint("TOPLEFT", bug_minimap_label, "BOTTOMLEFT", 0, -10)
-        bug_recent_label:SetText("latest error:")
-        local bug_recent_value = debug_panel:CreateFontString(nil, "OVERLAY", g.font)
-        bug_recent_value:SetPoint("LEFT", bug_recent_label, "RIGHT", 5, 0)
+        local bug_minimap_label, bug_minimap_value = add_kv("minimap button:", bug_file_label, -10)
+        local bug_recent_label, bug_recent_value = add_kv("latest error:", bug_minimap_label, -10)
 
         local function update_debug_info()
             local specID = common.get_current_spec_id()
@@ -488,7 +376,7 @@ sfui.options.RegisterTab({
         debug_panel.update_debug_info = update_debug_info
         update_debug_info()
     end,
-    onShow = function(debug_panel, tab_button, options_frame)
+    onShow = function(debug_panel)
         if debug_panel and debug_panel.update_debug_info then
             debug_panel.update_debug_info()
         end

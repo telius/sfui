@@ -308,7 +308,7 @@ local function create_export_frame()
     if theme and theme.CreateWindowHeader then
         f.headerBar = theme.CreateWindowHeader(f, "rares sightings export", 480)
     else
-        local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local title = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         title:SetPoint("TOPLEFT", 14, -12)
         title:SetText("rares sightings export")
         f.titleText = title
@@ -321,7 +321,7 @@ local function create_export_frame()
         f.closeBtn = closeBtn
     end
 
-    local hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hint = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hint:SetPoint("TOPLEFT", 14, -38)
     hint:SetTextColor(0.7, 0.7, 0.7)
     hint:SetText("press ctrl+c to copy and feed into sync-rares.py --sightings")
@@ -336,7 +336,7 @@ local function create_export_frame()
     local eb = _G.CreateFrame("EditBox", nil, sc, "BackdropTemplate")
     eb:SetMultiLine(true)
     eb:SetAutoFocus(false)
-    eb:SetFontObject("ChatFontNormal")
+    eb:SetFontObject("SfuiFontChat")
     eb:SetWidth(426)
     eb:SetPoint("TOPLEFT", sc, "TOPLEFT", 2, -2)
     eb:SetScript("OnEscapePressed", function() f:Hide() end)

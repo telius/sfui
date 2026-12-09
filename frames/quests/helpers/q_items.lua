@@ -214,8 +214,7 @@ function Items.CreateItemButton(parent)
 
     -- Charge Count FontString
     local count = btn:CreateFontString(nil, "OVERLAY")
-    local fontPath = sfui.common.get_font_file()
-    count:SetFont(fontPath, 10, "OUTLINE")
+    sfui.common.apply_font(count, 10)
     count:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 1, -1)
     count:SetTextColor(1, 1, 1, 1)
     btn.Count = count

@@ -1264,13 +1264,13 @@ local function AcquireRow()
         common.set_square_icon_coords(icon)
         row.icon = icon
 
-        local value = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local value = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         value:SetPoint("RIGHT", row, "RIGHT", -4, 0)
         value:SetJustifyH("RIGHT")
         value:SetWordWrap(false)
         row.value = value
 
-        local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local label = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         label:SetJustifyH("LEFT")
         label:SetWordWrap(false)
         row.label = label
@@ -1791,13 +1791,13 @@ local function AcquireSbHeader(parentView)
         hdr = CreateFrame("Frame", nil, parentView)
         hdr:SetSize(SB_LAYOUT.VIEW_WIDTH, SB_LAYOUT.HEADER_HEIGHT)
 
-        local titleFs = hdr:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        local titleFs = hdr:CreateFontString(nil, "ARTWORK", "SfuiFontNormal")
         titleFs:SetPoint("LEFT", hdr, "LEFT", 2, 2)
         titleFs:SetJustifyH("LEFT")
         titleFs:SetWordWrap(false)
         hdr.titleFs = titleFs
 
-        local rightFs = hdr:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        local rightFs = hdr:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
         rightFs:SetPoint("RIGHT", hdr, "RIGHT", -4, 2)
         rightFs:SetJustifyH("RIGHT")
         rightFs:SetWordWrap(false)
@@ -1878,20 +1878,20 @@ local function AcquireSbCard(parentView)
         local border = iconHolder:CreateTexture(nil, "OVERLAY")
         card.iconBorder = border
 
-        local nameFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local nameFs = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         nameFs:SetPoint("TOPLEFT", iconHolder, "TOPRIGHT", 8, -3)
         nameFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -6, -3)
         nameFs:SetJustifyH("LEFT")
         nameFs:SetWordWrap(false)
         card.nameFs = nameFs
 
-        local costFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local costFs = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         costFs:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -6, 5)
         costFs:SetJustifyH("RIGHT")
         costFs:SetWordWrap(false)
         card.costFs = costFs
 
-        local metaFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local metaFs = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         metaFs:SetPoint("BOTTOMLEFT", iconHolder, "BOTTOMRIGHT", 8, 5)
         metaFs:SetPoint("BOTTOMRIGHT", costFs, "BOTTOMLEFT", -4, 0)
         metaFs:SetJustifyH("LEFT")
@@ -2677,7 +2677,7 @@ local function CreateSpellBookTrainerPage(sbf)
         local btn = CreateFrame("Button", nil, page, "BackdropTemplate")
         btn:SetSize(pillWidths[key] or 70, 20)
         btn:SetFrameLevel(page:GetFrameLevel() + 4)
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
         fs:SetWordWrap(false)
         btn.fs = fs
@@ -2701,7 +2701,7 @@ local function CreateSpellBookTrainerPage(sbf)
     specBtn:SetPoint("LEFT", prevPill, "RIGHT", 4, 0)
     specBtn:SetFrameLevel(page:GetFrameLevel() + 4)
     specBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    local specFs = specBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local specFs = specBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     specFs:SetPoint("CENTER", specBtn, "CENTER", 0, 0)
     specFs:SetWidth(76)
     specFs:SetWordWrap(false)
@@ -2726,7 +2726,7 @@ local function CreateSpellBookTrainerPage(sbf)
         if common and common.hide_tooltip then common.hide_tooltip() end
     end)
 
-    local statusTopRight = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local statusTopRight = page:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     statusTopRight:SetPoint("TOPLEFT", page, "TOPLEFT", 650, -10)
     statusTopRight:SetJustifyH("LEFT")
     statusTopRight:SetWordWrap(false)
@@ -2736,11 +2736,11 @@ local function CreateSpellBookTrainerPage(sbf)
     sbSearch:SetHeight(20)
     sbSearch:SetFrameLevel(page:GetFrameLevel() + 4)
     sbSearch:SetAutoFocus(false)
-    sbSearch:SetFontObject("GameFontHighlightSmall")
+    sbSearch:SetFontObject("SfuiFontHighlightSmall")
     sbSearch:SetTextInsets(6, 18, 0, 0)
     page.searchBox = sbSearch
 
-    local placeholder = sbSearch:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = sbSearch:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", sbSearch, "LEFT", 6, 0)
     placeholder:SetText("search trainer...")
     page.searchPlaceholder = placeholder
@@ -2748,7 +2748,7 @@ local function CreateSpellBookTrainerPage(sbf)
     local clearBtn = CreateFrame("Button", nil, sbSearch)
     clearBtn:SetSize(14, 14)
     clearBtn:SetPoint("RIGHT", sbSearch, "RIGHT", -3, 0)
-    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     clearFs:SetPoint("CENTER", clearBtn, "CENTER", 0, 0)
     clearFs:SetText("x")
     clearFs:SetTextColor(0.55, 0.45, 0.35, 1)
@@ -2793,14 +2793,14 @@ local function CreateSpellBookTrainerPage(sbf)
     statusTopRight:ClearAllPoints()
     statusTopRight:SetPoint("BOTTOMLEFT", view2, "TOPLEFT", 0, 10)
 
-    local emptyText = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local emptyText = page:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     emptyText:SetPoint("CENTER", view1, "CENTER", 0, 10)
     emptyText:SetJustifyH("CENTER")
     emptyText:Hide()
     page.emptyText = emptyText
 
     -- Bottom Footer & Native Spellbook Paging Controls
-    local footerLeft = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local footerLeft = page:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     footerLeft:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 85, 42)
     footerLeft:SetJustifyH("LEFT")
     footerLeft:SetWordWrap(false)
@@ -2836,7 +2836,7 @@ local function CreateSpellBookTrainerPage(sbf)
     end)
     page.prevBtn = prevBtn
 
-    local pageText = pagingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local pageText = pagingFrame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     pageText:SetPoint("RIGHT", prevBtn, "LEFT", -8, 0)
     pageText:SetJustifyH("RIGHT")
     pageText:SetWordWrap(false)
@@ -2901,8 +2901,7 @@ local function CreateSpellBookTrainerTab(sbf)
     end
 
     local badge = tabBtn:CreateFontString(nil, "OVERLAY")
-    local fontFile = sfui.common.get_font_file()
-    badge:SetFont(fontFile, 10, "OUTLINE")
+    sfui.common.apply_font(badge, 10)
     badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
     badge:SetTextColor(COLORS.READY[1], COLORS.READY[2], COLORS.READY[3], 1.0)
     badge:Hide()
@@ -3101,7 +3100,7 @@ function trainerModule.CreatePanel()
     overlay:EnableMouse(false)
     panelFrame.overlayFrame = overlay
 
-    local subTitle = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local subTitle = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     panelFrame.subTitle = subTitle
     subTitle:SetPoint("TOP", headerBar, "BOTTOM", 0, -2)
     subTitle:SetWidth(270)
@@ -3122,7 +3121,7 @@ function trainerModule.CreatePanel()
     for _, key in ipairs(FILTER_KEYS) do
         local btn = CreateFrame("Button", nil, filterRow, "BackdropTemplate")
         btn:SetSize(pillWidth, 20)
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
         fs:SetWordWrap(false)
         btn.fs = fs
@@ -3153,7 +3152,7 @@ function trainerModule.CreatePanel()
     specBtn:SetSize(84, 20)
     specBtn:SetPoint("RIGHT", searchRow, "RIGHT", 0, 0)
     specBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    local specFs = specBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local specFs = specBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     specFs:SetPoint("CENTER", specBtn, "CENTER", 0, 0)
     specFs:SetWidth(76)
     specFs:SetWordWrap(false)
@@ -3183,7 +3182,7 @@ function trainerModule.CreatePanel()
     sb:SetPoint("TOPLEFT", searchRow, "TOPLEFT", 0, 0)
     sb:SetPoint("BOTTOMRIGHT", specBtn, "BOTTOMLEFT", -5, 0)
     sb:SetAutoFocus(false)
-    sb:SetFontObject("GameFontHighlightSmall")
+    sb:SetFontObject("SfuiFontHighlightSmall")
     sb:SetTextInsets(6, 18, 0, 0)
     if sfui.theme and sfui.theme.ApplyInputStyle then
         sfui.theme.ApplyInputStyle(sb)
@@ -3192,14 +3191,14 @@ function trainerModule.CreatePanel()
     end
     panelFrame.searchBox = sb
 
-    local placeholder = sb:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = sb:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", sb, "LEFT", 6, 0)
     placeholder:SetText("search spells, trees...")
 
     local clearBtn = CreateFrame("Button", nil, sb)
     clearBtn:SetSize(14, 14)
     clearBtn:SetPoint("RIGHT", sb, "RIGHT", -3, 0)
-    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     clearFs:SetPoint("CENTER", clearBtn, "CENTER", 0, 0)
     clearFs:SetText("x")
     clearFs:SetTextColor(0.65, 0.65, 0.68, 1)
@@ -3240,7 +3239,7 @@ function trainerModule.CreatePanel()
         sfui.theme.ApplyContainerStyle(content)
     end
 
-    local emptyText = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local emptyText = content:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     emptyText:SetPoint("CENTER", content, "CENTER", -6, 0)
     emptyText:SetJustifyH("CENTER")
     emptyText:Hide()
@@ -3264,12 +3263,12 @@ function trainerModule.CreatePanel()
     panelFrame.scrollChild = sc
 
     -- Footer Status Line
-    local footerLeft = overlay:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local footerLeft = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     footerLeft:SetPoint("BOTTOMLEFT", panelFrame, "BOTTOMLEFT", 10, 6)
     footerLeft:SetJustifyH("LEFT")
     panelFrame.footerLeft = footerLeft
 
-    local footerRight = overlay:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local footerRight = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     footerRight:SetPoint("BOTTOMRIGHT", panelFrame, "BOTTOMRIGHT", -10, 6)
     footerRight:SetJustifyH("RIGHT")
     panelFrame.footerRight = footerRight
@@ -3452,8 +3451,7 @@ local function CreateSquareHeaderButton(name, parent, tooltipContext)
     btn:SetBackdropBorderColor(0, 0, 0, 1)
 
     local badge = btn:CreateFontString(nil, "OVERLAY")
-    local fontFile = sfui.common.get_font_file()
-    badge:SetFont(fontFile, 9, "OUTLINE")
+    sfui.common.apply_font(badge, 9)
     badge:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 1, -1)
     badge:SetTextColor(COLORS.READY[1], COLORS.READY[2], COLORS.READY[3], 1.0)
     badge:Hide()

@@ -245,7 +245,6 @@ local function ensure_frames()
     stripFrame:SetClipsChildren(true)
     stripFrame:EnableMouse(false)
 
-    local fontPath = sfui.common.get_font_file()
     for idx = 0, 15 do
         local deg = idx * 22.5
         local label = CARDINAL_LABELS[deg]
@@ -274,15 +273,7 @@ local function ensure_frames()
         local textFS = nil
         if label then
             textFS = holder:CreateFontString(nil, "OVERLAY")
-            if textFS.SetFont then
-                textFS:SetFont(fontPath, fontSize, "")
-            end
-            if textFS.SetShadowOffset then
-                textFS:SetShadowOffset(0, 0)
-            end
-            if textFS.SetShadowColor then
-                textFS:SetShadowColor(0, 0, 0, 0)
-            end
+            sfui.common.apply_font(textFS, fontSize)
             if textFS.SetJustifyH then textFS:SetJustifyH("CENTER") end
             if textFS.SetJustifyV then textFS:SetJustifyV("BOTTOM") end
             textFS:SetPoint("BOTTOM", holder, "BOTTOM", 0, 6)

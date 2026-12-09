@@ -152,10 +152,7 @@ function TimerBars.CreateTimerBar(parent)
     sfui.common.create_border(bar, 1, { 0, 0, 0, 1 })
 
     local fs = bar:CreateFontString(nil, "OVERLAY")
-    local fontPath = sfui.common.get_font_file()
-    fs:SetFont(fontPath, 9, "")
-    fs:SetShadowOffset(0, 0)
-    fs:SetShadowColor(0, 0, 0, 0)
+    sfui.common.apply_font(fs, 9)
     fs:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
     fs:SetTextColor(0.85, 0.85, 0.85, 1)
     bar.TimeFS = fs
@@ -205,8 +202,7 @@ function TimerBars.SetupTimerBar(bar, timeTotal, timeElapsed)
     bar:SetValue(remaining)
 
     if bar.TimeFS then
-        bar.TimeFS:SetShadowOffset(0, 0)
-        bar.TimeFS:SetShadowColor(0, 0, 0, 0)
+        sfui.common.clear_font_shadow(bar.TimeFS)
         bar.TimeFS:SetText(SecondsToClock(remaining))
     end
 

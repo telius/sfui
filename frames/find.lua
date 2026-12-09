@@ -795,7 +795,7 @@ local function CreateFindFrame()
     if theme and theme.CreateWindowHeader then
         theme.CreateWindowHeader(f, "sfui find", 220)
     else
-        local hdr = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local hdr = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         hdr:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -10)
         hdr:SetText("sfui find")
         hdr:SetTextColor(1, 0.82, 0, 1)
@@ -834,10 +834,10 @@ local function CreateFindFrame()
     eb:SetPoint("LEFT", magTex, "RIGHT", 6, 0)
     eb:SetPoint("RIGHT", searchWrap, "RIGHT", -8, 0)
     eb:SetHeight(24)
-    eb:SetFontObject("GameFontHighlight")
+    eb:SetFontObject("SfuiFontHighlight")
     eb:SetAutoFocus(false)
 
-    local placeholder = searchWrap:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = searchWrap:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     f.placeholder = placeholder
     placeholder:SetPoint("LEFT", eb, "LEFT", 2, 0)
     placeholder:SetText("search options, commands, dungeons, bosses, loot, quests, recipes, fish, alts...")
@@ -917,18 +917,18 @@ local function CreateFindFrame()
         common.set_square_icon_coords(ico)
         row.icon = ico
 
-        local badgeFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local badgeFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         badgeFs:SetPoint("RIGHT", row, "RIGHT", -8, 0)
         badgeFs:SetJustifyH("RIGHT")
         row.badgeFs = badgeFs
 
-        local titleFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local titleFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         titleFs:SetPoint("LEFT", ico, "RIGHT", 8, 0)
         titleFs:SetJustifyH("LEFT")
         titleFs:SetWordWrap(false)
         row.titleFs = titleFs
 
-        local subFs = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        local subFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
         subFs:SetPoint("LEFT", titleFs, "RIGHT", 8, 0)
         subFs:SetPoint("RIGHT", badgeFs, "LEFT", -8, 0)
         subFs:SetJustifyH("LEFT")
@@ -959,13 +959,13 @@ local function CreateFindFrame()
         f.rows[i] = row
     end
 
-    local emptyFs = f:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    local emptyFs = f:CreateFontString(nil, "OVERLAY", "SfuiFontDisable")
     f.emptyFs = emptyFs
     emptyFs:SetPoint("CENTER", f, "CENTER", 0, -10)
     emptyFs:SetText("no matching sfui results.")
     emptyFs:Hide()
 
-    local statusFs = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local statusFs = f:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     f.statusFs = statusFs
     statusFs:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 14, 7)
     statusFs:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -14, 7)

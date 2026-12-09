@@ -30,7 +30,6 @@ local DEFAULTS = {
     font_override       = false, -- non-intrusive default: preserve Blizzard font until enabled
     font_size           = 13,
     combatlog_font_size = 14,
-    font_outline        = "OUTLINE", -- "", "OUTLINE", "THICKOUTLINE", "MONOCHROMEOUTLINE"
     frame_font_sizes    = nil,       -- optional per-window sizes set via Blizzard tab menu or slider ({ [id] = size } / { ["*"] = size })
     editbox_pos         = "bottom",  -- "bottom" | "top"
     ghost_tabs          = true,      -- clean flat ghost tabs over GeneralDockManager
@@ -384,7 +383,7 @@ function chat:OnSettingsChanged(key, val)
 
     if key == "bg_alpha" or key == "border_alpha" or key == "use_theme" then
         chat.ApplyTheme()
-    elseif key == "font_override" or key == "font_size" or key == "combatlog_font_size" or key == "font_outline" or key == "frame_font_sizes" then
+    elseif key == "font_override" or key == "font_size" or key == "combatlog_font_size" or key == "frame_font_sizes" then
         if not chat._suppressFontApply and chat.ApplyFonts then chat.ApplyFonts() end
     elseif key == "editbox_pos" then
         if chat.ApplyEditBoxPositions then chat.ApplyEditBoxPositions() end

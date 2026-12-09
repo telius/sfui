@@ -79,7 +79,7 @@ local function build_camelot_portals_frame()
 
     local runeFs = nil
     if isMage then
-        runeFs = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        runeFs = frame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         if p.track_dynamic then p.track_dynamic(frame, runeFs) end
         runeFs:SetPoint("TOPLEFT", 6, curY)
         runeFs:SetJustifyH("LEFT")
@@ -160,7 +160,7 @@ local function build_camelot_portals_frame()
         p.make_divider(frame, curY - 2)
         curY = curY - 8
     elseif isMage then
-        local noSpellsFs = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        local noSpellsFs = frame:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
         if p.track_dynamic then p.track_dynamic(frame, noSpellsFs) end
         noSpellsFs:SetPoint("TOPLEFT", 8, curY)
         noSpellsFs:SetText("no teleport spells learned yet.\ntrain at a mage trainer (lvl 20+).")
@@ -277,7 +277,7 @@ local function build_camelot_portals_frame()
     end
 
     if #frame.refreshable == 0 and not isMage then
-        local emptyFs = (frame.overlayFrame or frame):CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        local emptyFs = (frame.overlayFrame or frame):CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
         if p.track_dynamic then p.track_dynamic(frame, emptyFs) end
         emptyFs:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, curY - 2)
         emptyFs:SetText("no travel items or spells available.")

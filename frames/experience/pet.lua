@@ -210,27 +210,18 @@ function petModule.ApplyTheme()
 
     base.ApplyTheme(petBarObj, "xp")
 
-    local fontFile = sfui.common.get_font_file()
     local fontSize = 9
     if textLeft then
-        textLeft:SetFont(fontFile, fontSize, "")
-        textLeft:SetShadowOffset(1, -1)
-        textLeft:SetShadowColor(0, 0, 0, 1)
+        sfui.common.apply_font(textLeft, fontSize)
     end
     if textCenter then
-        textCenter:SetFont(fontFile, fontSize, "")
-        textCenter:SetShadowOffset(1, -1)
-        textCenter:SetShadowColor(0, 0, 0, 1)
+        sfui.common.apply_font(textCenter, fontSize)
     end
     if textRight then
-        textRight:SetFont(fontFile, fontSize, "")
-        textRight:SetShadowOffset(1, -1)
-        textRight:SetShadowColor(0, 0, 0, 1)
+        sfui.common.apply_font(textRight, fontSize)
     end
     if tpText then
-        tpText:SetFont(fontFile, fontSize, "")
-        tpText:SetShadowOffset(0, 0)
-        tpText:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(tpText, fontSize)
     end
 end
 
@@ -392,12 +383,8 @@ function petModule.Create()
     end
 
     -- Training points counter anchored immediately to the right of the portrait
-    local fontFile = sfui.common.get_font_file()
-
     tpText = textFrame:CreateFontString(nil, "OVERLAY")
-    tpText:SetFont(fontFile, 10, "")
-    tpText:SetShadowOffset(0, 0)
-    tpText:SetShadowColor(0, 0, 0, 0)
+    sfui.common.apply_font(tpText, 10)
     tpText:SetPoint("LEFT", portraitFrame, "RIGHT", 4, 0)
     tpText:SetJustifyH("LEFT")
     tpText:SetTextColor(1.0, 1.0, 1.0, 1.0)

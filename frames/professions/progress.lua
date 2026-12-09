@@ -75,7 +75,7 @@ function B.CreateProgressBar(parent, anchorBelow)
     pb:SetStatusBarColor(0.15, 0.70, 0.40, 0.90)
     common.apply_flat_backdrop(pb, { 0.06, 0.06, 0.08, 0.85 }, { 0.18, 0.18, 0.22, 0.85 })
 
-    local progressText = pb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local progressText = pb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     progressText:SetPoint("CENTER", pb, "CENTER", 0, 0)
     pb.text = progressText
 

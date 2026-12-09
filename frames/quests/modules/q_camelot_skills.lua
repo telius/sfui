@@ -325,7 +325,7 @@ UpdateDetailFrameCheckbox = function(detailFrame)
         dt:SetAllPoints()
         cb:SetDisabledCheckedTexture(dt)
 
-        local label = cb:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        local label = cb:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
         label:SetPoint("RIGHT", cb, "LEFT", -4, 0)
         label:SetText("track in objectives")
         cb.Label = label

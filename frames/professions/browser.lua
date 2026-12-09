@@ -111,7 +111,7 @@ function B.UpdateProfessionTabs()
         if not btn then
             btn = CreateFrame("Button", nil, ui.profRow, "BackdropTemplate")
             btn:SetHeight(22)
-            local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
             fs:SetWordWrap(false)
             btn.fs = fs
@@ -309,7 +309,7 @@ function B.UpdateSpecButtons()
             if not btn then
                 btn = CreateFrame("Button", nil, ui.specRow, "BackdropTemplate")
                 btn:SetHeight(20)
-                local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                 fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
                 btn.fs = fs
                 if btn.SetFontString then btn:SetFontString(fs) end
@@ -418,7 +418,7 @@ function B.UpdateSpecButtons()
             if not cBtn then
                 cBtn = CreateFrame("Button", nil, ui.specRow, "BackdropTemplate")
                 cBtn:SetHeight(20)
-                local fs = cBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                local fs = cBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                 fs:SetPoint("CENTER", cBtn, "CENTER", 0, 0)
                 cBtn.fs = fs
                 if cBtn.SetFontString then cBtn:SetFontString(fs) end
@@ -604,7 +604,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     for _, st in ipairs(reverseStateFilters) do
         local btn = CreateFrame("Button", nil, ui.profRow, "BackdropTemplate")
         btn:SetSize(72, 22)
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
         fs:SetText(st)
         btn.fs = fs
@@ -645,14 +645,14 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     sb:SetSize(160, 22)
     sb:SetPoint("LEFT", toolbar, "LEFT", 4, 0)
     sb:SetAutoFocus(false)
-    sb:SetFontObject("GameFontHighlightSmall")
+    sb:SetFontObject("SfuiFontHighlightSmall")
     sb:SetTextInsets(6, 6, 0, 0)
     if theme and theme.ApplyInputStyle then
         theme.ApplyInputStyle(sb)
     end
     ui.searchBox = sb
 
-    local placeholder = sb:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = sb:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", sb, "LEFT", 6, 0)
     placeholder:SetText("search recipes, npcs, zones...")
 
@@ -683,7 +683,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     local eb = CreateFrame("Button", nil, toolbar, "BackdropTemplate")
     eb:SetSize(82, 22)
     eb:SetPoint("LEFT", sb, "RIGHT", 5, 0)
-    local ebfs = eb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local ebfs = eb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     ebfs:SetPoint("CENTER", eb, "CENTER", 0, 0)
     eb.fs = ebfs
     if eb.SetFontString then eb:SetFontString(ebfs) end
@@ -724,7 +724,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     local zb = CreateFrame("Button", nil, toolbar, "BackdropTemplate")
     zb:SetSize(84, 22)
     zb:SetPoint("LEFT", eb, "RIGHT", 5, 0)
-    local zbfs = zb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local zbfs = zb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     zbfs:SetPoint("CENTER", zb, "CENTER", 0, 0)
     zb.fs = zbfs
     if zb.SetFontString then zb:SetFontString(zbfs) end
@@ -766,7 +766,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
         local item = B.SOURCE_FILTERS[i]
         local btn = CreateFrame("Button", nil, toolbar, "BackdropTemplate")
         btn:SetSize(item.width, 22)
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
         fs:SetText(item.label)
         btn.fs = fs
@@ -833,11 +833,11 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     ui.specRow:SetHeight(22)
     ui.specRow:SetFrameLevel((container:GetFrameLevel() or 1) + 5)
 
-    ui.specLabel = ui.specRow:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    ui.specLabel = ui.specRow:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
     ui.specLabel:SetPoint("LEFT", ui.specRow, "LEFT", 4, 0)
     ui.specLabel:SetTextColor(0.66, 0.66, 0.66, 1)
 
-    local catDivider = ui.specRow:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    local catDivider = ui.specRow:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
     catDivider:SetText("|cff333338|||r |cff888888cat:|r")
     ui.catDivider = catDivider
 
@@ -887,7 +887,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
     end
 
     -- Empty State Banner
-    ui.emptyStateText = lc:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    ui.emptyStateText = lc:CreateFontString(nil, "ARTWORK", "SfuiFontHighlight")
     ui.emptyStateText:SetPoint("CENTER", lc, "CENTER", 0, 0)
     ui.emptyStateText:SetJustifyH("CENTER")
     ui.emptyStateText:Hide()
@@ -943,7 +943,7 @@ local function BuildBrowserContents(container, topOffset, sidePad, bottomPad, vi
 
     B.UpdateProfitButtons()
 
-    ui.statusText = container:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    ui.statusText = container:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     ui.statusText:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", sidePad + 2, ui.mounted and 4 or 8)
     ui.statusText:SetPoint("RIGHT", profSortBtn, "LEFT", -8, 0)
     ui.statusText:SetJustifyH("LEFT")

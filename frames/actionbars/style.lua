@@ -483,21 +483,14 @@ function style.SkinButton(button)
         checked:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
     end
 
-    local hotkeyFont = (sfui.config and sfui.config.fontFile)
-        or (_G.NumberFontNormalSmallGray and _G.NumberFontNormalSmallGray:GetFont())
-        or (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
-        or "Fonts\\ARIALN.TTF"
-    local fontFile = sfui.common.get_font_file()
     local modCfg = (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or
     {}
     local hotkeySize = modCfg.hotkeyFontSize or 10
 
-    -- Typography: Hotkey (top-right, compact 10px, no font shadows, lowercase modifiers)
+    -- Typography: Hotkey (top-right, compact 10px, no font outlines or shadows, lowercase modifiers)
     local hotkey = button.HotKey
     if hotkey then
-        hotkey:SetFont(hotkeyFont, hotkeySize, "OUTLINE")
-        hotkey:SetShadowOffset(0, 0)
-        hotkey:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(hotkey, hotkeySize)
         hotkey:SetTextColor(1, 1, 1, 0.9)
         hotkey:ClearAllPoints()
         hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
@@ -527,24 +520,20 @@ function style.SkinButton(button)
         end
     end
 
-    -- Typography: Count / Charges (bottom-right, compact 11px, no font shadows)
+    -- Typography: Count / Charges (bottom-right, compact 11px, no font outlines or shadows)
     local count = button.Count
     if count then
-        count:SetFont(fontFile, 11, "OUTLINE")
-        count:SetShadowOffset(0, 0)
-        count:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(count, 11)
         count:ClearAllPoints()
         count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -2, 2)
         count:SetJustifyH("RIGHT")
         count:SetDrawLayer("OVERLAY", 1)
     end
 
-    -- Typography: Macro Name (bottom-center, compact 9px, no font shadows)
+    -- Typography: Macro Name (bottom-center, compact 9px, no font outlines or shadows)
     local name = button.Name
     if name then
-        name:SetFont(fontFile, 9, "OUTLINE")
-        name:SetShadowOffset(0, 0)
-        name:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(name, 9)
         name:ClearAllPoints()
         name:SetPoint("BOTTOM", button, "BOTTOM", 0, 2)
         name:SetJustifyH("CENTER")
@@ -610,14 +599,8 @@ function style.UpdateRankBadge(button, cfg)
 
     if not cAB.IsHighestSpellRank(id) then
         if not badge then
-            local hotkeyFont = (sfui.config and sfui.config.fontFile)
-                or (_G.NumberFontNormalSmallGray and _G.NumberFontNormalSmallGray:GetFont())
-                or (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
-                or "Fonts\\ARIALN.TTF"
             badge = button:CreateFontString(nil, "OVERLAY")
-            badge:SetFont(hotkeyFont, 9, "OUTLINE")
-            badge:SetShadowOffset(0, 0)
-            badge:SetShadowColor(0, 0, 0, 0)
+            sfui.common.apply_font(badge, 9)
             badge:SetTextColor(1.0, 0.68, 0.15, 0.95)
             badge:ClearAllPoints()
             badge:SetPoint("TOPLEFT", button, "TOPLEFT", 2, -2)
@@ -640,17 +623,10 @@ function style.UpdateElements(button, cfg)
     if not button then return end
     cfg = cfg or (sfui.db and sfui.db.Get and sfui.db.Get("actionbars")) or (sfui.config and sfui.config.actionbars) or
     {}
-    local hotkeyFont = (sfui.config and sfui.config.fontFile)
-        or (_G.NumberFontNormalSmallGray and _G.NumberFontNormalSmallGray:GetFont())
-        or (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
-        or "Fonts\\ARIALN.TTF"
-    local fontFile = sfui.common.get_font_file()
     local hotkeySize = cfg.hotkeyFontSize or 10
 
     if button.HotKey then
-        button.HotKey:SetFont(hotkeyFont, hotkeySize, "OUTLINE")
-        button.HotKey:SetShadowOffset(0, 0)
-        button.HotKey:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(button.HotKey, hotkeySize)
         button.HotKey:SetTextColor(1, 1, 1, 0.9)
 
         local key = (button.GetHotkey and button:GetHotkey())
@@ -671,9 +647,7 @@ function style.UpdateElements(button, cfg)
     end
 
     if button.Count then
-        button.Count:SetFont(fontFile, 11, "OUTLINE")
-        button.Count:SetShadowOffset(0, 0)
-        button.Count:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(button.Count, 11)
 
         if cfg.showCounts == false then
             button.Count:Hide()
@@ -683,9 +657,7 @@ function style.UpdateElements(button, cfg)
     end
 
     if button.Name then
-        button.Name:SetFont(fontFile, 9, "OUTLINE")
-        button.Name:SetShadowOffset(0, 0)
-        button.Name:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(button.Name, 9)
 
         if cfg.showMacroNames then
             button.Name:Show()

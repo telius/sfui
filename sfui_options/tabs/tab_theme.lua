@@ -2,10 +2,14 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 local CreateFrame = _G.CreateFrame
 local ipairs = _G.ipairs
+local tostring = _G.tostring
+local math_max = math.max
+local math_floor = math.floor
+local math_ceil = math.ceil
+local string_format = string.format
 local table_insert = _G.table.insert
 
 sfui.options.RegisterTab({
@@ -13,27 +17,21 @@ sfui.options.RegisterTab({
     name = "theme",
     icon = "Interface\\Icons\\Spell_Shadow_AntiShadow",
     build = function(theme_panel, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local create_checkbox = common.create_checkbox
+        local ui = sfui.options.ui
         local create_color_swatch = common.create_color_swatch
-        local white = sfui.config.colors.white
 
         theme_panel.customContentHeight = 545
 
         -- ─── Header ─────────────────────────────────────────────────────────
-        local header = theme_panel:CreateFontString(nil, "OVERLAY", g.font)
-        header:SetPoint("TOPLEFT", 15, -15)
-        header:SetTextColor(white[1], white[2], white[3])
-        header:SetText("theme & visual style")
+        local header = ui.title(theme_panel, "theme & visual style")
 
-        local desc = theme_panel:CreateFontString(nil, "OVERLAY", g.font_small or "GameFontHighlightSmall")
-        desc:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -6)
-        desc:SetTextColor(0.7, 0.7, 0.7, 1)
-        desc:SetText("choose between camelot's heavy bronze fantasy style and retail's minimalist dark slate. settings are saved account-wide.")
+        local desc = ui.desc(theme_panel,
+            "choose between camelot's heavy bronze fantasy style and retail's minimalist dark slate. settings are saved account-wide.",
+            header, -6)
 
         -- ─── Status Text Indicator ───────────────────────────────────────────
-        local status_text = theme_panel:CreateFontString(nil, "OVERLAY", g.font_small or "GameFontHighlightSmall")
-        status_text:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -12)
+        local status_text = theme_panel:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
+        status_text:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, ui.GAP_CTRL)
 
         local function update_status_text()
             local activeID = sfui.theme.GetActiveThemeID()
@@ -46,21 +44,21 @@ sfui.options.RegisterTab({
 
             local headerHex = sfui.colors.rgb_to_hex(pal.headerColor[1], pal.headerColor[2], pal.headerColor[3])
             if not isCamelotSupported then
-                status_text:SetText(string.format("current style: |cff%s%s|r  •  client: |cffffffff%s|r  •  bronze: %s",
+                status_text:SetText(string_format("current style: |cff%s%s|r  •  client: |cffffffff%s|r  •  bronze: %s",
                     headerHex,
                     palName,
                     clientName,
                     supported
                 ))
             elseif mode == "auto" then
-                status_text:SetText(string.format("current style: |cff%s%s|r  •  auto-detected: |cffffffff%s|r  •  bronze: %s",
+                status_text:SetText(string_format("current style: |cff%s%s|r  •  auto-detected: |cffffffff%s|r  •  bronze: %s",
                     headerHex,
                     palName,
                     clientName,
                     supported
                 ))
             else
-                status_text:SetText(string.format("current style: |cff%s%s|r (forced %s)  •  client: |cffffffff%s|r",
+                status_text:SetText(string_format("current style: |cff%s%s|r (forced %s)  •  client: |cffffffff%s|r",
                     headerHex,
                     palName,
                     tostring(mode):lower(),
@@ -70,22 +68,18 @@ sfui.options.RegisterTab({
         end
 
         -- ─── Dynamic Theme Mode Toggle Buttons ────────────────────────────────
-        local toggle_label = theme_panel:CreateFontString(nil, "OVERLAY", g.font)
-        toggle_label:SetPoint("TOPLEFT", status_text, "BOTTOMLEFT", 0, -16)
-        toggle_label:SetTextColor(white[1], white[2], white[3])
-        toggle_label:SetText("select theme mode (account-wide):")
+        local toggle_label = ui.section(theme_panel, "select theme mode (account-wide):", status_text, -16)
 
         local toggleButtons = {}
         local lastBtn = nil
 
         -- 1. Auto-Detect Button
-        -- uniform grid sized to the options content width (~540px usable)
         local THEME_BTN_GAP, THEME_BTN_H, THEME_BTNS_PER_ROW = 6, 26, 4
-        local gridW = math.max(400, (theme_panel:GetWidth() or 0) - 30)
+        local gridW = math_max(400, (theme_panel:GetWidth() or 0) - 30)
         if gridW > 540 then gridW = 540 end
-        local THEME_BTN_W = math.floor((gridW - THEME_BTN_GAP * (THEME_BTNS_PER_ROW - 1)) / THEME_BTNS_PER_ROW)
-        local btnAuto = CreateFlatButton(theme_panel, "auto-detect", THEME_BTN_W, THEME_BTN_H)
-        btnAuto:SetPoint("TOPLEFT", toggle_label, "BOTTOMLEFT", 0, -8)
+        local THEME_BTN_W = math_floor((gridW - THEME_BTN_GAP * (THEME_BTNS_PER_ROW - 1)) / THEME_BTNS_PER_ROW)
+        local btnAuto = ui.button(theme_panel, "auto-detect", { THEME_BTN_W, THEME_BTN_H })
+        btnAuto:SetPoint("TOPLEFT", toggle_label, "BOTTOMLEFT", 0, ui.GAP_ROW)
         btnAuto.themeMode = "auto"
         btnAuto.baseLabel = "auto-detect"
         table_insert(toggleButtons, btnAuto)
@@ -99,7 +93,7 @@ sfui.options.RegisterTab({
             if themeDef then
                 local isBronzeTheme = (themeID == "camelot" or themeID == "bronze" or themeDef.id == "camelot" or themeDef.id == "bronze")
                 local label = isBronzeTheme and "bronze" or (themeDef.name or themeID):lower()
-                local btn = CreateFlatButton(theme_panel, label, THEME_BTN_W, THEME_BTN_H)
+                local btn = ui.button(theme_panel, label, { THEME_BTN_W, THEME_BTN_H })
                 if countInRow >= THEME_BTNS_PER_ROW then
                     btn:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -THEME_BTN_GAP)
                     rowFirstBtn, countInRow = btn, 1
@@ -111,7 +105,7 @@ sfui.options.RegisterTab({
                 btn.baseLabel = label
                 local tooltipDesc = (themeDef.desc or ""):lower()
                 if tooltipDesc ~= "" then
-                    sfui.common.attach_tooltip(btn, label, tooltipDesc)
+                    common.attach_tooltip(btn, label, tooltipDesc)
                 end
                 table_insert(toggleButtons, btn)
                 lastBtn = btn
@@ -119,28 +113,28 @@ sfui.options.RegisterTab({
         end
 
         -- grow the scrollable content height by the extra button rows
-        local themeRows = math.ceil(#toggleButtons / THEME_BTNS_PER_ROW)
+        local themeRows = math_ceil(#toggleButtons / THEME_BTNS_PER_ROW)
         theme_panel.customContentHeight = 575 + (themeRows - 1) * (THEME_BTN_H + THEME_BTN_GAP)
 
         for _, btn in ipairs(toggleButtons) do
             btn:SetScript("OnClick", function()
                 if not sfui.theme.IsThemeAvailable(btn.themeMode) then
                     if btn.themeMode == "camelot" or btn.themeMode == "bronze" then
-                        sfui.common.print("|cffff3333the bronze theme is exclusive to camelot/forever (bronze assets are not present in retail).|r")
+                        common.print("|cffff3333the bronze theme is exclusive to camelot/forever (bronze assets are not present in retail).|r")
                     else
-                        sfui.common.print("|cffff3333the art for this theme is not available on this client.|r")
+                        common.print("|cffff3333the art for this theme is not available on this client.|r")
                     end
                     return
                 end
                 sfui.theme.SetTheme(btn.themeMode)
                 theme_panel:RefreshThemeControls()
                 local pal = sfui.theme.GetPalette()
-                sfui.common.print("theme mode set to '" .. btn.themeMode .. "' (active: " .. tostring(pal.name):lower() .. ").")
+                common.print("theme mode set to '" .. btn.themeMode .. "' (active: " .. tostring(pal.name):lower() .. ").")
             end)
         end
 
         -- ─── Camelot Style Detail Checkboxes ──────────────────────────────────
-        local brackets_cb = create_checkbox(theme_panel, "enable ornate corner brackets", function()
+        local brackets_cb = ui.checkbox(theme_panel, "enable ornate corner brackets", function()
             if sfui.db and sfui.db.Get then
                 local v = sfui.db.Get("theme", "cornerBrackets")
                 if v ~= nil then return v ~= false end
@@ -159,9 +153,9 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "displays sculpted heavy bronze corner brackets clamped onto window frames in bronze mode.")
-        brackets_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+        brackets_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
 
-        local textured_bg_cb = create_checkbox(theme_panel, "use textured parchment & metal backgrounds", function()
+        local textured_bg_cb = ui.checkbox(theme_panel, "use textured parchment & metal backgrounds", function()
             if sfui.db and sfui.db.Get then
                 local v = sfui.db.Get("theme", "texturedBackdrop")
                 if v ~= nil then return v ~= false end
@@ -180,18 +174,18 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "enables rich textured dark parchment and slate background art on windows instead of flat dark fills.")
-        textured_bg_cb:SetPoint("TOPLEFT", brackets_cb, "BOTTOMLEFT", 0, -8)
+        textured_bg_cb:SetPoint("TOPLEFT", brackets_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local flat_btn_cb = create_checkbox(theme_panel, "use flat button styling", function()
+        local flat_btn_cb = ui.checkbox(theme_panel, "use flat button styling", function()
             return sfui.theme.IsFlatButtonActive()
         end, function(checked)
             sfui.theme.SetFlatButtons(checked)
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "switches to minimalist flat dark slate buttons instead of the default auction house beveled buttons.")
-        flat_btn_cb:SetPoint("TOPLEFT", textured_bg_cb, "BOTTOMLEFT", 0, -8)
+        flat_btn_cb:SetPoint("TOPLEFT", textured_bg_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local square_bronze_cb = create_checkbox(theme_panel, "use bronze square minimap", function()
+        local square_bronze_cb = ui.checkbox(theme_panel, "use bronze square minimap", function()
             if sfui.map and sfui.map.square and sfui.map.square.IsBronzeTheme then
                 return sfui.map.square:IsBronzeTheme()
             end
@@ -213,10 +207,10 @@ sfui.options.RegisterTab({
             end
             theme_panel:RefreshThemeControls()
         end, "applies authentic heavy bronze borders and corner brackets to the square minimap.")
-        square_bronze_cb:SetPoint("TOPLEFT", flat_btn_cb, "BOTTOMLEFT", 0, -8)
+        square_bronze_cb:SetPoint("TOPLEFT", flat_btn_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        -- ─── Old Gods Detail Checkboxes ───────────────────────────────────────
-        local oldgod_bg_cb = create_checkbox(theme_panel, "use textured void nebula background", function()
+        -- ─── Theme-Specific Backdrop Checkboxes ───────────────────────────────
+        local oldgod_bg_cb = ui.checkbox(theme_panel, "use textured void nebula background", function()
             return sfui.theme.IsOldGodBackdropActive and sfui.theme.IsOldGodBackdropActive()
         end, function(checked)
             if sfui.theme.SetOldGodBackdrop then
@@ -225,10 +219,9 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "opt in to the cosmic purple void nebula texture backdrop on windows (disabled by default for clean visibility).")
-        oldgod_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+        oldgod_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
 
-        -- ─── Fallen Sanctum Detail Checkboxes ─────────────────────────────────
-        local fallensanctum_bg_cb = create_checkbox(theme_panel, "use textured crypt background", function()
+        local fallensanctum_bg_cb = ui.checkbox(theme_panel, "use textured crypt background", function()
             return sfui.theme.IsFallenSanctumBackdropActive and sfui.theme.IsFallenSanctumBackdropActive()
         end, function(checked)
             if sfui.theme.SetFallenSanctumBackdrop then
@@ -237,10 +230,9 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "opt in to the charred torghast crypt stone backdrop on windows (disabled by default for clean visibility).")
-        fallensanctum_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+        fallensanctum_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
 
-        -- ─── Maw Detail Checkboxes ────────────────────────────────────────────
-        local maw_bg_cb = create_checkbox(theme_panel, "use textured soul-slate background", function()
+        local maw_bg_cb = ui.checkbox(theme_panel, "use textured soul-slate background", function()
             return sfui.theme.IsMawBackdropActive and sfui.theme.IsMawBackdropActive()
         end, function(checked)
             if sfui.theme.SetMawBackdrop then
@@ -249,10 +241,9 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "opt in to the cold swirling soul-slate anima fog backdrop on windows (disabled by default for clean visibility).")
-        maw_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+        maw_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
 
-        -- ─── Necrolord Detail Checkboxes ──────────────────────────────────────
-        local necrolord_bg_cb = create_checkbox(theme_panel, "use textured crypt moss background", function()
+        local necrolord_bg_cb = ui.checkbox(theme_panel, "use textured crypt moss background", function()
             return sfui.theme.IsNecrolordBackdropActive and sfui.theme.IsNecrolordBackdropActive()
         end, function(checked)
             if sfui.theme.SetNecrolordBackdrop then
@@ -261,21 +252,15 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end, "opt in to the deep crypt moss and bone texture backdrop on windows (disabled by default for clean visibility).")
-        necrolord_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+        necrolord_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
+
         -- ─── Color Palette Swatches ───────────────────────────────────────────
-        local palette_header = theme_panel:CreateFontString(nil, "OVERLAY", g.font)
-        palette_header:SetPoint("TOPLEFT", square_bronze_cb, "BOTTOMLEFT", 0, -20)
-        palette_header:SetTextColor(white[1], white[2], white[3])
-        palette_header:SetText("accent & highlight colors")
+        local palette_header = ui.section(theme_panel, "accent & highlight colors", square_bronze_cb, -20)
 
-        -- Accent Color
-        local accent_label = theme_panel:CreateFontString(nil, "OVERLAY", g.font_small or "GameFontHighlightSmall")
-        accent_label:SetPoint("TOPLEFT", palette_header, "BOTTOMLEFT", 0, -12)
-        accent_label:SetTextColor(0.8, 0.8, 0.8, 1)
-        accent_label:SetText("primary accent:")
+        local accent_label = ui.label(theme_panel, "primary accent:", palette_header, ui.GAP_CTRL)
 
-        local accent_swatch = create_color_swatch(theme_panel, sfui.config.appearance.accentColor, function(r, g, b)
-            local col = { r, g, b, 1 }
+        local accent_swatch = create_color_swatch(theme_panel, sfui.config.appearance.accentColor, function(r, gCol, b)
+            local col = { r, gCol, b, 1 }
             sfui.config.appearance.accentColor = col
             SfuiDB.customAccentColor = col
             SfuiDB.theme = SfuiDB.theme or {}
@@ -286,16 +271,14 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end)
-        accent_swatch:SetPoint("LEFT", accent_label, "RIGHT", 15, 0)
+        accent_swatch:SetPoint("LEFT", accent_label, "RIGHT", 12, 0)
 
-        -- Highlight Color
-        local hl_label = theme_panel:CreateFontString(nil, "OVERLAY", g.font_small or "GameFontHighlightSmall")
-        hl_label:SetPoint("LEFT", accent_swatch, "RIGHT", 30, 0)
-        hl_label:SetTextColor(0.8, 0.8, 0.8, 1)
-        hl_label:SetText("highlight / selection:")
+        local hl_label = ui.label(theme_panel, "highlight / selection:")
+        hl_label:ClearAllPoints()
+        hl_label:SetPoint("LEFT", accent_swatch, "RIGHT", 22, 0)
 
-        local hl_swatch = create_color_swatch(theme_panel, sfui.config.appearance.highlightColor, function(r, g, b)
-            local col = { r, g, b, 1 }
+        local hl_swatch = create_color_swatch(theme_panel, sfui.config.appearance.highlightColor, function(r, gCol, b)
+            local col = { r, gCol, b, 1 }
             sfui.config.appearance.highlightColor = col
             SfuiDB.customHighlightColor = col
             SfuiDB.theme = SfuiDB.theme or {}
@@ -306,12 +289,9 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end)
-        hl_swatch:SetPoint("LEFT", hl_label, "RIGHT", 15, 0)
+        hl_swatch:SetPoint("LEFT", hl_label, "RIGHT", 12, 0)
 
-        -- Reset Colors Button
-        local reset_colors_btn = CreateFlatButton(theme_panel, "reset to theme defaults", 160, 20)
-        reset_colors_btn:SetPoint("LEFT", hl_swatch, "RIGHT", 25, 0)
-        reset_colors_btn:SetScript("OnClick", function()
+        local reset_colors_btn = ui.button(theme_panel, "reset to theme defaults", "lg", function()
             SfuiDB.customAccentColor = nil
             SfuiDB.customHighlightColor = nil
             if SfuiDB.theme then
@@ -325,19 +305,17 @@ sfui.options.RegisterTab({
             sfui.theme.ApplyCurrentTheme()
             theme_panel:RefreshThemeControls()
         end)
+        reset_colors_btn:SetPoint("LEFT", hl_swatch, "RIGHT", 18, 0)
 
         -- ─── Live Visual Sample Card ──────────────────────────────────────────
-        local preview_label = theme_panel:CreateFontString(nil, "OVERLAY", g.font)
-        preview_label:SetPoint("TOPLEFT", accent_label, "BOTTOMLEFT", 0, -22)
-        preview_label:SetTextColor(white[1], white[2], white[3])
-        preview_label:SetText("live window & widget preview:")
+        local preview_label = ui.section(theme_panel, "live window & widget preview:", accent_label, -22)
 
         local preview_card = CreateFrame("Frame", nil, theme_panel, "BackdropTemplate")
         preview_card:SetSize(420, 145)
         preview_card:SetPoint("TOPLEFT", preview_label, "BOTTOMLEFT", 0, -10)
         theme_panel.previewCard = preview_card
 
-        local preview_title = preview_card:CreateFontString(nil, "OVERLAY", g.font)
+        local preview_title = preview_card:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
         preview_title:SetPoint("TOPLEFT", preview_card, "TOPLEFT", 16, -14)
 
         local sample_close = common.create_close_button(preview_card, function() end, 22)
@@ -352,20 +330,20 @@ sfui.options.RegisterTab({
         sample_header.accent:SetPoint("BOTTOMLEFT", sample_header, "BOTTOMLEFT", 0, 0)
         sample_header.accent:SetColorTexture(1, 1, 1, 1)
 
-        sample_header.title = sample_header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        sample_header.count = sample_header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        sample_header.title = sample_header:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
+        sample_header.count = sample_header:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
         sample_header.title:SetText("sample objective header")
         sample_header.count:SetText("3")
 
-        local preview_body = preview_card:CreateFontString(nil, "OVERLAY", g.font_small or "GameFontHighlightSmall")
+        local preview_body = preview_card:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
         preview_body:SetPoint("TOPLEFT", sample_header, "BOTTOMLEFT", 0, -10)
         preview_body:SetPoint("RIGHT", preview_card, "RIGHT", -20, 0)
         preview_body:SetJustifyH("LEFT")
 
-        local sample_button = CreateFlatButton(preview_card, "sample button", 110, 22)
+        local sample_button = ui.button(preview_card, "sample button", "sm")
         sample_button:SetPoint("BOTTOMLEFT", preview_card, "BOTTOMLEFT", 16, 14)
 
-        local sample_selected = CreateFlatButton(preview_card, "selected button", 110, 22)
+        local sample_selected = ui.button(preview_card, "selected button", "sm")
         sample_selected:SetPoint("LEFT", sample_button, "RIGHT", 10, 0)
         sample_selected.isSelected = true
 
@@ -422,10 +400,8 @@ sfui.options.RegisterTab({
             local isCamelot = sfui.theme.IsCamelotActive()
             local isCamelotSupported = sfui.theme.IsCamelotSupported()
 
-            -- Update Status Text
             update_status_text()
 
-            -- Dynamic theme-specific checkboxes
             local activeID = sfui.theme.GetActiveThemeID()
             local isOldGod = (activeID == "oldgod")
             local isFallenSanctum = (activeID == "fallensanctum")
@@ -453,7 +429,7 @@ sfui.options.RegisterTab({
                 maw_bg_cb:Hide()
                 necrolord_bg_cb:Hide()
                 oldgod_bg_cb:ClearAllPoints()
-                oldgod_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+                oldgod_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
                 palette_header:ClearAllPoints()
                 palette_header:SetPoint("TOPLEFT", oldgod_bg_cb, "BOTTOMLEFT", 0, -20)
             elseif isFallenSanctum then
@@ -466,7 +442,7 @@ sfui.options.RegisterTab({
                 maw_bg_cb:Hide()
                 necrolord_bg_cb:Hide()
                 fallensanctum_bg_cb:ClearAllPoints()
-                fallensanctum_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+                fallensanctum_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
                 palette_header:ClearAllPoints()
                 palette_header:SetPoint("TOPLEFT", fallensanctum_bg_cb, "BOTTOMLEFT", 0, -20)
             elseif isMaw then
@@ -479,7 +455,7 @@ sfui.options.RegisterTab({
                 maw_bg_cb:Show()
                 necrolord_bg_cb:Hide()
                 maw_bg_cb:ClearAllPoints()
-                maw_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+                maw_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
                 palette_header:ClearAllPoints()
                 palette_header:SetPoint("TOPLEFT", maw_bg_cb, "BOTTOMLEFT", 0, -20)
             elseif isNecrolord then
@@ -492,7 +468,7 @@ sfui.options.RegisterTab({
                 maw_bg_cb:Hide()
                 necrolord_bg_cb:Show()
                 necrolord_bg_cb:ClearAllPoints()
-                necrolord_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -18)
+                necrolord_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
                 palette_header:ClearAllPoints()
                 palette_header:SetPoint("TOPLEFT", necrolord_bg_cb, "BOTTOMLEFT", 0, -20)
             else
@@ -513,7 +489,6 @@ sfui.options.RegisterTab({
                 square_bronze_cb:SetChecked(isBronze and true or false)
             end
 
-            -- Update Dynamically Created Toggle Buttons
             local hexAccent = sfui.colors.rgb_to_hex(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3])
 
             for _, btn in ipairs(toggleButtons) do
@@ -535,11 +510,10 @@ sfui.options.RegisterTab({
                         btn:SetBackdropBorderColor(0.12, 0.12, 0.12, 0.6)
                     end
                     if fs then
-                        -- buttons are narrow: grey the label, explain in the tooltip
                         fs:SetText(btn.baseLabel)
                         local reason = (btn.themeMode == "camelot" or btn.themeMode == "bronze") and "only available on camelot / forever."
                             or "the art for this theme is not available on this client."
-                        sfui.common.attach_tooltip(btn, btn.baseLabel, "|cffff5555" .. reason .. "|r")
+                        common.attach_tooltip(btn, btn.baseLabel, "|cffff5555" .. reason .. "|r")
                         fs:SetTextColor(0.40, 0.40, 0.40, 1)
                     end
                 elseif isSelected then
@@ -606,7 +580,6 @@ sfui.options.RegisterTab({
                 end
             end
 
-            -- Update Swatches
             local curAccent = (SfuiDB and (SfuiDB.customAccentColor or (SfuiDB.theme and SfuiDB.theme.accentColor))) or pal.accentColor
             local curHl = (SfuiDB and (SfuiDB.customHighlightColor or (SfuiDB.theme and SfuiDB.theme.highlightColor))) or pal.highlightColor
             if accent_swatch and accent_swatch.SetBackdropColor then
@@ -616,11 +589,15 @@ sfui.options.RegisterTab({
                 hl_swatch:SetBackdropColor(curHl[1], curHl[2], curHl[3], 1)
             end
 
-            -- Refresh Preview Card
             if preview_card and preview_card.Refresh then
                 preview_card:Refresh()
             end
         end
+
+        local refresh_grp = ui.create_refresh_group(theme_panel, { "theme" })
+        refresh_grp:add_fn(function()
+            theme_panel:RefreshThemeControls()
+        end)
 
         -- Initial sync
         theme_panel:RefreshThemeControls()
@@ -629,15 +606,8 @@ sfui.options.RegisterTab({
         theme_panel:HookScript("OnShow", function()
             theme_panel:RefreshThemeControls()
         end)
-
-        -- Live sync on external theme change events (e.g. slash commands)
-        sfui.events.RegisterMessage("SFUI_THEME_CHANGED", function()
-            if theme_panel:IsVisible() then
-                theme_panel:RefreshThemeControls()
-            end
-        end)
     end,
-    onShow = function(container_panel, tab_button, options_frame)
+    onShow = function(container_panel, tab_button)
         local content = tab_button and tab_button.content_panel
         if content and content.RefreshThemeControls then
             content:RefreshThemeControls()

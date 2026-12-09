@@ -93,8 +93,6 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 local overlay, tip, dialog
 
-local get_font_file = sfui.common.get_font_file
-
 function bind:UpdateTooltip()
     if not tip then return end
     local btn = bind.currentButton
@@ -208,7 +206,6 @@ local function ensure_bind_frames()
     if overlay then return end
 
     local accent = (sfui.config and sfui.config.colors and sfui.config.colors.accent) or { 0.4, 0.9, 1.0 }
-    local fontFile = get_font_file()
 
     overlay = CreateFrame("Frame", "sfui_KeybindOverlay", UIParent, "BackdropTemplate")
     overlay:SetFrameStrata("DIALOG")
@@ -270,25 +267,25 @@ local function ensure_bind_frames()
     tip:SetBackdropBorderColor(0.15, 0.15, 0.15, 1.0)
 
     local titleFs = tip:CreateFontString(nil, "OVERLAY")
-    titleFs:SetFont(fontFile, 12, "OUTLINE")
+    sfui.common.apply_font(titleFs, 12)
     titleFs:SetPoint("TOPLEFT", tip, "TOPLEFT", 8, -6)
     titleFs:SetTextColor(accent[1], accent[2], accent[3], 1.0)
     tip.title = titleFs
 
     local cmdFs = tip:CreateFontString(nil, "OVERLAY")
-    cmdFs:SetFont(fontFile, 10, "")
+    sfui.common.apply_font(cmdFs, 10)
     cmdFs:SetPoint("TOPLEFT", titleFs, "BOTTOMLEFT", 0, -2)
     cmdFs:SetTextColor(0.65, 0.65, 0.65, 1.0)
     tip.cmd = cmdFs
 
     local bindFs = tip:CreateFontString(nil, "OVERLAY")
-    bindFs:SetFont(fontFile, 11, "")
+    sfui.common.apply_font(bindFs, 11)
     bindFs:SetPoint("TOPLEFT", cmdFs, "BOTTOMLEFT", 0, -4)
     bindFs:SetTextColor(1, 1, 1, 1.0)
     tip.bindings = bindFs
 
     local hintFs = tip:CreateFontString(nil, "OVERLAY")
-    hintFs:SetFont(fontFile, 9, "")
+    sfui.common.apply_font(hintFs, 9)
     hintFs:SetPoint("TOPLEFT", bindFs, "BOTTOMLEFT", 0, -4)
     hintFs:SetTextColor(0.5, 0.5, 0.5, 1.0)
     tip.hint = hintFs
@@ -316,13 +313,13 @@ local function ensure_bind_frames()
     dialog:SetBackdropBorderColor(0.15, 0.15, 0.15, 1.0)
 
     local headerText = dialog:CreateFontString(nil, "OVERLAY")
-    headerText:SetFont(fontFile, 13, "OUTLINE")
+    sfui.common.apply_font(headerText, 13)
     headerText:SetPoint("TOPLEFT", dialog, "TOPLEFT", 14, -12)
     headerText:SetTextColor(accent[1], accent[2], accent[3], 1.0)
     headerText:SetText("quick keybind mode")
 
     local descText = dialog:CreateFontString(nil, "OVERLAY")
-    descText:SetFont(fontFile, 11, "")
+    sfui.common.apply_font(descText, 11)
     descText:SetPoint("TOPLEFT", headerText, "BOTTOMLEFT", 0, -6)
     descText:SetPoint("RIGHT", dialog, "RIGHT", -14, 0)
     descText:SetJustifyH("LEFT")

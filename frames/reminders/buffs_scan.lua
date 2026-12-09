@@ -53,6 +53,9 @@ local function RefreshSpellKnowledge()
     if data.InvalidateDemonicSacrificeCache then
         data.InvalidateDemonicSacrificeCache()
     end
+    if data.InvalidateWarlockStoneCache then
+        data.InvalidateWarlockStoneCache()
+    end
     hasDemonicPact = (sfui.buffs.playerClass == "WARLOCK")
         and (data.DEMONIC_PACT_TALENT_ID ~= nil)
         and (data.IsSpellActuallyKnown ~= nil)
@@ -421,6 +424,15 @@ local ENCHANT_ID_TO_NAME = {
     [3349] = "Earthliving Weapon",
     [3350] = "Earthliving Weapon",
     [6498] = "Earthliving Weapon",
+
+    -- Warlock Firestone / Spellstone (Camelot / Forever imbues)
+    [1803] = "Firestone",  -- Lesser Firestone
+    [1823] = "Firestone",  -- Firestone
+    [1824] = "Firestone",  -- Greater Firestone
+    [1825] = "Firestone",  -- Major Firestone
+    [8059] = "Spellstone", -- Spellstone
+    [8060] = "Spellstone", -- Greater Spellstone
+    [8061] = "Spellstone", -- Major Spellstone
 }
 
 local function MatchesWeaponEnchantFilter(filterKind, enchantType, enchantID)
@@ -533,6 +545,10 @@ local function GetActiveWeaponEnchantName(slot, enchantID)
                         return "Windfury Weapon"
                     elseif lower:find("earthliving", 1, true) then
                         return "Earthliving Weapon"
+                    elseif lower:find("firestone", 1, true) then
+                        return "Firestone"
+                    elseif lower:find("spellstone", 1, true) then
+                        return "Spellstone"
                     end
                 end
             end
@@ -565,6 +581,10 @@ local function GetActiveWeaponEnchantName(slot, enchantID)
                         return "Windfury Weapon"
                     elseif lower:find("earthliving", 1, true) then
                         return "Earthliving Weapon"
+                    elseif lower:find("firestone", 1, true) then
+                        return "Firestone"
+                    elseif lower:find("spellstone", 1, true) then
+                        return "Spellstone"
                     end
                 end
             end

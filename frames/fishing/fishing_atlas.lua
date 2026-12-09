@@ -151,7 +151,7 @@ local function CreateTabButton(parent, id, text, icon, onClick)
     ico:SetTexture(icon)
     btn.icon = ico
 
-    local label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local label = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     label:SetPoint("LEFT", ico, "RIGHT", 6, 0)
     label:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
     label:SetJustifyH("LEFT")
@@ -352,7 +352,7 @@ local function CreateSearchBox(parent, placeholderText, onChanged, width)
     searchBox:SetSize(width or 160, 22)
     searchBox:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -4)
     searchBox:SetAutoFocus(false)
-    searchBox:SetFontObject("GameFontHighlightSmall")
+    searchBox:SetFontObject("SfuiFontHighlightSmall")
     searchBox:SetTextInsets(6, 6, 2, 2)
     if theme and theme.ApplyInputStyle then
         theme.ApplyInputStyle(searchBox)
@@ -360,7 +360,7 @@ local function CreateSearchBox(parent, placeholderText, onChanged, width)
         common.apply_flat_backdrop(searchBox, { 0.1, 0.1, 0.12, 0.8 }, { 0.3, 0.3, 0.35, 0.8 })
     end
 
-    local placeholder = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local placeholder = searchBox:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", searchBox, "LEFT", 8, 0)
     placeholder:SetText(placeholderText)
     searchBox.placeholder = placeholder
@@ -406,13 +406,13 @@ local function CreateInfoCard(parent, titleText, w, h)
         common.apply_flat_backdrop(card, { 0.08, 0.08, 0.10, 0.8 }, { 0.25, 0.25, 0.30, 0.8 })
     end
 
-    local title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local title = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
     title:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -10)
     title:SetText(titleText)
     title:SetTextColor(0, 1, 1)
     card.title = title
 
-    local text = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local text = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     text:SetPoint("RIGHT", card, "RIGHT", -12, 0)
     text:SetJustifyH("LEFT")
@@ -441,7 +441,7 @@ local function CreateFilterButtons(parent, anchorTo, filters, initialID, onSelec
         b:SetHeight(22)
         b:SetWidth(c.width or 66)
         b:SetPoint("LEFT", prev, "RIGHT", (prev == anchorTo) and 8 or 4, 0)
-        local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = b:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         fs:SetPoint("CENTER", b, "CENTER", 0, 0)
         fs:SetText(c.text)
         b.fs = fs
@@ -489,7 +489,7 @@ BuildAtlasTab = function(parent)
     sortValBtn:SetSize(80, 22)
     sortValBtn:SetPoint("TOP", searchBox, "TOP", 0, 0)
     sortValBtn:SetPoint("RIGHT", p, "RIGHT", -6, 0)
-    local svFs = sortValBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local svFs = sortValBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     svFs:SetPoint("CENTER")
     svFs:SetText("sort: value")
     sortValBtn.fs = svFs
@@ -537,34 +537,34 @@ BuildAtlasTab = function(parent)
     detIcon:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -12)
     detail.icon = detIcon
 
-    local detName = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local detName = detail:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
     detName:SetPoint("TOPLEFT", detIcon, "TOPRIGHT", 10, 0)
     detName:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     detName:SetJustifyH("LEFT")
     detName:SetWordWrap(true)
     detail.name = detName
 
-    local detMeta = detail:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local detMeta = detail:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     detMeta:SetPoint("TOPLEFT", detName, "BOTTOMLEFT", 0, -4)
     detMeta:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     detMeta:SetJustifyH("LEFT")
     detail.meta = detMeta
 
     -- Detail Stats Section
-    local statsHeader = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local statsHeader = detail:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     statsHeader:SetPoint("TOPLEFT", detIcon, "BOTTOMLEFT", 0, -12)
     statsHeader:SetText("catch history:")
     statsHeader:SetTextColor(0, 1, 1)
     detail.statsHeader = statsHeader
 
-    local statsText = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local statsText = detail:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     statsText:SetPoint("TOPLEFT", statsHeader, "BOTTOMLEFT", 0, -4)
     statsText:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     statsText:SetJustifyH("LEFT")
     detail.statsText = statsText
 
     -- Where It Bites Section
-    local watersHeader = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local watersHeader = detail:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     watersHeader:SetPoint("TOPLEFT", statsText, "BOTTOMLEFT", 0, -12)
     watersHeader:SetText("where it bites (drop rates):")
     watersHeader:SetTextColor(0, 1, 1)
@@ -607,7 +607,7 @@ BuildWatersTab = function(parent)
     sortGphBtn:SetSize(78, 22)
     sortGphBtn:SetPoint("TOP", searchBox, "TOP", 0, 0)
     sortGphBtn:SetPoint("RIGHT", p, "RIGHT", -6, 0)
-    local sgFs = sortGphBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local sgFs = sortGphBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     sgFs:SetPoint("CENTER")
     sgFs:SetText("sort: g/hr")
     sortGphBtn.fs = sgFs
@@ -637,13 +637,13 @@ BuildWatersTab = function(parent)
     end
     p.detail = detail
 
-    local zoneTitle = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    local zoneTitle = detail:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightLarge")
     zoneTitle:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -12)
     zoneTitle:SetPoint("RIGHT", detail, "RIGHT", -12, 0)
     zoneTitle:SetJustifyH("LEFT")
     detail.title = zoneTitle
 
-    local zoneReq = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local zoneReq = detail:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     zoneReq:SetPoint("TOPLEFT", zoneTitle, "BOTTOMLEFT", 0, -4)
     zoneReq:SetPoint("RIGHT", detail, "RIGHT", -12, 0)
     zoneReq:SetJustifyH("LEFT")
@@ -655,7 +655,7 @@ BuildWatersTab = function(parent)
     detail.speciesChild = speciesChild
     detail.speciesPool = {}
 
-    local noFish = speciesChild:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local noFish = speciesChild:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     noFish:SetPoint("TOPLEFT", speciesChild, "TOPLEFT", 8, -8)
     noFish:SetText("no confirmed fishing species for this zone.")
     noFish:Hide()
@@ -850,12 +850,12 @@ local function UpdateSpeciesDetail(speciesID)
             row = CreateFrame("Frame", nil, child, "BackdropTemplate")
             row:SetSize(250, ROW_H)
 
-            local zLabel = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local zLabel = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             zLabel:SetPoint("LEFT", row, "LEFT", 4, 0)
             zLabel:SetJustifyH("LEFT")
             row.zLabel = zLabel
 
-            local rateLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            local rateLabel = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             rateLabel:SetPoint("RIGHT", row, "RIGHT", -4, 0)
             rateLabel:SetJustifyH("RIGHT")
             row.rateLabel = rateLabel
@@ -940,12 +940,12 @@ local function UpdateZoneDetail(mapID)
                 ico:SetPoint("LEFT", row, "LEFT", 4, 0)
                 row.ico = ico
 
-                local shareFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                local shareFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
                 shareFs:SetPoint("RIGHT", row, "RIGHT", -8, 0)
                 shareFs:SetJustifyH("RIGHT")
                 row.shareFs = shareFs
 
-                local nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                local nameFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                 nameFs:SetPoint("LEFT", ico, "RIGHT", 6, 0)
                 nameFs:SetPoint("RIGHT", shareFs, "LEFT", -8, 0)
                 nameFs:SetJustifyH("LEFT")
@@ -1076,19 +1076,19 @@ local function RenderVisibleAtlasCards(force, scrollOffset)
             ico:SetPoint("LEFT", card, "LEFT", 6, 0)
             card.ico = ico
 
-            local nameFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local nameFs = card:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             nameFs:SetPoint("TOPLEFT", ico, "TOPRIGHT", 6, -2)
             nameFs:SetPoint("RIGHT", card, "RIGHT", -6, 0)
             nameFs:SetJustifyH("LEFT")
             nameFs:SetWordWrap(false)
             card.nameFs = nameFs
 
-            local countFs = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            local countFs = card:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
             countFs:SetPoint("BOTTOMLEFT", ico, "BOTTOMRIGHT", 6, 2)
             countFs:SetJustifyH("LEFT")
             card.countFs = countFs
 
-            local skillFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            local skillFs = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             skillFs:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -6, 2)
             skillFs:SetJustifyH("RIGHT")
             card.skillFs = skillFs
@@ -1344,13 +1344,13 @@ RefreshWatersView = function()
                 hdr:SetSize(304, HEADER_H)
                 common.apply_flat_backdrop(hdr, { 0.12, 0.16, 0.22, 0.85 }, { 0.25, 0.35, 0.45, 0.8 })
 
-                local titleFs = hdr:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                local titleFs = hdr:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
                 titleFs:SetPoint("LEFT", hdr, "LEFT", 8, 0)
                 titleFs:SetJustifyH("LEFT")
                 titleFs:SetTextColor(0, 1, 1)
                 hdr.titleFs = titleFs
 
-                local countFs = hdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                local countFs = hdr:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
                 countFs:SetPoint("RIGHT", hdr, "RIGHT", -8, 0)
                 countFs:SetJustifyH("RIGHT")
                 hdr.countFs = countFs
@@ -1382,12 +1382,12 @@ RefreshWatersView = function()
                     row = CreateFrame("Button", nil, child, "BackdropTemplate")
                     row:SetSize(304, ROW_H)
 
-                    local nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                    local nameFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                     nameFs:SetPoint("LEFT", row, "LEFT", 10, 0)
                     nameFs:SetJustifyH("LEFT")
                     row.nameFs = nameFs
 
-                    local badge = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                    local badge = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
                     badge:SetPoint("RIGHT", row, "RIGHT", -10, 0)
                     badge:SetJustifyH("RIGHT")
                     row.badge = badge

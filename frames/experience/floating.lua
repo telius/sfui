@@ -39,12 +39,11 @@ local function CreateFloatingFrame()
     f:SetSize(200, 20)
     f:SetFrameStrata("HIGH")
 
-    local text = f:CreateFontString(nil, "OVERLAY", sfui.config and sfui.config.font or "GameFontNormal")
+    local text = f:CreateFontString(nil, "OVERLAY", sfui.config and sfui.config.font or "SfuiFontNormal")
     text:SetAllPoints(f)
     text:SetJustifyH("CENTER")
     text:SetJustifyV("MIDDLE")
-    text:SetShadowOffset(1, -1)
-    text:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(text)
     f.text = text
 
     -- AnimationGroup for pure GPU-accelerated motion (zero OnUpdate CPU overhead)

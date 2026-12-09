@@ -1165,9 +1165,9 @@ sfui.theme.ApplyContainerStyle(gearFrame.content)
 
 -- UI Helpers
 local function mkLabel(parent, txt, r, g, b)
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fs = parent:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     fs:SetText(txt and tostring(txt):lower() or "")
-    fs:SetShadowOffset(0, 0)
+    sfui.common.clear_font_shadow(fs)
     fs:SetTextColor(r or 0.65, g or 0.60, b or 0.50)
     return fs
 end
@@ -1279,13 +1279,13 @@ gearFrame.highPvE:SetScript("OnEnter", function(b)
 end)
 gearFrame.highPvE:SetScript("OnLeave", function() hide_tooltip() end)
 
-gearFrame.statusLabel = gearFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+gearFrame.statusLabel = gearFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
 gearFrame.statusLabel:SetPoint("LEFT", gearFrame, "LEFT", 12, 0)
 gearFrame.statusLabel:SetPoint("RIGHT", gearFrame.headerBar, "LEFT", -6, 0)
 gearFrame.statusLabel:SetPoint("CENTER", gearFrame.headerBar, "CENTER", 0, 0)
 gearFrame.statusLabel:SetJustifyH("LEFT")
 gearFrame.statusLabel:SetWordWrap(false)
-gearFrame.statusLabel:SetShadowOffset(0, 0)
+sfui.common.clear_font_shadow(gearFrame.statusLabel)
 gearFrame.statusLabel:SetText("")
 
 if gearFrame.EnsureFlavorLayout then

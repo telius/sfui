@@ -476,7 +476,7 @@ local function AcquirePreviewBar(parent)
         bar.iconFrame = iconFrame
         bar.icon = icon
 
-        local label = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local label = bar:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
         label:SetPoint("LEFT", iconFrame, "RIGHT", 5, 0)
         bar.label = label
 
@@ -577,7 +577,7 @@ local function RenderTrackedBarsRightSide(parent, width)
 
     -- Reuse FontStrings across refreshes (FontStrings cannot be freed in WoW Lua)
     if not parent._poolTitle then
-        parent._poolTitle = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        parent._poolTitle = parent:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
         parent._poolTitle:SetPoint("TOPLEFT", 0, -5)
     end
     parent._poolTitle:SetText("tracked bars pool")
@@ -748,7 +748,7 @@ local function RenderTrackedBarsRightSide(parent, width)
     end
 
     if not parent._noIconsLabel then
-        parent._noIconsLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        parent._noIconsLabel = parent:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     end
     if #list == 0 then
         if sfui.isEra then
@@ -770,7 +770,7 @@ local function RenderTrackedBarsRightSide(parent, width)
     end
 
     if not parent._title2 then
-        parent._title2 = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        parent._title2 = parent:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
         parent._title2:SetText("tracked bars preview (active)")
     end
     parent._title2:ClearAllPoints()
@@ -993,7 +993,7 @@ local function AcquireZoneFrame(parent, name, yPos, xPos, width, panelData, isTr
         })
         AddVerticalAccent(zone)
 
-        local label = zone:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local label = zone:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         label:SetPoint("TOPLEFT", 5, -5)
         zone.label = label
 
@@ -1382,7 +1382,7 @@ local function RenderAssignmentsIconPool(parent, width, entries)
 
     -- Reuse FontString across refreshes (FontStrings cannot be freed in WoW Lua)
     if not parent._assignPoolTitle then
-        parent._assignPoolTitle = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        parent._assignPoolTitle = parent:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
         parent._assignPoolTitle:SetPoint("TOPLEFT", 0, -5)
     end
     parent._assignPoolTitle:SetText("assignments pool")
@@ -1580,7 +1580,7 @@ local function RenderAssignmentsIconPool(parent, width, entries)
     local isClassic = not sfui.isRetail
 
     if not parent._assignNoIconsLabel then
-        parent._assignNoIconsLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        parent._assignNoIconsLabel = parent:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     end
     if #list == 0 then
         if isClassic then
@@ -1694,7 +1694,7 @@ RefreshZones = function()
 
         local eb = CreateFrame("EditBox", nil, addFrame)
         eb:SetPoint("LEFT", 10, 0)
-        eb:SetFontObject("ChatFontNormal")
+        eb:SetFontObject("SfuiFontChat")
         eb:SetTextColor(0.8, 0.8, 0.8)
         eb:SetMultiLine(false)
         eb:SetAutoFocus(false)
@@ -1747,7 +1747,7 @@ RefreshZones = function()
         else
             -- Placeholder hint — guard to prevent a new FontString accumulating each render
             if not rightContainer._hint then
-                rightContainer._hint = rightContainer:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                rightContainer._hint = rightContainer:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
                 rightContainer._hint:SetPoint("TOP", 0, -30)
                 rightContainer._hint:SetWidth(SETTINGS_W - 40)
                 rightContainer._hint:SetTextColor(0.4, 0.4, 0.4, 1)

@@ -5,12 +5,14 @@ sfui.options = sfui.options or {}
 local c = sfui.config.options_panel
 local g = sfui.config
 local common = sfui.common
+local ui = sfui.options.ui
 
 local CreateFrame = _G.CreateFrame
 local UIParent = _G.UIParent
 local C_Timer = _G.C_Timer
 local select = _G.select
 local pcall = _G.pcall
+local xpcall = _G.xpcall
 local type = _G.type
 local ipairs = _G.ipairs
 local table_insert = table.insert
@@ -21,35 +23,7 @@ local math_max = math.max
 local frame = nil
 local registered_tabs = {}
 
-local default_tab_icons = {
-    ["main"]         = "Interface\\Icons\\Spell_Shadow_Shadowform",
-    ["actionbars"]   = "Interface\\Icons\\Spell_Shadow_ShadowBolt",
-    ["automation"]   = "Interface\\Icons\\Spell_Shadow_SoulLeech_3",
-    ["bars"]         = "Interface\\Icons\\Spell_Shadow_ManaBurn",
-    ["buffs"]        = "Interface\\Icons\\Spell_Shadow_AbyssalProtection",
-    ["castbars"]     = "Interface\\Icons\\Spell_Shadow_Haunting",
-    ["chat"]         = "Interface\\Icons\\Spell_Shadow_MindSteal",
-    ["classutility"] = "Interface\\Icons\\Spell_Shadow_GhostKey",
-    ["combattext"]   = "Interface\\Icons\\Spell_Shadow_ShadowWordPain",
-    ["currency"]     = "Interface\\Icons\\Spell_Shadow_SoulGem",
-    ["debug"]        = "Interface\\Icons\\Spell_Shadow_EvilEye",
-    ["experience"]   = "Interface\\Icons\\Spell_DeathKnight_EmpowerRuneblade",
-    ["fishing"]      = "Interface\\Icons\\Spell_Shadow_ChillTouch",
-    ["gear"]         = "Interface\\Icons\\Spell_Shadow_Twilight",
-    ["hide"]         = "Interface\\Icons\\Spell_Shadow_Shadesofdarkness",
-    ["lootfeed"]     = "Interface\\Icons\\Spell_Shadow_GatherShadows",
-    ["merchant"]     = "Interface\\Icons\\Spell_Shadow_GrimWard",
-    ["minimap"]      = "Interface\\Icons\\Spell_Shadow_PsychicScream",
-    ["objectives"]   = "Interface\\Icons\\Spell_Shadow_DarkRitual",
-    ["pets"]         = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker",
-    ["portals"]      = "Interface\\Icons\\Spell_Shadow_Teleport",
-    ["rares"]        = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
-    ["recipes"]      = "Interface\\Icons\\INV_Scroll_03",
-    ["research"]     = "Interface\\Icons\\Spell_Shadow_TomeOfSacrifice",
-    ["ring"]         = "Interface\\Icons\\Spell_Shadow_DeathPact",
-    ["sync"]         = "Interface\\Icons\\Spell_Shadow_MindTwisting",
-    ["theme"]        = "Interface\\Icons\\Spell_Shadow_AntiShadow",
-}
+local default_tab_icons = sfui.options.DEFAULT_TAB_ICONS or {}
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Tab Registry API
@@ -91,8 +65,13 @@ function sfui.options.GetFrame()
     return frame
 end
 
+-- ─────────────────────────────────────────────────────────────────────────────
+--  Protected Tab Lifecycle Calls (Re-entrancy-safe, Zero Per-Call Closures)
+-- ─────────────────────────────────────────────────────────────────────────────
 local _activeOptErrLabel = "options"
 local _activeOptErrTab   = "options"
+local _callTabDef, _callMethod, _callA1, _callA2, _callA3
+
 local function _options_err_handler(err)
     local stack = debugstack and debugstack(2) or ""
     if _G.sfuibug and _G.sfuibug.RecordError then
@@ -107,13 +86,23 @@ local function _options_err_handler(err)
     return err
 end
 
+local function _invoke_tab_thunk()
+    return _callTabDef[_callMethod](_callA1, _callA2, _callA3)
+end
+
 local function _safe_tab_call(tabDef, method, a1, a2, a3)
     if not tabDef or type(tabDef[method]) ~= "function" then return true end
+    local prevErrLabel, prevErrTab = _activeOptErrLabel, _activeOptErrTab
+    local prevDef, prevM, prev1, prev2, prev3 = _callTabDef, _callMethod, _callA1, _callA2, _callA3
+
     _activeOptErrLabel = method
     _activeOptErrTab   = tabDef.id or "tab"
-    local ok, err = xpcall(function()
-        return tabDef[method](a1, a2, a3)
-    end, _options_err_handler)
+    _callTabDef, _callMethod, _callA1, _callA2, _callA3 = tabDef, method, a1, a2, a3
+
+    local ok, err = xpcall(_invoke_tab_thunk, _options_err_handler)
+
+    _activeOptErrLabel, _activeOptErrTab = prevErrLabel, prevErrTab
+    _callTabDef, _callMethod, _callA1, _callA2, _callA3 = prevDef, prevM, prev1, prev2, prev3
     return ok, err
 end
 
@@ -134,7 +123,7 @@ function sfui.options.ResetTab(tabID)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
---  Shared Notification Helpers
+--  Shared Notification & Movers Helpers
 -- ─────────────────────────────────────────────────────────────────────────────
 function sfui.options.notify_setting_changed(moduleName, key, value)
     sfui.events.SendMessage("SFUI_SETTING_CHANGED", moduleName, key, value)
@@ -155,7 +144,7 @@ end
 
 --- Create a standardized "unlock / move ui" / "lock ui" toggle button.
 function sfui.options.create_movers_toggle_button(parent, opts)
-    local width = (opts and opts.width) or 120
+    local sizeArg = (opts and opts.width) and { opts.width, 22 } or "md"
     local combatGuard = opts and opts.combat_guard
     local useExperienceFallback = opts and opts.experience_fallback
     local onAfterToggle = opts and opts.on_toggle
@@ -164,7 +153,7 @@ function sfui.options.create_movers_toggle_button(parent, opts)
         return sfui.options.is_movers_unlocked(useExperienceFallback)
     end
 
-    local btn = common.create_flat_button(parent, is_unlocked() and "lock ui" or "unlock / move ui", width, 22)
+    local btn = ui.button(parent, is_unlocked() and "lock ui" or "unlock / move ui", sizeArg)
     btn:SetScript("OnClick", function(self)
         if combatGuard and _G.InCombatLockdown and _G.InCombatLockdown() then return end
         local currentlyUnlocked = is_unlocked()
@@ -224,10 +213,213 @@ local PLATE_BORDER_SELECTED = { 0.60, 0.42, 0.90, 1.00 }   -- radiant void purpl
 local PLATE_BG_INACTIVE     = { 0.04, 0.03, 0.08, 0.95 }   -- dark void plate
 local PLATE_BG_SELECTED     = { 0.09, 0.06, 0.16, 0.95 }   -- deep purple-tinted plate
 
+local function apply_tab_button_state(btn, state, curPal)
+    if not btn then return end
+    curPal = curPal or (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
+    local fs = btn.GetFontString and btn:GetFontString()
+
+    if state == "hover" then
+        if fs then
+            local ac = curPal.accentColor or { 0, 1, 1 }
+            fs:SetTextColor(ac[1], ac[2], ac[3])
+        end
+        if btn ~= (frame and frame.selected_tab) then
+            if btn.icon then
+                btn.icon:SetVertexColor(ICON_COLOR_HOVER[1], ICON_COLOR_HOVER[2], ICON_COLOR_HOVER[3], ICON_COLOR_HOVER[4])
+            end
+            if btn.iconBorder then
+                btn.iconBorder:SetColorTexture(PLATE_BORDER_HOVER[1], PLATE_BORDER_HOVER[2], PLATE_BORDER_HOVER[3], PLATE_BORDER_HOVER[4])
+            end
+        end
+        return
+    end
+
+    local isSelected = (state == "selected")
+    if fs then
+        local textCol = isSelected and (curPal.tabSelected or c.tabs.selected_color) or (curPal.tabNormal or c.tabs.color)
+        fs:SetTextColor(textCol[1], textCol[2], textCol[3])
+    end
+    if btn.indicator then
+        btn.indicator:SetShown(isSelected)
+    end
+    local iconCol = isSelected and ICON_COLOR_SELECTED or ICON_COLOR_INACTIVE
+    local borderCol = isSelected and PLATE_BORDER_SELECTED or PLATE_BORDER_INACTIVE
+    local bgCol = isSelected and PLATE_BG_SELECTED or PLATE_BG_INACTIVE
+    if btn.icon then
+        btn.icon:SetVertexColor(iconCol[1], iconCol[2], iconCol[3], iconCol[4])
+    end
+    if btn.iconBorder then
+        btn.iconBorder:SetColorTexture(borderCol[1], borderCol[2], borderCol[3], borderCol[4])
+    end
+    if btn.iconBg then
+        btn.iconBg:SetColorTexture(bgCol[1], bgCol[2], bgCol[3], bgCol[4])
+    end
+end
+
 -- ─────────────────────────────────────────────────────────────────────────────
---  Lazy Tab Construction & Tab Selection
+--  Shared Scroll Height Scanner & Mouse Wheel Handlers (O(N), Zero Allocation)
 -- ─────────────────────────────────────────────────────────────────────────────
-local function ensure_tab_built(tabDef, content_panel, tab_button)
+local function scan_regions(top, maxOff, ...)
+    for i = 1, select("#", ...) do
+        local reg = select(i, ...)
+        if reg and (not reg.IsShown or reg:IsShown()) and reg.GetBottom then
+            local b = reg:GetBottom()
+            if b then
+                local offset = top - b + 25
+                if offset > maxOff then
+                    maxOff = offset
+                end
+            end
+        end
+    end
+    return maxOff
+end
+
+local function scan_children(depth, top, maxOff, ...)
+    if depth > 3 then return maxOff end
+    for i = 1, select("#", ...) do
+        local child = select(i, ...)
+        if child and (not child.IsShown or child:IsShown()) then
+            if child.GetBottom then
+                local b = child:GetBottom()
+                if b then
+                    local offset = top - b + 25
+                    if offset > maxOff then
+                        maxOff = offset
+                    end
+                end
+            end
+            if depth < 3 then
+                maxOff = scan_children(depth + 1, top, maxOff, child:GetChildren())
+            end
+            maxOff = scan_regions(top, maxOff, child:GetRegions())
+        end
+    end
+    return maxOff
+end
+
+local function update_scroll_height(content_panel)
+    if not content_panel then return end
+    content_panel._scrollUpdatePending = nil
+    local container_panel = content_panel._containerPanel
+    local scroll_frame = content_panel._scrollFrame
+    if not container_panel or not scroll_frame then return end
+
+    local top = content_panel:GetTop()
+    if not top then return end
+
+    local minH = container_panel:GetHeight() - 8
+    if content_panel.customContentHeight then
+        content_panel:SetHeight(math_max(minH, content_panel.customContentHeight))
+        scroll_frame:UpdateScrollChildRect()
+    else
+        local maxBottomOffset = scan_children(1, top, minH, content_panel:GetChildren())
+        maxBottomOffset = scan_regions(top, maxBottomOffset, content_panel:GetRegions())
+        if maxBottomOffset < minH then maxBottomOffset = minH end
+        content_panel:SetHeight(maxBottomOffset)
+        scroll_frame:UpdateScrollChildRect()
+    end
+
+    if scroll_frame.ScrollBar then
+        if scroll_frame.ScrollBar.UpdateVisibility then
+            scroll_frame.ScrollBar:UpdateVisibility()
+        else
+            local minVal, maxVal = scroll_frame.ScrollBar:GetMinMaxValues()
+            if not maxVal or maxVal <= (minVal or 0) or scroll_frame:GetVerticalScrollRange() <= 0 then
+                scroll_frame.ScrollBar:Hide()
+            else
+                scroll_frame.ScrollBar:Show()
+            end
+        end
+    end
+end
+
+local function schedule_scroll_update(content_panel)
+    if not content_panel or content_panel._scrollUpdatePending then return end
+    content_panel._scrollUpdatePending = true
+    C_Timer.After(0.01, function()
+        update_scroll_height(content_panel)
+    end)
+end
+
+local function on_mouse_wheel(self, delta)
+    local scroll_frame = self._scrollFrame or self
+    local scrollBar = scroll_frame.ScrollBar
+    if scrollBar then
+        local minVal, maxVal = scrollBar:GetMinMaxValues()
+        if maxVal and maxVal > (minVal or 0) then
+            local cur = scrollBar:GetValue()
+            scrollBar:SetValue(math_max(minVal, math_min(maxVal, cur - delta * 30)))
+            return
+        end
+    end
+    local cur = scroll_frame:GetVerticalScroll()
+    local maxScroll = scroll_frame:GetVerticalScrollRange()
+    if maxScroll > 0 then
+        scroll_frame:SetVerticalScroll(math_max(0, math_min(maxScroll, cur - delta * 30)))
+    end
+end
+
+local function on_container_show(container_panel)
+    schedule_scroll_update(container_panel._contentPanel)
+end
+
+local function set_content_height(content_panel, height)
+    content_panel.customContentHeight = height
+    update_scroll_height(content_panel)
+end
+
+-- ─────────────────────────────────────────────────────────────────────────────
+--  Lazy Tab Container + ScrollFrame + Content Construction
+-- ─────────────────────────────────────────────────────────────────────────────
+local function ensure_tab_panel(tab_button)
+    if tab_button.panel and tab_button.content_panel then
+        return tab_button.content_panel, tab_button.panel
+    end
+
+    local id = tab_button.tabID
+    local container_panel = CreateFrame("Frame", "sfui_options_container_" .. id, frame, "BackdropTemplate")
+    container_panel:SetPoint("TOPLEFT", frame, "TOPLEFT", c.tabs.width + 20, -40)
+    container_panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, 5)
+    container_panel:SetFrameLevel((frame:GetFrameLevel() or 1) + 5)
+    sfui.theme.ApplyContainerStyle(container_panel)
+    container_panel:Hide()
+
+    local scroll_frame = CreateFrame("ScrollFrame", "sfui_options_scroll_" .. id, container_panel, "UIPanelScrollFrameTemplate")
+    scroll_frame:SetPoint("TOPLEFT", container_panel, "TOPLEFT", 4, -4)
+    scroll_frame:SetPoint("BOTTOMRIGHT", container_panel, "BOTTOMRIGHT", -22, 4)
+    scroll_frame:EnableMouseWheel(true)
+    common.style_scrollbar(scroll_frame.ScrollBar)
+
+    local content_panel = CreateFrame("Frame", "sfui_options_panel_" .. id, scroll_frame)
+    content_panel:SetSize(c.width - c.tabs.width - 35, c.height - 50)
+    scroll_frame:SetScrollChild(content_panel)
+    content_panel:EnableMouseWheel(true)
+
+    scroll_frame._scrollFrame = scroll_frame
+    content_panel._scrollFrame = scroll_frame
+    content_panel._containerPanel = container_panel
+    container_panel._contentPanel = content_panel
+
+    scroll_frame:SetScript("OnMouseWheel", on_mouse_wheel)
+    content_panel:SetScript("OnMouseWheel", on_mouse_wheel)
+    content_panel.SetContentHeight = set_content_height
+    content_panel.update_scroll_height = function() update_scroll_height(content_panel) end
+    container_panel.update_scroll_height = content_panel.update_scroll_height
+    container_panel:HookScript("OnShow", on_container_show)
+
+    tab_button.panel = container_panel
+    tab_button.content_panel = content_panel
+    if tab_button._tabData then
+        tab_button._tabData.panel = container_panel
+    end
+
+    return content_panel, container_panel
+end
+
+local function ensure_tab_built(tab_button)
+    local tabDef = tab_button.tabDef
+    local content_panel = ensure_tab_panel(tab_button)
     if not tabDef or tabDef._built then return end
     tabDef._built = true
     if tabDef.build and content_panel then
@@ -235,56 +427,39 @@ local function ensure_tab_built(tabDef, content_panel, tab_button)
         if not ok then
             sfui.print("|cffff0000options tab build error:|r", tabDef.id or "tab", err)
         end
-        if content_panel.update_scroll_height then
-            C_Timer.After(0.01, content_panel.update_scroll_height)
-        end
+        schedule_scroll_update(content_panel)
     end
 end
 
 local function select_tab(selected_tab_button)
     if not frame or not frame.tabs or not selected_tab_button then return end
 
-    local tabDef = selected_tab_button.tabDef
-    if tabDef and not tabDef._built then
-        ensure_tab_built(tabDef, selected_tab_button.content_panel, selected_tab_button)
+    local prev = frame.selected_tab
+    if prev == selected_tab_button and prev.panel and prev.panel:IsShown() then
+        return
     end
 
-    local pal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
-    local normalCol = pal.tabNormal or c.tabs.color
-    local selectedCol = pal.tabSelected or c.tabs.selected_color
+    local curPal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
 
-    for _, tab_data in ipairs(frame.tabs) do
-        tab_data.button:GetFontString():SetTextColor(normalCol[1], normalCol[2], normalCol[3])
-        if tab_data.button.indicator then tab_data.button.indicator:Hide() end
-        if tab_data.button.icon then
-            tab_data.button.icon:SetVertexColor(ICON_COLOR_INACTIVE[1], ICON_COLOR_INACTIVE[2], ICON_COLOR_INACTIVE[3], ICON_COLOR_INACTIVE[4])
+    if prev and prev ~= selected_tab_button then
+        apply_tab_button_state(prev, "inactive", curPal)
+        if prev.panel then
+            prev.panel:Hide()
         end
-        if tab_data.button.iconBorder then
-            tab_data.button.iconBorder:SetColorTexture(PLATE_BORDER_INACTIVE[1], PLATE_BORDER_INACTIVE[2], PLATE_BORDER_INACTIVE[3], PLATE_BORDER_INACTIVE[4])
-        end
-        if tab_data.button.iconBg then
-            tab_data.button.iconBg:SetColorTexture(PLATE_BG_INACTIVE[1], PLATE_BG_INACTIVE[2], PLATE_BG_INACTIVE[3], PLATE_BG_INACTIVE[4])
-        end
-        tab_data.panel:Hide()
-        if tab_data.button.tabDef and tab_data.button.tabDef.onHide then
-            _safe_tab_call(tab_data.button.tabDef, "onHide", tab_data.panel, tab_data.button, frame)
+        if prev.tabDef and prev.tabDef.onHide then
+            _safe_tab_call(prev.tabDef, "onHide", prev.panel, prev, frame)
         end
     end
 
-    selected_tab_button.panel:Show()
-    selected_tab_button:GetFontString():SetTextColor(selectedCol[1], selectedCol[2], selectedCol[3])
-    if selected_tab_button.indicator then selected_tab_button.indicator:Show() end
-    if selected_tab_button.icon then
-        selected_tab_button.icon:SetVertexColor(ICON_COLOR_SELECTED[1], ICON_COLOR_SELECTED[2], ICON_COLOR_SELECTED[3], ICON_COLOR_SELECTED[4])
-    end
-    if selected_tab_button.iconBorder then
-        selected_tab_button.iconBorder:SetColorTexture(PLATE_BORDER_SELECTED[1], PLATE_BORDER_SELECTED[2], PLATE_BORDER_SELECTED[3], PLATE_BORDER_SELECTED[4])
-    end
-    if selected_tab_button.iconBg then
-        selected_tab_button.iconBg:SetColorTexture(PLATE_BG_SELECTED[1], PLATE_BG_SELECTED[2], PLATE_BG_SELECTED[3], PLATE_BG_SELECTED[4])
+    ensure_tab_built(selected_tab_button)
+
+    if selected_tab_button.panel then
+        selected_tab_button.panel:Show()
     end
     frame.selected_tab = selected_tab_button
+    apply_tab_button_state(selected_tab_button, "selected", curPal)
 
+    local tabDef = selected_tab_button.tabDef
     if tabDef and tabDef.id and SfuiDB then
         SfuiDB.lastOptionsTab = tabDef.id
     end
@@ -293,9 +468,7 @@ local function select_tab(selected_tab_button)
         _safe_tab_call(tabDef, "onShow", selected_tab_button.panel, selected_tab_button, frame)
     end
 
-    if selected_tab_button.panel and selected_tab_button.panel.update_scroll_height then
-        C_Timer.After(0.01, selected_tab_button.panel.update_scroll_height)
-    end
+    schedule_scroll_update(selected_tab_button.content_panel)
 end
 
 function sfui.select_options_tab(tabIDOrName)
@@ -321,7 +494,6 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 function sfui.create_options_panel()
     if frame then return end
-
 
     frame = CreateFrame("Frame", "sfui_options_frame", UIParent, "BackdropTemplate")
     frame:SetSize(c.width, c.height)
@@ -376,15 +548,14 @@ function sfui.create_options_panel()
     local close_button = common.create_close_button(frame)
     close_button:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
 
-    local edit_mode_button = common.create_flat_button(frame, "edit mode", 72, 24, function()
+    local edit_mode_button = ui.button(frame, "edit mode", "sm", function()
         if frame and frame.Hide then frame:Hide() end
         if sfui.movers and sfui.movers.Toggle then
             sfui.movers.Toggle(true)
         end
-    end)
+    end, "unlock frames and open sfui edit mode (/sfui move)")
     edit_mode_button:SetPoint("RIGHT", close_button, "LEFT", -6, 0)
     edit_mode_button:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
-    edit_mode_button.tooltip = "unlock frames and open sfui edit mode (/sfui move)"
 
     local function refresh_frame_levels()
         local base = frame:GetFrameLevel() or 1
@@ -417,45 +588,11 @@ function sfui.create_options_panel()
     end
 
     local function on_tab_enter(self)
-        local curPal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
-        self:GetFontString():SetTextColor(curPal.accentColor[1], curPal.accentColor[2], curPal.accentColor[3])
-        if self ~= frame.selected_tab then
-            if self.icon then
-                self.icon:SetVertexColor(ICON_COLOR_HOVER[1], ICON_COLOR_HOVER[2], ICON_COLOR_HOVER[3], ICON_COLOR_HOVER[4])
-            end
-            if self.iconBorder then
-                self.iconBorder:SetColorTexture(PLATE_BORDER_HOVER[1], PLATE_BORDER_HOVER[2], PLATE_BORDER_HOVER[3], PLATE_BORDER_HOVER[4])
-            end
-        end
+        apply_tab_button_state(self, "hover")
     end
 
     local function on_tab_leave(self)
-        local curPal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
-        local normalCol = curPal.tabNormal or c.tabs.color
-        local selectedCol = curPal.tabSelected or c.tabs.selected_color
-        if self == frame.selected_tab then
-            self:GetFontString():SetTextColor(selectedCol[1], selectedCol[2], selectedCol[3])
-            if self.icon then
-                self.icon:SetVertexColor(ICON_COLOR_SELECTED[1], ICON_COLOR_SELECTED[2], ICON_COLOR_SELECTED[3], ICON_COLOR_SELECTED[4])
-            end
-            if self.iconBorder then
-                self.iconBorder:SetColorTexture(PLATE_BORDER_SELECTED[1], PLATE_BORDER_SELECTED[2], PLATE_BORDER_SELECTED[3], PLATE_BORDER_SELECTED[4])
-            end
-            if self.iconBg then
-                self.iconBg:SetColorTexture(PLATE_BG_SELECTED[1], PLATE_BG_SELECTED[2], PLATE_BG_SELECTED[3], PLATE_BG_SELECTED[4])
-            end
-        else
-            self:GetFontString():SetTextColor(normalCol[1], normalCol[2], normalCol[3])
-            if self.icon then
-                self.icon:SetVertexColor(ICON_COLOR_INACTIVE[1], ICON_COLOR_INACTIVE[2], ICON_COLOR_INACTIVE[3], ICON_COLOR_INACTIVE[4])
-            end
-            if self.iconBorder then
-                self.iconBorder:SetColorTexture(PLATE_BORDER_INACTIVE[1], PLATE_BORDER_INACTIVE[2], PLATE_BORDER_INACTIVE[3], PLATE_BORDER_INACTIVE[4])
-            end
-            if self.iconBg then
-                self.iconBg:SetColorTexture(PLATE_BG_INACTIVE[1], PLATE_BG_INACTIVE[2], PLATE_BG_INACTIVE[3], PLATE_BG_INACTIVE[4])
-            end
-        end
+        apply_tab_button_state(self, (self == frame.selected_tab) and "selected" or "inactive")
     end
 
     local function create_tab(id, displayName, tabDef)
@@ -468,7 +605,6 @@ function sfui.create_options_panel()
 
         local curPal = (sfui.theme and sfui.theme.GetPalette and sfui.theme.GetPalette()) or sfui.config.appearance
         local accentCol = curPal.accentColor or { 0, 1, 1, 1 }
-        local normalCol = curPal.tabNormal or c.tabs.color
 
         local indicator = tab_button:CreateTexture(nil, "OVERLAY")
         indicator:SetSize(2, c.tabs.height - 8)
@@ -481,13 +617,11 @@ function sfui.create_options_panel()
         local iconBorder = tab_button:CreateTexture(nil, "BACKGROUND")
         iconBorder:SetSize(22, 22)
         iconBorder:SetPoint("LEFT", tab_button, "LEFT", 5, 0)
-        iconBorder:SetColorTexture(PLATE_BORDER_INACTIVE[1], PLATE_BORDER_INACTIVE[2], PLATE_BORDER_INACTIVE[3], PLATE_BORDER_INACTIVE[4])
         tab_button.iconBorder = iconBorder
 
         local iconBg = tab_button:CreateTexture(nil, "BORDER")
         iconBg:SetPoint("TOPLEFT", iconBorder, "TOPLEFT", 1, -1)
         iconBg:SetPoint("BOTTOMRIGHT", iconBorder, "BOTTOMRIGHT", -1, 1)
-        iconBg:SetColorTexture(PLATE_BG_INACTIVE[1], PLATE_BG_INACTIVE[2], PLATE_BG_INACTIVE[3], PLATE_BG_INACTIVE[4])
         tab_button.iconBg = iconBg
 
         -- Tab Icon (desaturated duotone dark purple & blueish theme)
@@ -498,7 +632,6 @@ function sfui.create_options_panel()
         local iconPath = (tabDef and tabDef.icon) or default_tab_icons[id] or "Interface\\Icons\\Spell_Shadow_Shadowform"
         icon:SetTexture(iconPath)
         icon:SetDesaturated(true)
-        icon:SetVertexColor(ICON_COLOR_INACTIVE[1], ICON_COLOR_INACTIVE[2], ICON_COLOR_INACTIVE[3], ICON_COLOR_INACTIVE[4])
         tab_button.icon = icon
 
         local font_string = tab_button:GetFontString()
@@ -510,129 +643,18 @@ function sfui.create_options_panel()
             font_string:ClearAllPoints()
             font_string:SetPoint("LEFT", iconBorder, "RIGHT", 7, 0)
             font_string:SetPoint("RIGHT", tab_button, "RIGHT", -2, 0)
-            font_string:SetTextColor(normalCol[1], normalCol[2], normalCol[3])
         end
 
-        local container_panel = CreateFrame("Frame", "sfui_options_container_" .. id, frame, "BackdropTemplate")
-        container_panel:SetPoint("TOPLEFT", frame, "TOPLEFT", c.tabs.width + 20, -40)
-        container_panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, 5)
-        container_panel:SetFrameLevel((frame:GetFrameLevel() or 1) + 5)
-        sfui.theme.ApplyContainerStyle(container_panel)
-        container_panel:Hide()
+        apply_tab_button_state(tab_button, "inactive", curPal)
 
-        local scroll_frame = CreateFrame("ScrollFrame", "sfui_options_scroll_" .. id, container_panel, "UIPanelScrollFrameTemplate")
-        scroll_frame:SetPoint("TOPLEFT", container_panel, "TOPLEFT", 4, -4)
-        scroll_frame:SetPoint("BOTTOMRIGHT", container_panel, "BOTTOMRIGHT", -22, 4)
-        scroll_frame:EnableMouseWheel(true)
-        common.style_scrollbar(scroll_frame.ScrollBar)
-
-        local content_panel = CreateFrame("Frame", "sfui_options_panel_" .. id, scroll_frame)
-        content_panel:SetSize(c.width - c.tabs.width - 35, c.height - 50)
-        scroll_frame:SetScrollChild(content_panel)
-        content_panel:EnableMouseWheel(true)
-
-        local function on_mouse_wheel(self, delta)
-            local scrollBar = scroll_frame.ScrollBar
-            if scrollBar then
-                local minVal, maxVal = scrollBar:GetMinMaxValues()
-                if maxVal and maxVal > (minVal or 0) then
-                    local cur = scrollBar:GetValue()
-                    scrollBar:SetValue(math_max(minVal, math_min(maxVal, cur - delta * 30)))
-                    return
-                end
-            end
-            local cur = scroll_frame:GetVerticalScroll()
-            local maxScroll = scroll_frame:GetVerticalScrollRange()
-            if maxScroll > 0 then
-                scroll_frame:SetVerticalScroll(math_max(0, math_min(maxScroll, cur - delta * 30)))
-            end
-        end
-
-        scroll_frame:SetScript("OnMouseWheel", on_mouse_wheel)
-        content_panel:SetScript("OnMouseWheel", on_mouse_wheel)
-
-        local function update_scroll_height()
-            local top = content_panel:GetTop()
-            if not top then return end
-            if content_panel.customContentHeight then
-                local minH = container_panel:GetHeight() - 8
-                local h = math_max(minH, content_panel.customContentHeight)
-                content_panel:SetHeight(h)
-                scroll_frame:UpdateScrollChildRect()
-                return
-            end
-
-            local maxBottomOffset = container_panel:GetHeight() - 8
-            local function checkEl(el)
-                if el and el.GetBottom then
-                    local b = el:GetBottom()
-                    if b then
-                        local offset = top - b + 25
-                        if offset > maxBottomOffset then
-                            maxBottomOffset = offset
-                        end
-                    end
-                end
-            end
-            local function scan(f, depth)
-                if depth > 3 then return end
-                local numChildren = select("#", f:GetChildren())
-                for i = 1, numChildren do
-                    local child = select(i, f:GetChildren())
-                    if child then
-                        checkEl(child)
-                        scan(child, depth + 1)
-                    end
-                end
-                local numRegions = select("#", f:GetRegions())
-                for i = 1, numRegions do
-                    local reg = select(i, f:GetRegions())
-                    if reg then
-                        checkEl(reg)
-                    end
-                end
-            end
-            scan(content_panel, 1)
-
-            local minH = container_panel:GetHeight() - 8
-            if maxBottomOffset < minH then maxBottomOffset = minH end
-            content_panel:SetHeight(maxBottomOffset)
-            scroll_frame:UpdateScrollChildRect()
-
-            if scroll_frame.ScrollBar then
-                if scroll_frame.ScrollBar.UpdateVisibility then
-                    scroll_frame.ScrollBar:UpdateVisibility()
-                else
-                    local minVal, maxVal = scroll_frame.ScrollBar:GetMinMaxValues()
-                    if not maxVal or maxVal <= (minVal or 0) or scroll_frame:GetVerticalScrollRange() <= 0 then
-                        scroll_frame.ScrollBar:Hide()
-                    else
-                        scroll_frame.ScrollBar:Show()
-                    end
-                end
-            end
-        end
-
-        function content_panel:SetContentHeight(height)
-            content_panel.customContentHeight = height
-            update_scroll_height()
-        end
-
-        container_panel.update_scroll_height = update_scroll_height
-        content_panel.update_scroll_height = update_scroll_height
-
-        container_panel:HookScript("OnShow", function()
-            C_Timer.After(0.01, update_scroll_height)
-        end)
-
-        tab_button.panel = container_panel
-        tab_button.content_panel = content_panel
         tab_button:SetScript("OnClick", on_tab_click)
         tab_button:SetScript("OnEnter", on_tab_enter)
         tab_button:SetScript("OnLeave", on_tab_leave)
 
-        table_insert(frame.tabs, { id = id, button = tab_button, panel = container_panel })
-        return content_panel, tab_button
+        local tab_data = { id = id, button = tab_button, panel = nil }
+        tab_button._tabData = tab_data
+        table_insert(frame.tabs, tab_data)
+        return tab_button
     end
 
     -- ─────────────────────────────────────────────────────────────────────────
@@ -668,9 +690,8 @@ function sfui.create_options_panel()
 
     local last_tab_button = nil
     for i, tabDef in ipairs(tabs_to_show) do
-        local content_panel, tab_button = create_tab(tabDef.id, tabDef.name or tabDef.id, tabDef)
+        local tab_button = create_tab(tabDef.id, tabDef.name or tabDef.id, tabDef)
         tab_button.tabDef = tabDef
-        tab_button.content_panel = content_panel
 
         if i == 1 then
             tab_button:SetPoint("TOPLEFT", frame, "TOPLEFT", 5, -40)
@@ -704,12 +725,8 @@ function sfui.create_options_panel()
                 if tab_data.panel then
                     sfui.theme.ApplyContainerStyle(tab_data.panel)
                 end
-                if btn and btn:GetFontString() then
-                    if btn == f.selected_tab then
-                        btn:GetFontString():SetTextColor(curPal.tabSelected[1], curPal.tabSelected[2], curPal.tabSelected[3])
-                    else
-                        btn:GetFontString():SetTextColor(curPal.tabNormal[1], curPal.tabNormal[2], curPal.tabNormal[3])
-                    end
+                if btn then
+                    apply_tab_button_state(btn, (btn == f.selected_tab) and "selected" or "inactive", curPal)
                 end
             end
         end
@@ -769,81 +786,4 @@ sfui.options.Toggle  = sfui.toggle_options_panel
 sfui.options.Open    = sfui.open_options_panel
 sfui.options.OpenTab = function(tabName)
     sfui.open_options_panel(tabName)
-end
-
--- ─────────────────────────────────────────────────────────────────────────────
---  Shared Tab Layout & Control Registration Builder
--- ─────────────────────────────────────────────────────────────────────────────
-function sfui.options.create_tab_builder(panel, startY, leftX)
-    local b = {
-        panel      = panel,
-        y          = startY or -15,
-        leftX      = leftX or 15,
-        controls   = {},
-        checkboxes = {},
-        sliders    = {},
-        dropdowns  = {},
-        lastCtrl   = nil,
-    }
-
-    function b:register_control(ctrl, kind)
-        self.controls[#self.controls + 1] = ctrl
-        if kind == "checkbox" then
-            self.checkboxes[#self.checkboxes + 1] = ctrl
-        elseif kind == "slider" then
-            self.sliders[#self.sliders + 1] = ctrl
-        elseif kind == "dropdown" then
-            self.dropdowns[#self.dropdowns + 1] = ctrl
-        end
-        self.lastCtrl = ctrl
-        return ctrl
-    end
-
-    function b:add_header(text, gapBefore, gapAfter)
-        if gapBefore then self.y = self.y - gapBefore end
-        local header = self.panel:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "GameFontNormal")
-        header:SetPoint("TOPLEFT", self.panel, "TOPLEFT", self.leftX, self.y)
-        local white = (sfui.config and sfui.config.colors and sfui.config.colors.white)
-        if white then
-            header:SetTextColor(white[1], white[2], white[3])
-        end
-        header:SetText(text)
-        self.lastCtrl = header
-        self.y = self.y - (gapAfter or 22)
-        return header
-    end
-
-    function b:add_divider(offsetY, gapAfter)
-        local sep = sfui.widgets and sfui.widgets.create_section_divider
-            and sfui.widgets.create_section_divider(self.panel, self.lastCtrl, offsetY or -8, -(self.leftX))
-        self.y = self.y - (gapAfter or 18)
-        return sep
-    end
-
-    function b:add_checkbox(label, getter, setter, tooltip, indentX, stepY)
-        local cb = sfui.common.create_checkbox(self.panel, label, getter, setter, tooltip)
-        cb:SetPoint("TOPLEFT", self.panel, "TOPLEFT", self.leftX + (indentX or 0), self.y)
-        self.y = self.y - (stepY or 26)
-        return self:register_control(cb, "checkbox")
-    end
-
-    function b:add_slider(label, minVal, maxVal, step, getter, setter, tooltip, width, indentX, stepY)
-        local sl = sfui.common.create_slider_input(self.panel, label, minVal, maxVal, step, getter, setter, tooltip, width)
-        sl:SetPoint("TOPLEFT", self.panel, "TOPLEFT", self.leftX + (indentX or 0), self.y)
-        self.y = self.y - (stepY or 44)
-        return self:register_control(sl, "slider")
-    end
-
-    function b:refresh_all()
-        for i = 1, #self.controls do
-            local c = self.controls[i]
-            if c.Refresh then
-                c:Refresh()
-            elseif c.Update then
-                c:Update()
-            end
-        end
-    end
-
-    return b
 end

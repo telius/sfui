@@ -865,7 +865,7 @@ function sfui.actionbars.CreateVehicleLeaveButton()
     fallbackBtn.icon:SetPoint("BOTTOMRIGHT", fallbackBtn, "BOTTOMRIGHT", -1, 1)
     fallbackBtn.icon:SetTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
 
-    fallbackBtn.kb = fallbackBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fallbackBtn.kb = fallbackBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     fallbackBtn.kb:SetPoint("TOPRIGHT", -2, -2)
     fallbackBtn.kb:SetText(sfui.actionbars.GetVehicleExitHotkey())
 
@@ -969,6 +969,11 @@ function sfui.actionbars.CreateBars()
                 hideElements = {
                     macro = not modCfg.showMacroNames,
                     hotkey = not modCfg.showHotkeys,
+                },
+                text = {
+                    hotkey = { font = { flags = "" } },
+                    count = { font = { flags = "" } },
+                    macro = { font = { flags = "" } },
                 },
             }
 

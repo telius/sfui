@@ -904,13 +904,13 @@ local function create_triage_prompt()
         headerR, headerG, headerB = pal.headerColor[1], pal.headerColor[2], pal.headerColor[3]
     end
 
-    local title = headerFrame:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontNormalSmall")
+    local title = headerFrame:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "SfuiFontNormalSmall")
     title:SetPoint("TOPLEFT", 10, -8)
     title:SetTextColor(headerR, headerG, headerB, 1)
     title:SetText("bag triage")
     f.title = title
 
-    local statusText = headerFrame:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontHighlightSmall")
+    local statusText = headerFrame:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "SfuiFontHighlightSmall")
     statusText:SetPoint("LEFT", title, "RIGHT", 6, 0)
     statusText:SetTextColor(0.8, 0.8, 0.8, 1)
     f.statusText = statusText
@@ -953,7 +953,7 @@ local function create_triage_prompt()
     sfui.common.set_square_icon_coords(iconTex)
     f.iconTex = iconTex
 
-    local countText = iconFrame:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    local countText = iconFrame:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_number_small) or "SfuiFontNumberSmall")
     countText:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", -2, 2)
     countText:SetTextColor(1, 1, 1, 1)
     f.countText = countText
@@ -980,13 +980,13 @@ local function create_triage_prompt()
     end)
 
     -- Item details labels
-    local nameText = content:CreateFontString(nil, "OVERLAY", sfui.config.font or "GameFontNormal")
+    local nameText = content:CreateFontString(nil, "OVERLAY", sfui.config.font or "SfuiFontNormal")
     nameText:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 8, 0)
     nameText:SetPoint("RIGHT", content, "RIGHT", -10, 0)
     nameText:SetJustifyH("LEFT")
     f.nameText = nameText
 
-    local infoText = content:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontHighlightSmall")
+    local infoText = content:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "SfuiFontHighlightSmall")
     infoText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -3)
     infoText:SetPoint("RIGHT", content, "RIGHT", -10, 0)
     infoText:SetJustifyH("LEFT")
@@ -998,7 +998,7 @@ local function create_triage_prompt()
         dimR, dimG, dimB = pal.dimTextColor[1], pal.dimTextColor[2], pal.dimTextColor[3]
     end
 
-    local slotText = content:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontHighlightSmall")
+    local slotText = content:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "SfuiFontHighlightSmall")
     slotText:SetPoint("TOPLEFT", infoText, "BOTTOMLEFT", 0, -2)
     slotText:SetJustifyH("LEFT")
     slotText:SetTextColor(dimR, dimG, dimB, 1)
@@ -1012,12 +1012,11 @@ local function create_triage_prompt()
     deleteBtn:SetSize(68, 20)
     deleteBtn:SetPoint("BOTTOMLEFT", 10, 8)
     deleteBtn:SetFrameLevel((f:GetFrameLevel() or 100) + 15)
-    deleteBtn:SetNormalFontObject("GameFontHighlightSmall")
+    deleteBtn:SetNormalFontObject("SfuiFontHighlightSmall")
     deleteBtn:SetText("delete")
     local dfs = deleteBtn:GetFontString()
     if dfs then
-        local fontFile = sfui.common.get_font_file()
-        dfs:SetFont(fontFile, 11, "")
+        sfui.common.apply_font(dfs, 11)
         dfs:SetTextColor(1, 1, 1, 1)
     end
     if sfui.theme and sfui.theme.ApplyButtonStyle then

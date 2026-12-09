@@ -326,29 +326,17 @@ local function create_slot_frame(parent)
     f.textOverlay = textOverlay
 
     -- count / charges text
-    local count = textOverlay:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontHighlightSmall")
+    local count = textOverlay:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     count:SetPoint("BOTTOMRIGHT", textOverlay, "BOTTOMRIGHT", -2, 2)
     count:SetTextColor(1, 1, 1, 1)
-    if count.SetShadowOffset then
-        count:SetShadowOffset(1, -1)
-        count:SetShadowColor(0, 0, 0, 1)
-    end
+    sfui.common.clear_font_shadow(count)
     f.count = count
 
     -- cd timer countdown text
-    local cdText = textOverlay:CreateFontString(nil, "OVERLAY", sfui.config.font or "GameFontNormal")
+    local cdText = textOverlay:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "SfuiFontNormal")
     cdText:SetPoint("CENTER", textOverlay, "CENTER", 0, 0)
     cdText:SetTextColor(1, 0.85, 0.2, 1)
-    if cdText.GetFont then
-        local fontPath = cdText:GetFont()
-        if fontPath then
-            cdText:SetFont(fontPath, 13, "OUTLINE")
-        end
-    end
-    if cdText.SetShadowOffset then
-        cdText:SetShadowOffset(1, -1)
-        cdText:SetShadowColor(0, 0, 0, 1)
-    end
+    sfui.common.apply_font(cdText, 13)
     f.cdText = cdText
 
     -- quest starter "!" exclamation badge
@@ -366,7 +354,7 @@ local function create_slot_frame(parent)
     f.questMark = questMark
 
     -- slice label text
-    local label = f:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontHighlightSmall")
+    local label = f:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "SfuiFontHighlightSmall")
     label:SetPoint("TOP", f, "BOTTOM", 0, -4)
     label:SetTextColor(0.85, 0.85, 0.85, 1)
     label:SetWidth(80)
@@ -493,7 +481,7 @@ local function ensure_root_frame()
     rootFrame.deadzoneDisc = dz
 
     -- center active action label
-    local activeText = rootFrame:CreateFontString(nil, "OVERLAY", sfui.config.font or "GameFontNormal")
+    local activeText = rootFrame:CreateFontString(nil, "OVERLAY", sfui.config.font or "SfuiFontNormal")
     activeText:SetPoint("CENTER", rootFrame, "CENTER", 0, 0)
     activeText:SetTextColor(1, 1, 1, 1)
     activeText:SetWidth(120)
@@ -501,7 +489,7 @@ local function ensure_root_frame()
     rootFrame.activeText = activeText
 
     -- title label at top of ring
-    local titleText = rootFrame:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "GameFontHighlightSmall")
+    local titleText = rootFrame:CreateFontString(nil, "OVERLAY", sfui.config.font_small or "SfuiFontHighlightSmall")
     titleText:SetPoint("BOTTOM", dz, "TOP", 0, 10)
     local tr, tg, tb = get_selection_color(nil)
     titleText:SetTextColor(tr, tg, tb, 0.85)
@@ -675,19 +663,13 @@ function view.render_ring(ringID, slots, title)
         frame:SetSize(slotSize, slotSize)
 
         -- Scale fonts and badge with slotSize
-        if frame.cdText and frame.cdText.GetFont then
-            local fontPath = frame.cdText:GetFont()
-            if fontPath then
-                local cdFontSize = math_max(10, math_floor(slotSize * 0.32))
-                frame.cdText:SetFont(fontPath, cdFontSize, "OUTLINE")
-            end
+        if frame.cdText then
+            local cdFontSize = math_max(10, math_floor(slotSize * 0.32))
+            sfui.common.apply_font(frame.cdText, cdFontSize)
         end
-        if frame.count and frame.count.GetFont then
-            local fontPath = frame.count:GetFont()
-            if fontPath then
-                local countFontSize = math_max(9, math_floor(slotSize * 0.26))
-                frame.count:SetFont(fontPath, countFontSize, "OUTLINE")
-            end
+        if frame.count then
+            local countFontSize = math_max(9, math_floor(slotSize * 0.26))
+            sfui.common.apply_font(frame.count, countFontSize)
         end
         if frame.questMark then
             local qMarkSize = math_max(12, math_floor(slotSize * 0.40))

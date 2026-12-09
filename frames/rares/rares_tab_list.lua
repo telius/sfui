@@ -41,26 +41,26 @@ local function create_list_row(parent, rowH, onClick)
     end
     btn.icon = icon
 
-    local rightText = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local rightText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     rightText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -6, -5)
     rightText:SetJustifyH("RIGHT")
     btn.rightText = rightText
 
-    local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local label = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     label:SetPoint("TOPLEFT", icon, "RIGHT", 6, -1)
     label:SetPoint("RIGHT", rightText, "LEFT", -6, 0)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(false)
     btn.label = label
 
-    local sub = btn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local sub = btn:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     sub:SetPoint("BOTTOMLEFT", icon, "RIGHT", 6, 1)
     sub:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
     sub:SetJustifyH("LEFT")
     sub:SetWordWrap(false)
     btn.sub = sub
 
-    local hdr = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hdr = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hdr:SetPoint("LEFT", btn, "LEFT", 6, 0)
     hdr:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
     hdr:SetJustifyH("LEFT")

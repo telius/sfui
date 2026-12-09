@@ -59,7 +59,7 @@ end
 
 local function EnsureRowTag(row)
     if row.sfuiCraftTag then return row.sfuiCraftTag end
-    local tag = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local tag = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     tag:SetJustifyH("RIGHT")
     if tag.SetWordWrap then tag:SetWordWrap(false) end
     row.sfuiCraftTag = tag
@@ -143,7 +143,7 @@ end
 local function UpdateReagentSlot(slot, reagentsList)
     if not slot then return end
     if not slot.sfuiCraftCost then
-        local fs = slot:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = slot:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         if fs.SetWordWrap then fs:SetWordWrap(false) end
         if fs.SetMaxLines then fs:SetMaxLines(1) end
         slot.sfuiCraftCost = fs
@@ -241,7 +241,7 @@ local function MakeMicroButton(parent, text, w, onClick)
     end
     local btn = _G.CreateFrame("Button", nil, parent, "BackdropTemplate")
     btn:SetSize(w, 16)
-    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     fs:SetPoint("CENTER")
     fs:SetText(text)
     btn.fs = fs
@@ -252,7 +252,7 @@ end
 local function MakeMicroCheck(parent, label, getFn, setFn)
     local cb = _G.CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     cb:SetSize(18, 18)
-    local text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local text = cb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
     text:SetTextColor(0.80, 0.80, 0.85)
     text:SetText(label)
@@ -343,7 +343,7 @@ local function CreateProfitPanel(form)
     p:EnableMouse(true)
     common.apply_flat_backdrop(p, { 0.05, 0.05, 0.08, 0.92 }, { 0.22, 0.22, 0.28, 1 })
 
-    local title = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local title = p:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     title:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -6)
     title:SetTextColor(1, 0.82, 0)
     title:SetText("craft profit")
@@ -364,21 +364,21 @@ local function CreateProfitPanel(form)
     pinBtn:SetPoint("RIGHT", radarBtn, "LEFT", -4, 0)
     p.PinBtn = pinBtn
 
-    local srcText = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local srcText = p:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     srcText:SetPoint("LEFT", title, "RIGHT", 6, 0)
     srcText:SetPoint("RIGHT", pinBtn, "LEFT", -4, 0)
     srcText:SetJustifyH("RIGHT")
     srcText:SetWordWrap(false)
     p.SrcText = srcText
 
-    local line1 = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local line1 = p:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     line1:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -5)
     line1:SetPoint("RIGHT", p, "RIGHT", -8, 0)
     line1:SetJustifyH("LEFT")
     line1:SetWordWrap(false)
     p.Line1 = line1
 
-    local line2 = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local line2 = p:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     line2:SetPoint("TOPLEFT", line1, "BOTTOMLEFT", 0, -4)
     line2:SetPoint("RIGHT", p, "RIGHT", -8, 0)
     line2:SetJustifyH("LEFT")
@@ -397,7 +397,7 @@ local function CreateProfitPanel(form)
     vendorCb:SetPoint("LEFT", craftCb.labelText, "RIGHT", 10, 0)
     p.VendorCb = vendorCb
 
-    local warnText = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local warnText = p:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     warnText:SetPoint("LEFT", vendorCb.labelText, "RIGHT", 8, 0)
     warnText:SetPoint("RIGHT", p, "RIGHT", -8, 0)
     warnText:SetJustifyH("RIGHT")

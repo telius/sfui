@@ -124,10 +124,6 @@ local SKILL_ICONS      = {
     ["riding"]            = "Interface\\Icons\\Spell_Nature_Swiftness",
 }
 
-local function GetFont(size)
-    return sfui.common.get_font(size or 48)
-end
-
 -- ─────────────────────────────────────────────────────────────────────────────
 --  State & Pools
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -239,8 +235,7 @@ local function EnsureContainer()
     pendingHeader = CreateFrame("Frame", nil, container, "BackdropTemplate")
     pendingHeader:SetSize(cfg.width or 280, 18)
     local pText = pendingHeader:CreateFontString(nil, "OVERLAY")
-    local pf, ps = GetFont(11)
-    pText:SetFont(pf, ps, "")
+    sfui.common.apply_font(pText, 11)
     pText:SetPoint("CENTER", pendingHeader, "CENTER", 0, 0)
     pText:SetTextColor(0.85, 0.85, 0.90, 0.90)
     pendingHeader.text = pText
@@ -312,8 +307,7 @@ local function CreateRowFrame(parent)
 
     -- 6. Right Status Badge FontString (Quantity / Gold / Info)
     local badge = row:CreateFontString(nil, "OVERLAY")
-    local bFont, bSize = GetFont(12)
-    badge:SetFont(bFont, bSize, "")
+    sfui.common.apply_font(badge, 12)
     badge:SetPoint("RIGHT", row, "RIGHT", -6, 0)
     badge:SetJustifyH("RIGHT")
     badge:SetWordWrap(false)
@@ -321,8 +315,7 @@ local function CreateRowFrame(parent)
 
     -- 7. Title / Item Name FontString
     local title = row:CreateFontString(nil, "OVERLAY")
-    local tFont, tSize = GetFont(12)
-    title:SetFont(tFont, tSize, "")
+    sfui.common.apply_font(title, 12)
     title:SetPoint("LEFT", icon, "RIGHT", 4, 0)
     title:SetPoint("RIGHT", badge, "LEFT", -4, 0)
     title:SetJustifyH("LEFT")

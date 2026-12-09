@@ -193,7 +193,7 @@ end
 
 local function EnsureTag(skillButton)
     if skillButton.sfuiCraftTag then return skillButton.sfuiCraftTag end
-    local tag = skillButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local tag = skillButton:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     tag:SetJustifyH("RIGHT")
     if tag.SetWordWrap then tag:SetWordWrap(false) end
     skillButton.sfuiCraftTag = tag

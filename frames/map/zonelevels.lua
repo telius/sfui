@@ -335,18 +335,12 @@ local function TryBuild()
     holder:SetFrameStrata("HIGH")
 
     areaName = label.Name
-    levelText = holder:CreateFontString(nil, "OVERLAY", "SubZoneTextFont")
-    fishText = holder:CreateFontString(nil, "OVERLAY", "SubZoneTextFont")
+    levelText = holder:CreateFontString(nil, "OVERLAY")
+    fishText = holder:CreateFontString(nil, "OVERLAY")
 
-    local font, size, flags = areaName:GetFont()
-    if font and size then
-        levelText:SetFont(font, math_floor(size * 0.7 + 0.5), flags)
-        fishText:SetFont(font, math_max(9, math_floor(size * 0.42 + 0.5)), flags)
-    end
-    levelText:SetShadowOffset(1, -1)
-    levelText:SetShadowColor(0, 0, 0, 1)
-    fishText:SetShadowOffset(1, -1)
-    fishText:SetShadowColor(0, 0, 0, 1)
+    local font, size = areaName:GetFont()
+    sfui.common.apply_font(levelText, size and math_floor(size * 0.7 + 0.5) or 14, font)
+    sfui.common.apply_font(fishText, size and math_max(9, math_floor(size * 0.42 + 0.5)) or 10, font)
 
     levelText:SetPoint("TOP", areaName, "BOTTOM", 0, -6)
     levelText:Hide()

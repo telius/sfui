@@ -17,7 +17,6 @@ local GetTime = GetTime
 local GetInventoryItemCooldown = GetInventoryItemCooldown
 local GetInventoryItemID = GetInventoryItemID
 local HasFullControl = HasFullControl
-local NumberFontNormal = NumberFontNormal
 local select = select
 local type = type
 local wipe = sfui.safety.wipe
@@ -128,12 +127,11 @@ end
 
 local function CreateCountText(icon)
     if icon.count then return end
-    local count = icon:CreateFontString(nil, "OVERLAY")
-    if NumberFontNormal then
-        count:SetFontObject(NumberFontNormal)
-    else
-        count:SetFont("Fonts\\ARIALN.TTF", 12, "OUTLINE")
-    end
+    local numFontObj = (sfui.config and sfui.config.font_number) or "SfuiFontNumber"
+    local count = icon:CreateFontString(nil, "OVERLAY", numFontObj)
+    local globalFont = _G[numFontObj]
+    local numFont = globalFont and globalFont.GetFont and globalFont:GetFont()
+    sfui.common.apply_font(count, 12, numFont)
     count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -3, 1)
     count:SetJustifyH("RIGHT")
     icon.count = count

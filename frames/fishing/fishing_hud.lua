@@ -674,28 +674,28 @@ local function CreateSpeciesRow(parent, index)
     set_square_icon_coords(icon)
     row.icon = icon
 
-    local totalText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local totalText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     totalText:SetPoint("RIGHT", row, "RIGHT", -2, 0)
     totalText:SetWidth(40)
     totalText:SetJustifyH("RIGHT")
     totalText:SetWordWrap(false)
     row.totalText = totalText
 
-    local sessText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local sessText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     sessText:SetPoint("RIGHT", totalText, "LEFT", -4, 0)
     sessText:SetWidth(30)
     sessText:SetJustifyH("RIGHT")
     sessText:SetWordWrap(false)
     row.sessText = sessText
 
-    local bagText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local bagText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     bagText:SetPoint("RIGHT", sessText, "LEFT", -4, 0)
     bagText:SetWidth(42)
     bagText:SetJustifyH("RIGHT")
     bagText:SetWordWrap(false)
     row.bagText = bagText
 
-    local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local nameText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     nameText:SetPoint("LEFT", icon, "RIGHT", 4, 0)
     nameText:SetPoint("RIGHT", bagText, "LEFT", -4, 0)
     nameText:SetJustifyH("LEFT")
@@ -785,7 +785,7 @@ local function CreateHudFrame()
     local colHl = collapseBtn:CreateTexture(nil, "HIGHLIGHT")
     colHl:SetAllPoints()
     colHl:SetColorTexture(1, 1, 1, 0.15)
-    local colText = collapseBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local colText = collapseBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     colText:SetPoint("CENTER")
     collapseBtn.text = colText
     collapseBtn:SetScript("OnClick", function()
@@ -813,7 +813,7 @@ local function CreateHudFrame()
     local trHl = trophyBtn:CreateTexture(nil, "HIGHLIGHT")
     trHl:SetAllPoints()
     trHl:SetColorTexture(1, 1, 1, 0.15)
-    local trText = trophyBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local trText = trophyBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     trText:SetPoint("CENTER")
     trophyBtn.text = trText
     trophyBtn:SetScript("OnClick", function()
@@ -859,10 +859,9 @@ local function CreateHudFrame()
     contHl:SetAllPoints()
     contHl:SetColorTexture(1, 1, 1, 0.25)
 
-    local contCount = containerBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local contCount = containerBtn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     contCount:SetPoint("BOTTOMRIGHT", containerBtn, "BOTTOMRIGHT", 0, 0)
-    contCount:SetShadowColor(0, 0, 0, 1)
-    contCount:SetShadowOffset(1, -1)
+    sfui.common.clear_font_shadow(contCount)
     containerBtn.countText = contCount
 
     containerBtn:SetScript("PostClick", function(self, button, down)
@@ -880,12 +879,12 @@ local function CreateHudFrame()
     containerBtn:Hide()
     f.containerBtn = containerBtn
 
-    local bagText = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local bagText = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     bagText:SetPoint("RIGHT", containerBtn, "LEFT", -4, 0)
     bagText:SetJustifyH("RIGHT")
     f.bagText = bagText
 
-    local zoneText = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local zoneText = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     zoneText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -6)
     zoneText:SetPoint("RIGHT", bagText, "LEFT", -4, 0)
     zoneText:SetJustifyH("LEFT")
@@ -909,7 +908,7 @@ local function CreateHudFrame()
     lureIcon:Hide()
     lureBtn.icon = lureIcon
 
-    local lureText = lureBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local lureText = lureBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     lureText:SetPoint("LEFT", lureBtn, "LEFT", 2, 0)
     lureText:SetPoint("RIGHT", lureBtn, "RIGHT", 0, 0)
     lureText:SetJustifyH("RIGHT")
@@ -927,7 +926,7 @@ local function CreateHudFrame()
     lureBtn:SetScript("OnLeave", OnLureLeave)
     f.lureBtn = lureBtn
 
-    local skillText = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local skillText = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     skillText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -25)
     skillText:SetPoint("RIGHT", lureBtn, "LEFT", -4, 0)
     skillText:SetJustifyH("LEFT")
@@ -935,7 +934,7 @@ local function CreateHudFrame()
     f.skillText = skillText
 
     -- ── Header Row 3: Session Catches / Rate / Streak / Goal ETA ──────────────
-    local sessionText = overlay:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local sessionText = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     sessionText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -41)
     sessionText:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -8, -41)
     sessionText:SetJustifyH("LEFT")
@@ -955,7 +954,7 @@ local function CreateHudFrame()
     divider:SetColorTexture(0.35, 0.35, 0.42, 0.6)
     f.divider = divider
 
-    local colTotal = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local colTotal = drawer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     colTotal:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -6, -61)
     colTotal:SetWidth(40)
     colTotal:SetJustifyH("RIGHT")
@@ -985,21 +984,21 @@ local function CreateHudFrame()
     colTotalBtn:SetScript("OnLeave", common.hide_tooltip)
     f.colTotalBtn = colTotalBtn
 
-    local colSess = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local colSess = drawer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     colSess:SetPoint("RIGHT", colTotal, "LEFT", -4, 0)
     colSess:SetWidth(30)
     colSess:SetJustifyH("RIGHT")
     colSess:SetText("sess")
     f.colSess = colSess
 
-    local colBag = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local colBag = drawer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     colBag:SetPoint("RIGHT", colSess, "LEFT", -4, 0)
     colBag:SetWidth(42)
     colBag:SetJustifyH("RIGHT")
     colBag:SetText("bag")
     f.colBag = colBag
 
-    local colSpecies = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local colSpecies = drawer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     colSpecies:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -61)
     colSpecies:SetPoint("RIGHT", colBag, "LEFT", -4, 0)
     colSpecies:SetJustifyH("LEFT")
@@ -1013,7 +1012,7 @@ local function CreateHudFrame()
     end
     f.speciesRows = speciesRows
 
-    local footerText = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local footerText = drawer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     footerText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8,
         -(HEADER_HEIGHT + COL_HEADER_HEIGHT + (MAX_HUD_ROWS * ROW_HEIGHT) + 2))
     footerText:SetPoint("RIGHT", overlay, "RIGHT", -8, 0)
@@ -1021,7 +1020,7 @@ local function CreateHudFrame()
     footerText:Hide()
     f.footerText = footerText
 
-    local emptyText = drawer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local emptyText = drawer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     emptyText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 8, -(HEADER_HEIGHT + COL_HEADER_HEIGHT + 2))
     emptyText:SetPoint("RIGHT", overlay, "RIGHT", -8, 0)
     emptyText:SetJustifyH("LEFT")

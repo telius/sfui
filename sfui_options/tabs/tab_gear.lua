@@ -2,34 +2,24 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 
 local C_EquipmentSet = _G.C_EquipmentSet
 local ipairs = _G.ipairs
 local table_insert = table.insert
-local GameTooltip = common.get_tooltip()
 
 sfui.options.RegisterTab({
     id = "gear",
     name = "gear swapper",
     icon = "Interface\\Icons\\Spell_Shadow_Twilight",
-    build = function(gear_panel, tab_button, options_frame)
-        local CreateFlatButton = common.create_flat_button
-        local white = sfui.config.colors.white
+    build = function(gear_panel)
+        local ui = sfui.options.ui
 
-        local gear_header = gear_panel:CreateFontString(nil, "OVERLAY", g.font)
-        gear_header:SetPoint("TOPLEFT", 15, -15)
-        gear_header:SetTextColor(white[1], white[2], white[3])
-        gear_header:SetText("automatic gear swapper settings")
+        local gear_header = ui.title(gear_panel, "automatic gear swapper settings")
 
-        local gear_info = gear_panel:CreateFontString(nil, "OVERLAY", g.font)
-        gear_info:SetPoint("TOPLEFT", gear_header, "BOTTOMLEFT", 0, -10)
-        gear_info:SetPoint("RIGHT", -15, 0)
-        gear_info:SetJustifyH("LEFT")
-        gear_info:SetText(
-            "automatically swap to a configured gear set based on the content. entering pvp instances or warmode world zones will equip the pvp set. everything else will equip the pve set."
-        )
+        local gear_info = ui.desc(gear_panel,
+            "automatically swap to a configured gear set based on the content. entering pvp instances or warmode world zones will equip the pvp set. everything else will equip the pve set.",
+            gear_header, ui.GAP_HEADER, true)
 
         local function GetEquipmentSetOptions()
             local options = { { text = "None", value = "" } }
@@ -56,13 +46,12 @@ sfui.options.RegisterTab({
 
             local _, gearSpecIDs = common.get_player_specs()
 
-            local open_gear_btn = CreateFlatButton(gear_panel, "open gear manager", 140, 22)
-            open_gear_btn:SetPoint("TOPLEFT", gear_info, "BOTTOMLEFT", 0, -10)
-            open_gear_btn:SetScript("OnClick", function()
+            local open_gear_btn = ui.button(gear_panel, "open gear manager", "md", function()
                 sfui.gear.toggle()
             end)
+            open_gear_btn:SetPoint("TOPLEFT", gear_info, "BOTTOMLEFT", 0, -10)
 
-            local gear_auto_open_cb = common.create_checkbox(gear_panel, "auto-show with character panel", function()
+            local gear_auto_open_cb = ui.checkbox(gear_panel, "auto-show with character panel", function()
                 if SfuiDB.gear and SfuiDB.gear.auto_open ~= nil then return SfuiDB.gear.auto_open end
                 return true
             end, function(checked)
@@ -71,8 +60,7 @@ sfui.options.RegisterTab({
             end)
             gear_auto_open_cb:SetPoint("TOPLEFT", open_gear_btn, "BOTTOMLEFT", 0, -10)
 
-            local auto_equip_highest_cb = common.create_checkbox(gear_panel,
-                "enable auto-equip best gear", function()
+            local auto_equip_highest_cb = ui.checkbox(gear_panel, "enable auto-equip best gear", function()
                 if SfuiDB.gear and SfuiDB.gear.auto_equip_highest ~= nil then return SfuiDB.gear.auto_equip_highest end
                 return true
             end, function(checked)
@@ -156,17 +144,9 @@ sfui.options.RegisterTab({
                 return true
             end
 
-            local pveHeader = self:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            pveHeader:SetText("pve target")
-
-            local pvpHeader = self:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            pvpHeader:SetText("pvp target")
-
-            local pawnHeader = nil
-            if isRetail then
-                pawnHeader = self:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                pawnHeader:SetText("pawn string import")
-            end
+            local pveHeader = ui.desc(self, "pve target")
+            local pvpHeader = ui.desc(self, "pvp target")
+            local pawnHeader = isRetail and ui.desc(self, "pawn string import") or nil
 
             local dropW = isRetail and 110 or 120
             local prevRowAnchor
@@ -182,36 +162,43 @@ sfui.options.RegisterTab({
                 end
                 iconTex:SetTexture(icon)
 
-                local pveDrop = common.create_dropdown(gear_panel, dropW, GetEquipmentSetOptions, function(val)
+                local pveDrop = ui.dropdown(gear_panel, GetEquipmentSetOptions, function(val)
                     SfuiDB.gear[id] = SfuiDB.gear[id] or { pve_set = "", pvp_set = "" }
                     SfuiDB.gear[id].pve_set = val
                     sfui.gear.Update()
-                end, "")
+                end, "", dropW)
                 pveDrop:SetPoint("BOTTOMLEFT", iconTex, "BOTTOMRIGHT", 6, -5)
 
-                local pvpDrop = common.create_dropdown(gear_panel, dropW, GetEquipmentSetOptions, function(val)
+                local pvpDrop = ui.dropdown(gear_panel, GetEquipmentSetOptions, function(val)
                     SfuiDB.gear[id] = SfuiDB.gear[id] or { pve_set = "", pvp_set = "" }
                     SfuiDB.gear[id].pvp_set = val
                     sfui.gear.Update()
-                end, "")
+                end, "", dropW)
                 pvpDrop:SetPoint("LEFT", pveDrop, "RIGHT", 6, 0)
 
                 local pawnEdit = nil
                 if isRetail then
                     pawnEdit = CreateFrame("EditBox", nil, gear_panel, "BackdropTemplate")
-                    pawnEdit:SetSize(175, 22)
+                    pawnEdit:SetSize(150, 22)
                     pawnEdit:SetPoint("LEFT", pvpDrop, "RIGHT", 8, 0)
                     pawnEdit:SetAutoFocus(false)
                     pawnEdit:SetMaxLetters(0)
-                    pawnEdit:SetFontObject("GameFontHighlightSmall")
+                    pawnEdit:SetFontObject(ui.FONTS.body)
                     pawnEdit:SetTextInsets(6, 6, 0, 0)
                     sfui.theme.ApplyInputStyle(pawnEdit)
                     pawnEdit:SetScript("OnEscapePressed", function(eb) eb:ClearFocus() end)
 
-                    local saveBtn = CreateFlatButton(gear_panel, "save", 36, 22)
+                    local saveBtn = ui.button(gear_panel, "save", "xs", function()
+                        pawnEdit:ClearFocus()
+                        SavePawnForSpec(id, pawnEdit:GetText())
+                    end)
                     saveBtn:SetPoint("LEFT", pawnEdit, "RIGHT", 4, 0)
 
-                    local clearBtn = CreateFlatButton(gear_panel, "x", 20, 22)
+                    local clearBtn = ui.button(gear_panel, "x", "icon", function()
+                        pawnEdit:SetText("")
+                        pawnEdit:ClearFocus()
+                        SavePawnForSpec(id, "")
+                    end)
                     clearBtn:SetPoint("LEFT", saveBtn, "RIGHT", 4, 0)
 
                     pawnEdit:SetScript("OnEnterPressed", function(eb)
@@ -219,53 +206,21 @@ sfui.options.RegisterTab({
                         SavePawnForSpec(id, eb:GetText())
                     end)
 
-                    saveBtn:SetScript("OnClick", function()
-                        pawnEdit:ClearFocus()
-                        SavePawnForSpec(id, pawnEdit:GetText())
-                    end)
-
-                    clearBtn:SetScript("OnClick", function()
-                        pawnEdit:SetText("")
-                        pawnEdit:ClearFocus()
-                        SavePawnForSpec(id, "")
-                    end)
-
-                    pawnEdit:SetScript("OnEnter", function(b)
-                        if GameTooltip then
-                            GameTooltip:SetOwner(b, "ANCHOR_TOP")
-                            GameTooltip:SetText("pawn string import")
-                            GameTooltip:AddLine("paste a pawn string (from raidbots / simc) and press enter or click save.", 1, 1, 1, true)
-                            GameTooltip:AddLine("example: ( Pawn: v1: \"Spec\": Intellect=1.5, CritRating=1.2, HasteRating=0.9 )", 0.6, 0.6, 0.6, true)
-                            GameTooltip:Show()
-                        end
-                    end)
-                    pawnEdit:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-
-                    saveBtn:SetScript("OnEnter", function(b)
-                        if GameTooltip then
-                            GameTooltip:SetOwner(b, "ANCHOR_TOP")
-                            GameTooltip:SetText("save pawn string")
-                            GameTooltip:AddLine("parse and save stat weights for this spec.", 0.8, 0.8, 0.8, true)
-                            GameTooltip:Show()
-                        end
-                    end)
-                    saveBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-
-                    clearBtn:SetScript("OnEnter", function(b)
-                        if GameTooltip then
-                            GameTooltip:SetOwner(b, "ANCHOR_TOP")
-                            GameTooltip:SetText("clear pawn string")
-                            GameTooltip:AddLine("remove pawn weights and revert to manual stat priorities.", 0.8, 0.8, 0.8, true)
-                            GameTooltip:Show()
-                        end
-                    end)
-                    clearBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+                    common.attach_tooltip(pawnEdit, "pawn string import", {
+                        "paste a pawn string (from raidbots / simc) and press enter or click save.",
+                        "example: ( Pawn: v1: \"Spec\": Intellect=1.5, CritRating=1.2, HasteRating=0.9 )",
+                    }, "ANCHOR_TOP")
+                    common.attach_tooltip(saveBtn, "save pawn string", "parse and save stat weights for this spec.", "ANCHOR_TOP")
+                    common.attach_tooltip(clearBtn, "clear pawn string", "remove pawn weights and revert to manual stat priorities.", "ANCHOR_TOP")
                 end
 
                 if i == 1 then
+                    pveHeader:ClearAllPoints()
                     pveHeader:SetPoint("BOTTOMLEFT", pveDrop, "TOPLEFT", 0, 4)
+                    pvpHeader:ClearAllPoints()
                     pvpHeader:SetPoint("BOTTOMLEFT", pvpDrop, "TOPLEFT", 0, 4)
                     if pawnHeader and pawnEdit then
+                        pawnHeader:ClearAllPoints()
                         pawnHeader:SetPoint("BOTTOMLEFT", pawnEdit, "TOPLEFT", 0, 4)
                     end
                 end

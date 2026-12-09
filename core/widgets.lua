@@ -455,14 +455,15 @@ end
 sfui.common.get_bar_texture = sfui.widgets.get_bar_texture
 
 
-function sfui.widgets.style_text(fs, fontObj, size, flags)
+function sfui.widgets.style_text(fs, fontObj, size, _flags)
     if not fs then return end
     if fontObj then fs:SetFontObject(fontObj) end
-    if size or flags then
-        local font, curSize = fs:GetFont()
-        fs:SetFont(font, size or curSize, flags or "")
+    local font, curSize = fs:GetFont()
+    local flags = (sfui.config and sfui.config.font_flags) or ""
+    if font then
+        fs:SetFont(font, size or curSize or 12, flags)
     end
-    fs:SetShadowOffset(0, 0)
+    sfui.common.clear_font_shadow(fs)
     fs:SetTextColor(1, 1, 1, 1)
 end
 sfui.common.style_text = sfui.widgets.style_text
@@ -472,12 +473,11 @@ function sfui.widgets.create_flat_button(parent, text, width, height, onClick)
     sfui.common.set_pixel_snapping(btn)
     btn:SetSize(width, height)
 
-    btn:SetNormalFontObject("GameFontHighlightSmall")
+    btn:SetNormalFontObject((sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     btn:SetText(text or "")
     local fs = btn:GetFontString()
     if fs then
-        local fontFile = sfui.common.get_font_file()
-        fs:SetFont(fontFile, 11, "")
+        sfui.common.apply_font(fs, 11)
         fs:SetTextColor(1, 1, 1, 1)
     end
 
@@ -623,8 +623,7 @@ function sfui.widgets.create_submenu_button(parent, text, width, height)
     btn:RegisterForClicks("AnyUp")
     local fs = btn:GetFontString()
     if fs then
-        local fontFile = sfui.common.get_font_file()
-        fs:SetFont(fontFile, 10, "")
+        sfui.common.apply_font(fs, 10)
     end
     return btn
 end
@@ -635,7 +634,7 @@ function sfui.widgets.create_styled_button(parent, text, width, height)
     sfui.common.set_pixel_snapping(btn)
     btn:SetSize(width or 120, height or 25)
 
-    btn.text = btn:CreateFontString(nil, "OVERLAY", sfui.config and sfui.config.font or "GameFontNormal")
+    btn.text = btn:CreateFontString(nil, "OVERLAY", sfui.config and sfui.config.font or "SfuiFontNormal")
     btn.text:SetPoint("CENTER")
     btn.text:SetText(text or "")
     sfui.widgets.style_text(btn.text)
@@ -655,8 +654,7 @@ function sfui.widgets.create_close_button(parent, onClickFunc, size)
     btn:SetFrameLevel((parent:GetFrameLevel() or 1) + 20)
     local fs = btn:GetFontString()
     if fs then
-        local fontFile = sfui.common.get_font_file()
-        fs:SetFont(fontFile, math.max(10, math.floor(size * 0.5)), "")
+        sfui.common.apply_font(fs, math.max(10, math.floor(size * 0.5)))
         fs:SetTextColor(1, 1, 1, 1)
     end
     btn:SetScript("OnClick", onClickFunc or function()
@@ -688,8 +686,7 @@ function sfui.widgets.create_remove_button(parent, onClickFunc, width, height, t
     local btn = sfui.widgets.create_flat_button(parent, "X", width or 20, height or 20)
     local fs = btn:GetFontString()
     if fs then
-        local fontFile = sfui.common.get_font_file()
-        fs:SetFont(fontFile, math.max(9, math.floor((height or 20) * 0.5)), "")
+        sfui.common.apply_font(fs, math.max(9, math.floor((height or 20) * 0.5)))
         fs:SetTextColor(1, 1, 1, 1)
     end
     if onClickFunc then
@@ -857,7 +854,7 @@ function sfui.widgets.create_slider_input(parent, label, dbKeyOrGetter, minVal, 
         end)
     end
 
-    local title = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local title = container:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     title:SetPoint("TOPLEFT", 0, 0)
     title:SetText(label)
     title:SetTextColor(1, 1, 1, 0.8)
@@ -884,7 +881,7 @@ function sfui.widgets.create_slider_input(parent, label, dbKeyOrGetter, minVal, 
     editbox:SetSize(45, 16)
     editbox:SetPoint("LEFT", slider, "RIGHT", 8, 0)
     editbox:SetAutoFocus(false)
-    editbox:SetFontObject("GameFontHighlightSmall")
+    editbox:SetFontObject((sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     editbox:SetJustifyH("CENTER")
     editbox:SetBackdrop(FLAT_BACKDROP)
     editbox:SetBackdropColor(app.editBoxColor[1], app.editBoxColor[2], app.editBoxColor[3], app.editBoxColor[4])
@@ -976,7 +973,8 @@ end
 sfui.common.create_slider_input = sfui.widgets.create_slider_input
 
 function sfui.widgets.create_font_string(parent, font, point, x, y, colorName)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
+    local fs = parent:CreateFontString(nil, "OVERLAY", font or (sfui.config and sfui.config.font) or "SfuiFontNormal")
+    sfui.common.clear_font_shadow(fs)
     if point then
         fs:SetPoint(point, x or 0, y or 0)
     end
@@ -988,14 +986,14 @@ end
 sfui.common.create_font_string = sfui.widgets.create_font_string
 
 function sfui.widgets.create_label(parent, text, font, r, g, b)
-    local label = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
+    local label = parent:CreateFontString(nil, "OVERLAY", font or (sfui.config and sfui.config.font) or "SfuiFontNormal")
     label:SetText(text)
     if r and g and b then
         label:SetTextColor(r, g, b)
     else
         label:SetTextColor(1, 1, 1)
     end
-    label:SetShadowOffset(0, 0)
+    sfui.common.clear_font_shadow(label)
     return label
 end
 sfui.common.create_label = sfui.widgets.create_label
@@ -1159,13 +1157,12 @@ function sfui.widgets.create_dropdown(parent, width, options, onSelectFunc, init
     btn.HandlesGlobalMouseEvent = HandlesGlobalMouseEvent
     btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     btn:SetSize(width or 120, btnH)
-    btn:SetNormalFontObject("GameFontHighlightSmall")
+    btn:SetNormalFontObject((sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     btn:SetText(initialText)
 
-    local fontFile = sfui.common.get_font_file()
     local fs = btn:GetFontString()
     if fs then
-        fs:SetFont(fontFile, (width and width <= 24) and 12 or 11, "")
+        sfui.common.apply_font(fs, (width and width <= 24) and 12 or 11)
         fs:SetTextColor(1, 1, 1, 1)
         if not width or width > 24 then
             fs:SetWordWrap(false)
@@ -1432,16 +1429,17 @@ function sfui.widgets.create_dropdown(parent, width, options, onSelectFunc, init
         rowBtn:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
         rowBtn:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.08)
 
-        local check = rowBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local hlFont = (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall"
+        local check = rowBtn:CreateFontString(nil, "OVERLAY", hlFont)
         check:SetPoint("LEFT", rowBtn, "LEFT", 4, 0)
-        check:SetFont(fontFile, 11, "")
+        sfui.common.apply_font(check, 11, fontFile)
         check:SetText("|cffffcc00>|r")
         check:Hide()
 
-        local label = rowBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local label = rowBtn:CreateFontString(nil, "OVERLAY", hlFont)
         label:SetPoint("LEFT", rowBtn, "LEFT", 4, 0)
         label:SetPoint("RIGHT", rowBtn, "RIGHT", -4, 0)
-        label:SetFont(fontFile, 11, "")
+        sfui.common.apply_font(label, 11, fontFile)
         label:SetJustifyH("LEFT")
         label:SetWordWrap(false)
 
@@ -1456,10 +1454,10 @@ function sfui.widgets.create_dropdown(parent, width, options, onSelectFunc, init
         delBtn.HandlesGlobalMouseEvent = HandlesGlobalMouseEvent
         delBtn:SetSize(18, 16)
         delBtn:RegisterForClicks("LeftButtonUp")
-        delBtn:SetNormalFontObject("GameFontHighlightSmall")
+        delBtn:SetNormalFontObject(hlFont)
         delBtn:SetText("|cffff4444x|r")
         local delFs = delBtn:GetFontString()
-        if delFs then delFs:SetFont(fontFile, 10, "") end
+        if delFs then sfui.common.apply_font(delFs, 10, fontFile) end
         delBtn:SetBackdrop(FLAT_BACKDROP)
         delBtn:SetBackdropColor(0.12, 0.12, 0.12, 0.95)
         delBtn:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
@@ -1485,9 +1483,9 @@ function sfui.widgets.create_dropdown(parent, width, options, onSelectFunc, init
         tglBtn.HandlesGlobalMouseEvent = HandlesGlobalMouseEvent
         tglBtn:SetSize(22, 16)
         tglBtn:RegisterForClicks("LeftButtonUp")
-        tglBtn:SetNormalFontObject("GameFontHighlightSmall")
+        tglBtn:SetNormalFontObject((sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
         local tglFs = tglBtn:GetFontString()
-        if tglFs then tglFs:SetFont(fontFile, 10, "") end
+        if tglFs then sfui.common.apply_font(tglFs, 10, fontFile) end
         tglBtn:SetBackdrop(FLAT_BACKDROP)
         tglBtn:SetBackdropColor(0.12, 0.12, 0.12, 0.95)
         tglBtn:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
@@ -1905,7 +1903,7 @@ function sfui.widgets.create_texture_dropdown(parent, width, onSelectFunc, initi
 
     if hasLabel then
         local label = container:CreateFontString(nil, "OVERLAY")
-        label:SetFontObject(sfui.config and sfui.config.font or "GameFontNormal")
+        label:SetFontObject(sfui.config and sfui.config.font or "SfuiFontNormal")
         label:SetTextColor(1, 0.82, 0, 1) -- Golden yellow matching ElvUI
         label:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
         label:SetText(labelText)
@@ -1924,12 +1922,11 @@ function sfui.widgets.create_texture_dropdown(parent, width, onSelectFunc, initi
     btn.bar = btnBar
 
     -- Selected texture text
+    local hlFont = (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall"
     local btnText = btn:CreateFontString(nil, "OVERLAY")
-    btnText:SetFontObject("GameFontHighlightSmall")
-    local fontPath, fontSize = btnText:GetFont()
-    if fontPath then btnText:SetFont(fontPath, fontSize, "OUTLINE") end
-    btnText:SetShadowColor(0, 0, 0, 1)
-    btnText:SetShadowOffset(1, -1)
+    btnText:SetFontObject(hlFont)
+    local _, fontSize = btnText:GetFont()
+    sfui.common.apply_font(btnText, fontSize)
     btnText:SetPoint("LEFT", btn, "LEFT", 8, 0)
     btnText:SetPoint("RIGHT", btn, "RIGHT", -22, 0)
     btnText:SetJustifyH("LEFT")
@@ -1937,7 +1934,7 @@ function sfui.widgets.create_texture_dropdown(parent, width, onSelectFunc, initi
     btn.text = btnText
 
     -- Down-arrow indicator
-    local arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local arrow = btn:CreateFontString(nil, "OVERLAY", hlFont)
     arrow:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
     arrow:SetText("|cffffcc00▼|r")
     btn.arrow = arrow
@@ -2106,8 +2103,9 @@ function sfui.widgets.create_texture_dropdown(parent, width, onSelectFunc, initi
         row:SetFrameLevel(menu:GetFrameLevel() + 2)
         row:RegisterForClicks("LeftButtonUp")
 
+        local hlFont = (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall"
         local check = row:CreateFontString(nil, "OVERLAY")
-        check:SetFontObject("GameFontHighlightSmall")
+        check:SetFontObject(hlFont)
         check:SetText("|cffffcc00>|r")
         check:SetSize(14, 14)
         check:SetPoint("LEFT", row, "LEFT", 2, 0)
@@ -2122,11 +2120,9 @@ function sfui.widgets.create_texture_dropdown(parent, width, onSelectFunc, initi
         row.bar = bar
 
         local text = row:CreateFontString(nil, "OVERLAY")
-        text:SetFontObject("GameFontHighlightSmall")
-        local fPath, fSize = text:GetFont()
-        if fPath then text:SetFont(fPath, fSize, "OUTLINE") end
-        text:SetShadowColor(0, 0, 0, 1)
-        text:SetShadowOffset(1, -1)
+        text:SetFontObject(hlFont)
+        local _, fSize = text:GetFont()
+        sfui.common.apply_font(text, fSize)
         text:SetWordWrap(false)
         text:SetPoint("LEFT", bar, "LEFT", 4, 0)
         text:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
@@ -2413,7 +2409,8 @@ function sfui.widgets.create_icon_toggle(parent, opts)
         btn.icon = icon
     end
     if opts.text then
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+        sfui.common.clear_font_shadow(fs)
         fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
         fs:SetText(opts.text)
         btn.text = fs
@@ -2462,8 +2459,8 @@ function sfui.widgets.create_keybind_input(parent, labelText, getFunc, setFunc, 
     local container = CreateFrame("Frame", nil, parent)
     container:SetSize(width or 360, 22)
 
-    local font = sfui.config.font or "GameFontNormal"
-    local fontSmall = sfui.config.font_small or "GameFontHighlightSmall"
+    local font = sfui.config.font or "SfuiFontNormal"
+    local fontSmall = sfui.config.font_small or "SfuiFontHighlightSmall"
 
     local label = container:CreateFontString(nil, "OVERLAY", font)
     label:SetPoint("LEFT", container, "LEFT", 0, 0)
@@ -2859,7 +2856,8 @@ do
         local btn = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate, BackdropTemplate")
         btn:SetSize(width or 104, height or 22)
         btn:RegisterForClicks("AnyUp")
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+        sfui.common.clear_font_shadow(fs)
         btn.fs = fs
         fs:SetPoint("CENTER")
         fs:SetText("target & mark")

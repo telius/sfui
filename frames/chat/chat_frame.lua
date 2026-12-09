@@ -790,7 +790,6 @@ end
 
 local function ensure_corner_buttons(panel1)
     if not panel1 or copyBtn then return end
-    local fontFile = sfui.common.get_font_file()
 
     copyBtn = CreateFrame("Button", "SfuiChatCopyButton", panel1, "BackdropTemplate")
     copyBtn:SetSize(CORNER_BTN_SIZE, CORNER_BTN_SIZE)
@@ -886,7 +885,7 @@ local function ensure_corner_buttons(panel1)
         scrollBtn.arrow = arrow
     else
         local sfs = scrollBtn:CreateFontString(nil, "OVERLAY")
-        sfs:SetFont(fontFile, 11, "")
+        sfui.common.apply_font(sfs, 11)
         sfs:SetPoint("CENTER", scrollBtn, "CENTER", 0, 0)
         sfs:SetText("v")
         scrollBtn.label = sfs
@@ -1371,12 +1370,11 @@ local function apply_font_to_frame(cf, d, id)
     local wantFile, wantFlags, wantSize
     if override then
         wantFile = sfui.common.get_font_file()
-        wantFlags = chat.Get("font_outline", "OUTLINE") or ""
+        wantFlags = (sfui.config and sfui.config.font_flags) or ""
         wantSize = targetSize or clamp_font_size(chat.Get("font_size", 13)) or 13
         apply_font_if_needed(cf, wantFile, wantSize, wantFlags)
         if not d.shadowAppliedBySfui then
-            if cf.SetShadowOffset then cf:SetShadowOffset(1, -1) end
-            if cf.SetShadowColor then cf:SetShadowColor(0, 0, 0, 0.85) end
+            sfui.common.clear_font_shadow(cf)
             d.shadowAppliedBySfui = true
         end
     else

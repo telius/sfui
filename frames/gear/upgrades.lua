@@ -3067,8 +3067,6 @@ local function ExecuteSourceAction(src, mouseButton)
 end
 
 -- ─── Theme & Visual Styling ───────────────────────────────────────────────────
-local GetFontPath = sfui.common.get_font_file
-
 local function GetClassRoleListAndID()
     local specID = (common and common.get_current_spec_id and common.get_current_spec_id()) or 0
     local numID = tonumber(specID) or 0
@@ -3135,7 +3133,7 @@ local function EnsureRoleBarButtons()
                 fs:SetPoint("LEFT", ico, "RIGHT", 3, 0)
                 fs:SetPoint("RIGHT", btn, "RIGHT", -2, 0)
                 if fs.SetJustifyH then fs:SetJustifyH("LEFT") end
-                if fs.SetFont then fs:SetFont(GetFontPath(), 10, "") end
+                if fs.SetFont then common.apply_font(fs, 10) end
             end
 
             local capturedRole = rLow
@@ -3433,28 +3431,23 @@ local function AcquireRow(idx)
     end
     row.actionBtn = actionBtn
 
-    local fontPath = GetFontPath()
-
-    local pctFS = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    pctFS:SetFont(fontPath, 12, "")
-    pctFS:SetShadowOffset(0, 0)
+    local pctFS = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
+    common.apply_font(pctFS, 12)
     pctFS:SetPoint("RIGHT", actionBtn, "LEFT", -8, 0)
     pctFS:SetJustifyH("RIGHT")
     pctFS:SetWidth(54)
     row.pctText = pctFS
 
-    local nameFS = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    nameFS:SetFont(fontPath, 11, "")
-    nameFS:SetShadowOffset(0, 0)
+    local nameFS = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    common.apply_font(nameFS, 11)
     nameFS:SetPoint("TOPLEFT", icoFrame, "TOPRIGHT", 8, -3)
     nameFS:SetPoint("RIGHT", pctFS, "LEFT", -6, 0)
     nameFS:SetJustifyH("LEFT")
     nameFS:SetWordWrap(false)
     row.nameText = nameFS
 
-    local srcFS = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    srcFS:SetFont(fontPath, 10, "")
-    srcFS:SetShadowOffset(0, 0)
+    local srcFS = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    common.apply_font(srcFS, 10)
     srcFS:SetPoint("BOTTOMLEFT", icoFrame, "BOTTOMRIGHT", 8, 3)
     srcFS:SetPoint("RIGHT", pctFS, "LEFT", -6, 0)
     srcFS:SetJustifyH("LEFT")
@@ -4089,7 +4082,6 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
 
     local db = DB()
     local baseLevel = container:GetFrameLevel() or 1
-    local fontPath = GetFontPath()
 
     -- ── Filter Bar ──
     local filterBar = CreateFrame("Frame", nil, container)
@@ -4098,9 +4090,8 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
     filterBar:SetHeight(26)
     filterBar:SetFrameLevel(baseLevel + 5)
 
-    local contextLabel = filterBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    contextLabel:SetFont(fontPath, 11, "")
-    contextLabel:SetShadowOffset(0, 0)
+    local contextLabel = filterBar:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    common.apply_font(contextLabel, 11)
     contextLabel:SetPoint("LEFT", filterBar, "LEFT", 2, 0)
     ui.contextLabel = contextLabel
 
@@ -4212,9 +4203,8 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
     ui.hiddenBtn = hiddenBtn
 
     -- ── Status Line ──
-    local statusLabel = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    statusLabel:SetFont(fontPath, 10, "")
-    statusLabel:SetShadowOffset(0, 0)
+    local statusLabel = container:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    common.apply_font(statusLabel, 10)
     statusLabel:SetPoint("TOPLEFT", container, "TOPLEFT", insetX + 4, topY - 30)
     statusLabel:SetPoint("TOPRIGHT", container, "TOPRIGHT", -(insetX + 4), topY - 30)
     statusLabel:SetJustifyH("LEFT")
@@ -4265,23 +4255,20 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
             sBtn.icon = ico
         end
 
-        local badge = sBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        badge:SetFont(fontPath, 10, "")
-        badge:SetShadowOffset(0, 0)
+        local badge = sBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+        common.apply_font(badge, 10)
         badge:SetPoint("RIGHT", sBtn, "RIGHT", -6, 0)
         badge:SetJustifyH("RIGHT")
         sBtn.badgeText = badge
 
-        local ilvlFS = sBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        ilvlFS:SetFont(fontPath, 10, "")
-        ilvlFS:SetShadowOffset(0, 0)
+        local ilvlFS = sBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+        common.apply_font(ilvlFS, 10)
         ilvlFS:SetPoint("RIGHT", badge, "LEFT", -6, 0)
         ilvlFS:SetTextColor(0.55, 0.55, 0.60, 1)
         sBtn.ilvlText = ilvlFS
 
-        local lbl = sBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        lbl:SetFont(fontPath, 11, "")
-        lbl:SetShadowOffset(0, 0)
+        local lbl = sBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+        common.apply_font(lbl, 11)
         if sBtn.icon then
             lbl:SetPoint("LEFT", sBtn.icon, "RIGHT", 6, 0)
         else
@@ -4445,9 +4432,8 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
     anyArmorBtn:Hide()
     ui.anyArmorBtn = anyArmorBtn
 
-    local resistEquippedLabel = resistBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    resistEquippedLabel:SetFont(fontPath, 10, "")
-    resistEquippedLabel:SetShadowOffset(0, 0)
+    local resistEquippedLabel = resistBar:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    common.apply_font(resistEquippedLabel, 10)
     if prevRBtn then
         resistEquippedLabel:SetPoint("LEFT", prevRBtn, "RIGHT", 6, 0)
     end
@@ -4490,9 +4476,8 @@ local function BuildPanelContents(container, insetX, topY, bottomInset)
     ui.scroll = scroll
     ui.scrollChild = scrollChild
 
-    local emptyText = rightPane:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    emptyText:SetFont(fontPath, 11, "")
-    emptyText:SetShadowOffset(0, 0)
+    local emptyText = rightPane:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
+    common.apply_font(emptyText, 11)
     emptyText:SetPoint("CENTER", rightPane, "CENTER", 0, 0)
     emptyText:SetTextColor(0.55, 0.55, 0.60, 1)
     emptyText:Hide()

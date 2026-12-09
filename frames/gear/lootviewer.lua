@@ -953,9 +953,7 @@ local function AcquireIconBtn(parent)
         CreateButtonBorders(b)
         b.badge = b:CreateFontString(nil, "OVERLAY")
         b.badge:SetDrawLayer("OVERLAY", 7)
-        b.badge:SetFont(sfui.common.get_font_file(), 8, "")
-        b.badge:SetShadowOffset(0, 0)
-        b.badge:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(b.badge, 8)
         b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
         b.badge:SetJustifyH("RIGHT")
         b.badge:SetTextColor(1, 1, 1, 1)
@@ -1008,9 +1006,7 @@ local function AcquireIconBtn(parent)
             b.crossTex:Hide()
         end
         if b.badge then
-            b.badge:SetFont(sfui.common.get_font_file(), 8, "")
-            b.badge:SetShadowOffset(0, 0)
-            b.badge:SetShadowColor(0, 0, 0, 0)
+            sfui.common.apply_font(b.badge, 8)
             b.badge:SetTextColor(1, 1, 1, 1)
             b.badge:SetAlpha(1.0)
         end
@@ -1081,7 +1077,7 @@ local function AcquireCard(parent)
         c.portrait:SetPoint("LEFT", PAD, 0)
         c.portrait:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
-        c.nameFS = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        c.nameFS = c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
         c.nameFS:SetPoint("TOPLEFT", c.portrait, "TOPRIGHT", 6, -3)
         c.nameFS:SetWidth(140)
         c.nameFS:SetJustifyH("LEFT")
@@ -1101,7 +1097,7 @@ local function AcquireCard(parent)
         sIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
         specBtn.iconTex = sIcon
 
-        local sLbl = specBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local sLbl = specBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         sLbl:SetPoint("LEFT", sIcon, "RIGHT", 4, 0)
         sLbl:SetPoint("RIGHT", -4, 0)
         sLbl:SetJustifyH("LEFT")
@@ -1187,7 +1183,7 @@ local function AcquireCard(parent)
         targetBtn.iconTex = tIcon
 
         local tBadge = targetBtn:CreateFontString(nil, "OVERLAY")
-        tBadge:SetFont(sfui.common.get_font_file(), 8, "OUTLINE")
+        sfui.common.apply_font(tBadge, 8)
         tBadge:SetPoint("BOTTOMRIGHT", targetBtn, "BOTTOMRIGHT", 2, -1)
         tBadge:SetTextColor(1, 0.85, 0.2, 1)
         targetBtn.badge = tBadge
@@ -1278,7 +1274,7 @@ local function AcquireCard(parent)
 
         c.iconStrip = CreateFrame("Frame", nil, c)
 
-        c.noLootFS = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.noLootFS = c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         c.noLootFS:SetPoint("LEFT", c, "LEFT", STRIP_LEFT, 0)
         c.noLootFS:SetJustifyH("LEFT")
         c.noLootFS:SetTextColor(0.35, 0.35, 0.38, 1)
@@ -1847,7 +1843,7 @@ local function AcquireHdr(parent)
     hdrPoolCount = hdrPoolCount + 1
     local fs = hdrPool[hdrPoolCount]
     if not fs then
-        fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs = parent:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         hdrPool[hdrPoolCount] = fs
     end
     fs:Show()
@@ -2021,11 +2017,11 @@ function sfui.lootviewer.CreateFrame()
         btn:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         btn:SetBackdropColor(0, 0, 0, 1)
 
-        btn:SetNormalFontObject("GameFontHighlightSmall")
+        btn:SetNormalFontObject("SfuiFontHighlightSmall")
         btn:SetText(text)
         local fs = btn:GetFontString()
         if fs then
-            fs:SetFont(sfui.common.get_font_file(), 11, "")
+            sfui.common.apply_font(fs, 11)
             fs:SetTextColor(1, 1, 1, 1)
         end
         btn.text = fs
@@ -2039,7 +2035,7 @@ function sfui.lootviewer.CreateFrame()
     headerFrame:EnableMouse(false)
     frame.headerFrame = headerFrame
 
-    local title = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local title = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     title:SetPoint("TOPLEFT", 10, -10)
     title:SetText("|cff6600ffsfui|r loot & spec browser")
     frame.title = title
@@ -2079,13 +2075,13 @@ function sfui.lootviewer.CreateFrame()
         slotDropdown.menu:SetPoint("TOPLEFT", slotDropdown, "BOTTOMLEFT", 0, -2)
     end
 
-    local slotLabel = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local slotLabel = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     slotLabel:SetPoint("RIGHT", slotDropdown, "LEFT", -6, 0)
     slotLabel:SetText("slot:")
     slotLabel:SetTextColor(0.4, 0.4, 0.4, 1)
 
     -- ── Default spec toggle ──────────────────────────────────────────────────
-    local defLabel = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local defLabel = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     defLabel:SetPoint("LEFT", slotDropdown, "RIGHT", 14, 0)
     defLabel:SetText("default:")
     defLabel:SetTextColor(0.4, 0.4, 0.4, 1)
@@ -2101,7 +2097,7 @@ function sfui.lootviewer.CreateFrame()
     defIcon:SetPoint("LEFT", 3, 0)
     defIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
-    local defLbl = defBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local defLbl = defBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     defLbl:SetPoint("LEFT", defIcon, "RIGHT", 4, 0)
     defLbl:SetPoint("RIGHT", defBtn, "RIGHT", -2, 0)
     defLbl:SetJustifyH("LEFT")
@@ -2162,7 +2158,7 @@ function sfui.lootviewer.CreateFrame()
     enableCB:SetSize(14, 14)
     enableCB:SetPoint("LEFT", defBtn, "RIGHT", 14, 0)
     if enableCB.text then
-        enableCB.text:SetFontObject("GameFontNormalSmall")
+        enableCB.text:SetFontObject("SfuiFontNormalSmall")
         enableCB.text:SetTextColor(0.4, 0.4, 0.4, 1)
     end
     enableCB_ref = enableCB
@@ -2173,7 +2169,7 @@ function sfui.lootviewer.CreateFrame()
     searchBox:SetPoint("TOPRIGHT", -30, filterY)
     searchBox:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     searchBox:SetBackdropColor(0.08, 0.08, 0.08, 1)
-    searchBox:SetFont(sfui.common.get_font_file(), 11, "")
+    sfui.common.apply_font(searchBox, 11)
     searchBox:SetTextColor(0.85, 0.85, 0.85, 1)
     searchBox:SetAutoFocus(false)
     searchBox:SetMaxLetters(40)
@@ -2185,7 +2181,7 @@ function sfui.lootviewer.CreateFrame()
         self:SetBackdropColor(0.08, 0.08, 0.08, 1)
     end)
 
-    local searchHint = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local searchHint = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     searchHint:SetPoint("RIGHT", searchBox, "LEFT", -3, 0)
     searchHint:SetText("search:")
     searchHint:SetTextColor(0.4, 0.4, 0.4, 1)
@@ -2207,7 +2203,7 @@ function sfui.lootviewer.CreateFrame()
 
     -- ── Spec filter row (all specs / per-spec) ───────────────────────────────
     InitPlayerSpecs()
-    local specLabel = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local specLabel = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     specLabel:SetPoint("LEFT", tabRaid, "RIGHT", 14, 0)
     specLabel:SetText("spec:")
     specLabel:SetTextColor(0.4, 0.4, 0.4, 1)
@@ -2264,7 +2260,7 @@ function sfui.lootviewer.CreateFrame()
 
     -- ── Stat highlight toggles (beneath spec filter row) ────────────────────
     local statY = tabY - 24
-    local statLabel = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local statLabel = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     statLabel:SetText("stats:")
     statLabel:SetTextColor(0.4, 0.4, 0.4, 1)
 
@@ -2370,7 +2366,7 @@ function sfui.lootviewer.CreateFrame()
     frame.enableCB     = enableCB
 
     -- ── Footer hint ───────────────────────────────────────────────────────────
-    local hint         = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hint         = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     hint:SetPoint("BOTTOMLEFT", 10, 8)
     hint:SetText(
     "hover: tooltip  ·  right-click item: cycle loot spec  ·  click badge: cycle spec  ·  right-click badge: clear")

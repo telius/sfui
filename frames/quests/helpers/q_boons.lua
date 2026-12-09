@@ -184,13 +184,13 @@ local function AcquireRow(parent)
         row = CreateFrame("Frame", nil, parent)
         row:SetHeight(15)
 
-        local leftText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local leftText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         leftText:SetPoint("LEFT", row, "LEFT", 8, 0)
         leftText:SetJustifyH("LEFT")
         leftText:SetTextColor(0.82, 0.82, 0.84, 1.0)
         row.leftText = leftText
 
-        local rightText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local rightText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         rightText:SetPoint("RIGHT", row, "RIGHT", -8, 0)
         rightText:SetJustifyH("RIGHT")
         rightText:SetTextColor(0.40, 1.00, 0.60, 1.0) -- Soft bright green for values
@@ -246,14 +246,14 @@ local function GetOrCreateBoonsFrame()
     f.iconFrame = iconFrame
 
     -- Header Title
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local title = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     title:SetPoint("LEFT", iconFrame, "RIGHT", 6, 0)
     title:SetTextColor(1.00, 0.82, 0.00, 1.0) -- Gold/yellow
     title:SetText("boons")
     f.title = title
 
     -- Header Count / Details
-    local countText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local countText = f:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     countText:SetPoint("RIGHT", f, "RIGHT", -8, 0)
     countText:SetPoint("CENTER", iconFrame, "CENTER", 0, 0)
     countText:SetTextColor(0.60, 0.60, 0.65, 1.0)

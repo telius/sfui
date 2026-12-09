@@ -1803,7 +1803,7 @@ function CreateTotemBar()
 
         local emptyText = overlay:CreateFontString(nil, "OVERLAY", nil, 6)
         emptyText:SetPoint("CENTER", overlay, "CENTER", 0, 0)
-        emptyText:SetFont(font, math.max(10, fontSize), "OUTLINE")
+        sfui.common.apply_font(emptyText, math.max(10, fontSize), font)
         emptyText:SetTextColor(0.55, 0.55, 0.55, 0.9)
         emptyText:SetText("-")
         if chosen == NONE_TOTEM then
@@ -1814,10 +1814,8 @@ function CreateTotemBar()
 
         local timerText = overlay:CreateFontString(nil, "OVERLAY", nil, 7)
         timerText:SetPoint("BOTTOM", overlay, "BOTTOM", 0, 2)
-        timerText:SetFont(font, fontSize, "OUTLINE")
+        sfui.common.apply_font(timerText, fontSize, font)
         timerText:SetTextColor(1, 1, 1, 1)
-        timerText:SetShadowOffset(1, -1)
-        timerText:SetShadowColor(0, 0, 0, 1)
         timerText:Hide()
 
         local ar, ag, ab
@@ -2000,7 +1998,7 @@ function CreateTotemBar()
 
     local dragText = dragOverlay:CreateFontString(nil, "OVERLAY")
     dragText:SetPoint("CENTER", 0, 0)
-    dragText:SetFont(font, 10, "OUTLINE")
+    sfui.common.apply_font(dragText, 10, font)
     dragText:SetTextColor(1, 1, 1)
     dragText:SetText("totem bar (drag)")
 
@@ -2416,10 +2414,10 @@ function sfui.totembar.ApplySettings()
                 UpdateButtonBorderAlpha(btn, selected ~= NONE_TOTEM and isKnown)
 
                 if btn.emptyText then
-                    btn.emptyText:SetFont(font, math.max(10, fontSize), "OUTLINE")
+                    sfui.common.apply_font(btn.emptyText, math.max(10, fontSize), font)
                 end
                 if btn.timerText then
-                    btn.timerText:SetFont(font, fontSize, "OUTLINE")
+                    sfui.common.apply_font(btn.timerText, fontSize, font)
                     if showTimer then
                         if activeState[element] then
                             btn.timerText:Show()

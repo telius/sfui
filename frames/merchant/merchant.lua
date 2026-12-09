@@ -81,20 +81,20 @@ function sfui.merchant.create_item_button(id, parent)
 
     common.apply_square_icon_style(iconWrap, btn.icon)
 
-    btn.nameStub = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    btn.nameStub = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     btn.nameStub:SetPoint("TOPLEFT", iconWrap, "TOPRIGHT", 5, 2)
     btn.nameStub:SetJustifyH("LEFT")
 
-    btn.subName = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    btn.subName = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.subName:SetPoint("TOPLEFT", btn.nameStub, "BOTTOMLEFT", 0, -1)
     btn.subName:SetJustifyH("LEFT")
     btn.subName:SetTextColor(app.dimTextColor[1], app.dimTextColor[2], app.dimTextColor[3], 1)
 
-    btn.price = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    btn.price = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
     btn.price:SetPoint("BOTTOMLEFT", iconWrap, "BOTTOMRIGHT", 5, 0)
     btn.price:SetJustifyH("LEFT")
 
-    btn.count = btn:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    btn.count = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_number) or "SfuiFontNumber")
     btn.count:SetPoint("BOTTOMRIGHT", iconWrap, -2, 2)
 
     btn.lockBackground = btn:CreateTexture(nil, "BACKGROUND")
@@ -102,7 +102,7 @@ function sfui.merchant.create_item_button(id, parent)
     btn.lockBackground:SetColorTexture(app.lockColor[1], app.lockColor[2], app.lockColor[3], app.lockColor[4])
     btn.lockBackground:Hide()
 
-    btn.lockReason = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    btn.lockReason = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall")
     btn.lockReason:SetPoint("TOPLEFT", btn.nameStub, "BOTTOMLEFT", 0, -1)
     btn.lockReason:SetWidth(145)
     btn.lockReason:SetMaxLines(1)
@@ -117,7 +117,7 @@ function sfui.merchant.create_item_button(id, parent)
     btn.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
     btn.check:Hide()
 
-    btn.unknownDecor = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    btn.unknownDecor = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     btn.unknownDecor:SetPoint("TOPRIGHT", -6, -4)
     btn.unknownDecor:SetText("!")
     btn.unknownDecor:SetTextColor(app.goldColor[1], app.goldColor[2], app.goldColor[3], 1)
@@ -256,7 +256,7 @@ local function ensure_merchant_frame()
     searchBox:SetPoint("RIGHT", filterDropdownBtn, "LEFT", -6, 0)
     searchBox:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
     searchBox:SetAutoFocus(false)
-    searchBox:SetFontObject("GameFontHighlightSmall")
+    searchBox:SetFontObject("SfuiFontHighlightSmall")
     if searchBox.SetTextInsets then searchBox:SetTextInsets(6, 18, 0, 0) end
     if sfui.theme and sfui.theme.ApplyInputStyle then
         sfui.theme.ApplyInputStyle(searchBox)
@@ -264,7 +264,7 @@ local function ensure_merchant_frame()
         common.apply_flat_backdrop(searchBox, { 0.05, 0.05, 0.07, 0.9 }, { 0.22, 0.22, 0.28, 1 })
     end
 
-    local placeholder = searchBox:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = searchBox:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
     placeholder:SetText("search...")
     searchBox.placeholder = placeholder
@@ -330,13 +330,13 @@ local function ensure_merchant_frame()
     frame.portrait:SetSize(60, 60)
     frame.portrait:SetPoint("TOPLEFT", headerFrame, "TOPLEFT", 10, 20)
 
-    frame.merchantName = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    frame.merchantName = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     frame.merchantName:SetPoint("TOPLEFT", headerFrame, "TOPLEFT", 80, -6)
     frame.merchantName:SetPoint("RIGHT", searchBox, "LEFT", -8, 0)
     frame.merchantName:SetJustifyH("LEFT")
     if frame.merchantName.SetWordWrap then frame.merchantName:SetWordWrap(false) end
 
-    frame.merchantTitle = headerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    frame.merchantTitle = headerFrame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
     frame.merchantTitle:SetPoint("TOPLEFT", frame.merchantName, "BOTTOMLEFT", 0, -2)
     frame.merchantTitle:SetPoint("RIGHT", searchBox, "LEFT", -8, 0)
     frame.merchantTitle:SetJustifyH("LEFT")
@@ -434,7 +434,7 @@ local function ensure_merchant_frame()
 
     frame.utilityBar = sfui.merchant.create_utility_bar(frame)
 
-    local emptyText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    local emptyText = frame:CreateFontString(nil, "OVERLAY", "SfuiFontDisable")
     emptyText:SetPoint("CENTER", frame, "CENTER", 0, 0)
     emptyText:SetText("no matching items")
     emptyText:Hide()

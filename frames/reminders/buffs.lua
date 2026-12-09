@@ -109,46 +109,28 @@ local function CreateBuffIcon(index, parent)
         end
     end
 
-    -- Remaining duration text (bottom centered, high contrast, outlined font)
+    -- Remaining duration text (bottom centered)
     local durationText = btn:CreateFontString(nil, "OVERLAY")
-    if _G.NumberFontNormalSmall then
-        durationText:SetFontObject(_G.NumberFontNormalSmall)
-    else
-        durationText:SetFont(sfui.common.get_font_file(), 11, "OUTLINE")
-    end
+    sfui.common.apply_font(durationText, 11)
     durationText:SetDrawLayer("OVERLAY", 7)
     durationText:SetPoint("BOTTOM", btn, "BOTTOM", 0, 1)
     durationText:SetTextColor(1, 0.82, 0, 1)
-    durationText:SetShadowColor(0, 0, 0, 1)
-    durationText:SetShadowOffset(1, -1)
     btn.durationText = durationText
 
     -- Stack / charge count text (top right)
     local countText = btn:CreateFontString(nil, "OVERLAY")
-    if _G.NumberFontNormalSmall then
-        countText:SetFontObject(_G.NumberFontNormalSmall)
-    else
-        countText:SetFont(sfui.common.get_font_file(), 10, "OUTLINE")
-    end
+    sfui.common.apply_font(countText, 10)
     countText:SetDrawLayer("OVERLAY", 7)
     countText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -1, -1)
     countText:SetTextColor(1, 1, 1, 1)
-    countText:SetShadowColor(0, 0, 0, 1)
-    countText:SetShadowOffset(1, -1)
     btn.countText = countText
 
     -- Party member target name label (top center)
     local targetText = btn:CreateFontString(nil, "OVERLAY")
-    if _G.NumberFontNormalSmall then
-        targetText:SetFontObject(_G.NumberFontNormalSmall)
-    else
-        targetText:SetFont(sfui.common.get_font_file(), 9, "OUTLINE")
-    end
+    sfui.common.apply_font(targetText, 9)
     targetText:SetDrawLayer("OVERLAY", 7)
     targetText:SetPoint("TOP", btn, "TOP", 0, -2)
     targetText:SetTextColor(1, 1, 1, 1)
-    targetText:SetShadowColor(0, 0, 0, 1)
-    targetText:SetShadowOffset(1, -1)
     btn.targetText = targetText
 
     btn:EnableMouseWheel(true)
@@ -251,7 +233,7 @@ local function InitContainer()
     end
 
     local dragLabel = dragOverlay:CreateFontString(nil, "OVERLAY",
-        sfui.config and sfui.config.font_small or "GameFontNormalSmall")
+        sfui.config and sfui.config.font_small or "SfuiFontNormalSmall")
     dragLabel:SetPoint("BOTTOM", dragOverlay, "TOP", 0, 4)
     dragLabel:SetText("|cff00ffffbuff reminders|r |cffaaaaaa(drag)|r")
     dragOverlay.label = dragLabel

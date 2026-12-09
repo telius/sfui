@@ -1739,12 +1739,12 @@ local function arm_hardware_reload_catcher(sender)
             sfui.common.apply_flat_backdrop(banner, { 0.05, 0.05, 0.08, 0.95 }, { 0.0, 0.85, 1.0, 1.0 })
         end
 
-        local line1 = banner:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local line1 = banner:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         line1:SetPoint("TOP", banner, "TOP", 0, -10)
         line1:SetTextColor(0.0, 1.0, 1.0)
         hwReloadFrame.line1 = line1
 
-        local line2 = banner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local line2 = banner:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         line2:SetPoint("TOP", line1, "BOTTOM", 0, -4)
         line2:SetTextColor(0.9, 0.9, 0.95)
         line2:SetText("click anywhere to reload ui")

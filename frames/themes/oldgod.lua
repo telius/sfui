@@ -109,7 +109,6 @@ local oldGodTheme = {
         style       = "minimal_flat",
     },
     bars           = {
-        style         = "thin",
         texture       = "Flat",
         backdropColor = { 0.06, 0.04, 0.10, 0.85 },
         borderColor   = { 0.28, 0.18, 0.40, 1.0 },

@@ -94,10 +94,7 @@ function barModule.ApplyTheme()
     base.ApplyTheme(barObj, "xp")
 
     if challengePointsText then
-        local fontFile = sfui.common.get_font_file()
-        challengePointsText:SetFont(fontFile, 10, "")
-        challengePointsText:SetShadowOffset(0, 0)
-        challengePointsText:SetShadowColor(0, 0, 0, 0)
+        sfui.common.apply_font(challengePointsText, 10)
     end
 end
 
@@ -389,14 +386,11 @@ function barModule.Create()
     textCenter = barObj.textCenter
     textRight = barObj.textRight
 
-    local fontFile = sfui.common.get_font_file()
     challengePointsText = barObj.textFrame:CreateFontString(nil, "OVERLAY")
-    challengePointsText:SetFont(fontFile, 10, "")
+    sfui.common.apply_font(challengePointsText, 10)
     challengePointsText:SetPoint("CENTER", barObj.textFrame, "CENTER", 0, 0)
     challengePointsText:SetJustifyH("CENTER")
     challengePointsText:SetTextColor(1.0, 1.0, 1.0, 1.0)
-    challengePointsText:SetShadowOffset(0, 0)
-    challengePointsText:SetShadowColor(0, 0, 0, 0)
     challengePointsText:Hide()
 
     -- Mouse Interactions & Tooltip

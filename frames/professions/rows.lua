@@ -262,20 +262,20 @@ function B.CreateRow(parent, index)
     set_square_icon_coords(row.icon)
 
     -- [ Recipe Link ] text
-    row.linkText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    row.linkText = row:CreateFontString(nil, "ARTWORK", "SfuiFontHighlight")
     row.linkText:SetPoint("LEFT", icoFrame, "RIGHT", 8, 0)
     row.linkText:SetJustifyH("LEFT")
     row.linkText:SetWidth(190)
     row.linkText:SetWordWrap(false)
 
     -- Requirement / learned badge
-    row.reqText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.reqText = row:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
     row.reqText:SetPoint("LEFT", row.linkText, "RIGHT", 6, 0)
     row.reqText:SetJustifyH("LEFT")
     row.reqText:SetWidth(100)
 
     -- Source & location text: - Trainer/Vendor - Location (x, y)
-    row.sourceText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.sourceText = row:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
     row.sourceText:SetPoint("LEFT", row.reqText, "RIGHT", 4, 0)
     row.sourceText:SetPoint("RIGHT", row, "RIGHT", -28, 0)
     row.sourceText:SetJustifyH("LEFT")
@@ -289,7 +289,7 @@ function B.CreateRow(parent, index)
     row.pinIcon = pinIcon
 
     -- Craft profit column (shown when craft profit module is active)
-    row.profitText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.profitText = row:CreateFontString(nil, "ARTWORK", "SfuiFontHighlightSmall")
     row.profitText:SetPoint("RIGHT", row, "RIGHT", -24, 0)
     row.profitText:SetWidth(78)
     row.profitText:SetJustifyH("RIGHT")

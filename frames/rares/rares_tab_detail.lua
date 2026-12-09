@@ -97,19 +97,19 @@ local function create_loot_row(parent)
     end
     row.starBtn = starBtn
 
-    local rightText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local rightText = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     rightText:SetPoint("TOPRIGHT", starBtn, "TOPLEFT", -6, 1)
     rightText:SetJustifyH("RIGHT")
     row.rightText = rightText
 
-    local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local nameText = row:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     nameText:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, -1)
     nameText:SetPoint("RIGHT", rightText, "LEFT", -6, 0)
     nameText:SetJustifyH("LEFT")
     nameText:SetWordWrap(false)
     row.nameText = nameText
 
-    local typeText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local typeText = row:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     typeText:SetPoint("BOTTOMLEFT", iconBtn, "TOPRIGHT", 8, -28)
     typeText:SetPoint("RIGHT", starBtn, "LEFT", -6, 0)
     typeText:SetJustifyH("LEFT")
@@ -160,21 +160,21 @@ function B.CreateDetail(parent)
     if widgets and widgets.set_square_icon_coords then widgets.set_square_icon_coords(iconTex) end
     f.iconTex = iconTex
 
-    local titleText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local titleText = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     titleText:SetPoint("TOPLEFT", iconBox, "TOPRIGHT", 10, 0)
     titleText:SetPoint("RIGHT", f, "RIGHT", -12, 0)
     titleText:SetJustifyH("LEFT")
     titleText:SetWordWrap(false)
     f.titleText = titleText
 
-    local subText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local subText = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     subText:SetPoint("TOPLEFT", titleText, "BOTTOMLEFT", 0, -4)
     subText:SetPoint("RIGHT", f, "RIGHT", -12, 0)
     subText:SetJustifyH("LEFT")
     subText:SetWordWrap(false)
     f.subText = subText
 
-    local noteText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local noteText = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     noteText:SetPoint("TOPLEFT", iconBox, "BOTTOMLEFT", 0, -6)
     noteText:SetPoint("RIGHT", f, "RIGHT", -12, 0)
     noteText:SetHeight(28)
@@ -230,7 +230,7 @@ function B.CreateDetail(parent)
         f.markBtn = markBtn
     end
 
-    local lootHeader = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local lootHeader = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     lootHeader:SetPoint("TOPLEFT", wpBtn, "BOTTOMLEFT", 0, -10)
     lootHeader:SetText("drops & rewards")
     lootHeader:SetTextColor(1.0, 0.82, 0.20)
@@ -246,7 +246,7 @@ function B.CreateDetail(parent)
         if w and w > 0 then sc:SetWidth(w) end
     end)
 
-    local emptyText = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local emptyText = f:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     emptyText:SetPoint("TOP", sf, "TOP", 0, -24)
     emptyText:SetText("select a rare or treasure on the left.")
     f.emptyText = emptyText

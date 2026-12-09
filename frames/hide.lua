@@ -843,7 +843,7 @@ local function CreatePopupButton(parent, text, w, h, onClick)
     b:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
     if onClick then b:SetScript("OnClick", onClick) end
 
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local fs = b:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     fs:SetPoint("CENTER")
     fs:SetText(text)
     b.fs = fs
@@ -901,21 +901,21 @@ local function GetOrCreateReloadPopup()
         sfui.common.register_special_frame(popup)
     end
 
-    local title = popup:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "GameFontNormal")
+    local title = popup:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "SfuiFontNormal")
     title:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, -12)
     title:SetText("|cff9966ffsfui|r |cffffffffedit mode|r")
 
     local closeBtn = CreateFrame("Button", nil, popup)
     closeBtn:SetSize(22, 22)
     closeBtn:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -6, -6)
-    local closeFs = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local closeFs = closeBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     closeFs:SetPoint("CENTER")
     closeFs:SetText("|cffaaaaaax|r")
     closeBtn:SetScript("OnClick", function()
         popup:Hide()
     end)
 
-    local msg = popup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local msg = popup:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     msg:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     msg:SetPoint("RIGHT", popup, "RIGHT", -14, 0)
     msg:SetJustifyH("LEFT")

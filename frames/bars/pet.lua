@@ -80,8 +80,6 @@ local function get_bar_texture()
     return tex
 end
 
-local get_font_path = sfui.common.get_font_file
-
 -- ─────────────────────────────────────────────────────────────────────────────
 --  data & state updates
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -566,23 +564,17 @@ local function init_pet_frame()
     end
     healthBar.absorbBar = absorbBar
 
-    local fontPath = get_font_path()
-
     -- hunter happiness pip
     if playerClass == "HUNTER" then
         happinessDot = healthBar:CreateFontString(nil, "OVERLAY", nil, 6)
-        happinessDot:SetFont(fontPath, 11, "")
-        happinessDot:SetShadowOffset(1, -1)
-        happinessDot:SetShadowColor(0, 0, 0, 0.9)
+        sfui.common.apply_font(happinessDot, 11)
         happinessDot:SetPoint("LEFT", healthBar, "LEFT", 3, 0)
         happinessDot:SetText("|cff33ff33•|r")
     end
 
     -- pet name
     nameText = healthBar:CreateFontString(nil, "OVERLAY", nil, 5)
-    nameText:SetFont(fontPath, 10, "")
-    nameText:SetShadowOffset(1, -1)
-    nameText:SetShadowColor(0, 0, 0, 0.9)
+    sfui.common.apply_font(nameText, 10)
     if happinessDot then
         nameText:SetPoint("LEFT", happinessDot, "RIGHT", 1, 0)
     else
@@ -595,9 +587,7 @@ local function init_pet_frame()
 
     -- pet health percentage
     hpText = healthBar:CreateFontString(nil, "OVERLAY", nil, 5)
-    hpText:SetFont(fontPath, 10, "")
-    hpText:SetShadowOffset(1, -1)
-    hpText:SetShadowColor(0, 0, 0, 0.9)
+    sfui.common.apply_font(hpText, 10)
     hpText:SetPoint("RIGHT", healthBar, "RIGHT", -4, 0)
     hpText:SetJustifyH("RIGHT")
     hpText:SetTextColor(1, 1, 1, 0.95)
@@ -628,18 +618,14 @@ local function init_pet_frame()
 
     -- pet level text on power bar
     levelText = powerBar:CreateFontString(nil, "OVERLAY", nil, 5)
-    levelText:SetFont(fontPath, 9, "")
-    levelText:SetShadowOffset(1, -1)
-    levelText:SetShadowColor(0, 0, 0, 0.9)
+    sfui.common.apply_font(levelText, 9)
     levelText:SetPoint("LEFT", powerBar, "LEFT", 4, 0)
     levelText:SetJustifyH("LEFT")
     levelText:SetTextColor(0.8, 0.8, 0.8, 0.85)
 
     -- current power numeric text
     powerText = powerBar:CreateFontString(nil, "OVERLAY", nil, 5)
-    powerText:SetFont(fontPath, 9, "")
-    powerText:SetShadowOffset(1, -1)
-    powerText:SetShadowColor(0, 0, 0, 0.9)
+    sfui.common.apply_font(powerText, 9)
     powerText:SetPoint("RIGHT", powerBar, "RIGHT", -4, 0)
     powerText:SetJustifyH("RIGHT")
     powerText:SetTextColor(1, 1, 1, 0.85)

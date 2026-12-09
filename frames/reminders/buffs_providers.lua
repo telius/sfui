@@ -192,6 +192,8 @@ local function ResolveProviderId(entry)
         id = "paladin_blessing"
     elseif pClass == "WARLOCK" and key == "demonic_sacrifice" then
         id = "demonic_sacrifice"
+    elseif pClass == "WARLOCK" and key == "weapon_stone" then
+        id = "warlock_stone"
     elseif eType == "party_blessing" then
         id = "party_blessing"
     elseif eType == "party_aura" then

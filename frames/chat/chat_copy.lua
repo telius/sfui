@@ -314,7 +314,6 @@ end
 
 local function show_url_popup(url)
     if not url or issecretvalue(url) or type(url) ~= "string" then return end
-    local fontFile = sfui.common.get_font_file()
     if not urlFrame then
         urlFrame = CreateFrame("Frame", "SfuiChatUrlFrame", UIParent, "BackdropTemplate")
         urlFrame:SetSize(340, 56)
@@ -328,7 +327,7 @@ local function show_url_popup(url)
         end
 
         local hint = urlFrame:CreateFontString(nil, "OVERLAY")
-        hint:SetFont(fontFile, 10, "")
+        sfui.common.apply_font(hint, 10)
         hint:SetTextColor(0.75, 0.75, 0.78, 1)
         hint:SetPoint("TOP", urlFrame, "TOP", 0, -6)
         hint:SetText("ctrl+c to copy, esc to close")
@@ -336,7 +335,7 @@ local function show_url_popup(url)
         local eb = CreateFrame("EditBox", nil, urlFrame, "BackdropTemplate")
         eb:SetSize(320, 22)
         eb:SetPoint("BOTTOM", urlFrame, "BOTTOM", 0, 8)
-        eb:SetFont(fontFile, 11, "")
+        sfui.common.apply_font(eb, 11)
         eb:SetTextInsets(6, 6, 0, 0)
         eb:SetAutoFocus(false)
         eb:SetScript("OnEscapePressed", function(self)
@@ -533,7 +532,6 @@ end
 local function build_copy_window()
     if copyFrame then return copyFrame end
     local colors = chat.GetColors()
-    local fontFile = sfui.common.get_font_file()
 
     local f = CreateFrame("Frame", "SfuiChatCopyFrame", UIParent, "BackdropTemplate")
     f:SetSize(560, 360)
@@ -553,7 +551,7 @@ local function build_copy_window()
     end
 
     local title = f:CreateFontString(nil, "OVERLAY")
-    title:SetFont(fontFile, 12, "")
+    sfui.common.apply_font(title, 12)
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -10)
     title:SetTextColor(colors.tabActiveText[1], colors.tabActiveText[2], colors.tabActiveText[3], 1)
     title:SetText("chat copy")
@@ -602,7 +600,7 @@ local function build_copy_window()
         end, "preserve wow color escape codes when copying chat.")
         colorsCb:SetSize(16, 16)
         if colorsCb.text then
-            colorsCb.text:SetFont(fontFile, 11, "")
+            sfui.common.apply_font(colorsCb.text, 11)
         end
         local labelW = (colorsCb.text and colorsCb.text.GetStringWidth and colorsCb.text:GetStringWidth()) or 36
         colorsCb:SetPoint("RIGHT", selectAllBtn, "LEFT", -math_max(46, math_floor(labelW + 16)), 0)
@@ -618,7 +616,7 @@ local function build_copy_window()
     local function bind_readonly_keys(eb)
         if eb.SetMaxLetters then eb:SetMaxLetters(0) end
         if eb.SetAutoFocus then eb:SetAutoFocus(false) end
-        if eb.SetFont then eb:SetFont(fontFile, 12, "") end
+        if eb.SetFont then sfui.common.apply_font(eb, 12) end
         if eb.SetTextColor then eb:SetTextColor(0.92, 0.92, 0.94, 1) end
         if eb.HookScript then
             eb:HookScript("OnChar", function(self)
@@ -690,7 +688,8 @@ local function build_copy_window()
     end
 
     local status = f:CreateFontString(nil, "OVERLAY")
-    status:SetFont(fontFile, 10, "")
+    status:SetFontObject("SfuiFontNormalSmall")
+    sfui.common.apply_font(status, 10)
     status:SetTextColor(0.65, 0.65, 0.68, 1)
     status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 8)
     status:SetText("press ctrl+c to copy, esc to close")

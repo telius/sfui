@@ -472,7 +472,7 @@ local function AcquireBossButton(pool, parent)
     wishIcon:Hide()
 
     -- Name
-    local name = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local name = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     btn.nameText = name
     name:SetPoint("TOPLEFT", icoFrame, "TOPRIGHT", 8, -4)
     name:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -6, -4)
@@ -480,7 +480,7 @@ local function AcquireBossButton(pool, parent)
     name:SetWordWrap(false)
 
     -- Level badge / subtitle
-    local levelText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local levelText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.levelText = levelText
     levelText:SetPoint("BOTTOMLEFT", icoFrame, "BOTTOMRIGHT", 8, 5)
     levelText:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -6, 5)
@@ -488,7 +488,7 @@ local function AcquireBossButton(pool, parent)
     levelText:SetWordWrap(false)
     levelText:SetTextColor(0.65, 0.65, 0.65, 1)
 
-    local factionBadge = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local factionBadge = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.factionBadge = factionBadge
     factionBadge:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -6, 5)
     factionBadge:SetJustifyH("RIGHT")
@@ -673,7 +673,7 @@ local function AcquireLootButton(pool, parent)
     end)
 
     -- Level info / Drop rate text (right-aligned before star)
-    local reqText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local reqText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.reqText = reqText
     reqText:SetPoint("RIGHT", starBtn, "LEFT", -6, 0)
     reqText:SetJustifyH("RIGHT")
@@ -681,7 +681,7 @@ local function AcquireLootButton(pool, parent)
     reqText:SetTextColor(0.5, 0.5, 0.5, 1)
 
     -- Item Name
-    local nameText = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local nameText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     btn.nameText = nameText
     nameText:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, -4)
     nameText:SetPoint("TOPRIGHT", starBtn, "TOPLEFT", -110, -4)
@@ -689,7 +689,7 @@ local function AcquireLootButton(pool, parent)
     nameText:SetWordWrap(false)
 
     -- Subtext: Slot & Subtype (e.g. "One-Hand · Sword" or "Leather · Chest")
-    local typeText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local typeText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.typeText = typeText
     typeText:SetPoint("BOTTOMLEFT", iconBtn, "BOTTOMRIGHT", 8, 4)
     typeText:SetPoint("BOTTOMRIGHT", starBtn, "BOTTOMLEFT", -110, 4)
@@ -1365,14 +1365,14 @@ local function OnFrameCreated(arg1, arg2)
     bossHeaderFrame.portrait = portrait
     portrait:SetAllPoints()
 
-    local bossTitle = bossHeaderFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local bossTitle = bossHeaderFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     bossHeaderFrame.name = bossTitle
     bossTitle:SetPoint("TOPLEFT", portraitFrame, "TOPRIGHT", 10, -2)
     bossTitle:SetPoint("TOPRIGHT", bossHeaderFrame, "TOPRIGHT", -225, -2)
     bossTitle:SetJustifyH("LEFT")
     bossTitle:SetWordWrap(false)
 
-    local bossSub = bossHeaderFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local bossSub = bossHeaderFrame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     bossHeaderFrame.sub = bossSub
     bossSub:SetPoint("BOTTOMLEFT", portraitFrame, "BOTTOMRIGHT", 10, 4)
     bossSub:SetPoint("BOTTOMRIGHT", bossHeaderFrame, "BOTTOMRIGHT", -130, 4)
@@ -1380,7 +1380,7 @@ local function OnFrameCreated(arg1, arg2)
     bossSub:SetWordWrap(false)
     bossSub:SetTextColor(0.7, 0.7, 0.7, 1)
 
-    local dropCountText = bossHeaderFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local dropCountText = bossHeaderFrame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     bossHeaderFrame.count = dropCountText
     dropCountText:SetPoint("BOTTOMRIGHT", bossHeaderFrame, "BOTTOMRIGHT", 0, 4)
     dropCountText:SetJustifyH("RIGHT")
@@ -1389,7 +1389,7 @@ local function OnFrameCreated(arg1, arg2)
     bossHeaderFrame.mapBtn = mapBtn
     mapBtn:SetSize(96, 20)
     mapBtn:SetPoint("TOPRIGHT", bossHeaderFrame, "TOPRIGHT", 0, -2)
-    local mfs = mapBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local mfs = mapBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     mapBtn.fs = mfs
     mfs:SetPoint("CENTER")
     mfs:SetText("show on map")
@@ -1418,7 +1418,7 @@ local function OnFrameCreated(arg1, arg2)
     bossHeaderFrame.wishUpgBtn = wishUpgBtn
     wishUpgBtn:SetSize(116, 20)
     wishUpgBtn:SetPoint("TOPRIGHT", bossHeaderFrame, "TOPRIGHT", 0, -2)
-    local wufs = wishUpgBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local wufs = wishUpgBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     wishUpgBtn.fs = wufs
     wufs:SetPoint("CENTER")
     wufs:SetText("wishlist upgrades")
@@ -1512,7 +1512,7 @@ local function OnFrameCreated(arg1, arg2)
     summonPill.icon = summonPill:CreateTexture(nil, "OVERLAY")
     summonPill.icon:SetSize(14, 14)
     summonPill.icon:SetPoint("LEFT", summonPill, "LEFT", 4, 0)
-    summonPill.text = summonPill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    summonPill.text = summonPill:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     summonPill.text:SetPoint("LEFT", summonPill.icon, "RIGHT", 5, 0)
     summonPill.text:SetTextColor(0.95, 0.82, 0.35, 1)
     summonPill:Hide()
@@ -1699,7 +1699,7 @@ local function OnFrameCreated(arg1, arg2)
         common.apply_flat_backdrop(pBtn)
         pBtn:SetPoint("LEFT", filterBar, "LEFT", pillX, 0)
 
-        local pLbl = pBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local pLbl = pBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         pBtn.label = pLbl
         pLbl:SetPoint("CENTER", pBtn, "CENTER", 0, 0)
         pLbl:SetText(def.label)

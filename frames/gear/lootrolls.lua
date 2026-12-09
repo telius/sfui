@@ -136,8 +136,6 @@ local function IsEnabled()
     return cfg.enabled ~= false
 end
 
-local GetFont = sfui.common.get_font
-
 local function GetBarTexture()
     if sfui.widgets and sfui.widgets.get_bar_texture then
         return sfui.widgets.get_bar_texture()
@@ -941,8 +939,7 @@ local function CreateRollButton(row, rollType, texturePath)
     btn.hiObj = hi
 
     local cnt = btn:CreateFontString(nil, "OVERLAY")
-    local fFile = GetFont(11)
-    cnt:SetFont(fFile, 11, "OUTLINE")
+    sfui.common.apply_font(cnt, 11)
     cnt:SetPoint("CENTER", btn, "CENTER", 0, 0)
     cnt:SetTextColor(1, 1, 1, 1)
     btn.countText = cnt
@@ -1102,15 +1099,14 @@ local function CreateRowFrame(parent)
     hoverOverlay:Hide()
     row.hoverOverlay = hoverOverlay
 
-    local f10 = GetFont(10)
     local bopTag = row:CreateFontString(nil, "OVERLAY")
-    bopTag:SetFont(f10, 9, "OUTLINE")
+    sfui.common.apply_font(bopTag, 9)
     bopTag:SetPoint("BOTTOM", icon, "BOTTOM", 0, 1)
     bopTag:SetTextColor(1, 0.35, 0.25, 1)
     row.bopTag = bopTag
 
     local countTag = row:CreateFontString(nil, "OVERLAY")
-    countTag:SetFont(f10, 10, "OUTLINE")
+    sfui.common.apply_font(countTag, 10)
     countTag:SetPoint("TOPRIGHT", icon, "TOPRIGHT", -1, -1)
     countTag:SetTextColor(1, 1, 1, 1)
     row.countTag   = countTag
@@ -1128,24 +1124,22 @@ local function CreateRowFrame(parent)
     row.passBtn    = passBtn
     row.buttons    = { needBtn, greedBtn, deBtn, tmogBtn, passBtn }
 
-    local f11      = GetFont(11)
     local timeText = row:CreateFontString(nil, "OVERLAY")
-    timeText:SetFont(f11, 11, "")
+    sfui.common.apply_font(timeText, 11)
     timeText:SetJustifyH("RIGHT")
     timeText:SetTextColor(0.80, 0.80, 0.85, 1)
     row.timeText = timeText
 
     local statusText = row:CreateFontString(nil, "OVERLAY")
-    statusText:SetFont(f11, 11, "")
+    sfui.common.apply_font(statusText, 11)
     statusText:SetPoint("RIGHT", row, "RIGHT", -8, 0)
     statusText:SetJustifyH("RIGHT")
     statusText:SetWordWrap(false)
     statusText:Hide()
     row.statusText = statusText
 
-    local f12 = GetFont(12)
     local title = row:CreateFontString(nil, "OVERLAY")
-    title:SetFont(f12, 12, "")
+    sfui.common.apply_font(title, 12)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
     row.title   = title

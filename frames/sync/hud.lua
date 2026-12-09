@@ -396,22 +396,22 @@ local function acquire_hud_row(index)
     row.hl:SetAllPoints()
     row.hl:SetColorTexture(1, 1, 1, 0.14)
 
-    row.markFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.markFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     row.markFs:SetPoint("LEFT", row, "LEFT", 5, 0)
     row.markFs:SetWidth(10)
     row.markFs:SetJustifyH("CENTER")
 
-    row.bagsFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.bagsFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     row.bagsFs:SetPoint("RIGHT", row, "RIGHT", -6, 0)
     row.bagsFs:SetWidth(20)
     row.bagsFs:SetJustifyH("RIGHT")
 
-    row.durFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.durFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     row.durFs:SetPoint("RIGHT", row.bagsFs, "LEFT", -6, 0)
     row.durFs:SetWidth(34)
     row.durFs:SetJustifyH("RIGHT")
 
-    row.nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.nameFs = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     row.nameFs:SetPoint("LEFT", row.markFs, "RIGHT", 2, 0)
     row.nameFs:SetPoint("RIGHT", row.durFs, "LEFT", -4, 0)
     row.nameFs:SetJustifyH("LEFT")
@@ -621,7 +621,7 @@ local function ensure_hud_frame()
     headerDiv:SetHeight(1)
     header.divider = headerDiv
 
-    header.text = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    header.text = header:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     header.text:SetPoint("LEFT", header, "LEFT", 7, 0)
     header.text:SetJustifyH("LEFT")
 
@@ -692,7 +692,7 @@ local function ensure_hud_frame()
     footerDiv:SetHeight(1)
     footer.divider = footerDiv
 
-    footer.text = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    footer.text = footer:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     footer.text:SetPoint("LEFT", footer, "LEFT", 6, 0)
     footer.text:SetJustifyH("LEFT")
     footer:SetScript("OnEnter", function(self)

@@ -236,6 +236,28 @@ local function SetEdgesShown(state, shown)
     end
 end
 
+local function CanQueryUnitAuraColor(unit, auraInstanceID)
+    if issecretvalue and (issecretvalue(unit) or issecretvalue(auraInstanceID)) then
+        return false
+    end
+    if auraInstanceID == nil then
+        return false
+    end
+    if InCombatLockdown and InCombatLockdown() then
+        return false
+    end
+    local cSecrets = _G.C_Secrets
+    if cSecrets then
+        if cSecrets.ShouldAurasBeSecret and cSecrets.ShouldAurasBeSecret() then
+            return false
+        end
+        if cSecrets.ShouldUnitAuraInstanceBeSecret and cSecrets.ShouldUnitAuraInstanceBeSecret(unit, auraInstanceID) then
+            return false
+        end
+    end
+    return true
+end
+
 local function UpdateButtonBorderColor(aura)
     if not aura or aura.isAuraAnchor then return end
     local state = _buttonState[aura]
@@ -259,25 +281,10 @@ local function UpdateButtonBorderColor(aura)
             isColoredSpecial = true
             SetEdgesShown(state, true)
 
-            -- Zero-inspection / direct-forwarding Midnight API path
             local info = aura.buttonInfo
-            if _G.C_UnitAuras and _G.C_UnitAuras.GetAuraDispelTypeColor and info and info.auraInstanceID ~= nil then
-                local curve = EnsureDispelColorCurve()
-                if curve then
-                    local unit = aura.unit or (_G.PlayerFrame and _G.PlayerFrame.unit) or "player"
-                    local col = _G.C_UnitAuras.GetAuraDispelTypeColor(unit, info.auraInstanceID, curve)
-                    if col and col.GetRGBA then
-                        for i = 1, 4 do
-                            state.edges[i]:SetVertexColor(col:GetRGBA())
-                        end
-                        return
-                    end
-                end
-            end
-
-            -- Non-secret path (Forever / Classic / Edit Mode preview)
             local dt = info and info.debuffType
-            if dt ~= nil and not (issecretvalue and issecretvalue(dt)) then
+            local dtSecret = issecretvalue and issecretvalue(dt)
+            if not dtSecret and dt ~= nil then
                 local bCol = (_G.DebuffTypeColor and _G.DebuffTypeColor[dt])
                 if bCol then
                     ApplyEdgeVertexColor(state, bCol.r, bCol.g, bCol.b, 1)
@@ -288,6 +295,26 @@ local function UpdateButtonBorderColor(aura)
                     ApplyEdgeVertexColor(state, fCol[1], fCol[2], fCol[3], fCol[4] or 1)
                     return
                 end
+            end
+
+            if _G.C_UnitAuras and _G.C_UnitAuras.GetAuraDispelTypeColor and info then
+                local unit = aura.unit or (_G.PlayerFrame and _G.PlayerFrame.unit) or "player"
+                if CanQueryUnitAuraColor(unit, info.auraInstanceID) then
+                    local curve = EnsureDispelColorCurve()
+                    if curve then
+                        local col = _G.C_UnitAuras.GetAuraDispelTypeColor(unit, info.auraInstanceID, curve)
+                        if col and col.GetRGBA then
+                            for i = 1, 4 do
+                                state.edges[i]:SetVertexColor(col:GetRGBA())
+                            end
+                            return
+                        end
+                    end
+                else
+                    _pendingCombatSync = true
+                end
+            elseif dtSecret then
+                _pendingCombatSync = true
             end
 
             local defRed = (_G.DebuffTypeColor and _G.DebuffTypeColor["none"]) or DEBUFF_FALLBACK_COLORS.None
@@ -361,13 +388,8 @@ local function ApplyDurationFont(fontString)
     if not fontString or not fontString.SetFont then return end
     local db = playerauras.GetDB()
     if db.enabled == false then return end
-    local fontFile = (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
-        or _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
     local size = db.durationFontSize or 11
-    fontString:SetFont(fontFile, size, "OUTLINE")
-    if fontString.SetShadowOffset then
-        fontString:SetShadowOffset(0, 0)
-    end
+    sfui.common.apply_font(fontString, size)
 end
 
 local function SkinAuraButton(aura, shouldSkin)
@@ -445,9 +467,6 @@ local function SkinAuraButton(aura, shouldSkin)
         LayoutEdges(state, 1)
     end
 
-    local fontFile = (sfui.common and sfui.common.get_font_file and sfui.common.get_font_file())
-        or _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-
     if aura.Duration and aura.Duration.SetFont then
         if not _hookedFontObjects[aura.Duration] and aura.Duration.SetFontObject then
             _hookedFontObjects[aura.Duration] = true
@@ -455,17 +474,11 @@ local function SkinAuraButton(aura, shouldSkin)
                 ApplyDurationFont(fs)
             end)
         end
-        aura.Duration:SetFont(fontFile, db.durationFontSize or 11, "OUTLINE")
-        if aura.Duration.SetShadowOffset then
-            aura.Duration:SetShadowOffset(0, 0)
-        end
+        sfui.common.apply_font(aura.Duration, db.durationFontSize or 11)
     end
 
     if aura.Count and aura.Count.SetFont then
-        aura.Count:SetFont(fontFile, db.countFontSize or 12, "OUTLINE")
-        if aura.Count.SetShadowOffset then
-            aura.Count:SetShadowOffset(0, 0)
-        end
+        sfui.common.apply_font(aura.Count, db.countFontSize or 12)
         aura.Count:ClearAllPoints()
         aura.Count:SetPoint("BOTTOMRIGHT", aura.Icon, "BOTTOMRIGHT", -2, 2)
         if aura.Count.SetJustifyH then

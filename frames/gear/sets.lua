@@ -80,7 +80,6 @@ local function DB()
 end
 
 local SafeLower = sfui.safety.safe_lower
-local SafeFontPath = sfui.common.get_font_file
 
 local function GetPlayerClassToken()
     if sfui.talents and sfui.talents.get_player_class then
@@ -517,22 +516,22 @@ local function EnsureTileWidget(card, idx)
     wishStar:Hide()
     tile.wishStar = wishStar
 
-    local statusBadge = icoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    statusBadge:SetFont(SafeFontPath(), 10, "OUTLINE")
+    local statusBadge = icoFrame:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall")
+    common.apply_font(statusBadge, 10)
     statusBadge:SetPoint("TOPLEFT", icoFrame, "TOPLEFT", 1, -1)
     statusBadge:Hide()
     tile.statusBadge = statusBadge
 
-    local line1 = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    line1:SetFont(SafeFontPath(), 9, "")
+    local line1 = tile:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
+    common.apply_font(line1, 9)
     line1:SetPoint("TOPLEFT", tile, "TOPLEFT", 1, -37)
     line1:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -1, -37)
     line1:SetJustifyH("CENTER")
     if line1.SetWordWrap then line1:SetWordWrap(false) end
     tile.line1 = line1
 
-    local line2 = tile:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    line2:SetFont(SafeFontPath(), 8.5, "")
+    local line2 = tile:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
+    common.apply_font(line2, 8.5)
     line2:SetPoint("TOPLEFT", tile, "TOPLEFT", 1, -49)
     line2:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -1, -49)
     line2:SetJustifyH("CENTER")
@@ -585,8 +584,8 @@ local function EnsureCard(idx)
     card:SetHeight(CARD_H)
     card.tiles = {}
 
-    local title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    title:SetFont(SafeFontPath(), 11, "")
+    local title = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
+    common.apply_font(title, 11)
     title:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -5)
     title:SetPoint("RIGHT", card, "RIGHT", -136, 0)
     title:SetJustifyH("LEFT")
@@ -1189,14 +1188,14 @@ local function BuildPanelContents(container)
     searchBox:SetSize(164, 20)
     searchBox:SetPoint("RIGHT", filterBar, "RIGHT", -2, 0)
     searchBox:SetAutoFocus(false)
-    searchBox:SetFontObject("GameFontHighlightSmall")
+    searchBox:SetFontObject("SfuiFontHighlightSmall")
     if searchBox.SetTextInsets then searchBox:SetTextInsets(6, 6, 0, 0) end
     if theme and theme.ApplyInputStyle then
         theme.ApplyInputStyle(searchBox)
     elseif common and common.apply_flat_backdrop then
         common.apply_flat_backdrop(searchBox, { 0.05, 0.05, 0.07, 0.9 }, { 0.22, 0.22, 0.28, 1 })
     end
-    local placeholder = searchBox:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = searchBox:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
     placeholder:SetText("search sets...")
     ui.searchHolder = placeholder
@@ -1227,8 +1226,8 @@ local function BuildPanelContents(container)
     end
     ui.runNextBar = runNextBar
 
-    local runLabel = runNextBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    runLabel:SetFont(SafeFontPath(), 10, "")
+    local runLabel = runNextBar:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
+    common.apply_font(runLabel, 10)
     runLabel:SetPoint("LEFT", runNextBar, "LEFT", 8, 0)
     runLabel:SetTextColor(0.85, 0.80, 0.55)
     runLabel:SetText("run next:")
@@ -1264,7 +1263,7 @@ local function BuildPanelContents(container)
     sf:SetScrollChild(scrollChild)
     ui.scrollChild = scrollChild
 
-    local emptyText = listContainer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local emptyText = listContainer:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     emptyText:SetPoint("CENTER", listContainer, "CENTER", 0, 0)
     emptyText:SetText("no sets match current filters")
     emptyText:Hide()

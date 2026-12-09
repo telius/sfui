@@ -2066,9 +2066,8 @@ function sfui.theme.ApplyHeaderStyle(header, titleText)
     end
 
     if not header.title then
-        local title = header:CreateFontString(nil, "OVERLAY", sfui.config and sfui.config.font or "GameFontHighlight")
-        local fontPath = sfui.common.get_font_file()
-        title:SetFont(fontPath, 12, "")
+        local title = header:CreateFontString(nil, "OVERLAY", sfui.config and sfui.config.font or "SfuiFontHighlight")
+        sfui.common.apply_font(title, 12)
         title:SetPoint("LEFT", header, "LEFT", 8, 0)
         title:SetJustifyH("LEFT")
         title:SetWordWrap(false)
@@ -2101,10 +2100,11 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
 
     local isCamelot = (activeID == "camelot")
     local useAH = sfui.theme.IsAuctionHouseButtonActive()
+    local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
+    sfui.common.clear_font_shadow(fs)
 
     if useAH then
         SetupAuctionHouseTextures(btn, btn.isSelected)
-        local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
         if fs then
             if btn.isSelected or btn.isSelectedTab then
                 fs:SetTextColor(1.0, 1.0, 1.0, 1.0)
@@ -2116,8 +2116,6 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
                 local textColor = pal.accentColor or pal.tabNormal or { 0.95, 0.85, 0.55, 1.0 }
                 fs:SetTextColor(textColor[1], textColor[2], textColor[3], textColor[4] or 1.0)
             end
-            fs:SetShadowOffset(1, -1)
-            fs:SetShadowColor(0, 0, 0, 0.9)
         end
         btn:SetPushedTextOffset(1, -1)
     else
@@ -2141,10 +2139,8 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
             if btn.SetBackdropBorderColor then
                 btn:SetBackdropBorderColor(0.28, 0.22, 0.14, 0.85)
             end
-            local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
             if fs then
                 fs:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3], 1.0)
-                fs:SetShadowOffset(0, 0)
             end
         elseif activeID == "oldgod" then
             if btn.SetBackdropColor then
@@ -2161,7 +2157,6 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
                     btn:SetBackdropBorderColor(pal.borderColor[1], pal.borderColor[2], pal.borderColor[3], 0.90)
                 end
             end
-            local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
             if fs then
                 if btn.isSelected or btn.isSelectedTab then
                     fs:SetTextColor(1.0, 0.95, 1.0, 1.0)
@@ -2170,7 +2165,6 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
                 else
                     fs:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3], 1.0)
                 end
-                fs:SetShadowOffset(0, 0)
             end
         else
             if btn.SetBackdropColor then
@@ -2179,10 +2173,8 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
             if btn.SetBackdropBorderColor then
                 btn:SetBackdropBorderColor(0, 0, 0, 1.0)
             end
-            local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
             if fs then
                 fs:SetTextColor(1.0, 1.0, 1.0, 1.0)
-                fs:SetShadowOffset(0, 0)
             end
         end
         btn:SetPushedTextOffset(0, 0)
@@ -2331,17 +2323,17 @@ function sfui.theme.ApplyDropdownStyle(btn)
 
     btn.SetSelected = sfui.theme.SetButtonSelected
 
+    local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
+    sfui.common.clear_font_shadow(fs)
+
     if useAH then
         local isMenuOpen = (btn.menu and btn.menu:IsShown())
         SetupAuctionHouseTextures(btn, isMenuOpen)
         if btn.SetBackdropColor then btn:SetBackdropColor(0, 0, 0, 0) end
         if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0, 0, 0, 0) end
-        local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
         if fs then
             local textColor = pal.accentColor or pal.tabNormal or { 0.95, 0.85, 0.55, 1.0 }
             fs:SetTextColor(textColor[1], textColor[2], textColor[3], 1.0)
-            fs:SetShadowOffset(1, -1)
-            fs:SetShadowColor(0, 0, 0, 0.9)
         end
         btn:SetPushedTextOffset(1, -1)
 
@@ -2366,10 +2358,8 @@ function sfui.theme.ApplyDropdownStyle(btn)
         if isCamelot then
             if btn.SetBackdropColor then btn:SetBackdropColor(0.12, 0.10, 0.08, 0.95) end
             if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0.28, 0.22, 0.14, 0.85) end
-            local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
             if fs then
                 fs:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3], 1.0)
-                fs:SetShadowOffset(0, 0)
             end
             if btn.menu then
                 btn.menu:SetBackdropColor(0.08, 0.07, 0.06, 0.98)
@@ -2378,10 +2368,8 @@ function sfui.theme.ApplyDropdownStyle(btn)
         elseif activeID == "oldgod" then
             if btn.SetBackdropColor then btn:SetBackdropColor(0.10, 0.07, 0.15, 0.95) end
             if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(pal.borderColor[1], pal.borderColor[2], pal.borderColor[3], 0.90) end
-            local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
             if fs then
                 fs:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3], 1.0)
-                fs:SetShadowOffset(0, 0)
             end
             if btn.menu then
                 btn.menu:SetBackdropColor(0.06, 0.04, 0.09, 0.98)
@@ -2390,10 +2378,8 @@ function sfui.theme.ApplyDropdownStyle(btn)
         else
             if btn.SetBackdropColor then btn:SetBackdropColor(0, 0, 0, 1.0) end
             if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0, 0, 0, 1.0) end
-            local fs = (btn.GetFontString and btn:GetFontString()) or btn.text or btn.fs
             if fs then
                 fs:SetTextColor(1.0, 1.0, 1.0, 1.0)
-                fs:SetShadowOffset(0, 0)
             end
             if btn.menu then
                 btn.menu:SetBackdropColor(0.06, 0.06, 0.06, 0.98)
@@ -2480,11 +2466,10 @@ function sfui.theme.ApplyCloseButtonStyle(btn)
 
         local fs = (btn.GetFontString and btn:GetFontString()) or btn._sfuiCloseFS
         if (not fs or not fs.SetTextColor) and btn.CreateFontString then
-            fs = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "GameFontNormal")
+            fs = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "SfuiFontNormal")
             fs:SetPoint("CENTER", 0, 0)
-            local fontFile = sfui.common.get_font_file()
             local _, h = btn:GetSize()
-            fs:SetFont(fontFile, math.max(10, math.floor((h or 22) * 0.5)), "")
+            sfui.common.apply_font(fs, math.max(10, math.floor((h or 22) * 0.5)))
             if btn.SetFontString then btn:SetFontString(fs) end
             btn._sfuiCloseFS = fs
         end
@@ -2575,30 +2560,25 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
     btn.SetSelected = sfui.theme.SetButtonSelected
 
     local fs = (btn.GetFontString and btn:GetFontString()) or btn.fs or btn.text
+    sfui.common.clear_font_shadow(fs)
 
     if useAH then
         SetupAuctionHouseTextures(btn, btn.isSelectedTab)
         if btn.isSelectedTab then
             if fs then
                 fs:SetTextColor(1.0, 1.0, 1.0, 1.0)
-                fs:SetShadowOffset(1, -1)
-                fs:SetShadowColor(0, 0, 0, 0.9)
             end
         else
             if not btn._sfuiPassThroughMouse and btn.IsMouseOver and btn:IsMouseOver() then
                 if btn._sfuiAHHighlight then btn._sfuiAHHighlight:Show() end
                 if fs then
                     fs:SetTextColor(1.0, 1.0, 1.0, 1.0)
-                    fs:SetShadowOffset(1, -1)
-                    fs:SetShadowColor(0, 0, 0, 0.9)
                 end
             else
                 if btn._sfuiAHHighlight then btn._sfuiAHHighlight:Hide() end
                 if fs then
                     local normColor = pal.tabNormal or { 0.78, 0.70, 0.55, 1.0 }
                     fs:SetTextColor(normColor[1], normColor[2], normColor[3], 1.0)
-                    fs:SetShadowOffset(1, -1)
-                    fs:SetShadowColor(0, 0, 0, 0.9)
                 end
             end
         end
@@ -2627,7 +2607,6 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
                 if fs then
                     local selColor = pal.tabSelected or pal.accentColor or { 0.95, 0.85, 0.55, 1.0 }
                     fs:SetTextColor(selColor[1], selColor[2], selColor[3], 1.0)
-                    fs:SetShadowOffset(0, 0)
                 end
             else
                 if btn.SetBackdropColor then btn:SetBackdropColor(0.10, 0.08, 0.06, 0.90) end
@@ -2635,7 +2614,6 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
                 if fs then
                     local normColor = pal.tabNormal or { 0.78, 0.70, 0.55, 1.0 }
                     fs:SetTextColor(normColor[1], normColor[2], normColor[3], 1.0)
-                    fs:SetShadowOffset(0, 0)
                 end
             end
         elseif activeID == "oldgod" then
@@ -2648,7 +2626,6 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
                 if fs then
                     local selColor = pal.tabSelected or pal.accentColor or { 0.82, 0.52, 1.00, 1.0 }
                     fs:SetTextColor(selColor[1], selColor[2], selColor[3], 1.0)
-                    fs:SetShadowOffset(0, 0)
                 end
             else
                 if btn.SetBackdropColor then btn:SetBackdropColor(0.08, 0.05, 0.12, 0.90) end
@@ -2656,7 +2633,6 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
                 if fs then
                     local normColor = pal.tabNormal or { 0.65, 0.55, 0.78, 1.0 }
                     fs:SetTextColor(normColor[1], normColor[2], normColor[3], 1.0)
-                    fs:SetShadowOffset(0, 0)
                 end
             end
         else
@@ -2669,7 +2645,6 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
                 if fs then
                     local selColor = pal.tabSelected or { 1, 1, 1, 1 }
                     fs:SetTextColor(selColor[1], selColor[2], selColor[3], 1.0)
-                    fs:SetShadowOffset(0, 0)
                 end
             else
                 if btn.SetBackdropColor then btn:SetBackdropColor(0.08, 0.08, 0.10, 0.9) end
@@ -2677,7 +2652,6 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
                 if fs then
                     local normColor = pal.tabNormal or { 0.6, 0.6, 0.6, 1.0 }
                     fs:SetTextColor(normColor[1], normColor[2], normColor[3], 1.0)
-                    fs:SetShadowOffset(0, 0)
                 end
             end
         end
@@ -3608,109 +3582,7 @@ end
 --   "target"       – target health / power bar
 --
 
--- bar styles (set via theme.bars.style, config.theme.barStyle, or SfuiDB.themeBarStyle):
---   "thin"   – Option A: 1px colored edge only (classic minimal)
---   "glow"   – Option B: borderless recessed amber inner-glow / vignette
---   "heavy"  – Option C: chiseled heavy bronze frame with bright gold top highlight,
---              dark bottom shadow, and authentic corner brackets
-
---- Hide all decor elements on a bar decorFrame
-local function _HideDecorElements(decorFrame)
-    if not decorFrame then return end
-    if decorFrame.topHL then decorFrame.topHL:Hide() end
-    if decorFrame.botShadow then decorFrame.botShadow:Hide() end
-    if decorFrame.topGlow then decorFrame.topGlow:Hide() end
-    if decorFrame.leftGlow then decorFrame.leftGlow:Hide() end
-    if decorFrame.rightGlow then decorFrame.rightGlow:Hide() end
-    if decorFrame.topInset then decorFrame.topInset:Hide() end
-    if decorFrame.leftInset then decorFrame.leftInset:Hide() end
-    if decorFrame.botRim then decorFrame.botRim:Hide() end
-    hide_corners(decorFrame)
-    if decorFrame.nameplateBG then decorFrame.nameplateBG:Hide() end
-    if decorFrame.cornerCutTL then decorFrame.cornerCutTL:Hide() end
-    if decorFrame.cornerCutTR then decorFrame.cornerCutTR:Hide() end
-    if decorFrame.cornerCutBL then decorFrame.cornerCutBL:Hide() end
-    if decorFrame.cornerCutBR then decorFrame.cornerCutBR:Hide() end
-end
-
---- Resolve active bar style
---- @param bars_def table
---- @param barType string
---- @param isCamelot boolean
---- @return string
-local function _ResolveBarStyle(bars_def, barType, isCamelot)
-    if bars_def[barType] and bars_def[barType].style then
-        return bars_def[barType].style
-    end
-    local dbStyle = (SfuiDB and (SfuiDB.camelotBarStyle or SfuiDB.themeBarStyle or (SfuiDB.theme and SfuiDB.theme.barStyle)))
-    if dbStyle then
-        return dbStyle
-    end
-    if sfui.config.theme and sfui.config.theme.barStyle then
-        return sfui.config.theme.barStyle
-    end
-    if bars_def.style then
-        return bars_def.style
-    end
-    return isCamelot and "castbar" or "thin"
-end
-
---- Get the current bar style setting
---- @return string
-function sfui.theme.GetBarStyle()
-    local dbStyle = (SfuiDB and (SfuiDB.camelotBarStyle or SfuiDB.themeBarStyle or (SfuiDB.theme and SfuiDB.theme.barStyle)))
-    if dbStyle then return dbStyle end
-    if sfui.config.theme and sfui.config.theme.barStyle then
-        return sfui.config.theme.barStyle
-    end
-    local activeID = sfui.theme.GetActiveThemeID()
-    local theme = registeredThemes[activeID] or {}
-    if theme.bars and theme.bars.style then
-        return theme.bars.style
-    end
-    return (activeID == "camelot" or activeID == "bronze") and "castbar" or "thin"
-end
-
---- Set the bar style and refresh all registered bars
---- @param style string "inset" | "bezel" | "darkbronze" | "castbar" | "heavy" | "thin" | "glow"
---- @return boolean, string?
-function sfui.theme.SetBarStyle(style)
-    local s = style and style:lower() or ""
-    if s == "inset" or s == "darkinset" or s == "dark" then
-        s = "inset"
-    elseif s == "bezel" or s == "nameplate" or s == "hud" or s == "blizzard" then
-        s = "bezel"
-    elseif s == "darkbronze" or s == "bronze" then
-        s = "darkbronze"
-    elseif s == "castbar" or s == "cast" then
-        s = "castbar"
-    elseif s == "heavy" or s == "chiseled" or s == "brackets" then
-        s = "heavy"
-    elseif s == "thin" or s == "flat" or s == "minimal" then
-        s = "thin"
-    elseif s == "glow" or s == "recessed" then
-        s = "glow"
-    else
-        return false, "Invalid bar style. Valid styles: inset, bezel, darkbronze, castbar, heavy, thin, glow"
-    end
-    SfuiDB = SfuiDB or {}
-    SfuiDB.camelotBarStyle = s
-    SfuiDB.themeBarStyle = s
-    SfuiDB.theme = SfuiDB.theme or {}
-    SfuiDB.theme.barStyle = s
-    sfui.db.Set("theme", "barStyle", s)
-    if sfui.config.theme then
-        sfui.config.theme.barStyle = s
-    end
-    for bar, barType in pairs(registered_bars) do
-        if bar then
-            sfui.theme.ApplyStatusBarStyle(bar, barType)
-        end
-    end
-    return true
-end
-
---- Apply theme colors and decorative styling to a status-bar backdrop.
+--- Apply theme colors to a status-bar backdrop.
 --- Touches ONLY backdrop color & border — never the bar fill color, which
 --- is managed by each bar's own combat-update logic.
 --- @param bar Frame   the StatusBar (must have a .backdrop child, or be a backdrop frame itself)
@@ -3722,17 +3594,16 @@ function sfui.theme.ApplyStatusBarStyle(bar, barType)
     sfui.common.set_pixel_snapping(bar)
     sfui.common.set_pixel_snapping(backdrop)
 
-    local activeID = sfui.theme.GetActiveThemeID()
-    local theme    = registeredThemes[activeID] or registeredThemes.modern or {}
-    local pal      = sfui.theme.GetPalette()
-    local bars_def = theme.bars or {}
+    local activeID  = sfui.theme.GetActiveThemeID()
+    local theme     = registeredThemes[activeID] or registeredThemes.modern or {}
+    local pal       = sfui.theme.GetPalette()
+    local bars_def  = theme.bars or {}
     local isCamelot = (activeID == "camelot")
 
     -- Resolve per-type override from theme definition, fall back to palette
-    local bgCol    = (bars_def[barType] and bars_def[barType].backdropColor) or pal.backdropColor or { 0, 0, 0, 0.55 }
-    local bdCol    = (bars_def[barType] and bars_def[barType].borderColor)   or pal.borderColor   or { 0, 0, 0, 1 }
-    local bdSize   = (bars_def[barType] and bars_def[barType].borderSize)    or 1
-    local style    = _ResolveBarStyle(bars_def, barType, isCamelot)
+    local bgCol  = (bars_def[barType] and bars_def[barType].backdropColor) or bars_def.backdropColor or pal.backdropColor or { 0, 0, 0, 0.55 }
+    local bdCol  = (bars_def[barType] and bars_def[barType].borderColor)   or bars_def.borderColor   or pal.borderColor   or { 0, 0, 0, 1 }
+    local bdSize = (bars_def[barType] and bars_def[barType].borderSize)    or 1
 
     if backdrop.SetBackdrop then
         backdrop:SetBackdrop({
@@ -3746,284 +3617,18 @@ function sfui.theme.ApplyStatusBarStyle(bar, barType)
         backdrop:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.55)
 
         if backdrop.SetBackdropBorderColor then
-            if not isCamelot then
-                backdrop:SetBackdropBorderColor(bdCol[1], bdCol[2], bdCol[3], bdCol[4] or 1)
-            elseif style == "bezel" then
-                -- Native Blizzard bezel manages its own border via atlas
-                backdrop:SetBackdropBorderColor(0, 0, 0, 0)
-            elseif style == "glow" then
-                -- Borderless recessed amber well
-                backdrop:SetBackdropBorderColor(0, 0, 0, 0)
-            elseif style == "castbar" then
-                -- Pure crisp pitch black border matching Screenshot 2 castbar
+            if isCamelot then
                 backdrop:SetBackdropBorderColor(0, 0, 0, 1)
-            elseif style == "inset" then
-                -- Dark antique bronze / deep charcoal border
-                local bc = (bars_def[barType] and bars_def[barType].borderColor) or { 0.14, 0.10, 0.06, 0.98 }
-                backdrop:SetBackdropBorderColor(bc[1], bc[2], bc[3], bc[4] or 0.98)
-            elseif style == "darkbronze" then
-                -- Rich muted antique bronze
-                local bc = (bars_def[barType] and bars_def[barType].borderColor) or { 0.24, 0.18, 0.09, 0.90 }
-                backdrop:SetBackdropBorderColor(bc[1], bc[2], bc[3], bc[4] or 0.90)
             else
-                -- Option A (thin) & Option C (heavy): Warm bronze edge
-                local bc = (bars_def[barType] and bars_def[barType].borderColor) or { 0.40, 0.30, 0.15, 0.90 }
-                backdrop:SetBackdropBorderColor(bc[1], bc[2], bc[3], bc[4] or 0.90)
+                backdrop:SetBackdropBorderColor(bdCol[1], bdCol[2], bdCol[3], bdCol[4] or 1)
             end
         end
     end
 
-    -- Target bar with native Nameplate bezel: preserve nameplateBorder & hide generic decor
-    if barType == "target" then
-        if backdrop.nameplateBorder and backdrop.nameplateBorder:IsShown() then
-            if backdrop.SetBackdropBorderColor then
-                backdrop:SetBackdropBorderColor(0, 0, 0, 0)
-            end
-        end
-        if backdrop._sfuiDecorFrame then
-            _HideDecorElements(backdrop._sfuiDecorFrame)
-            backdrop._sfuiDecorFrame:Hide()
-        end
-        return
-    end
-
-    -- Apply / update decorative texture layers
-    local decorFrame = backdrop._sfuiDecorFrame
-    if not isCamelot or style == "thin" or style == "castbar" then
-        if decorFrame then
-            _HideDecorElements(decorFrame)
-            decorFrame:Hide()
-        end
-        return
-    end
-
-    if not decorFrame then
-        decorFrame = CreateFrame("Frame", nil, backdrop)
-        decorFrame:SetAllPoints(backdrop)
-        backdrop._sfuiDecorFrame = decorFrame
-    end
-    decorFrame:Show()
-    local targetLevel = (bar.GetFrameLevel and bar:GetFrameLevel() or backdrop:GetFrameLevel()) + 1
-    decorFrame:SetFrameLevel(targetLevel)
-    _HideDecorElements(decorFrame)
-
-    if style == "inset" then
-        -- ═════════════════════════════════════════════════════════════════════
-        -- OPTION 1: Dark Inset Well with Softened (Rounded) Corners & Antique Bronze Rim
-        -- Matches the sleek, recessed aesthetic of the castbar in Screenshot 2
-        -- ═════════════════════════════════════════════════════════════════════
-        -- 1. Top dark inset shadow (1px)
-        if not decorFrame.topInset then
-            decorFrame.topInset = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.topInset:ClearAllPoints()
-        decorFrame.topInset:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 1, -1)
-        decorFrame.topInset:SetPoint("TOPRIGHT", backdrop, "TOPRIGHT", -1, -1)
-        decorFrame.topInset:SetHeight(1)
-        decorFrame.topInset:SetColorTexture(0.01, 0.01, 0.01, 0.75)
-        decorFrame.topInset:Show()
-
-        -- 2. Left dark inset shadow (1px)
-        if not decorFrame.leftInset then
-            decorFrame.leftInset = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.leftInset:ClearAllPoints()
-        decorFrame.leftInset:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 1, -1)
-        decorFrame.leftInset:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 1, 1)
-        decorFrame.leftInset:SetWidth(1)
-        decorFrame.leftInset:SetColorTexture(0.01, 0.01, 0.01, 0.65)
-        decorFrame.leftInset:Show()
-
-        -- 3. Bottom subtle antique bronze metallic reflection (1px)
-        if not decorFrame.botRim then
-            decorFrame.botRim = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.botRim:ClearAllPoints()
-        decorFrame.botRim:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 1, 1)
-        decorFrame.botRim:SetPoint("BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", -1, 1)
-        decorFrame.botRim:SetHeight(1)
-        decorFrame.botRim:SetColorTexture(0.30, 0.22, 0.11, 0.45)
-        decorFrame.botRim:Show()
-
-        -- 4. Micro corner softening (rounds off the harsh 90° corner pixels)
-        local cornerCuts = {
-            { key = "cornerCutTL", point = "TOPLEFT",     x = 0, y = 0 },
-            { key = "cornerCutTR", point = "TOPRIGHT",    x = 0, y = 0 },
-            { key = "cornerCutBL", point = "BOTTOMLEFT",  x = 0, y = 0 },
-            { key = "cornerCutBR", point = "BOTTOMRIGHT", x = 0, y = 0 },
-        }
-        for _, cc in ipairs(cornerCuts) do
-            if not decorFrame[cc.key] then
-                decorFrame[cc.key] = decorFrame:CreateTexture(nil, "OVERLAY", nil, 2)
-            end
-            local cut = decorFrame[cc.key]
-            cut:ClearAllPoints()
-            cut:SetPoint(cc.point, backdrop, cc.point, cc.x, cc.y)
-            cut:SetSize(1, 1)
-            cut:SetColorTexture(0, 0, 0, 0.75)
-            cut:Show()
-        end
-
-    elseif style == "bezel" then
-        -- ═════════════════════════════════════════════════════════════════════
-        -- OPTION 2: Blizzard Native Nameplate HUD Inset Atlas
-        -- ═════════════════════════════════════════════════════════════════════
-        local hasNameplateAtlas = sfui.theme.HasAtlas and sfui.theme.HasAtlas("UI-HUD-CoolDownManager-Bar-BG")
-        if hasNameplateAtlas then
-            if not decorFrame.nameplateBG then
-                decorFrame.nameplateBG = decorFrame:CreateTexture(nil, "BACKGROUND", nil, -5)
-            end
-            decorFrame.nameplateBG:SetAtlas("UI-HUD-CoolDownManager-Bar-BG", false)
-            decorFrame.nameplateBG:ClearAllPoints()
-            decorFrame.nameplateBG:SetPoint("TOPLEFT", backdrop, "TOPLEFT", -2, 3)
-            decorFrame.nameplateBG:SetPoint("BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", 6, -6)
-            decorFrame.nameplateBG:Show()
-        end
-
-    elseif style == "darkbronze" then
-        -- ═════════════════════════════════════════════════════════════════════
-        -- OPTION 3: Sculpted Dark Bronze Inset with Muted Sheen
-        -- ═════════════════════════════════════════════════════════════════════
-        -- 1. Top metallic sheen (muted, not bright gold)
-        if not decorFrame.topHL then
-            decorFrame.topHL = decorFrame:CreateTexture(nil, "OVERLAY", nil, 2)
-        end
-        decorFrame.topHL:ClearAllPoints()
-        decorFrame.topHL:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 1, 0)
-        decorFrame.topHL:SetPoint("TOPRIGHT", backdrop, "TOPRIGHT", -1, 0)
-        decorFrame.topHL:SetHeight(1)
-        decorFrame.topHL:SetColorTexture(0.40, 0.30, 0.14, 0.65)
-        decorFrame.topHL:Show()
-
-        -- 2. Bottom shadow
-        if not decorFrame.botShadow then
-            decorFrame.botShadow = decorFrame:CreateTexture(nil, "OVERLAY", nil, 2)
-        end
-        decorFrame.botShadow:ClearAllPoints()
-        decorFrame.botShadow:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 1, 0)
-        decorFrame.botShadow:SetPoint("BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", -1, 0)
-        decorFrame.botShadow:SetHeight(1)
-        decorFrame.botShadow:SetColorTexture(0.04, 0.03, 0.01, 0.90)
-        decorFrame.botShadow:Show()
-
-        -- 3. Micro corner softening
-        local cornerCuts = {
-            { key = "cornerCutTL", point = "TOPLEFT",     x = 0, y = 0 },
-            { key = "cornerCutTR", point = "TOPRIGHT",    x = 0, y = 0 },
-            { key = "cornerCutBL", point = "BOTTOMLEFT",  x = 0, y = 0 },
-            { key = "cornerCutBR", point = "BOTTOMRIGHT", x = 0, y = 0 },
-        }
-        for _, cc in ipairs(cornerCuts) do
-            if not decorFrame[cc.key] then
-                decorFrame[cc.key] = decorFrame:CreateTexture(nil, "OVERLAY", nil, 2)
-            end
-            local cut = decorFrame[cc.key]
-            cut:ClearAllPoints()
-            cut:SetPoint(cc.point, backdrop, cc.point, cc.x, cc.y)
-            cut:SetSize(1, 1)
-            cut:SetColorTexture(0, 0, 0, 0.65)
-            cut:Show()
-        end
-
-    elseif style == "glow" then
-        -- ═════════════════════════════════════════════════════════════════════
-        -- OPTION B: Recessed Amber Inner Glow & Shadow Vignette
-        -- ═════════════════════════════════════════════════════════════════════
-        -- 1. Top inner-glow (warm amber)
-        if not decorFrame.topGlow then
-            decorFrame.topGlow = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.topGlow:ClearAllPoints()
-        decorFrame.topGlow:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 0, 0)
-        decorFrame.topGlow:SetPoint("TOPRIGHT", backdrop, "TOPRIGHT", 0, 0)
-        decorFrame.topGlow:SetHeight(2)
-        decorFrame.topGlow:SetColorTexture(0.55, 0.38, 0.12, 0.60)
-        decorFrame.topGlow:Show()
-
-        -- 2. Bottom shadow (deep recessed well)
-        if not decorFrame.botShadow then
-            decorFrame.botShadow = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.botShadow:ClearAllPoints()
-        decorFrame.botShadow:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 0, 0)
-        decorFrame.botShadow:SetPoint("BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", 0, 0)
-        decorFrame.botShadow:SetHeight(2)
-        decorFrame.botShadow:SetColorTexture(0.04, 0.03, 0.01, 0.70)
-        decorFrame.botShadow:Show()
-
-        -- 3. Left vignette
-        if not decorFrame.leftGlow then
-            decorFrame.leftGlow = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.leftGlow:ClearAllPoints()
-        decorFrame.leftGlow:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 0, -2)
-        decorFrame.leftGlow:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 0, 2)
-        decorFrame.leftGlow:SetWidth(2)
-        decorFrame.leftGlow:SetColorTexture(0.45, 0.30, 0.08, 0.45)
-        decorFrame.leftGlow:Show()
-
-        -- 4. Right vignette
-        if not decorFrame.rightGlow then
-            decorFrame.rightGlow = decorFrame:CreateTexture(nil, "OVERLAY", nil, 1)
-        end
-        decorFrame.rightGlow:ClearAllPoints()
-        decorFrame.rightGlow:SetPoint("TOPRIGHT", backdrop, "TOPRIGHT", 0, -2)
-        decorFrame.rightGlow:SetPoint("BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", 0, 2)
-        decorFrame.rightGlow:SetWidth(2)
-        decorFrame.rightGlow:SetColorTexture(0.45, 0.30, 0.08, 0.45)
-        decorFrame.rightGlow:Show()
-
-    elseif style == "heavy" then
-        -- ═════════════════════════════════════════════════════════════════════
-        -- OPTION C: Chiseled Heavy Bronze Frame & Corner Brackets
-        -- ═════════════════════════════════════════════════════════════════════
-        -- 1. Top specular highlight — bright burnished gold (#E8C060)
-        if not decorFrame.topHL then
-            decorFrame.topHL = decorFrame:CreateTexture(nil, "OVERLAY", nil, 2)
-        end
-        decorFrame.topHL:ClearAllPoints()
-        decorFrame.topHL:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 0, 0)
-        decorFrame.topHL:SetPoint("TOPRIGHT", backdrop, "TOPRIGHT", 0, 0)
-        decorFrame.topHL:SetHeight(1)
-        decorFrame.topHL:SetColorTexture(0.91, 0.75, 0.38, 0.95)
-        decorFrame.topHL:Show()
-
-        -- 2. Bottom cast shadow — deep bronze/black (#1E1008)
-        if not decorFrame.botShadow then
-            decorFrame.botShadow = decorFrame:CreateTexture(nil, "OVERLAY", nil, 2)
-        end
-        decorFrame.botShadow:ClearAllPoints()
-        decorFrame.botShadow:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 0, 0)
-        decorFrame.botShadow:SetPoint("BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", 0, 0)
-        decorFrame.botShadow:SetHeight(1)
-        decorFrame.botShadow:SetColorTexture(0.12, 0.08, 0.02, 0.95)
-        decorFrame.botShadow:Show()
-
-        -- 3. Corner brackets
-        local cs = (bars_def[barType] and bars_def[barType].cornerSize) or 7
-        local barHeight = backdrop:GetHeight()
-        if barHeight and barHeight > 4 then
-            cs = math.min(cs, math.floor(barHeight))
-        elseif barHeight and barHeight > 0 and barHeight <= 4 then
-            cs = math.max(3, math.floor(barHeight))
-        end
-
-        local hasBrackets = sfui.theme.HasAtlas and sfui.theme.HasAtlas("heavybronze-horz-cornerbracket-TL")
-        for i = 1, 4 do
-            local c = CORNER_SPECS[i]
-            if not decorFrame[c.key] then
-                decorFrame[c.key] = decorFrame:CreateTexture(nil, "OVERLAY", nil, 3)
-            end
-            local t = decorFrame[c.key]
-            if hasBrackets and cs >= 4 then
-                t:ClearAllPoints()
-                t:SetPoint(c.point, backdrop, c.point, 0, 0)
-                t:SetSize(cs, cs)
-                t:SetAtlas(c.fallback, false)
-                t:Show()
-            else
-                t:Hide()
-            end
+    -- Target bar with native Nameplate bezel: preserve nameplateBorder
+    if barType == "target" and backdrop.nameplateBorder and backdrop.nameplateBorder:IsShown() then
+        if backdrop.SetBackdropBorderColor then
+            backdrop:SetBackdropBorderColor(0, 0, 0, 0)
         end
     end
 end
@@ -4215,12 +3820,7 @@ function sfui.theme.ApplyCurrentTheme()
     -- 10. Refresh loot feed theme
     sfui.lootfeed.UpdateTheme()
 
-    -- 11. Refresh target frame theme (Classic/Camelot)
-    if not sfui.isRetail and sfui.target.UpdateTheme then
-        sfui.target.UpdateTheme()
-    end
-
-    -- 12. Broadcast message to any listening modules
+    -- 11. Broadcast message to any listening modules
     sfui.events.SendMessage("SFUI_THEME_CHANGED", pal.id, pal, theme)
 
     -- 12b. Refresh experience & reputation bar textures and theme
@@ -4267,7 +3867,6 @@ sfui.db.RegisterDefaults("theme", {
     cornerBrackets   = true,
     texturedBackdrop = true,
     minimapArt       = true,
-    barStyle         = "castbar",
     buttonStyle      = "auctionhouse",
 })
 

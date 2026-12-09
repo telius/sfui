@@ -2,12 +2,16 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 local _G = _G
 local type = _G.type
+local ipairs = _G.ipairs
 local tostring = _G.tostring
+local math_floor = math.floor
 local string_format = string.format
+local string_lower = string.lower
+local table_insert = table.insert
+local table_concat = table.concat
 
 local refreshTabUI = nil
 
@@ -18,7 +22,7 @@ sfui.options.RegisterTab({
     resetDefaults = function()
         if SfuiDB and sfui.config and sfui.config.actionbars then
             local defaults = sfui.config.actionbars
-            SfuiDB.actionbars = sfui.common.copy and sfui.common.copy(defaults) or defaults
+            SfuiDB.actionbars = common.copy and common.copy(defaults) or defaults
             if sfui.actionbars and sfui.actionbars.bars then
                 for i = 1, 10 do
                     sfui.actionbars.ApplyBarLayout(i)
@@ -44,10 +48,7 @@ sfui.options.RegisterTab({
         end
     end,
     build = function(panel)
-        local CreateFlatButton = common.create_flat_button
-        local create_checkbox = common.create_checkbox
-        local create_slider_input = common.create_slider_input
-        local white = (sfui.config and sfui.config.colors and sfui.config.colors.white) or { 1, 1, 1 }
+        local ui = sfui.options.ui
 
         local selectedBarKey = "bar1"
         local selectedBarIndex = 1
@@ -59,7 +60,7 @@ sfui.options.RegisterTab({
         local function get_mod_cfg()
             if not SfuiDB then return (sfui.config and sfui.config.actionbars) or {} end
             if not SfuiDB.actionbars then
-                SfuiDB.actionbars = (sfui.common.copy and sfui.common.copy(sfui.config.actionbars)) or sfui.config.actionbars or {}
+                SfuiDB.actionbars = (common.copy and common.copy(sfui.config.actionbars)) or sfui.config.actionbars or {}
             end
             return SfuiDB.actionbars
         end
@@ -71,7 +72,7 @@ sfui.options.RegisterTab({
             if not mod.bars[key] then
                 local def = sfui.config and sfui.config.actionbars and sfui.config.actionbars.bars and sfui.config.actionbars.bars[key]
                 if def then
-                    mod.bars[key] = (sfui.common.copy and sfui.common.copy(def)) or def
+                    mod.bars[key] = (common.copy and common.copy(def)) or def
                 elseif key == "pet" then
                     mod.bars[key] = {
                         enabled = true,
@@ -106,30 +107,21 @@ sfui.options.RegisterTab({
         -- ─────────────────────────────────────────────────────────────────────
         --  Header & Overview
         -- ─────────────────────────────────────────────────────────────────────
-        local header = panel:CreateFontString(nil, "OVERLAY", g.font_large or g.font)
-        header:SetPoint("TOPLEFT", 15, -15)
-        header:SetTextColor(white[1], white[2], white[3])
-        header:SetText("action bars")
+        local header = ui.title(panel, "action bars")
 
-        local desc = panel:CreateFontString(nil, "OVERLAY", g.font)
-        desc:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -6)
-        desc:SetPoint("RIGHT", -15, 0)
-        desc:SetJustifyH("LEFT")
-        desc:SetTextColor(0.8, 0.8, 0.8, 1)
-        desc:SetText("modular 3x4 action bars 1-10 with stance paging, smooth mouseover fading, and dynamic proc updates.")
+        local desc = ui.desc(panel,
+            "modular 3x4 action bars 1-10 with stance paging, smooth mouseover fading, and dynamic proc updates.",
+            header, -6)
 
         -- ─────────────────────────────────────────────────────────────────────
-        --  COLUMN 1: General & Visibility Settings (Left Column, x = 15, width = 250)
+        --  COLUMN 1: General & Visibility Settings
         -- ─────────────────────────────────────────────────────────────────────
-        local col1_x = 15
-        local col2_x = 295
+        local col1_x = ui.PAD_X
+        local col2_x = 285
 
-        local sec1 = panel:CreateFontString(nil, "OVERLAY", g.font)
-        sec1:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -14)
-        sec1:SetTextColor(0.4, 0.9, 1.0)
-        sec1:SetText("general settings")
+        local sec1 = ui.section(panel, "general settings", desc, -14)
 
-        local enable_cb = create_checkbox(panel, "enable action bars", function()
+        local enable_cb = ui.checkbox(panel, "enable action bars", function()
             local cfg = get_mod_cfg()
             return cfg.enabled ~= false
         end, function(val)
@@ -141,9 +133,9 @@ sfui.options.RegisterTab({
                 end
             end
         end, "replaces blizzard action bars with modular sfui bars 1-10.")
-        enable_cb:SetPoint("TOPLEFT", sec1, "BOTTOMLEFT", 0, -8)
+        enable_cb:SetPoint("TOPLEFT", sec1, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        lock_cb = create_checkbox(panel, "lock actionbars", function()
+        lock_cb = ui.checkbox(panel, "lock actionbars", function()
             local cfg = get_mod_cfg()
             return cfg.lockButtons ~= false
         end, function(val)
@@ -156,12 +148,12 @@ sfui.options.RegisterTab({
                 sfui.actionbars.SetButtonsLocked(val)
             end
         end, "prevents abilities from dragging unless holding shift, preventing accidental casts while moving abilities.")
-        lock_cb:SetPoint("TOPLEFT", enable_cb, "BOTTOMLEFT", 0, -8)
+        lock_cb:SetPoint("TOPLEFT", enable_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local mover_btn = sfui.options.create_movers_toggle_button(panel, { width = 125 })
-        mover_btn:SetPoint("TOPLEFT", lock_cb, "BOTTOMLEFT", 0, -8)
+        local mover_btn = sfui.options.create_movers_toggle_button(panel)
+        mover_btn:SetPoint("TOPLEFT", lock_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local keybind_btn = CreateFlatButton(panel, "quick keybind mode", 125, 22, function()
+        local keybind_btn = ui.button(panel, "quick keybind mode", "md", function()
             if sfui.options and sfui.options.Toggle then
                 sfui.options.Toggle()
             end
@@ -171,14 +163,11 @@ sfui.options.RegisterTab({
         end)
         keybind_btn:SetPoint("LEFT", mover_btn, "RIGHT", 6, 0)
 
-        local sec2 = panel:CreateFontString(nil, "OVERLAY", g.font)
-        sec2:SetPoint("TOPLEFT", mover_btn, "BOTTOMLEFT", 0, -14)
-        sec2:SetTextColor(0.4, 0.9, 1.0)
-        sec2:SetText("visibility & mouseover")
+        local sec2 = ui.section(panel, "visibility & mouseover", mover_btn, -14)
 
         local update_pill_highlights
 
-        all_mouseover_cb = create_checkbox(panel, "enable mouseover on all bars", function()
+        all_mouseover_cb = ui.checkbox(panel, "enable mouseover on all bars", function()
             local cfg = get_mod_cfg()
             return cfg.allBarsMouseover == true
         end, function(val)
@@ -205,9 +194,9 @@ sfui.options.RegisterTab({
                 update_pill_highlights()
             end
         end, "fades out all action bars and the pet bar until hovered.")
-        all_mouseover_cb:SetPoint("TOPLEFT", sec2, "BOTTOMLEFT", 0, -8)
+        all_mouseover_cb:SetPoint("TOPLEFT", sec2, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local resting_slider = create_slider_input(panel, "resting alpha (hidden state)", function()
+        local resting_slider = ui.slider(panel, "resting alpha (hidden state)", function()
             local cfg = get_mod_cfg()
             return cfg.restingAlpha or 0.0
         end, 0.0, 1.0, 0.05, function(val)
@@ -219,10 +208,10 @@ sfui.options.RegisterTab({
             if sfui.actionbars and sfui.actionbars.mouseover and sfui.actionbars.mouseover.UpdateAllBars then
                 sfui.actionbars.mouseover.UpdateAllBars()
             end
-        end, "transparency level when mouse is not hovering (0 for completely hidden).", 250)
-        resting_slider:SetPoint("TOPLEFT", all_mouseover_cb, "BOTTOMLEFT", 0, -8)
+        end, "transparency level when mouse is not hovering (0 for completely hidden).", "md")
+        resting_slider:SetPoint("TOPLEFT", all_mouseover_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local active_slider = create_slider_input(panel, "hover alpha (active state)", function()
+        local active_slider = ui.slider(panel, "hover alpha (active state)", function()
             local cfg = get_mod_cfg()
             return cfg.activeAlpha or 1.0
         end, 0.1, 1.0, 0.05, function(val)
@@ -234,15 +223,12 @@ sfui.options.RegisterTab({
             if sfui.actionbars and sfui.actionbars.mouseover and sfui.actionbars.mouseover.UpdateAllBars then
                 sfui.actionbars.mouseover.UpdateAllBars()
             end
-        end, "transparency level when hovering.", 250)
+        end, "transparency level when hovering.", "md")
         active_slider:SetPoint("TOPLEFT", resting_slider, "BOTTOMLEFT", 0, -10)
 
-        local sec3 = panel:CreateFontString(nil, "OVERLAY", g.font)
-        sec3:SetPoint("TOPLEFT", active_slider, "BOTTOMLEFT", 0, -14)
-        sec3:SetTextColor(0.4, 0.9, 1.0)
-        sec3:SetText("button display")
+        local sec3 = ui.section(panel, "button display", active_slider, -14)
 
-        local grid_cb = create_checkbox(panel, "show empty button grid", function()
+        local grid_cb = ui.checkbox(panel, "show empty button grid", function()
             local cfg = get_mod_cfg()
             return cfg.showGrid == true
         end, function(val)
@@ -254,9 +240,9 @@ sfui.options.RegisterTab({
                 end
             end
         end, "always shows empty action button backdrops even without actions assigned.")
-        grid_cb:SetPoint("TOPLEFT", sec3, "BOTTOMLEFT", 0, -8)
+        grid_cb:SetPoint("TOPLEFT", sec3, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local hotkeys_cb = create_checkbox(panel, "show keybind labels", function()
+        local hotkeys_cb = ui.checkbox(panel, "show keybind labels", function()
             local cfg = get_mod_cfg()
             return cfg.showHotkeys ~= false
         end, function(val)
@@ -271,9 +257,9 @@ sfui.options.RegisterTab({
                 sfui.actionbars.ApplyPetBarLayout()
             end
         end, "displays keybind abbreviations in the top-right corner of each button.")
-        hotkeys_cb:SetPoint("TOPLEFT", grid_cb, "BOTTOMLEFT", 0, -8)
+        hotkeys_cb:SetPoint("TOPLEFT", grid_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local hotkey_size_slider = create_slider_input(panel, "hotkey font size (pixels)", function()
+        local hotkey_size_slider = ui.slider(panel, "hotkey font size (pixels)", function()
             local cfg = get_mod_cfg()
             return cfg.hotkeyFontSize or 10
         end, 8, 16, 1, function(val)
@@ -287,10 +273,10 @@ sfui.options.RegisterTab({
             if sfui.actionbars and sfui.actionbars.ApplyPetBarLayout then
                 sfui.actionbars.ApplyPetBarLayout()
             end
-        end, "font size of hotkey shortcuts (default: 10).", 250)
-        hotkey_size_slider:SetPoint("TOPLEFT", hotkeys_cb, "BOTTOMLEFT", 0, -8)
+        end, "font size of hotkey shortcuts (default: 10).", "md")
+        hotkey_size_slider:SetPoint("TOPLEFT", hotkeys_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local counts_cb = create_checkbox(panel, "show stack & charge counts", function()
+        local counts_cb = ui.checkbox(panel, "show stack & charge counts", function()
             local cfg = get_mod_cfg()
             return cfg.showCounts ~= false
         end, function(val)
@@ -305,9 +291,9 @@ sfui.options.RegisterTab({
                 sfui.actionbars.ApplyPetBarLayout()
             end
         end, "displays consumable item stacks and spell charges in the bottom-right corner.")
-        counts_cb:SetPoint("TOPLEFT", hotkey_size_slider, "BOTTOMLEFT", 0, -8)
+        counts_cb:SetPoint("TOPLEFT", hotkey_size_slider, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local macros_cb = create_checkbox(panel, "show macro names", function()
+        local macros_cb = ui.checkbox(panel, "show macro names", function()
             local cfg = get_mod_cfg()
             return cfg.showMacroNames == true
         end, function(val)
@@ -319,9 +305,9 @@ sfui.options.RegisterTab({
                 end
             end
         end, "displays macro title text at the bottom of the button.")
-        macros_cb:SetPoint("TOPLEFT", counts_cb, "BOTTOMLEFT", 0, -8)
+        macros_cb:SetPoint("TOPLEFT", counts_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        local range_cb = create_checkbox(panel, "tint red when out of range", function()
+        local range_cb = ui.checkbox(panel, "tint red when out of range", function()
             local cfg = get_mod_cfg()
             return cfg.outOfRangeColoring ~= "none"
         end, function(val)
@@ -333,11 +319,11 @@ sfui.options.RegisterTab({
                 end
             end
         end, "tints the button red when your target is out of range.")
-        range_cb:SetPoint("TOPLEFT", macros_cb, "BOTTOMLEFT", 0, -8)
+        range_cb:SetPoint("TOPLEFT", macros_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
         local lowrank_cb
         if not sfui.isRetail then
-            lowrank_cb = create_checkbox(panel, "mark downranked spells", function()
+            lowrank_cb = ui.checkbox(panel, "mark downranked spells", function()
                 local cfg = get_mod_cfg()
                 return cfg.showLowRankBadge ~= false
             end, function(val)
@@ -350,37 +336,36 @@ sfui.options.RegisterTab({
                     sfui.actionbars.UpdateRankBadges()
                 end
             end, "shows a compact amber rank badge (e.g. r1) in the top-left corner of spells when a higher rank is known.")
-            lowrank_cb:SetPoint("TOPLEFT", range_cb, "BOTTOMLEFT", 0, -8)
+            lowrank_cb:SetPoint("TOPLEFT", range_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
         end
 
         -- ─────────────────────────────────────────────────────────────────────
-        --  COLUMN 2: Bar Layout Controls (Bars 1-6) (Right Column, x = 295, width = 250)
+        --  COLUMN 2: Bar Layout Controls (Bars 1-10 & Pet Bar)
         -- ─────────────────────────────────────────────────────────────────────
-        local sec_bar = panel:CreateFontString(nil, "OVERLAY", g.font)
+        local sec_bar = ui.section(panel, "bar layout (bars 1-10 & pet bar)")
+        sec_bar:ClearAllPoints()
         sec_bar:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", col2_x - col1_x, -14)
-        sec_bar:SetTextColor(0.4, 0.9, 1.0)
-        sec_bar:SetText("bar layout (bars 1-10 & pet bar)")
 
-        -- Bar Selector Pills
+        -- Bar Selector Pills (5 x 46 + 4 x 3 = 242px)
         local pillButtons = {}
         for b = 1, 10 do
-            local pill = CreateFlatButton(panel, string_format("bar %d", b), 44, 20)
+            local pill = ui.button(panel, string_format("bar %d", b), "pill")
             if b == 1 then
-                pill:SetPoint("TOPLEFT", sec_bar, "BOTTOMLEFT", 0, -8)
+                pill:SetPoint("TOPLEFT", sec_bar, "BOTTOMLEFT", 0, ui.GAP_ROW)
             elseif b == 6 then
                 pill:SetPoint("TOPLEFT", pillButtons[1], "BOTTOMLEFT", 0, -4)
             else
-                pill:SetPoint("LEFT", pillButtons[b - 1], "RIGHT", 4, 0)
+                pill:SetPoint("LEFT", pillButtons[b - 1], "RIGHT", 3, 0)
             end
             pillButtons[b] = pill
         end
 
-        local petPill = CreateFlatButton(panel, "pet bar", 80, 20)
+        local petPill = ui.button(panel, "pet bar", "sm")
         petPill:SetPoint("TOPLEFT", pillButtons[6], "BOTTOMLEFT", 0, -6)
 
-        local barStatusText = panel:CreateFontString(nil, "OVERLAY", g.font)
-        barStatusText:SetPoint("TOPLEFT", petPill, "BOTTOMLEFT", 0, -8)
-        barStatusText:SetTextColor(1, 0.85, 0.2, 1)
+        local barStatusText = panel:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
+        barStatusText:SetPoint("TOPLEFT", petPill, "BOTTOMLEFT", 0, ui.GAP_ROW)
+        ui.apply_color(barStatusText, "warn")
 
         -- Controls forward declaration for right column sync
         local bar_enabled_cb, bar_mouseover_cb, bar_shared_cb
@@ -409,16 +394,16 @@ sfui.options.RegisterTab({
                 local fs = pill.GetFontString and pill:GetFontString()
                 if fs then
                     if selectedBarKey == ("bar" .. b) then
-                        fs:SetTextColor(0, 1, 1, 1)
+                        ui.apply_color(fs, "section")
                     elseif isShared then
-                        fs:SetTextColor(0.45, 0.85, 0.85, 1)
+                        ui.apply_color(fs, "hint")
                     else
-                        fs:SetTextColor(0.7, 0.7, 0.7, 1)
+                        ui.apply_color(fs, "desc")
                     end
                 end
             end
             if selectedBarKey == "pet" then
-                petPill:GetFontString():SetTextColor(0, 1, 1, 1)
+                ui.apply_color(petPill:GetFontString(), "section")
                 barStatusText:SetText("editing: pet bar")
                 if bar_shared_cb then
                     if bar_shared_cb.SetEnabled then bar_shared_cb:SetEnabled(false) end
@@ -435,7 +420,7 @@ sfui.options.RegisterTab({
                     per_row_slider.slider:SetMinMaxValues(1, 10)
                 end
             else
-                petPill:GetFontString():SetTextColor(0.7, 0.7, 0.7, 1)
+                ui.apply_color(petPill:GetFontString(), "desc")
                 local idx = selectedBarIndex or 1
                 local isCurShared = presetsMod and presetsMod.IsBarShared and presetsMod.IsBarShared(idx) or false
                 if isCurShared then
@@ -494,7 +479,7 @@ sfui.options.RegisterTab({
             update_pill_highlights()
         end)
 
-        bar_enabled_cb = create_checkbox(panel, "enable this bar", function()
+        bar_enabled_cb = ui.checkbox(panel, "enable this bar", function()
             local bCfg = get_bar_cfg(selectedBarKey)
             return bCfg.enabled ~= false
         end, function(val)
@@ -505,9 +490,9 @@ sfui.options.RegisterTab({
             end
             apply_selected_bar_layout()
         end, "shows or hides this action bar.")
-        bar_enabled_cb:SetPoint("TOPLEFT", barStatusText, "BOTTOMLEFT", 0, -8)
+        bar_enabled_cb:SetPoint("TOPLEFT", barStatusText, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
-        bar_mouseover_cb = create_checkbox(panel, "fade out on mouseover", function()
+        bar_mouseover_cb = ui.checkbox(panel, "fade out on mouseover", function()
             local bCfg = get_bar_cfg(selectedBarKey)
             local modCfg = get_mod_cfg()
             return (modCfg.allBarsMouseover == true) or (bCfg.mouseover == true)
@@ -553,7 +538,7 @@ sfui.options.RegisterTab({
         end, "keeps this bar hidden until hovered (automatically active when 'enable mouseover on all bars' is checked).")
         bar_mouseover_cb:SetPoint("TOPLEFT", bar_enabled_cb, "BOTTOMLEFT", 0, -6)
 
-        bar_shared_cb = create_checkbox(panel, "keep buttons shared across specs", function()
+        bar_shared_cb = ui.checkbox(panel, "keep buttons shared across specs", function()
             if selectedBarKey == "pet" or not selectedBarIndex or not presetsMod then return false end
             return presetsMod.IsBarShared(selectedBarIndex)
         end, function(val)
@@ -564,7 +549,7 @@ sfui.options.RegisterTab({
         end, "buttons on this bar stay identical when swapping specs or loading presets (great for mounts, hearthstone, and consumables).")
         bar_shared_cb:SetPoint("TOPLEFT", bar_mouseover_cb, "BOTTOMLEFT", 0, -6)
 
-        grid_preset_btn = CreateFlatButton(panel, "preset: 3x4 grid", 250, 22, function()
+        grid_preset_btn = ui.button(panel, "preset: 3x4 grid", "full", function()
             if selectedBarKey == "pet" then
                 local bCfg = get_bar_cfg("pet")
                 bCfg.buttons = 10
@@ -575,72 +560,72 @@ sfui.options.RegisterTab({
                     sfui.actionbars.ApplyPetBarLayout()
                 end
                 update_pill_highlights()
-                if sfui.common and sfui.common.print then
-                    sfui.common.print("pet bar reset to 1x10 row (10 buttons, 28px).")
+                if common and common.print then
+                    common.print("pet bar reset to 1x10 row (10 buttons, 28px).")
                 end
             else
                 if sfui.actionbars and sfui.actionbars.Apply3x4Preset and selectedBarIndex then
                     sfui.actionbars.Apply3x4Preset(selectedBarIndex)
                     update_pill_highlights()
-                    if sfui.common and sfui.common.print then
-                        sfui.common.print(string_format("bar %d reset to 3x4 grid (12 buttons, 3 per row, 28px).", selectedBarIndex))
+                    if common and common.print then
+                        common.print(string_format("bar %d reset to 3x4 grid (12 buttons, 3 per row, 28px).", selectedBarIndex))
                     end
                 end
             end
         end)
         grid_preset_btn:SetPoint("TOPLEFT", bar_shared_cb, "BOTTOMLEFT", 0, -10)
 
-        buttons_slider = create_slider_input(panel, "number of buttons (1-12)", function()
+        buttons_slider = ui.slider(panel, "number of buttons (1-12)", function()
             local bCfg = get_bar_cfg(selectedBarKey)
             return bCfg.buttons or (selectedBarKey == "pet" and 10 or 12)
         end, 1, 12, 1, function(val)
             local bCfg = get_bar_cfg(selectedBarKey)
             bCfg.buttons = val
             apply_selected_bar_layout()
-        end, "how many action buttons to show on this bar.", 250)
+        end, "how many action buttons to show on this bar.", "md")
         buttons_slider:SetPoint("TOPLEFT", grid_preset_btn, "BOTTOMLEFT", 0, -10)
 
-        per_row_slider = create_slider_input(panel, "buttons per row (cols: 3 for 3x4)", function()
+        per_row_slider = ui.slider(panel, "buttons per row (cols: 3 for 3x4)", function()
             local bCfg = get_bar_cfg(selectedBarKey)
             return bCfg.buttonsPerRow or (selectedBarKey == "pet" and 10 or 3)
         end, 1, 12, 1, function(val)
             local bCfg = get_bar_cfg(selectedBarKey)
             bCfg.buttonsPerRow = val
             apply_selected_bar_layout()
-        end, "how many buttons wide each row is (set 3 for a 3x4 grid).", 250)
+        end, "how many buttons wide each row is (set 3 for a 3x4 grid).", "md")
         per_row_slider:SetPoint("TOPLEFT", buttons_slider, "BOTTOMLEFT", 0, -10)
 
-        size_slider = create_slider_input(panel, "button size (pixels)", function()
+        size_slider = ui.slider(panel, "button size (pixels)", function()
             local bCfg = get_bar_cfg(selectedBarKey)
             return bCfg.buttonSize or 28
         end, 20, 60, 1, function(val)
             local bCfg = get_bar_cfg(selectedBarKey)
             bCfg.buttonSize = val
             apply_selected_bar_layout()
-        end, "width and height of each action button.", 250)
+        end, "width and height of each action button.", "md")
         size_slider:SetPoint("TOPLEFT", per_row_slider, "BOTTOMLEFT", 0, -10)
 
-        spacing_slider = create_slider_input(panel, "button spacing (pixels)", function()
+        spacing_slider = ui.slider(panel, "button spacing (pixels)", function()
             local bCfg = get_bar_cfg(selectedBarKey)
             return bCfg.spacing or 4
         end, 0, 16, 1, function(val)
             local bCfg = get_bar_cfg(selectedBarKey)
             bCfg.spacing = val
             apply_selected_bar_layout()
-        end, "gap between adjacent action buttons.", 250)
+        end, "gap between adjacent action buttons.", "md")
         spacing_slider:SetPoint("TOPLEFT", size_slider, "BOTTOMLEFT", 0, -10)
 
-        local reset_pos_btn = CreateFlatButton(panel, "reset bar position", 250, 22, function()
+        local reset_pos_btn = ui.button(panel, "reset bar position", "full", function()
             if sfui.actionbars and sfui.actionbars.ResetPosition then
                 if selectedBarKey == "pet" then
                     sfui.actionbars.ResetPosition("pet")
-                    if sfui.common and sfui.common.print then
-                        sfui.common.print("pet bar position reset to default anchor.")
+                    if common and common.print then
+                        common.print("pet bar position reset to default anchor.")
                     end
                 elseif selectedBarIndex then
                     sfui.actionbars.ResetPosition(selectedBarIndex)
-                    if sfui.common and sfui.common.print then
-                        sfui.common.print(string_format("bar %d position reset to default anchor.", selectedBarIndex))
+                    if common and common.print then
+                        common.print(string_format("bar %d position reset to default anchor.", selectedBarIndex))
                     end
                 end
             end
@@ -655,43 +640,31 @@ sfui.options.RegisterTab({
         local presetRows = {}
         local auto_swap_cb
 
-        local sep_presets = panel:CreateTexture(nil, "ARTWORK")
-        sep_presets:SetHeight(1)
-        sep_presets:SetPoint("TOPLEFT", leftColBottom, "BOTTOMLEFT", 0, -18)
-        sep_presets:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
-        sep_presets:SetColorTexture(0.2, 0.2, 0.28, 0.9)
+        local sep_presets = ui.divider(panel, leftColBottom, ui.GAP_SECTION)
 
-        local sec_presets = panel:CreateFontString(nil, "OVERLAY", g.font)
-        sec_presets:SetPoint("TOPLEFT", sep_presets, "BOTTOMLEFT", 0, -12)
-        sec_presets:SetTextColor(0.4, 0.9, 1.0)
-        sec_presets:SetText("actionbar presets & spec swap")
+        local sec_presets = ui.section(panel, "actionbar presets & spec swap", sep_presets, -12)
 
-        local presetsDesc = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        presetsDesc:SetPoint("TOPLEFT", sec_presets, "BOTTOMLEFT", 0, -4)
-        presetsDesc:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
-        presetsDesc:SetJustifyH("LEFT")
-        presetsDesc:SetTextColor(0.68, 0.68, 0.74, 1)
-        presetsDesc:SetText(
-            "auto-saves your buttons per spec, or save named backups for respecs. check 'keep buttons shared across specs' above for utility bars."
-        )
+        local presetsDesc = ui.desc(panel,
+            "auto-saves your buttons per spec, or save named backups for respecs. check 'keep buttons shared across specs' above for utility bars.",
+            sec_presets, ui.GAP_TITLE_DESC)
 
-        local presetsSummary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local presetsSummary = panel:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
         presetsSummary:SetPoint("TOPLEFT", presetsDesc, "BOTTOMLEFT", 0, -6)
-        presetsSummary:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
+        presetsSummary:SetPoint("RIGHT", panel, "RIGHT", -ui.PAD_X, 0)
         presetsSummary:SetJustifyH("LEFT")
 
-        auto_swap_cb = create_checkbox(panel, "auto-save & restore bars on spec swap", function()
+        auto_swap_cb = ui.checkbox(panel, "auto-save & restore bars on spec swap", function()
             return not presetsMod or presetsMod.IsEnabled()
         end, function(val)
             if presetsMod then
                 presetsMod.SetEnabled(val)
             end
         end, "automatically snapshots slots per spec and diffs/restores missing slots on spec swaps without touching shared bars.")
-        auto_swap_cb:SetPoint("TOPLEFT", presetsSummary, "BOTTOMLEFT", 0, -8)
+        auto_swap_cb:SetPoint("TOPLEFT", presetsSummary, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
         local disable_autopush_cb
         if not sfui.isRetail then
-            disable_autopush_cb = create_checkbox(panel, "disable blizzard auto-add spells to bars", function()
+            disable_autopush_cb = ui.checkbox(panel, "disable blizzard auto-add spells to bars", function()
                 local cfg = get_mod_cfg()
                 return cfg.disableAutoPush ~= false
             end, function(val)
@@ -729,8 +702,8 @@ sfui.options.RegisterTab({
         local lastCol1Anchor = disable_autopush_cb or auto_swap_cb
         for idx, specInfo in ipairs(specList) do
             local col = (idx - 1) % 2
-            local rowIdx = math.floor((idx - 1) / 2)
-            local row = CreateFrame("Frame", nil, panel)
+            local rowIdx = math_floor((idx - 1) / 2)
+            local row = _G.CreateFrame("Frame", nil, panel)
             row:SetSize(255, 22)
             if col == 0 then
                 row:SetPoint("TOPLEFT", firstColAnchor, "BOTTOMLEFT", 0, rowIdx == 0 and -8 or -6)
@@ -740,9 +713,9 @@ sfui.options.RegisterTab({
                 row:SetPoint("LEFT", specRowControls[idx - 1].frame, "RIGHT", 15, 0)
             end
 
-            local lbl = row:CreateFontString(nil, "OVERLAY", g.font)
+            local lbl = row:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
             lbl:SetPoint("LEFT", row, "LEFT", 0, 0)
-            lbl:SetWidth(74)
+            lbl:SetWidth(60)
             lbl:SetJustifyH("LEFT")
             lbl:SetWordWrap(false)
             lbl:SetText(specInfo.label .. ":")
@@ -750,11 +723,11 @@ sfui.options.RegisterTab({
             local dd = nil
             if common.create_dropdown then
                 local sIdx = specInfo.index
-                dd = common.create_dropdown(row, 176, getSpecBindingOptions, function(val)
+                dd = ui.dropdown(row, getSpecBindingOptions, function(val)
                     if presetsMod then
                         presetsMod.SetSpecBinding(sIdx, val)
                     end
-                end, presetsMod and presetsMod.GetSpecBinding(sIdx) or "auto")
+                end, presetsMod and presetsMod.GetSpecBinding(sIdx) or "auto", "md")
                 dd:SetPoint("RIGHT", row, "RIGHT", 0, 0)
             end
 
@@ -768,32 +741,30 @@ sfui.options.RegisterTab({
         end
 
         -- Full-Width Save Bar
-        local saveLbl = panel:CreateFontString(nil, "OVERLAY", g.font)
-        saveLbl:SetPoint("TOPLEFT", lastCol1Anchor, "BOTTOMLEFT", 0, -12)
-        saveLbl:SetWidth(106)
+        local saveLbl = ui.label(panel, "save current bars:", lastCol1Anchor, ui.GAP_CTRL)
+        saveLbl:SetWidth(115)
         saveLbl:SetJustifyH("LEFT")
-        saveLbl:SetText("save current bars:")
 
-        local presetInputBg = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-        presetInputBg:SetSize(280, 22)
+        local presetInputBg = _G.CreateFrame("Frame", nil, panel, "BackdropTemplate")
+        presetInputBg:SetSize(270, 22)
         presetInputBg:SetPoint("LEFT", saveLbl, "RIGHT", 6, 0)
         if common.apply_flat_backdrop then
             common.apply_flat_backdrop(presetInputBg, { 0.03, 0.03, 0.04, 0.95 }, { 0.25, 0.25, 0.30, 1 })
         end
 
-        local presetInput = CreateFrame("EditBox", nil, presetInputBg)
+        local presetInput = _G.CreateFrame("EditBox", nil, presetInputBg)
         presetInput:SetPoint("TOPLEFT", presetInputBg, "TOPLEFT", 6, -3)
         presetInput:SetPoint("BOTTOMRIGHT", presetInputBg, "BOTTOMRIGHT", -6, 3)
-        presetInput:SetFontObject("ChatFontNormal")
+        presetInput:SetFontObject("SfuiFontChat")
         presetInput:SetAutoFocus(false)
         presetInput:SetMaxLetters(32)
-        if common.get_font_file then
-            presetInput:SetFont(common.get_font_file(), 11, "")
+        if common.apply_font then
+            common.apply_font(presetInput, 11)
         end
 
-        local presetPlaceholder = presetInput:CreateFontString(nil, "OVERLAY", g.font)
+        local presetPlaceholder = presetInput:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
         presetPlaceholder:SetPoint("LEFT", presetInput, "LEFT", 2, 0)
-        presetPlaceholder:SetTextColor(0.5, 0.5, 0.5, 1)
+        ui.apply_color(presetPlaceholder, "muted")
         presetPlaceholder:SetText("preset name (e.g. prot, fury, pvp)...")
 
         presetInput:SetScript("OnTextChanged", function(self)
@@ -811,7 +782,7 @@ sfui.options.RegisterTab({
         local function doSavePreset()
             if not presetsMod then return end
             local txt = presetInput:GetText() or ""
-            local clean = string.lower((txt:match("^%s*(.-)%s*$") or ""))
+            local clean = string_lower((txt:match("^%s*(.-)%s*$") or ""))
             local ok = presetsMod.SavePreset(clean)
             if ok then
                 presetInput:SetText("")
@@ -821,28 +792,28 @@ sfui.options.RegisterTab({
         end
         presetInput:SetScript("OnEnterPressed", doSavePreset)
 
-        local save_preset_btn = CreateFlatButton(panel, "save preset", 106, 22, doSavePreset)
+        local save_preset_btn = ui.button(panel, "save preset", "sm", doSavePreset)
         save_preset_btn:SetPoint("LEFT", presetInputBg, "RIGHT", 6, 0)
 
         -- Full-Width Saved Presets List Card
-        local presetListBox = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+        local presetListBox = _G.CreateFrame("Frame", nil, panel, "BackdropTemplate")
         presetListBox:SetPoint("TOPLEFT", saveLbl, "BOTTOMLEFT", 0, -10)
-        presetListBox:SetPoint("RIGHT", panel, "RIGHT", -15, 0)
+        presetListBox:SetPoint("RIGHT", panel, "RIGHT", -ui.PAD_X, 0)
         presetListBox:SetHeight(32)
         if common.apply_flat_backdrop then
             common.apply_flat_backdrop(presetListBox, { 0.03, 0.03, 0.05, 0.85 }, { 0.2, 0.2, 0.28, 0.9 })
         end
 
-        local presetEmptyText = presetListBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local presetEmptyText = presetListBox:CreateFontString(nil, "OVERLAY", ui.FONTS.body)
         presetEmptyText:SetPoint("LEFT", presetListBox, "LEFT", 10, 0)
         presetEmptyText:SetPoint("RIGHT", presetListBox, "RIGHT", -10, 0)
         presetEmptyText:SetJustifyH("LEFT")
-        presetEmptyText:SetTextColor(0.55, 0.55, 0.62, 1)
+        ui.apply_color(presetEmptyText, "muted")
         presetEmptyText:SetText("no named presets saved yet — enter a name above or use /sf bars save <name>")
 
         local function get_or_create_preset_row(idx)
             if presetRows[idx] then return presetRows[idx] end
-            local row = CreateFrame("Frame", nil, presetListBox)
+            local row = _G.CreateFrame("Frame", nil, presetListBox)
             row:SetHeight(24)
 
             local bg = row:CreateTexture(nil, "BACKGROUND")
@@ -853,7 +824,7 @@ sfui.options.RegisterTab({
                 bg:SetColorTexture(0.03, 0.03, 0.05, 0.35)
             end
 
-            local delBtn = CreateFlatButton(row, "|cffff5555x|r", 20, 18, function()
+            local delBtn = ui.button(row, "|cffff5555x|r", "icon", function()
                 if presetsMod and row._presetName then
                     presetsMod.DeletePreset(row._presetName)
                     if refreshPresetsUI then refreshPresetsUI() end
@@ -861,7 +832,7 @@ sfui.options.RegisterTab({
             end)
             delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 
-            local updBtn = CreateFlatButton(row, "update", 56, 18, function()
+            local updBtn = ui.button(row, "update", "xs", function()
                 if presetsMod and row._presetName then
                     presetsMod.SavePreset(row._presetName)
                     if refreshPresetsUI then refreshPresetsUI() end
@@ -869,16 +840,16 @@ sfui.options.RegisterTab({
             end)
             updBtn:SetPoint("RIGHT", delBtn, "LEFT", -4, 0)
 
-            local loadBtn = CreateFlatButton(row, "load", 48, 18, function()
+            local loadBtn = ui.button(row, "load", "pill", function()
                 if presetsMod and row._presetName then
                     presetsMod.LoadPreset(row._presetName, false)
                 end
             end)
             loadBtn:SetPoint("RIGHT", updBtn, "LEFT", -4, 0)
 
-            local label = row:CreateFontString(nil, "OVERLAY", g.font)
-            label:SetPoint("LEFT", row, "LEFT", 8, 0)
-            label:SetPoint("RIGHT", loadBtn, "LEFT", -8, 0)
+            local label = row:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
+            label:SetPoint("LEFT", row, "LEFT", ui.GAP_INLINE, 0)
+            label:SetPoint("RIGHT", loadBtn, "LEFT", -ui.GAP_INLINE, 0)
             label:SetJustifyH("LEFT")
             label:SetWordWrap(false)
 
@@ -890,10 +861,8 @@ sfui.options.RegisterTab({
             return row
         end
 
-        local presetHint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        presetHint:SetPoint("TOPLEFT", presetListBox, "BOTTOMLEFT", 0, -8)
-        presetHint:SetTextColor(0.55, 0.55, 0.62, 1)
-        presetHint:SetText("slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list")
+        local presetHint = ui.muted(panel, "slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list",
+            presetListBox, ui.GAP_ROW)
 
         refreshPresetsUI = function()
             if not presetsMod then return end
@@ -911,11 +880,7 @@ sfui.options.RegisterTab({
                 end
                 if ctrl.label then
                     ctrl.label:SetText(isActive and (ctrl.baseLabel .. "*:") or (ctrl.baseLabel .. ":"))
-                    if isActive then
-                        ctrl.label:SetTextColor(0, 1, 1, 1)
-                    else
-                        ctrl.label:SetTextColor(0.85, 0.85, 0.85, 1)
-                    end
+                    ui.apply_color(ctrl.label, isActive and "section" or "desc")
                 end
                 local binding = presetsMod.GetSpecBinding(ctrl.index)
                 if ctrl.dropdown and ctrl.dropdown.SetSelectedValue then
@@ -923,7 +888,7 @@ sfui.options.RegisterTab({
                 end
                 if binding ~= "auto" and binding ~= "off" then
                     boundSpecsByPreset[binding] = boundSpecsByPreset[binding] or {}
-                    table.insert(boundSpecsByPreset[binding], "spec " .. tostring(ctrl.index))
+                    table_insert(boundSpecsByPreset[binding], "spec " .. tostring(ctrl.index))
                 end
             end
 
@@ -934,7 +899,7 @@ sfui.options.RegisterTab({
                 end
             end
             local sharedSummary = (#sharedList > 0)
-                and ("|cff00cccc" .. table.concat(sharedList, ", ") .. "|r")
+                and ("|cff00cccc" .. table_concat(sharedList, ", ") .. "|r")
                 or "|cff888888none|r"
             presetsSummary:SetText(string_format("active: |cff00ffff%s|r   •   shared bars: %s", activeSpecLabel, sharedSummary))
 
@@ -956,7 +921,7 @@ sfui.options.RegisterTab({
                 local cnt = presetsMod.GetPresetSlotCount(name)
                 local tags = boundSpecsByPreset[name]
                 local badge = (tags and #tags > 0)
-                    and ("  |cff00cccc[" .. table.concat(tags, ", ") .. "]|r")
+                    and ("  |cff00cccc[" .. table_concat(tags, ", ") .. "]|r")
                     or ""
                 row.label:SetText(string_format("%s  |cff888888(%d buttons)|r%s", name, cnt, badge))
                 row:Show()

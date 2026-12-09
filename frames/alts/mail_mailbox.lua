@@ -86,18 +86,16 @@ local function AcquireIconButton(parent)
         common.set_square_icon_coords(icon)
         btn.icon = icon
 
-        local fontFile = common.get_font_file()
-
-        local countText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local countText = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
         countText:SetPoint("BOTTOMRIGHT", -1, 1)
-        countText:SetFont(fontFile, 9, "OUTLINE")
+        common.apply_font(countText, 9)
         countText:SetTextColor(1, 1, 1, 1)
         countText:SetJustifyH("RIGHT")
         btn.countText = countText
 
-        local badgeText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local badgeText = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
         badgeText:SetPoint("CENTER", 0, 0)
-        badgeText:SetFont(fontFile, 10, "OUTLINE")
+        common.apply_font(badgeText, 10)
         badgeText:SetTextColor(1, 0.85, 0.3, 1)
         badgeText:Hide()
         btn.badgeText = badgeText
@@ -159,7 +157,7 @@ local function AcquireRow(parent)
         r.nameText:SetJustifyH("LEFT")
         r.nameText:SetWordWrap(false)
 
-        r.descText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.descText = r:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         r.descText:SetPoint("BOTTOMLEFT", 10, 5)
         r.descText:SetTextColor(0.65, 0.65, 0.65, 1)
         r.descText:SetJustifyH("LEFT")
@@ -612,7 +610,7 @@ function mail.CreateMailboxSidecar()
     progressBar.fill = barFill
 
     local barText = progressBar:CreateFontString(nil, "OVERLAY", sfui.config.font)
-    barText:SetFont(common.get_font_file(), 9, "OUTLINE")
+    common.apply_font(barText, 9)
     barText:SetPoint("CENTER", 0, 0)
     barText:SetTextColor(1, 1, 1, 1)
     progressBar.text = barText
@@ -620,7 +618,7 @@ function mail.CreateMailboxSidecar()
     f.progressBar = progressBar
 
     -- Progress Status Text (fallback)
-    local statusText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local statusText = f:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     statusText:SetPoint("BOTTOM", 0, 56)
     statusText:SetTextColor(0.8, 0.8, 0.4, 1)
     statusText:Hide()

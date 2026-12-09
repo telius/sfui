@@ -107,7 +107,6 @@ local fallenSanctumTheme = {
         style       = "minimal_flat",
     },
     bars           = {
-        style         = "thin",
         texture       = "Flat",
         backdropColor = { 0.06, 0.03, 0.04, 0.85 },
         borderColor   = { 0.45, 0.12, 0.12, 1.0 },

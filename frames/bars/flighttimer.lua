@@ -146,13 +146,12 @@ end
 local function NewStopMark(parent)
     local m = {
         icon  = parent:CreateTexture(nil, "OVERLAY"),
-        label = parent:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "GameFontNormalSmall"),
+        label = parent:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall"),
     }
     m.icon:SetTexture(STOP_ICON)
     m.icon:SetSize(PIN_SIZE, PIN_SIZE)
     m.label:SetWordWrap(false)
-    m.label:SetShadowOffset(1, -1)
-    m.label:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(m.label)
     m.label:SetTextColor(0.92, 0.92, 0.92, 1)
     return m
 end
@@ -336,8 +335,9 @@ local function EnsureBar()
     over:SetFrameLevel(backdrop:GetFrameLevel() + 4)
     bar.over = over
 
-    local fontSmall = (sfui.config and sfui.config.font_small) or "GameFontNormalSmall"
-    local fontNorm = (sfui.config and sfui.config.font) or "GameFontNormal"
+    local fontSmall = (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall"
+    local fontSmall = (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall"
+    local fontNorm = (sfui.config and sfui.config.font) or "SfuiFontNormal"
 
     bar.startLabel = over:CreateFontString(nil, "OVERLAY", fontSmall)
     bar.startLabel:SetPoint("BOTTOMLEFT", backdrop, "TOPLEFT", 2, 4)
@@ -345,8 +345,7 @@ local function EnsureBar()
     bar.startLabel:SetWidth(w * 0.45)
     bar.startLabel:SetWordWrap(false)
     bar.startLabel:SetTextColor(0.82, 0.82, 0.82, 1)
-    bar.startLabel:SetShadowOffset(1, -1)
-    bar.startLabel:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(bar.startLabel)
 
     bar.destLabel = over:CreateFontString(nil, "OVERLAY", fontNorm)
     bar.destLabel:SetPoint("BOTTOMRIGHT", backdrop, "TOPRIGHT", -2, 4)
@@ -354,15 +353,13 @@ local function EnsureBar()
     bar.destLabel:SetWidth(w * 0.48)
     bar.destLabel:SetWordWrap(false)
     bar.destLabel:SetTextColor(1, 1, 1, 1)
-    bar.destLabel:SetShadowOffset(1, -1)
-    bar.destLabel:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(bar.destLabel)
 
     bar.timeLabel = over:CreateFontString(nil, "OVERLAY", fontNorm)
     bar.timeLabel:SetPoint("RIGHT", backdrop, "LEFT", -8, 0)
     bar.timeLabel:SetJustifyH("RIGHT")
     bar.timeLabel:SetTextColor(0, 1, 1, 1)
-    bar.timeLabel:SetShadowOffset(1, -1)
-    bar.timeLabel:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(bar.timeLabel)
 
     bar.youMark = over:CreateTexture(nil, "OVERLAY")
     bar.youMark:SetTexture(WHITE)
@@ -375,8 +372,7 @@ local function EnsureBar()
     bar.youLabel:SetPoint("BOTTOM", bar.youMark, "TOP", 0, 2)
     bar.youLabel:SetText("you")
     bar.youLabel:SetTextColor(0, 1, 1, 1)
-    bar.youLabel:SetShadowOffset(1, -1)
-    bar.youLabel:SetShadowColor(0, 0, 0, 1)
+    sfui.common.clear_font_shadow(bar.youLabel)
     bar.youLabel:Hide()
 
     local clip = CreateFrame("Frame", nil, bar)

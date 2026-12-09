@@ -101,7 +101,6 @@ local mawTheme = {
         style = "minimal_flat",
     },
     bars = {
-        style      = "thin",
         texture    = "Flat",
         sparkColor = { 0.40, 0.90, 0.95, 1.0 },
         castbar    = {

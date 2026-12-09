@@ -1,7 +1,6 @@
 sfui = sfui or {}
 sfui.options = sfui.options or {}
 
-local g = sfui.config
 local common = sfui.common
 local _G = _G
 local tonumber, tostring, pairs, ipairs = _G.tonumber, _G.tostring, _G.pairs, _G.ipairs
@@ -93,7 +92,6 @@ local function get_cvar(cvar)
     return val
 end
 
--- Refresh handle populated during build
 local refreshTabUI = nil
 
 sfui.options.RegisterTab({
@@ -113,14 +111,10 @@ sfui.options.RegisterTab({
             refreshTabUI()
         end
     end,
-    build = function(sct_panel, _tab_button, _options_frame)
-        local create_checkbox = common.create_checkbox
+    build = function(sct_panel)
+        local ui = sfui.options.ui
         local create_cvar_checkbox = common.create_cvar_checkbox
-        local create_slider_input = common.create_slider_input
-        local create_dropdown = common.create_dropdown
-        local white = sfui.config.colors.white
 
-        local COL_OFFSET_X = 265
         local SECTION_GAP = 22
         local ITEM_GAP = 6
 
@@ -137,27 +131,16 @@ sfui.options.RegisterTab({
             return cb
         end
 
-        -- Helper to build standard section headers
-        local function createSectionHeader(panel, text, anchor, relPoint, x, y)
-            local header = panel:CreateFontString(nil, "OVERLAY", g.font)
-            header:SetPoint(relPoint or "TOPLEFT", anchor, x or 0, y or 0)
-            header:SetTextColor(white[1], white[2], white[3])
-            header:SetText(text)
-            return header
-        end
-
         -- ── Column 1: Damage, Healing & Pets ─────────────────────────────────
-        local dmg_header = createSectionHeader(sct_panel, "damage, healing & pets", sct_panel, "TOPLEFT", 15, -15)
+        local dmg_header = ui.section(sct_panel, "damage, healing & pets")
 
-        -- Master toggle
-        local master_cb
-        master_cb = create_checkbox(sct_panel, "enable floating combat text", function()
+        local master_cb = ui.checkbox(sct_panel, "enable floating combat text", function()
             return get_cvar("enableFloatingCombatText") == "1"
         end, function(checked)
             set_cvar("enableFloatingCombatText", checked and "1" or "0")
             if refreshTabUI then refreshTabUI() end
         end, "master toggle for blizzard's floating combat text engine.")
-        master_cb:SetPoint("TOPLEFT", dmg_header, "BOTTOMLEFT", 0, -10)
+        master_cb:SetPoint("TOPLEFT", dmg_header, "BOTTOMLEFT", 0, ui.GAP_HEADER)
         registerCheckbox(master_cb)
 
         local damage_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show damage",
@@ -181,30 +164,23 @@ sfui.options.RegisterTab({
         pet_spell_cb:SetPoint("TOPLEFT", pet_melee_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
 
         -- ── Column 1 (Bottom): Display & Animation ───────────────────────────
-        local display_header = createSectionHeader(sct_panel, "display & animation", pet_spell_cb, "BOTTOMLEFT", 0, -SECTION_GAP)
+        local display_header = ui.section(sct_panel, "display & animation", pet_spell_cb, -SECTION_GAP)
 
-        -- Float Mode Dropdown
-        local float_label = sct_panel:CreateFontString(nil, "OVERLAY", g.font)
-        float_label:SetPoint("TOPLEFT", display_header, "BOTTOMLEFT", 0, -10)
-        float_label:SetTextColor(0.8, 0.8, 0.8)
-        float_label:SetText("scroll style")
+        local float_label = ui.desc(sct_panel, "scroll style", display_header, ui.GAP_HEADER)
 
         local floatModeOptions = {
             { text = "scroll up", value = "1" },
             { text = "scroll down", value = "2" },
             { text = "arc / fountain", value = "3" },
         }
-
-        local curFloatMode = get_cvar("floatingCombatTextFloatMode_v2") or "1"
-        local float_dd = create_dropdown(sct_panel, 180, floatModeOptions, function(val)
+        local float_dd = ui.dropdown(sct_panel, floatModeOptions, function(val)
             set_cvar("floatingCombatTextFloatMode_v2", val)
-        end, curFloatMode, nil, 180)
+        end, get_cvar("floatingCombatTextFloatMode_v2") or "1", "md")
         float_dd:SetPoint("TOPLEFT", float_label, "BOTTOMLEFT", 0, -4)
         float_dd.tooltip = "direction and trajectory of floating combat text numbers."
         registerChild(float_dd)
 
-        -- World Text Scale Slider
-        local scale_slider = create_slider_input(sct_panel, "world combat text scale", function()
+        local scale_slider = ui.slider(sct_panel, "world combat text scale", function()
             return tonumber(get_cvar("WorldTextScale")) or 1.0
         end, 0.5, 2.5, 0.1, function(val)
             set_cvar("WorldTextScale", string.format("%.1f", val))
@@ -213,47 +189,29 @@ sfui.options.RegisterTab({
         registerChild(scale_slider)
 
         -- ── Column 2: Combat Events & Auras ──────────────────────────────────
-        local events_header = createSectionHeader(sct_panel, "combat events & auras", dmg_header, "LEFT", COL_OFFSET_X, 0)
+        local events_header = ui.section(sct_panel, "combat events & auras")
+        events_header:ClearAllPoints()
+        events_header:SetPoint("LEFT", dmg_header, "LEFT", ui.COL2_X, 0)
 
-        local avoid_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show dodge/parry/miss",
-            "floatingCombatTextDodgeParryMiss_v2", "toggles display of avoidances.")))
-        avoid_cb:SetPoint("TOPLEFT", events_header, "BOTTOMLEFT", 0, -10)
-
-        local reduction_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show resist/block/absorb",
-            "floatingCombatTextDamageReduction_v2", "toggles display of damage reduction.")))
-        reduction_cb:SetPoint("TOPLEFT", avoid_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local energy_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show energy gains/runes",
-            "floatingCombatTextEnergyGains_v2", "toggles display of energy gains and runes.")))
-        energy_cb:SetPoint("TOPLEFT", reduction_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local auras_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show auras",
-            "floatingCombatTextAuras_v2", "toggles display of aura gains/losses.")))
-        auras_cb:SetPoint("TOPLEFT", energy_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local reactives_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show spell procs / reactive",
-            "floatingCombatTextReactives_v2", "toggles display of spell procs and reactive ability alerts.")))
-        reactives_cb:SetPoint("TOPLEFT", auras_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local low_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show low health/mana alerts",
-            "floatingCombatTextLowManaHealth_v2", "toggles alerts when your health or mana falls to critical levels.")))
-        low_cb:SetPoint("TOPLEFT", reactives_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local state_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show combat state",
-            "floatingCombatTextCombatState_v2", "toggles display of entering/leaving combat notifications.")))
-        state_cb:SetPoint("TOPLEFT", low_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local combo_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show combo points",
-            "floatingCombatTextComboPoints_v2", "toggles display of combo point gains.")))
-        combo_cb:SetPoint("TOPLEFT", state_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local rep_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show reputation changes",
-            "floatingCombatTextRepChanges_v2", "toggles display of reputation gains and losses.")))
-        rep_cb:SetPoint("TOPLEFT", combo_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
-
-        local honor_cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, "show honor gains",
-            "floatingCombatTextHonorGains_v2", "toggles display of honor earned in pvp.")))
-        honor_cb:SetPoint("TOPLEFT", rep_cb, "BOTTOMLEFT", 0, -ITEM_GAP)
+        local eventSpecs = {
+            { "show dodge/parry/miss",      "floatingCombatTextDodgeParryMiss_v2",   "toggles display of avoidances." },
+            { "show resist/block/absorb",   "floatingCombatTextDamageReduction_v2",  "toggles display of damage reduction." },
+            { "show energy gains/runes",    "floatingCombatTextEnergyGains_v2",      "toggles display of energy gains and runes." },
+            { "show auras",                 "floatingCombatTextAuras_v2",            "toggles display of aura gains/losses." },
+            { "show spell procs / reactive","floatingCombatTextReactives_v2",        "toggles display of spell procs and reactive ability alerts." },
+            { "show low health/mana alerts","floatingCombatTextLowManaHealth_v2",    "toggles alerts when your health or mana falls to critical levels." },
+            { "show combat state",          "floatingCombatTextCombatState_v2",      "toggles display of entering/leaving combat notifications." },
+            { "show combo points",          "floatingCombatTextComboPoints_v2",      "toggles display of combo point gains." },
+            { "show reputation changes",    "floatingCombatTextRepChanges_v2",       "toggles display of reputation gains and losses." },
+            { "show honor gains",           "floatingCombatTextHonorGains_v2",       "toggles display of honor earned in pvp." },
+        }
+        local prevEvt = events_header
+        for i = 1, #eventSpecs do
+            local sp = eventSpecs[i]
+            local cb = registerChild(registerCheckbox(create_cvar_checkbox(sct_panel, sp[1], sp[2], sp[3])))
+            cb:SetPoint("TOPLEFT", prevEvt, "BOTTOMLEFT", 0, (i == 1) and ui.GAP_HEADER or -ITEM_GAP)
+            prevEvt = cb
+        end
 
         -- ── Master Toggle State Synchronization ──────────────────────────────
         local function UpdateChildStates()
@@ -276,9 +234,7 @@ sfui.options.RegisterTab({
             end
         end
 
-        -- Unified UI Refresh Handler
         refreshTabUI = function()
-            -- Sync all checkboxes with current CVars
             for _, cb in ipairs(allCheckboxes) do
                 local onShow = cb:GetScript("OnShow")
                 if onShow then
@@ -286,13 +242,11 @@ sfui.options.RegisterTab({
                 end
             end
 
-            -- Sync Dropdown
             local mode = get_cvar("floatingCombatTextFloatMode_v2") or "1"
             if float_dd.SetSelectedValue then
                 float_dd:SetSelectedValue(mode)
             end
 
-            -- Sync Scale Slider
             local scaleVal = tonumber(get_cvar("WorldTextScale")) or 1.0
             if scale_slider.slider then
                 scale_slider.slider:SetValue(scaleVal)
@@ -301,12 +255,9 @@ sfui.options.RegisterTab({
                 scale_slider.editbox:SetText(string.format("%.1f", scaleVal))
             end
 
-            -- Apply master dependency dimming
             UpdateChildStates()
         end
 
-        -- Initial sync
         refreshTabUI()
     end,
 })
-

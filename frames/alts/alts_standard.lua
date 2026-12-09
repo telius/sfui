@@ -2262,7 +2262,7 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
                 if block.isCount then
                     local lbl = cell["qCount" .. bIdx]
                     if not lbl then
-                        lbl = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                        lbl = cell:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                         cell["qCount" .. bIdx] = lbl
                     end
                     if isDone or not status or (status.done and status.done == 0) then
@@ -2321,7 +2321,7 @@ local function RenderCell(cell, cat, altData, classColor, col, altGuid)
 
             local rightText = cell.rightText
             if not rightText then
-                rightText = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                rightText = cell:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                 cell.rightText = rightText
             end
             rightText:Show()

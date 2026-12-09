@@ -18,10 +18,20 @@ sfui.config = {
     prefix = "|cff6600ffsfui:|r",
 
     -- general appearance
-    font = "GameFontNormal",
-    font_small = "GameFontNormalSmall",
-    font_large = "GameFontNormalLarge",
-    font_highlight = "GameFontHighlight",
+    font = "SfuiFontNormal",
+    font_small = "SfuiFontNormalSmall",
+    font_medium = "SfuiFontNormalMedium",
+    font_large = "SfuiFontNormalLarge",
+    font_highlight = "SfuiFontHighlight",
+    font_highlight_small = "SfuiFontHighlightSmall",
+    font_highlight_medium = "SfuiFontHighlightMedium",
+    font_highlight_large = "SfuiFontHighlightLarge",
+    font_disable = "SfuiFontDisable",
+    font_disable_small = "SfuiFontDisableSmall",
+    font_number = "SfuiFontNumber",
+    font_number_small = "SfuiFontNumberSmall",
+    font_chat = "SfuiFontChat",
+    font_flags = "",
     header_color = { 1, 1, 1 },
     throttle = {
         health = 0.05,
@@ -69,7 +79,6 @@ sfui.config = {
         texturedBackdrop = true,
         minimapArt = true,               -- Camelot only: preserve brass compass & day/night dial (modern theme does not touch minimap)
         lootfeedStyle = "architectural", -- Camelot only: "architectural" (Option A: charcoal slate & corner brackets) or "outfit_card" (Option B: sculpted card)
-        barStyle = "castbar",            -- Camelot only: "inset" (Dark Inset Well), "bezel", "darkbronze", "castbar" (1:1 Black Replica), "heavy", "thin", "glow"
         buttonStyle = "auctionhouse",    -- Camelot only: "auctionhouse" (Default: Auction House beveled buttons with blue hover glow & gold selection outline) or "flat" (Option: clean flat dark buttons)
     },
 
@@ -290,7 +299,6 @@ sfui.config = {
         showHotkeys = false,       -- Show keybinding text on icons
         hotkeyFontSize = 12,       -- Font size for hotkey text
         hotkeyAnchor = "TOPLEFT",  -- Anchor point (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT, CENTER)
-        hotkeyOutline = "OUTLINE", -- Font outline (OUTLINE, THICKOUTLINE, or "")
 
         -- Icon Style
         showBorder = false, -- Show 2px black border around icons
@@ -734,36 +742,6 @@ sfui.config = {
         ["Blizzard PVP Honor (Classic)"]     = "Interface/PVPFrame/pvpqueue-sidebar-honorbar-fill",
     },
 
-    barTextures = {
-        { text = "Flat",                             value = "Interface/Buttons/WHITE8X8" },
-        { text = "Blizzard Nameplate",               value = "UI-HUD-CoolDownManager-Bar" },
-        { text = "Blizzard Player Health",           value = "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health" },
-        { text = "Blizzard Player Mana",             value = "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana" },
-        { text = "Blizzard Target Health",           value = "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health" },
-        { text = "Blizzard Target Mana",             value = "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana" },
-        { text = "Blizzard Party Health",            value = "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health" },
-        { text = "Blizzard Raid Fill",               value = "RaidFrame-Hp-Fill" },
-        { text = "Blizzard Raid Resource",           value = "_RaidFrame-Resource-Fill" },
-        { text = "Blizzard Casting Bar",             value = "ui-castingbar-filling-standard" },
-        { text = "Blizzard Challenge Mode",          value = "ChallengeMode-TimerFill" },
-        { text = "Blizzard Honor Fill",              value = "_honorsystem-bar-fill" },
-        { text = "Blizzard Conquest Fill",           value = "_pvpqueue-conquestbar-fill-yellow" },
-        { text = "Blizzard Experience Fill",         value = "UI-HUD-ExperienceBar-Fill-Prediction" },
-        { text = "Blizzard Activities",              value = "activities-bar-fill" },
-        { text = "Blizzard",                         value = "Interface/TargetingFrame/UI-StatusBar" },
-        { text = "Blizzard Target Bar",              value = "Interface/TargetingFrame/UI-TargetingFrame-BarFill" },
-        { text = "Blizzard Character Skills Bar",    value = "Interface/PaperDollInfoFrame/UI-Character-Skills-Bar" },
-        { text = "Blizzard Raid Bar",                value = "Interface/RaidFrame/Raid-Bar-Hp-Fill" },
-        { text = "Blizzard Raid Resource (Classic)", value = "Interface/RaidFrame/Raid-Bar-Resource-Fill" },
-        { text = "Blizzard Raid Health (Classic)",   value = "Interface/RaidFrame/UI-RaidFrame-HealthBar" },
-        { text = "Blizzard Shield Fill",             value = "Interface/RaidFrame/Shield-Fill" },
-        { text = "Blizzard Absorb Fill",             value = "Interface/RaidFrame/Absorb-Fill" },
-        { text = "Blizzard Professions",             value = "Interface/Spellbook/Professions-Progress-Fill" },
-        { text = "Blizzard Archaeology",             value = "Interface/Archeology/Arch-Progress-Fill" },
-        { text = "Blizzard Reputation",              value = "Interface/PaperDollInfoFrame/UI-Character-ReputationBar" },
-        { text = "Blizzard PVP Honor (Classic)",     value = "Interface/PVPFrame/pvpqueue-sidebar-honorbar-fill" },
-    },
-
     absorbBarColor = { 0.4, 0.0, 1.0, 0.75 },
 
     minimap = {
@@ -881,8 +859,8 @@ sfui.config = {
         defaultMaxStacks = 10,
         -- Font settings
         fonts = {
-            standard = "GameFontNormalSmall",
-            number = "NumberFontNormalSmall",
+            standard = "SfuiFontNormalSmall",
+            number = "SfuiFontNumberSmall",
             stackModeDurationSize = 14, -- Larger size for stack mode duration text
         },
         -- Performance settings

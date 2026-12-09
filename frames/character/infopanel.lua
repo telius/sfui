@@ -281,12 +281,12 @@ local function acquire_row()
         row:EnableMouse(true)
         row:SetFrameLevel((scrollChild:GetFrameLevel() or 1) + 1)
 
-        local value = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local value = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         value:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         value:SetJustifyH("RIGHT")
         row.value = value
 
-        local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local label = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         label:SetJustifyH("LEFT")
         label:SetWordWrap(false)
         row.label = label
@@ -869,7 +869,7 @@ function panelModule.CreatePanel()
     panelFrame.overlayFrame = overlay
 
     -- Subtitle (spec / form label + target context, filled on every refresh)
-    local subTitle = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local subTitle = overlay:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     panelFrame.subTitle = subTitle
     subTitle:SetPoint("TOP", headerBar, "BOTTOM", 0, -2)
     subTitle:SetWidth(270)

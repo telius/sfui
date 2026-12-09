@@ -497,7 +497,7 @@ end
 local function CreateFilterPill(parent, text, width, height, tipTitle, tipDesc, onClick)
     local btn = _G.CreateFrame("Button", nil, parent, "BackdropTemplate")
     btn:SetSize(width, height)
-    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     fs:SetPoint("CENTER", btn, "CENTER", 0, 0)
     fs:SetWordWrap(false)
     fs:SetText(text or "")
@@ -987,35 +987,35 @@ local function CreateRow(parent, idx)
     pinBtn:SetPoint("RIGHT", ahBtn, "LEFT", -4, 0)
     row.pinBtn = pinBtn
 
-    local soldText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local soldText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     soldText:SetPoint("RIGHT", pinBtn, "LEFT", -8, 0)
     soldText:SetWidth(48)
     soldText:SetJustifyH("RIGHT")
     soldText:SetWordWrap(false)
     row.soldText = soldText
 
-    local profitText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local profitText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     profitText:SetPoint("RIGHT", soldText, "LEFT", -8, 0)
     profitText:SetWidth(118)
     profitText:SetJustifyH("RIGHT")
     profitText:SetWordWrap(false)
     row.profitText = profitText
 
-    local haveText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local haveText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     haveText:SetPoint("RIGHT", profitText, "LEFT", -8, 0)
     haveText:SetWidth(42)
     haveText:SetJustifyH("CENTER")
     haveText:SetWordWrap(false)
     row.haveText = haveText
 
-    local crafterText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local crafterText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     crafterText:SetPoint("RIGHT", haveText, "LEFT", -8, 0)
     crafterText:SetWidth(110)
     crafterText:SetJustifyH("LEFT")
     crafterText:SetWordWrap(false)
     row.crafterText = crafterText
 
-    local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local nameText = row:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     nameText:SetPoint("LEFT", icon, "RIGHT", 7, 0)
     nameText:SetPoint("RIGHT", crafterText, "LEFT", -8, 0)
     nameText:SetJustifyH("LEFT")
@@ -1058,7 +1058,7 @@ local function BuildRadarContents(container, topOffset, sidePad, bottomPad, moun
         R.StartScan()
     end)
 
-    local sourceText = container:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local sourceText = container:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     sourceText:SetJustifyH("RIGHT")
     container.sourceText = sourceText
 
@@ -1100,7 +1100,7 @@ local function BuildRadarContents(container, topOffset, sidePad, bottomPad, moun
     sb:SetSize(185, 20)
     sb:SetPoint("LEFT", toolBar, "LEFT", 0, 0)
     sb:SetAutoFocus(false)
-    sb:SetFontObject("GameFontHighlightSmall")
+    sb:SetFontObject("SfuiFontHighlightSmall")
     sb:SetTextInsets(6, 20, 0, 0)
     if theme and theme.ApplyInputStyle then
         theme.ApplyInputStyle(sb)
@@ -1109,14 +1109,14 @@ local function BuildRadarContents(container, topOffset, sidePad, bottomPad, moun
     end
     state.searchBox = sb
 
-    local placeholder = sb:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local placeholder = sb:CreateFontString(nil, "ARTWORK", "SfuiFontDisableSmall")
     placeholder:SetPoint("LEFT", sb, "LEFT", 6, 0)
     placeholder:SetText("search recipe or crafter...")
 
     local clearBtn = _G.CreateFrame("Button", nil, sb)
     clearBtn:SetSize(16, 16)
     clearBtn:SetPoint("RIGHT", sb, "RIGHT", -3, 0)
-    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local clearFs = clearBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     clearFs:SetPoint("CENTER", 0, 0)
     clearFs:SetText("×")
     clearFs:SetTextColor(0.65, 0.65, 0.72, 1)
@@ -1216,7 +1216,7 @@ local function BuildRadarContents(container, topOffset, sidePad, bottomPad, moun
 
     local function AddColHeader(label, sortKey, anchorFrame, point, relPoint, xOff, w, justify, rightAnchor)
         if not sortKey then
-            local fs = colHdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            local fs = colHdr:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
             fs:SetPoint(point, anchorFrame, relPoint, xOff, 0)
             if w then fs:SetWidth(w) end
             fs:SetJustifyH(justify or "LEFT")
@@ -1231,7 +1231,7 @@ local function BuildRadarContents(container, topOffset, sidePad, bottomPad, moun
         elseif w then
             btn:SetWidth(w)
         end
-        local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        local fs = btn:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
         fs:SetAllPoints(btn)
         fs:SetJustifyH(justify or "LEFT")
         fs:SetWordWrap(false)
@@ -1299,14 +1299,14 @@ local function BuildRadarContents(container, topOffset, sidePad, bottomPad, moun
         state.rows[i] = CreateRow(lc, i)
     end
 
-    local emptyText = lc:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local emptyText = lc:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     emptyText:SetPoint("CENTER")
     emptyText:SetJustifyH("CENTER")
     emptyText:SetTextColor(0.65, 0.65, 0.72)
     emptyText:Hide()
     container.emptyText = emptyText
 
-    local statusText = container:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local statusText = container:CreateFontString(nil, "OVERLAY", "SfuiFontDisableSmall")
     statusText:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", sidePad + 2, bottomPad)
     statusText:SetPoint("RIGHT", container, "RIGHT", -sidePad, 0)
     statusText:SetJustifyH("LEFT")
@@ -1335,7 +1335,7 @@ local function CreateRadarFrame()
     if theme and theme.CreateWindowHeader then
         f.headerBar = theme.CreateWindowHeader(f, "craft profit radar")
     else
-        local hdr = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local hdr = f:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
         hdr:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -10)
         hdr:SetText("craft profit radar")
     end

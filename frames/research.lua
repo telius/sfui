@@ -282,7 +282,7 @@ function sfui.research.apply_side_buttons(parent)
                     -- Category Label
                     local label = tree_frame.labels[labelIndex]
                     if not label then
-                        label = tree_frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                        label = tree_frame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
                         tree_frame.labels[labelIndex] = label
                     end
                     label:ClearAllPoints()

@@ -1340,14 +1340,10 @@ local function createDockResistButton(dock, gearFrame, def)
     rBtn.tex = t
     rBtn.trackPip = createDockTrackPip(rBtn)
 
-    local countFS = rBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    if countFS.SetFont then
-        local fontPath = sfui.common.get_font_file()
-        countFS:SetFont(fontPath, 9, "OUTLINE")
-    end
+    local countFS = rBtn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall")
+    sfui.common.apply_font(countFS, 9)
     countFS:SetPoint("BOTTOMRIGHT", rBtn, "BOTTOMRIGHT", -1, 1)
     countFS:SetJustifyH("RIGHT")
-    if countFS.SetShadowOffset then countFS:SetShadowOffset(1, -1) end
     countFS:SetText("")
     countFS:Hide()
     rBtn.countFS = countFS
@@ -1670,20 +1666,20 @@ function sfui.gear.BuildCardModifiers(card, ui, specID, curLockX)
     end)
     ui.offArmorBtn = offArmorBtn
 
-    local line1 = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local line1 = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     line1:SetPoint("TOPLEFT", card, "TOPLEFT", 308, -72)
     line1:SetWidth(158)
     line1:SetJustifyH("LEFT")
     line1:SetWordWrap(false)
-    line1:SetShadowOffset(0, 0)
+    sfui.common.clear_font_shadow(line1)
     ui.resistLine1 = line1
 
-    local line2 = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local line2 = card:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     line2:SetPoint("TOPLEFT", card, "TOPLEFT", 308, -88)
     line2:SetWidth(158)
     line2:SetJustifyH("LEFT")
     line2:SetWordWrap(false)
-    line2:SetShadowOffset(0, 0)
+    sfui.common.clear_font_shadow(line2)
     ui.resistLine2 = line2
 
     offArmorBtn:UpdateState(sfui.gear.IsResistOffArmorEnabled and sfui.gear.IsResistOffArmorEnabled() or true)

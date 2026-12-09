@@ -8,6 +8,7 @@
 ## LoadOnDemand: 1
 ## IconTexture: Interface/AddOns/sfui/icon.png
 
+helpers.lua
 options.lua
 tabs/tab_main.lua
 tabs/tab_theme.lua

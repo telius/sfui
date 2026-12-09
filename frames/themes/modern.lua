@@ -46,7 +46,6 @@ sfui.theme.RegisterTheme({
         style       = "minimal_flat",
     },
     bars           = {
-        style   = "thin",
         texture = "Flat",
     },
 })

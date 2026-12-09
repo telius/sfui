@@ -241,7 +241,7 @@ local function AcquireQuestButton(pool, parent)
     ico:SetPoint("LEFT", btn, "LEFT", 6, 0)
 
     -- Quest Title (anchored to top of button)
-    local name = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local name = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
     btn.nameText = name
     name:SetPoint("TOPLEFT", btn, "TOPLEFT", 30, -6)
     name:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -26, -6)
@@ -250,7 +250,7 @@ local function AcquireQuestButton(pool, parent)
     name:SetWordWrap(false)
 
     -- Status & Level subtext (anchored to bottom of button)
-    local statusText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local statusText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.statusText = statusText
     statusText:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 30, 6)
     statusText:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -26, 6)
@@ -305,7 +305,7 @@ local function AcquireRewardButton(pool, parent)
     sfui.common.set_square_icon_coords(iconTex)
 
     -- Item Name
-    local nameText = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local nameText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
     btn.nameText = nameText
     nameText:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, -2)
     nameText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -8, -2)
@@ -314,7 +314,7 @@ local function AcquireRewardButton(pool, parent)
     nameText:SetWordWrap(false)
 
     -- Subtext (Slot · Subclass)
-    local subText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local subText = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     btn.subText = subText
     subText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -3)
     subText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -8, 0)
@@ -542,9 +542,8 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         info:SetPoint("TOPLEFT", detailContent, "TOPLEFT", 8, -6)
         info:SetPoint("TOPRIGHT", detailContent, "TOPRIGHT", -8, -6)
 
-        local FONT_DESC  = _G.GameFontNormalMed2 and "GameFontNormalMed2" or "GameFontNormal"
-        local FONT_LABEL = _G.GameFontHighlightMed2 and "GameFontHighlightMed2" or
-        (_G.GameFontHighlight and "GameFontHighlight" or "GameFontNormal")
+        local FONT_DESC  = (sfui.config and sfui.config.font_medium) or "SfuiFontNormalMedium"
+        local FONT_LABEL = (sfui.config and sfui.config.font_highlight_medium) or "SfuiFontHighlightMedium"
 
         local oLabel     = info:CreateFontString(nil, "OVERLAY", FONT_LABEL)
         info.oLabel      = oLabel
@@ -595,7 +594,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         local shareBtn = CreateFrame("Button", nil, info, "BackdropTemplate")
         info.shareBtn = shareBtn
         shareBtn:SetSize(130, 22)
-        local sfs = shareBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local sfs = shareBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         shareBtn.fs = sfs
         sfs:SetPoint("CENTER")
         sfs:SetText("share quest")
@@ -634,7 +633,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         info.mapBtn = mapBtn
         mapBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         mapBtn:SetSize(124, 22)
-        local mfs = mapBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local mfs = mapBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         mapBtn.fs = mfs
         mfs:SetPoint("CENTER")
         mfs:SetText("show on map")
@@ -743,7 +742,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
         local djMapBtn = CreateFrame("Button", nil, info, "BackdropTemplate")
         info.djMapBtn = djMapBtn
         djMapBtn:SetSize(124, 22)
-        local dmfs = djMapBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local dmfs = djMapBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         djMapBtn.fs = dmfs
         dmfs:SetPoint("CENTER")
         dmfs:SetText("dungeon map")
@@ -945,9 +944,9 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     -- 4a2. Walkthrough Note Callout
     if quest.note and quest.note ~= "" then
         if not info.noteLabel then
-            info.noteLabel = info:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            info.noteLabel = info:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             info.noteLabel:SetJustifyH("LEFT")
-            info.noteText = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            info.noteText = info:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             info.noteText:SetJustifyH("LEFT")
             info.noteText:SetWordWrap(true)
             if info.noteText.SetSpacing then info.noteText:SetSpacing(3) end
@@ -975,9 +974,9 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     local firstBcWithCoords = nil
     if type(quest.breadcrumbs) == "table" and #quest.breadcrumbs > 0 then
         if not info.bcLabel then
-            info.bcLabel = info:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            info.bcLabel = info:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             info.bcLabel:SetJustifyH("LEFT")
-            info.bcText = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            info.bcText = info:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             info.bcText:SetJustifyH("LEFT")
             info.bcText:SetWordWrap(true)
             if info.bcText.SetSpacing then info.bcText:SetSpacing(3) end
@@ -1060,11 +1059,11 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     end
     if peerStatuses and #peerStatuses > 0 then
         if not info.syncLabel then
-            info.syncLabel = info:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            info.syncLabel = info:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")
             info.syncLabel:SetJustifyH("LEFT")
         end
         if not info.syncText then
-            info.syncText = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            info.syncText = info:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
             info.syncText:SetJustifyH("LEFT")
             info.syncText:SetWordWrap(true)
             if info.syncText.SetSpacing then info.syncText:SetSpacing(3) end
@@ -1202,7 +1201,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     if not info.turninBtn then
         local tb = CreateFrame("Button", nil, info, "BackdropTemplate")
         tb:SetSize(96, 22)
-        local tfs = tb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local tfs = tb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         tb.fs = tfs
         tfs:SetPoint("CENTER")
         tfs:SetText("turn-in map")
@@ -1237,7 +1236,7 @@ RenderQuestDetail = function(quest, dungeon, peerSnapshot)
     if not info.bcMapBtn then
         local bmb = CreateFrame("Button", nil, info, "BackdropTemplate")
         bmb:SetSize(116, 22)
-        local bfs = bmb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local bfs = bmb:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         bmb.fs = bfs
         bfs:SetPoint("CENTER")
         bfs:SetText("breadcrumb map")
@@ -1693,7 +1692,7 @@ local function OnFrameCreated(arg1, arg2)
     questSummaryBar:SetScript("OnEnter", OnSummaryBarEnter)
     questSummaryBar:SetScript("OnLeave", OnRewardLeave)
 
-    local sumText = questSummaryBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local sumText = questSummaryBar:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     questSummaryBar.text = sumText
     sumText:SetPoint("CENTER")
     sumText:SetText("")
@@ -1725,13 +1724,13 @@ local function OnFrameCreated(arg1, arg2)
     questHeaderFrame:SetPoint("TOPRIGHT", detailContainer, "TOPRIGHT", -10, -8)
     questHeaderFrame:SetHeight(58)
 
-    local qTitle = questHeaderFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local qTitle = questHeaderFrame:CreateFontString(nil, "OVERLAY", "SfuiFontNormalLarge")
     questHeaderFrame.title = qTitle
     qTitle:SetPoint("TOPLEFT", questHeaderFrame, "TOPLEFT", 0, 0)
     qTitle:SetPoint("TOPRIGHT", questHeaderFrame, "TOPRIGHT", 0, 0)
     qTitle:SetJustifyH("LEFT")
 
-    local qSub = questHeaderFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local qSub = questHeaderFrame:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     questHeaderFrame.sub = qSub
     qSub:SetPoint("TOPLEFT", qTitle, "BOTTOMLEFT", 0, -4)
     qSub:SetPoint("TOPRIGHT", questHeaderFrame, "TOPRIGHT", 0, -4)

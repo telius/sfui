@@ -630,8 +630,7 @@ function Layout.BuildLayout(container, sections)
                                 pBar:SetStatusBarColor(0.40, 0.00, 1.00, 0.90) -- #6600ff signature purple
                             end
 
-                            pBar.text:SetShadowOffset(0, 0)
-                            pBar.text:SetShadowColor(0, 0, 0, 0)
+                            sfui.common.clear_font_shadow(pBar.text)
                             if barData.text then
                                 pBar.text:SetText(barData.text)
                             elseif maxV > 0 then

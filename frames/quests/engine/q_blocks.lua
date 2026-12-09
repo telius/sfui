@@ -30,8 +30,6 @@ Blocks.ICONS                     = {
 }
 
 -- ─── Helpers ────────────────────────────────────────────────────────────────
-local GetFont                    = sfui.common.get_font
-
 local function Tracker_OnMouseWheel(self, delta)
     sfui.tracker.OnMouseWheel(self, delta)
 end
@@ -190,8 +188,7 @@ local function CreateHeader(parent)
 
     -- Section title label (anchored with PAD_X = 8)
     local title = h:CreateFontString(nil, "OVERLAY")
-    local fontPath, fontSize = GetFont(12, "")
-    title:SetFont(fontPath, fontSize, "")
+    sfui.common.apply_font(title, 12)
     title:SetPoint("LEFT", h, "LEFT", 8, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
@@ -199,8 +196,7 @@ local function CreateHeader(parent)
 
     -- Count badge on the right (-PAD_X = -8)
     local count = h:CreateFontString(nil, "OVERLAY")
-    local cFont, cSize = GetFont(11, "")
-    count:SetFont(cFont, cSize, "")
+    sfui.common.apply_font(count, 11)
     count:SetPoint("RIGHT", h, "RIGHT", -8, 0)
     count:SetJustifyH("RIGHT")
     h.count = count
@@ -316,8 +312,7 @@ local function CreateBlock(parent)
 
     -- Title FontString
     local title = b:CreateFontString(nil, "OVERLAY")
-    local fontPath, fontSize = GetFont(12, "")
-    title:SetFont(fontPath, fontSize, "")
+    sfui.common.apply_font(title, 12)
     title:SetPoint("LEFT", b, "LEFT", 8, 0)
     title:SetPoint("RIGHT", b, "RIGHT", -4, 0)
     title:SetJustifyH("LEFT")
@@ -405,15 +400,14 @@ local function CreateLine(parent)
     l:SetHeight(14)
 
     local bullet = l:CreateFontString(nil, "OVERLAY")
-    local fontPath, fontSize = GetFont(11, "")
-    bullet:SetFont(fontPath, fontSize, "")
+    sfui.common.apply_font(bullet, 11)
     bullet:SetPoint("LEFT", l, "LEFT", 4, 0)
     bullet:SetTextColor(0.6, 0.6, 0.6, 1)
     bullet:SetText(Blocks.ICONS.BULLET)
     l.bullet = bullet
 
     local text = l:CreateFontString(nil, "OVERLAY")
-    text:SetFont(fontPath, fontSize, "")
+    sfui.common.apply_font(text, 11)
     text:SetPoint("LEFT", bullet, "RIGHT", 4, 0)
     text:SetPoint("RIGHT", l, "RIGHT", -2, 0)
     text:SetJustifyH("LEFT")
@@ -503,10 +497,7 @@ local function CreateBar(parent)
     bar.borderRight = borderRight
 
     local text = bar:CreateFontString(nil, "OVERLAY", nil, 2)
-    local fontPath, fontSize = GetFont(10, "")
-    text:SetFont(fontPath, fontSize, "")
-    text:SetShadowOffset(0, 0)
-    text:SetShadowColor(0, 0, 0, 0)
+    sfui.common.apply_font(text, 10)
     text:SetPoint("CENTER", bar, "CENTER", 0, 0)
     text:SetTextColor(1, 1, 1, 1)
     bar.text = text
@@ -532,8 +523,7 @@ function Blocks.AcquireBar(parent)
     end
     bar:SetStatusBarTexture(GetBarTexture())
     bar:SetStatusBarColor(0.40, 0.00, 1.00, 0.90)
-    bar.text:SetShadowOffset(0, 0)
-    bar.text:SetShadowColor(0, 0, 0, 0)
+    sfui.common.clear_font_shadow(bar.text)
     bar._block = nil
     bar._bData = nil
     bar._barData = nil

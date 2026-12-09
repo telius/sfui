@@ -807,7 +807,7 @@ function movers.Register(frame, opts)
 
         ApplyMoverBackdropStyle(mover, key)
 
-        local font = (sfui.config and sfui.config.font) or "GameFontNormal"
+        local font = (sfui.config and sfui.config.font) or "SfuiFontNormal"
         local label = mover:CreateFontString(nil, "OVERLAY", font)
         label:SetPoint("CENTER", mover, "CENTER", 0, 0)
         label:SetTextColor(1, 1, 1, 1)
@@ -1090,11 +1090,11 @@ local function GetOrCreateEditModeDialog()
     end
 
     -- ─── Row 1: Global Edit Mode Controls ────────────────────────────────────
-    local title = dialog:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "GameFontNormal")
+    local title = dialog:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "SfuiFontNormal")
     title:SetPoint("TOPLEFT", dialog, "TOPLEFT", 12, -8)
     title:SetText("|cff9966ffsfui|r |cffffffffedit mode|r")
 
-    local sub = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local sub = dialog:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     sub:SetPoint("TOPLEFT", dialog, "TOPLEFT", 12, -24)
     sub:SetText("|cff777777shift: free • wheel: 1px|r")
 
@@ -1206,7 +1206,7 @@ local function GetOrCreateEditModeDialog()
     divider:SetColorTexture(1, 1, 1, 0.08)
 
     -- ─── Row 2: Selected Mover Inspector & 1px Nudge Controls ────────────────
-    local selText = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local selText = dialog:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     selText:SetPoint("TOPLEFT", dialog, "TOPLEFT", 12, -50)
     selText:SetJustifyH("LEFT")
     selText:SetText("|cff777777click or drag any frame to inspect & nudge|r")
@@ -1938,11 +1938,11 @@ function movers.OpenProfileStringModal(mode)
             sfui.common.apply_flat_backdrop(m, { 0.05, 0.05, 0.07, 0.98 }, { borderCol[1], borderCol[2], borderCol[3], 1 })
         end
 
-        m.title = m:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "GameFontNormal")
+        m.title = m:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font) or "SfuiFontNormal")
         m.title:SetPoint("TOPLEFT", m, "TOPLEFT", 12, -10)
         m.title:SetText("layout profile")
 
-        m.hint = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        m.hint = m:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
         m.hint:SetPoint("TOPLEFT", m, "TOPLEFT", 12, -28)
         m.hint:SetText("|cff888888enter profile name or string|r")
 
@@ -1957,7 +1957,7 @@ function movers.OpenProfileStringModal(mode)
         local eb = CreateFrame("EditBox", nil, ebBg)
         eb:SetPoint("TOPLEFT", ebBg, "TOPLEFT", 8, -6)
         eb:SetPoint("BOTTOMRIGHT", ebBg, "BOTTOMRIGHT", -8, 6)
-        eb:SetFontObject("ChatFontNormal")
+        eb:SetFontObject("SfuiFontChat")
         eb:SetAutoFocus(false)
         eb:SetScript("OnEscapePressed", function() m:Hide() end)
         m.editBox = eb
