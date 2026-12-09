@@ -64,9 +64,7 @@ local function table_wipe_safe(t)
     end
 end
 
-local function deep_copy(orig)
-    return sfui.common.copy(orig)
-end
+local deep_copy = sfui.common.copy
 
 local HASH_MOD = 2147483647
 local function mix_byte(h, b)

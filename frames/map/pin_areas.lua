@@ -13,7 +13,7 @@ local areas = {}
 sfui.pin_areas = areas
 
 local _G = _G
-local ipairs, pairs = _G.ipairs, _G.pairs
+local pairs = _G.pairs
 local math_abs, math_cos, math_floor, math_huge, math_max, math_min, math_pi, math_sin, math_sqrt =
     math.abs, math.cos, math.floor, math.huge, math.max, math.min, math.pi, math.sin, math.sqrt
 local math_atan2 = math.atan2 or _G.atan2

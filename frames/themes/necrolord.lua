@@ -12,24 +12,11 @@ sfui.theme = sfui.theme or {}
 local NECROLORD_MEDIA = "Interface\\AddOns\\sfui\\frames\\themes\\media\\necrolord\\"
 
 function sfui.theme.IsNecrolordBackdropActive()
-    if sfui.db and sfui.db.Get then
-        local v = sfui.db.Get("theme", "necrolordBackdrop")
-        if v ~= nil then return v == true end
-    end
-    if SfuiDB and SfuiDB.theme and SfuiDB.theme.necrolordBackdrop ~= nil then
-        return SfuiDB.theme.necrolordBackdrop == true
-    end
-    return SfuiDB and SfuiDB.themeNecrolordBackdrop == true
+    return sfui.theme.IsBackdropActive("necrolordBackdrop", "themeNecrolordBackdrop")
 end
 
 function sfui.theme.SetNecrolordBackdrop(enabled)
-    SfuiDB = SfuiDB or {}
-    SfuiDB.themeNecrolordBackdrop = enabled and true or false
-    SfuiDB.theme = SfuiDB.theme or {}
-    SfuiDB.theme.necrolordBackdrop = enabled and true or false
-    if sfui.db and sfui.db.Set then
-        sfui.db.Set("theme", "necrolordBackdrop", enabled and true or false)
-    end
+    sfui.theme.SetBackdropActive("necrolordBackdrop", "themeNecrolordBackdrop", enabled)
 end
 
 -- Slices matching sculpted high-definition border suite

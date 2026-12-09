@@ -20,8 +20,7 @@ local math_floor               = math.floor
 local string_format            = string.format
 local table_concat, table_sort = table.concat, table.sort
 
-local issecretvalue            = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or
-function() return false end
+local issecretvalue            = sfui.safety.issecretvalue
 
 local sightingThrottle         = {}
 local announcedSession         = {}

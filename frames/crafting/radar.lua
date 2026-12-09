@@ -20,7 +20,6 @@ local pairs             = _G.pairs
 local ipairs            = _G.ipairs
 local type              = _G.type
 local tonumber          = _G.tonumber
-local tostring          = _G.tostring
 local wipe              = sfui.safety.wipe
 local table_sort        = table.sort
 local table_concat      = table.concat
@@ -511,8 +510,8 @@ local function CreateFilterPill(parent, text, width, height, tipTitle, tipDesc, 
             if not self._active and self.fs then
                 self.fs:SetTextColor(0.92, 0.92, 0.96, 1)
             end
-            if self._tipTitle and _G.GameTooltip then
-                local tt = _G.GameTooltip
+            local tt = self._tipTitle and sfui.common.get_tooltip()
+            if tt then
                 tt:SetOwner(self, "ANCHOR_TOP")
                 tt:AddLine(self._tipTitle, 1, 0.82, 0)
                 if self._tipDesc then
@@ -522,9 +521,7 @@ local function CreateFilterPill(parent, text, width, height, tipTitle, tipDesc, 
             end
         end)
         btn:HookScript("OnLeave", function(self)
-            if _G.GameTooltip and _G.GameTooltip:GetOwner() == self then
-                _G.GameTooltip:Hide()
-            end
+            sfui.common.hide_tooltip()
             ApplyPillStyle(self, self._active)
         end)
     end

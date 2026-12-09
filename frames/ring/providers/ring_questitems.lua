@@ -14,7 +14,6 @@ local GetNumQuestLogEntries      = _G.GetNumQuestLogEntries
 local InCombatLockdown           = _G.InCombatLockdown
 local PlayerHasToy               = _G.PlayerHasToy
 local GetTime                    = _G.GetTime
-local tonumber                   = _G.tonumber
 local tostring                   = _G.tostring
 local select                     = _G.select
 local pcall                      = _G.pcall

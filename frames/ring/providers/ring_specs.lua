@@ -5,7 +5,6 @@ sfui.ring                           = sfui.ring or {}
 local _G                            = _G
 local C_SpecializationInfo          = _G.C_SpecializationInfo or {}
 local GetNumSpecializations         = C_SpecializationInfo.GetNumSpecializations or _G.GetNumSpecializations
-local GetSpecialization             = C_SpecializationInfo.GetSpecialization or _G.GetSpecialization
 local GetSpecializationInfo         = C_SpecializationInfo.GetSpecializationInfo or _G.GetSpecializationInfo
 local SetSpecialization             = C_SpecializationInfo.SetSpecialization or _G.SetSpecialization
 local GetNumSpecGroups              = _G.GetNumTalentGroups or C_SpecializationInfo.GetNumSpecGroups

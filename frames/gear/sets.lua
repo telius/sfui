@@ -14,10 +14,6 @@ if sfui.isRetail then return end
 
 local _G = _G
 local CreateFrame = _G.CreateFrame
-local GameTooltip = _G.GameTooltip
-local UIParent = _G.UIParent
-local C_Item = _G.C_Item
-local C_Timer = _G.C_Timer
 local GetInventoryItemID = _G.GetInventoryItemID
 local GetItemInfo = _G.GetItemInfo
 local DressUpItemLink = _G.DressUpItemLink
@@ -149,41 +145,18 @@ local function IsSetWishlisted(itemID)
     false
 end
 
-local function IsQuestCompleted(questID)
-    if not questID then return false end
-    if sfui.queststate and sfui.queststate.IsCompleted then
-        return sfui.queststate.IsCompleted(questID) == true
-    end
-    return (common and common.is_quest_completed and common.is_quest_completed(questID)) == true
-end
+local IsQuestCompleted = sfui.queststate.IsCompleted
 
 local function GetTSMPriceText(itemID)
-    local copper = nil
-    if sfui.prices and sfui.prices.GetAHPrice then
-        copper = sfui.prices.GetAHPrice(itemID)
-    else
-        local tsm = _G.TSM_API
-        if type(tsm) ~= "table" or type(tsm.GetCustomPriceValue) ~= "function" then
-            return nil, nil
-        end
-        local key = "i:" .. tostring(itemID)
-        copper = tsm.GetCustomPriceValue("dbminbuyout", key)
-        if type(copper) ~= "number" or copper <= 0 then
-            copper = tsm.GetCustomPriceValue("dbmarket", key)
-        end
-    end
+    local prices = sfui.prices
+    local copper = prices and prices.GetAHPrice and prices.GetAHPrice(itemID)
     if type(copper) ~= "number" or copper <= 0 then
         return nil, nil
     end
-    if sfui.prices and sfui.prices.FormatCompact then
-        return sfui.prices.FormatCompact(copper), copper
+    if prices and prices.FormatCompact then
+        return prices.FormatCompact(copper), copper
     end
-    if copper >= 10000 then
-        return string_format("%dg", math_floor(copper / 10000 + 0.5)), copper
-    elseif copper >= 100 then
-        return string_format("%ds", math_floor(copper / 100 + 0.5)), copper
-    end
-    return string_format("%dc", math_floor(copper + 0.5)), copper
+    return sfui.common.format_money_short(copper, { compact_gold = true, omit_copper_with_silver = true }), copper
 end
 
 -- Scratch equipped item lookup rebuilt once per render pass
@@ -394,7 +367,7 @@ local function NavigateToPieceSource(set, pieceIdx, itemID)
 end
 
 local function ShowPieceTooltip(btn)
-    local tip = (common and common.get_tooltip and common.get_tooltip()) or GameTooltip
+    local tip = common.get_tooltip()
     if not (tip and btn._itemID) then return end
     local itemID = btn._itemID
     local set = btn._set
@@ -542,11 +515,7 @@ local function EnsureTileWidget(card, idx)
         ShowPieceTooltip(self)
     end)
     tile:SetScript("OnLeave", function()
-        if common and common.hide_tooltip then
-            common.hide_tooltip()
-        elseif GameTooltip then
-            GameTooltip:Hide()
-        end
+        common.hide_tooltip()
     end)
     tile:SetScript("OnClick", function(self, button)
         local itemID = self._itemID
@@ -827,7 +796,7 @@ local function RenderRunNextBar(filteredSets)
                 end
             end)
             chip:SetScript("OnEnter", function(self)
-                local tip = (common and common.get_tooltip and common.get_tooltip()) or GameTooltip
+                local tip = common.get_tooltip()
                 if not (tip and self._dungeonID) then return end
                 tip:SetOwner(self, "ANCHOR_BOTTOM")
                 tip:SetText(
@@ -841,7 +810,7 @@ local function RenderRunNextBar(filteredSets)
                 tip:Show()
             end)
             chip:SetScript("OnLeave", function()
-                if common and common.hide_tooltip then common.hide_tooltip() elseif GameTooltip then GameTooltip:Hide() end
+                common.hide_tooltip()
             end)
             ui.runNextChips[i] = chip
         end

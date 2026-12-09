@@ -440,7 +440,6 @@ sfui.options.RegisterTab({
                 end, curMH, "md")
                 mh_dropdown:SetPoint("TOPLEFT", imbue_mh_label, "BOTTOMLEFT", 0, -4)
                 mh_dropdown.tooltip = "selects the preferred weapon imbue to cast and remind for the main hand weapon."
-                last_entry_anchor = mh_dropdown
 
                 if not sfui.isCamelot and not sfui.isClassic then
                     local imbue_oh_label = ui.label(rp, "preferred weapon imbue (off hand):", mh_dropdown, -10)
@@ -458,7 +457,6 @@ sfui.options.RegisterTab({
                     end, curOH, "md")
                     oh_dropdown:SetPoint("TOPLEFT", imbue_oh_label, "BOTTOMLEFT", 0, -4)
                     oh_dropdown.tooltip = "selects the preferred weapon imbue to cast and remind for the off hand weapon."
-                    last_entry_anchor = oh_dropdown
                 end
             end
         end

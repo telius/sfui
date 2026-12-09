@@ -19,7 +19,6 @@ if sfui.isRetail then return end
 
 local _G                            = _G
 local C_Item                        = _G.C_Item
-local C_Spell                       = _G.C_Spell
 local Enum                          = _G.Enum
 local pairs                         = _G.pairs
 local ipairs                        = _G.ipairs

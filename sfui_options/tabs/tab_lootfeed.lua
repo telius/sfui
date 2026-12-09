@@ -176,12 +176,7 @@ sfui.options.RegisterTab({
                     local isSelected = (btn.styleKey == curStyle)
                     local fs = btn:GetFontString()
                     if btn.SetBackdrop then
-                        btn:SetBackdrop({
-                            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeSize = 1,
-                            insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-                        })
+                        btn:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
                         if isSelected then
                             btn:SetBackdropColor(0.24, 0.18, 0.10, 0.98)
                             if pal and pal.accentColor then

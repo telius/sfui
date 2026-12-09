@@ -16,6 +16,12 @@ local providers        = {}
 local cachedSlots      = {}
 local registeredEvents = {}
 
+function ring.get_spell_details(spellID)
+    local name = sfui.common.get_spell_name(spellID)
+    local icon = sfui.common.get_spell_icon(spellID)
+    return name, icon
+end
+
 local function is_hunter_in_camelot()
     local isCam = (sfui.isCamelot or (sfui.compat and sfui.compat.is_camelot))
     local pClass = (sfui.common and sfui.common.get_player_class and sfui.common.get_player_class())

@@ -37,7 +37,7 @@ local math_max               = math.max
 local string_format          = string.format
 
 local common                 = sfui.common or {}
-local issecretvalue          = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue = sfui.safety.issecretvalue
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
@@ -98,22 +98,14 @@ end
 local SafeNum = sfui.safety.safe_num
 local SafeStr = sfui.safety.safe_str
 
-local function GetTooltip()
-    return sfui.common.get_tooltip()
-end
+local GetTooltip = sfui.common.get_tooltip
 
 local function GetPlayerFaction()
     local f = UnitFactionGroup and SafeStr((UnitFactionGroup("player")))
     return (f == "Horde") and "Horde" or "Alliance"
 end
 
-local function IsQuestCompleted(questID)
-    if not questID or issecretvalue(questID) then return false end
-    if sfui.queststate and sfui.queststate.IsCompleted then
-        return sfui.queststate.IsCompleted(questID) == true
-    end
-    return (sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)) == true
-end
+local IsQuestCompleted = sfui.queststate.IsCompleted
 
 local function IsQuestOnLog(questID)
     if not questID then return false end
@@ -301,11 +293,7 @@ local function BuildToast()
     if common.apply_flat_backdrop then
         common.apply_flat_backdrop(f, { 0.05, 0.05, 0.07, 0.96 }, { 0.85, 0.62, 0.18, 0.95 })
     elseif f.SetBackdrop then
-        f:SetBackdrop({
-            bgFile   = [[Interface\Buttons\WHITE8x8]],
-            edgeFile = [[Interface\Buttons\WHITE8x8]],
-            edgeSize = sfui.pixelScale or 1,
-        })
+        f:SetBackdrop(sfui.widgets.get_pixel_backdrop(sfui.pixelScale or 1))
         f:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
         f:SetBackdropBorderColor(0.85, 0.62, 0.18, 0.95)
     end
@@ -437,11 +425,7 @@ function sfui.dungeonjournal.onyxia.AttachHeaderButton(parentFrame, anchorBtn)
     if common.apply_flat_backdrop then
         common.apply_flat_backdrop(b, { 0.11, 0.08, 0.05, 0.92 }, { 0.72, 0.52, 0.18, 0.9 })
     elseif b.SetBackdrop then
-        b:SetBackdrop({
-            bgFile   = [[Interface\Buttons\WHITE8x8]],
-            edgeFile = [[Interface\Buttons\WHITE8x8]],
-            edgeSize = sfui.pixelScale or 1,
-        })
+        b:SetBackdrop(sfui.widgets.get_pixel_backdrop(sfui.pixelScale or 1))
         b:SetBackdropColor(0.11, 0.08, 0.05, 0.92)
         b:SetBackdropBorderColor(0.72, 0.52, 0.18, 0.9)
     end

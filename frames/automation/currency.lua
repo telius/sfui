@@ -101,7 +101,7 @@ do
         widget_frame:SetSize(c.width, c.height)
         widget_frame:SetFrameStrata("HIGH")
         widget_frame:SetFrameLevel(CharacterFrame:GetFrameLevel() + 5)
-        widget_frame:SetBackdrop({ bgFile = sfui.config.textures.white, tile = true, tileSize = 32 })
+        widget_frame:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         widget_frame:SetBackdropColor(0, 0, 0, 0.5)
 
         UpdateCurrencyAnchors()
@@ -230,7 +230,7 @@ do
         widget_frame:SetSize(c.width, c.height)
         widget_frame:SetFrameStrata("HIGH")
         widget_frame:SetFrameLevel(CharacterFrame:GetFrameLevel() + 5)
-        widget_frame:SetBackdrop({ bgFile = sfui.config.textures.white, tile = true, tileSize = 32 })
+        widget_frame:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         widget_frame:SetBackdropColor(0, 0, 0, 0.5)
 
         UpdateCurrencyAnchors()

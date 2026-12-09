@@ -25,7 +25,7 @@ local C_Map            = _G.C_Map
 local C_SuperTrack     = _G.C_SuperTrack
 local UiMapPoint       = _G.UiMapPoint
 
-local ipairs, pairs, type = _G.ipairs, _G.pairs, _G.type
+local ipairs, type        = _G.ipairs, _G.type
 local tonumber, tostring  = _G.tonumber, _G.tostring
 local math_max, math_ceil = math.max, math.ceil
 local string_format       = _G.string.format
@@ -33,7 +33,7 @@ local string_format       = _G.string.format
 local common = sfui.common
 local theme  = sfui.theme
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue = sfui.safety.issecretvalue
     or (common and common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
@@ -65,16 +65,7 @@ local function SafeNum(v)
     return tonumber(v)
 end
 
-local function IsQuestCompleted(qid)
-    if not qid or qid <= 0 then return false end
-    if common and common.is_quest_completed then
-        return common.is_quest_completed(qid) == true
-    end
-    if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
-        return C_QuestLog.IsQuestFlaggedCompleted(qid) == true
-    end
-    return false
-end
+local IsQuestCompleted = sfui.queststate.IsCompleted
 
 local function IsQuestInLog(qid)
     if not qid or qid <= 0 then return false end
@@ -475,18 +466,19 @@ function C.AttachHeaderButton(parentFrame, anchorBtn)
     lbl:SetTextColor(0.88, 0.78, 1.0, 1)
     b.label = lbl
     b:SetScript("OnEnter", function(self)
-        if _G.GameTooltip then
-            _G.GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-            _G.GameTooltip:SetText("quest chain guides", 1, 0.82, 0.25)
-            _G.GameTooltip:AddLine("tier 0.5 chain, cozy sleeping bag & mallet of zul'farrak.", 0.85, 0.85, 0.90, true)
-            _G.GameTooltip:Show()
+        local tip = sfui.common.get_tooltip()
+        if tip then
+            tip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+            tip:SetText("quest chain guides", 1, 0.82, 0.25)
+            tip:AddLine("tier 0.5 chain, cozy sleeping bag & mallet of zul'farrak.", 0.85, 0.85, 0.90, true)
+            tip:Show()
         end
     end)
     b:SetScript("OnLeave", function()
-        if _G.GameTooltip then _G.GameTooltip:Hide() end
+        sfui.common.hide_tooltip()
     end)
     b:SetScript("OnClick", function()
-        if _G.GameTooltip then _G.GameTooltip:Hide() end
+        sfui.common.hide_tooltip()
         if guideFrame and guideFrame:IsShown() then
             guideFrame:Hide()
         else

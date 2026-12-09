@@ -13,10 +13,8 @@ local challenges = sfui.experience.challenges
 -- ══════════════════════════════════════════════════════════════════════════════
 
 local _G = _G
-local CreateFrame = _G.CreateFrame
 local math_min = math.min
 local math_max = math.max
-local math_floor = math.floor
 local string_format = string.format
 local string_lower = string.lower
 local pcall = _G.pcall
@@ -47,13 +45,7 @@ local textRight = nil
 --- Check if the camelot legacy challenge system is supported by the client
 --- @return boolean
 function challenges.IsSupported()
-    return (sfui.isCamelot == true)
-        or (sfui.version and sfui.version.camelot == true)
-        or (sfui.compat and sfui.compat.is_camelot == true)
-        or (_G.ToggleLegacyChallenges ~= nil)
-        or (_G.LegacySystemFrame_LoadUI ~= nil)
-        or (_G.LegacySystem ~= nil)
-        or (_G.Constants and _G.Constants.LegacyConsts ~= nil)
+    return sfui.compat.is_camelot_client()
 end
 
 --- Check if the camelot legacy challenge system is available and active

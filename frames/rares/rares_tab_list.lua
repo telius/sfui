@@ -14,8 +14,8 @@ if not sfui.isCamelot then return end
 local R = sfui.rares
 local B = R.browser
 local _G = _G
-local pairs, ipairs = _G.pairs, _G.ipairs
-local tostring, tonumber = _G.tostring, _G.tonumber
+local ipairs = _G.ipairs
+local tostring = _G.tostring
 local math_max = math.max
 local string_format = string.format
 local table_concat, table_sort = table.concat, table.sort

@@ -11,7 +11,6 @@ end
 local CreateFrame   = CreateFrame
 local UIParent      = UIParent
 local GameTooltip   = sfui.common.get_tooltip()
-local UnitClass     = UnitClass
 local string        = string
 local math          = math
 local table         = table
@@ -949,7 +948,7 @@ local function AcquireIconBtn(parent)
         b.tex = b:CreateTexture(nil, "ARTWORK")
         b.tex:SetPoint("TOPLEFT", 0, 0)
         b.tex:SetPoint("BOTTOMRIGHT", 0, 0)
-        b.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        sfui.widgets.set_square_icon_coords(b.tex, 0.07)
         CreateButtonBorders(b)
         b.badge = b:CreateFontString(nil, "OVERLAY")
         b.badge:SetDrawLayer("OVERLAY", 7)
@@ -1075,7 +1074,7 @@ local function AcquireCard(parent)
         c.portrait = c:CreateTexture(nil, "ARTWORK")
         c.portrait:SetSize(BOSS_ICO, BOSS_ICO)
         c.portrait:SetPoint("LEFT", PAD, 0)
-        c.portrait:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        sfui.widgets.set_square_icon_coords(c.portrait, 0.07)
 
         c.nameFS = c:CreateFontString(nil, "OVERLAY", "SfuiFontHighlight")
         c.nameFS:SetPoint("TOPLEFT", c.portrait, "TOPRIGHT", 6, -3)
@@ -1094,7 +1093,7 @@ local function AcquireCard(parent)
         local sIcon = specBtn:CreateTexture(nil, "ARTWORK")
         sIcon:SetSize(13, 13)
         sIcon:SetPoint("LEFT", 3, 0)
-        sIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        sfui.widgets.set_square_icon_coords(sIcon, 0.07)
         specBtn.iconTex = sIcon
 
         local sLbl = specBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
@@ -2095,7 +2094,7 @@ function sfui.lootviewer.CreateFrame()
     local defIcon = defBtn:CreateTexture(nil, "ARTWORK")
     defIcon:SetSize(14, 14)
     defIcon:SetPoint("LEFT", 3, 0)
-    defIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    sfui.widgets.set_square_icon_coords(defIcon, 0.07)
 
     local defLbl = defBtn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightSmall")
     defLbl:SetPoint("LEFT", defIcon, "RIGHT", 4, 0)

@@ -17,7 +17,6 @@ local _G                  = _G
 local UnitLevel           = _G.UnitLevel
 local IsShiftKeyDown      = _G.IsShiftKeyDown
 local ipairs              = _G.ipairs
-local pairs               = _G.pairs
 local tostring            = _G.tostring
 local wipe                = sfui.common.wipe
 local string_format       = string.format

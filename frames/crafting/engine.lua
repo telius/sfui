@@ -15,14 +15,10 @@ local pairs          = _G.pairs
 local ipairs         = _G.ipairs
 local type           = _G.type
 local tonumber       = _G.tonumber
-local tostring       = _G.tostring
 local select         = _G.select
 local wipe           = sfui.safety.wipe
 local table_sort     = table.sort
-local math_max       = math.max
-local string_format  = string.format
 
-local common         = sfui.common or {}
 local issecretvalue  = sfui.safety.issecretvalue
 
 local C              = sfui.crafting

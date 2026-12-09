@@ -524,11 +524,7 @@ local function init_pet_frame()
     sfui.common.set_pixel_snapping(healthBackdrop)
     healthBackdrop:SetSize(barW + pad * 2, barH + pad * 2)
     healthBackdrop:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
-    healthBackdrop:SetBackdrop({
-        bgFile   = (sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-        tile     = true,
-        tileSize = 32,
-    })
+    healthBackdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     healthBackdrop:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.5)
 
     -- health bar statusbar
@@ -597,11 +593,7 @@ local function init_pet_frame()
     sfui.common.set_pixel_snapping(powerBackdrop)
     powerBackdrop:SetSize(barW + pad * 2, pwrH + pad * 2)
     powerBackdrop:SetPoint("TOPLEFT", healthBackdrop, "BOTTOMLEFT", 0, -spacing)
-    powerBackdrop:SetBackdrop({
-        bgFile   = (sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-        tile     = true,
-        tileSize = 32,
-    })
+    powerBackdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     powerBackdrop:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.5)
 
     -- power bar statusbar

@@ -143,9 +143,7 @@ local function GetBarTexture()
     return "Interface\\Buttons\\WHITE8x8"
 end
 
-local function GetTooltip()
-    return (common.get_tooltip and common.get_tooltip()) or _G.GameTooltip
-end
+local GetTooltip = common.get_tooltip
 
 local function ItemIDFromLink(link)
     if type(link) ~= "string" or issecretvalue(link) then return nil end
@@ -179,10 +177,7 @@ end
 
 local IsServerRealmName = sfui.safety.is_server_realm_name
 
-local function TrimString(s)
-    if type(s) ~= "string" then return "" end
-    return string_match(s, "^%s*(.-)%s*$") or ""
-end
+local TrimString = sfui.common.trim
 
 local function ParsePlayerName(raw)
     if type(raw) ~= "string" or raw == "" or issecretvalue(raw) then
@@ -235,11 +230,6 @@ local function ParsePlayerName(raw)
         return nil, nil
     end
     return firstName, surname
-end
-
-local function CleanPlayerName(raw)
-    local first = ParsePlayerName(raw)
-    return first
 end
 
 local function GetUnitNameParts(unit)
@@ -1037,11 +1027,7 @@ local function CreateRowFrame(parent)
 
     local mult = sfui.pixelScale or 1
     if row.SetBackdrop then
-        row:SetBackdrop({
-            bgFile   = [[Interface\Buttons\WHITE8x8]],
-            edgeFile = [[Interface\Buttons\WHITE8x8]],
-            edgeSize = mult,
-        })
+        row:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
         row:SetBackdropColor(0, 0, 0, 0.55)
         row:SetBackdropBorderColor(0, 0, 0, 0.55)
     end

@@ -12,7 +12,6 @@ sfui.tracking.entry = sfui.tracking.entry or {}
 local E = sfui.tracking.entry
 
 local C_CooldownViewer = C_CooldownViewer
-local wipe = sfui.safety.wipe
 local tonumber = tonumber
 local type = type
 local issecretvalue = sfui.safety.issecretvalue

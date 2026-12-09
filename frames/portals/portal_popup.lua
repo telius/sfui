@@ -58,12 +58,7 @@ local function get_or_create_popup()
 
     -- Backdrop: clean minimal dark aesthetic with pixel scale border
     local pScale = sfui.pixelScale or 1
-    f:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = pScale,
-        insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
+    f:SetBackdrop(sfui.widgets.get_pixel_backdrop(pScale))
     f:SetBackdropColor(0.06, 0.06, 0.06, 0.96)
     f:SetBackdropBorderColor(0, 0, 0, 1)
 
@@ -156,12 +151,7 @@ local function get_or_create_popup()
     card:SetSize(FRAME_W - 14, 42)
     card:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 7, 7)
     card:RegisterForClicks("AnyUp", "AnyDown")
-    card:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = pScale,
-        insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
+    card:SetBackdrop(sfui.widgets.get_pixel_backdrop(pScale))
     card:SetBackdropColor(0.12, 0.12, 0.12, 0.95)
     card:SetBackdropBorderColor(0, 0, 0, 1)
 

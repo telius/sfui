@@ -34,8 +34,6 @@ local GetTime                = _G.GetTime
 local IsShiftKeyDown         = _G.IsShiftKeyDown
 local C_Timer                = _G.C_Timer
 local C_Map                  = _G.C_Map
-local UiMapPoint             = _G.UiMapPoint
-local C_SuperTrack           = _G.C_SuperTrack
 local GameTooltip            = sfui.common.get_tooltip()
 local pcall                  = _G.pcall
 local type                   = _G.type
@@ -680,7 +678,7 @@ local function SetupPinVisuals(pin, p)
                 elseif type(p.icon) == "string" and p.icon:find("media\\pins", 1, true) then
                     pin.glyph:SetTexCoord(0, 1, 0, 1)
                 else
-                    pin.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    sfui.widgets.set_square_icon_coords(pin.glyph)
                 end
             end
             pin.glyph:SetDesaturated(p.desaturated and true or false)

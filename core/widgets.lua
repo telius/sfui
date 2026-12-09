@@ -14,16 +14,156 @@ local UIParent    = _G.UIParent
 local unpack      = _G.unpack or table.unpack
 
 -- shared, read-only backdrop tables (BackdropTemplateMixin stores them by reference)
+local WHITE_TEX = "Interface\\Buttons\\WHITE8x8"
 local FLAT_BACKDROP = {
-    bgFile   = "Interface\\Buttons\\WHITE8x8",
-    edgeFile = "Interface\\Buttons\\WHITE8x8",
+    bgFile   = WHITE_TEX,
+    edgeFile = WHITE_TEX,
     edgeSize = 1,
 }
 local BG_ONLY_BACKDROP = {
-    bgFile = "Interface\\Buttons\\WHITE8x8",
+    bgFile = WHITE_TEX,
 }
-sfui.widgets.FLAT_BACKDROP = FLAT_BACKDROP
+sfui.widgets.WHITE_TEX        = WHITE_TEX
+sfui.widgets.FLAT_BACKDROP    = FLAT_BACKDROP
 sfui.widgets.BG_ONLY_BACKDROP = BG_ONLY_BACKDROP
+sfui.common.WHITE_TEX         = WHITE_TEX
+sfui.common.FLAT_BACKDROP     = FLAT_BACKDROP
+sfui.common.BG_ONLY_BACKDROP  = BG_ONLY_BACKDROP
+
+local pixelBackdropCache = {}
+function sfui.widgets.get_pixel_backdrop(edgeSize)
+    local es = edgeSize or (sfui.pixelScale or 1)
+    if es == 1 then return FLAT_BACKDROP end
+    local key = math.floor(es * 1000 + 0.5)
+    local bd = pixelBackdropCache[key]
+    if not bd then
+        bd = {
+            bgFile   = WHITE_TEX,
+            edgeFile = WHITE_TEX,
+            edgeSize = es,
+        }
+        pixelBackdropCache[key] = bd
+    end
+    return bd
+end
+sfui.common.get_pixel_backdrop = sfui.widgets.get_pixel_backdrop
+
+function sfui.widgets.attach_hover_border(frame, normalColor, hoverColor)
+    if not frame or not frame.HookScript then return end
+    local nc = normalColor or { 0, 0, 0, 1 }
+    local hc = hoverColor
+        or (sfui.config and sfui.config.appearance and sfui.config.appearance.highlightColor)
+        or (sfui.config and sfui.config.colors and sfui.config.colors.purple)
+        or { 0.4, 0, 1, 1 }
+    frame:HookScript("OnEnter", function(self)
+        if self.SetBackdropBorderColor then
+            self:SetBackdropBorderColor(hc[1], hc[2], hc[3], hc[4] or 1)
+        end
+    end)
+    frame:HookScript("OnLeave", function(self)
+        if self.SetBackdropBorderColor then
+            self:SetBackdropBorderColor(nc[1], nc[2], nc[3], nc[4] or 1)
+        end
+    end)
+end
+sfui.common.attach_hover_border = sfui.widgets.attach_hover_border
+
+function sfui.widgets.make_draggable(frame, opts)
+    if not frame then return end
+    opts = opts or {}
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    if opts.clamped ~= false then
+        frame:SetClampedToScreen(true)
+    end
+    frame:RegisterForDrag(opts.button or "LeftButton")
+    frame:SetScript("OnDragStart", function(self)
+        if opts.canDrag and not opts.canDrag(self) then return end
+        self:StartMoving()
+    end)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        if opts.onStop then opts.onStop(self) end
+    end)
+end
+sfui.common.make_draggable = sfui.widgets.make_draggable
+
+function sfui.widgets.create_editbox(parent, width, height, opts)
+    opts = opts or {}
+    local app = sfui.config and sfui.config.appearance
+    local ui = sfui.options and sfui.options.ui
+    local eb = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    sfui.common.set_pixel_snapping(eb)
+    eb:SetSize(width or 140, height or 20)
+    eb:SetAutoFocus(false)
+    eb:SetFontObject(opts.font or (ui and ui.FONTS and ui.FONTS.body) or (sfui.config and sfui.config.font_chat) or "SfuiFontChat")
+    if opts.fontSize and sfui.common.apply_font then
+        sfui.common.apply_font(eb, opts.fontSize)
+    end
+    local inset = opts.textInset or 6
+    eb:SetTextInsets(inset, inset, 0, 0)
+    if opts.maxLetters then
+        eb:SetMaxLetters(opts.maxLetters)
+    end
+
+    local bgCol = opts.bgColor or (app and app.editBoxColor) or { 0.05, 0.05, 0.05, 1 }
+    local bdCol = opts.borderColor or { 0, 0, 0, 1 }
+    local focusCol = opts.focusBorderColor or (app and app.highlightColor) or { 0.4, 0, 1, 1 }
+    eb:SetBackdrop(FLAT_BACKDROP)
+    eb:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 1)
+    eb:SetBackdropBorderColor(bdCol[1], bdCol[2], bdCol[3], bdCol[4] or 1)
+
+    if opts.placeholder and opts.placeholder ~= "" then
+        local ph = eb:CreateFontString(nil, "OVERLAY", opts.placeholderFont or (ui and ui.FONTS and ui.FONTS.muted) or "SfuiFontHighlightSmall")
+        if sfui.common.clear_font_shadow then
+            sfui.common.clear_font_shadow(ph)
+        end
+        ph:SetPoint("LEFT", eb, "LEFT", inset, 0)
+        ph:SetText(opts.placeholder)
+        local phCol = opts.placeholderColor or { 0.45, 0.45, 0.5, 0.9 }
+        ph:SetTextColor(phCol[1], phCol[2], phCol[3], phCol[4] or 0.9)
+        eb.placeholder = ph
+        eb:HookScript("OnTextChanged", function(self)
+            local txt = self:GetText()
+            ph:SetShown(not txt or txt == "")
+        end)
+    end
+
+    if opts.onTextChanged then
+        eb:HookScript("OnTextChanged", opts.onTextChanged)
+    end
+
+    local onCommit = opts.onCommit
+    eb:SetScript("OnEscapePressed", function(self)
+        if opts.onEscape then
+            opts.onEscape(self)
+        else
+            self:ClearFocus()
+        end
+    end)
+    eb:SetScript("OnEnterPressed", function(self)
+        if not opts.keepFocusOnEnter then
+            self:ClearFocus()
+        end
+        if opts.onEnter then
+            opts.onEnter(self:GetText() or "", self)
+        elseif onCommit then
+            onCommit(self:GetText() or "", self)
+        end
+    end)
+    eb:SetScript("OnEditFocusGained", function(self)
+        self:SetBackdropBorderColor(focusCol[1], focusCol[2], focusCol[3], focusCol[4] or 1)
+    end)
+    eb:SetScript("OnEditFocusLost", function(self)
+        self:SetBackdropBorderColor(bdCol[1], bdCol[2], bdCol[3], bdCol[4] or 1)
+        if onCommit then
+            onCommit(self:GetText() or "", self)
+        end
+    end)
+
+    return eb
+end
+sfui.common.create_editbox = sfui.widgets.create_editbox
 
 -- Native hardware pixel snapping (Retail 12.1.5+ SetRoundLayoutToNearestPixel / PixelUtil)
 function sfui.common.set_pixel_snapping(frame, recursive)
@@ -75,7 +215,7 @@ function sfui.widgets.create_border(frame, thickness, color, g, b, a)
         frame.borders = {}
         for i = 1, 4 do
             frame.borders[i] = frame:CreateTexture(nil, "BACKGROUND")
-            frame.borders[i]:SetTexture("Interface\\Buttons\\WHITE8x8")
+            frame.borders[i]:SetTexture(WHITE_TEX)
         end
     end
 
@@ -300,8 +440,6 @@ function sfui.widgets.apply_round_icon_style(frame, texture, borderThickness, bo
     return frame
 end
 sfui.common.apply_round_icon_style = sfui.widgets.apply_round_icon_style
-sfui.widgets.apply_circular_icon_style = sfui.widgets.apply_round_icon_style
-sfui.common.apply_circular_icon_style = sfui.widgets.apply_round_icon_style
 
 function sfui.widgets.apply_round_cooldown_style(cd, parent, borderThickness)
     if not cd then return end
@@ -392,11 +530,7 @@ function sfui.widgets.create_bar(name, frameType, parent, template, configName, 
     local padding = cfg.backdrop.padding * mult
     backdrop:SetSize(cfg.width + padding * 2, cfg.height + padding * 2)
 
-    backdrop:SetBackdrop({
-        bgFile = (sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-        tile = true,
-        tileSize = 32,
-    })
+    backdrop:SetBackdrop(BG_ONLY_BACKDROP)
     backdrop:SetBackdropColor(cfg.backdrop.color[1], cfg.backdrop.color[2], cfg.backdrop.color[3], cfg.backdrop.color[4])
 
     local bar = CreateFrame(frameType, "sfui_" .. name, backdrop, template)
@@ -1169,12 +1303,7 @@ function sfui.widgets.create_dropdown(parent, width, options, onSelectFunc, init
         end
     end
 
-    btn:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = mult,
-        insets = { left = 0, right = 0, top = 0, bottom = 0 }
-    })
+    btn:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
     btn:SetBackdropColor(0, 0, 0, 1)
     btn:SetBackdropBorderColor(0, 0, 0, 1)
 
@@ -1242,11 +1371,7 @@ function sfui.widgets.create_dropdown(parent, width, options, onSelectFunc, init
     menu:SetFrameLevel(200)
     menu:EnableMouse(true)
     menu:SetClampedToScreen(true)
-    menu:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = mult,
-    })
+    menu:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
     menu:SetBackdropColor(0.06, 0.06, 0.06, 0.98)
     menu:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
     menu:Hide()
@@ -2606,6 +2731,7 @@ function sfui.widgets.create_keybind_input(parent, labelText, getFunc, setFunc, 
             or key == "LSHIFT" or key == "RSHIFT" or key == "SHIFT"
             or key == "LMETA" or key == "RMETA" or key == "META"
     end
+    sfui.widgets.is_meta_key = is_meta_key
 
     local function build_key_chord(key)
         if not key or key == "" then return nil end

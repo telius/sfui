@@ -62,7 +62,7 @@ local function SortSectionsComparator(a, b)
 end
 
 -- ─── Forever / Classic Dungeon Objective Filtering ──────────────────────────
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue = sfui.safety.issecretvalue
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end

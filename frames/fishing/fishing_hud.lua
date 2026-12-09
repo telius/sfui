@@ -16,9 +16,7 @@ sfui.fishing.hud = sfui.fishing.hud or {}
 
 local HUD = sfui.fishing.hud
 local common = sfui.common
-local set_square_icon_coords = (sfui.widgets and sfui.widgets.set_square_icon_coords)
-    or (common and common.set_square_icon_coords)
-    or function(tex) if tex and tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end end
+local set_square_icon_coords = sfui.widgets.set_square_icon_coords
 local theme = sfui.theme
 local events = sfui.events
 local data = sfui.fishing_data
@@ -35,7 +33,6 @@ local pairs, ipairs, tonumber, tostring = pairs, ipairs, tonumber, tostring
 local math_floor = _G.math.floor
 local math_max = _G.math.max
 local table_sort = _G.table.sort
-local table_concat = _G.table.concat
 local string_format = _G.string.format
 
 local HUD_WIDTH = 310
@@ -380,7 +377,7 @@ local function OnHudEnter(self)
     tip:Show()
 end
 
-local function OnHudLeave()
+local function HideFishingTooltip()
     local tip = common.get_tooltip()
     if tip then tip._sfuiInFishingAtlas = nil end
     common.hide_tooltip()
@@ -552,12 +549,6 @@ local function OnRowEnter(self)
     tip:Show()
 end
 
-local function OnRowLeave()
-    local tip = common.get_tooltip()
-    if tip then tip._sfuiInFishingAtlas = nil end
-    common.hide_tooltip()
-end
-
 -- ─── Row Interactions ────────────────────────────────────────────────────────
 
 local function CyclePresetGoal(itemID, bagCount, currentGoal)
@@ -703,7 +694,7 @@ local function CreateSpeciesRow(parent, index)
     row.nameText = nameText
 
     row:SetScript("OnEnter", OnRowEnter)
-    row:SetScript("OnLeave", OnRowLeave)
+    row:SetScript("OnLeave", HideFishingTooltip)
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnMouseWheel", OnRowMouseWheel)
     row:Hide()
@@ -728,7 +719,7 @@ local function CreateHudFrame()
     f:SetScript("OnDragStart", StartHudDrag)
     f:SetScript("OnDragStop", StopHudDrag)
     f:SetScript("OnEnter", OnHudEnter)
-    f:SetScript("OnLeave", OnHudLeave)
+    f:SetScript("OnLeave", HideFishingTooltip)
     f:SetScript("OnClick", function(self, button)
         if WasRecentlyDragged() then return end
         if button == "RightButton" then

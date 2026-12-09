@@ -100,11 +100,7 @@ local function create_ghost(parent)
     if sfui.widgets and sfui.widgets.apply_flat_backdrop then
         sfui.widgets.apply_flat_backdrop(g, { 0.04, 0.04, 0.05, 0.5 }, { 0, 0, 0, 0.85 })
     elseif g.SetBackdrop then
-        g:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8x8",
-            edgeFile = "Interface\\Buttons\\WHITE8x8",
-            edgeSize = 1,
-        })
+        g:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     end
 
     local fs = g:CreateFontString(nil, "OVERLAY")

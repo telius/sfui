@@ -17,12 +17,10 @@ local pairs            = _G.pairs
 local ipairs           = _G.ipairs
 local type             = _G.type
 local tonumber         = _G.tonumber
-local tostring         = _G.tostring
 local math_ceil        = math.ceil
 local math_min         = math.min
 local string_format    = string.format
 
-local common           = sfui.common or {}
 local issecretvalue    = sfui.safety.issecretvalue
 
 local C                = sfui.crafting

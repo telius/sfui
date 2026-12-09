@@ -11,14 +11,8 @@ sfui.dungeonjournal = sfui.dungeonjournal or {}
 
 if sfui.isRetail then return end
 
-local TooltipDataProcessor = _G.TooltipDataProcessor
-local TooltipUtil          = _G.TooltipUtil
-local GameTooltip          = _G.GameTooltip
-local ItemRefTooltip       = _G.ItemRefTooltip
-local Enum                 = _G.Enum
 
-local tonumber, tostring   = _G.tonumber, _G.tostring
-local math_floor           = _G.math.floor
+local tostring             = _G.tostring
 local string_format        = _G.string.format
 
 local DJ_DB = sfui.dungeonjournal.GetDB

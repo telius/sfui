@@ -13,7 +13,6 @@ local pairs = _G.pairs
 local ipairs = _G.ipairs
 local rawget = _G.rawget
 local setmetatable = _G.setmetatable
-local wipe = _G.wipe
 
 local FROSTBANE_TALENT_ID = 455993
 local BREATH_OF_SINDRAGOSA_ID_1 = 1249658

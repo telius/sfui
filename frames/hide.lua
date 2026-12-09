@@ -1,5 +1,4 @@
 local addonName, addon   = ...
-local _addonName, _addon = addonName, addon
 
 sfui                     = sfui or {}
 sfui.hide                = sfui.hide or {}
@@ -152,6 +151,8 @@ local function SilenceSelection(selection)
     if selection.EnableMouseClicks then selection:EnableMouseClicks(false) end
     if selection.EnableMouseMotion then selection:EnableMouseMotion(false) end
 end
+sfui.hide = sfui.hide or {}
+sfui.hide.SilenceSelection = SilenceSelection
 
 local function SaveFrameState(frame)
     if not frame or _savedFrameState[frame] then return end
@@ -1063,7 +1064,6 @@ sfui.hide.OnEnable = function(self)
 end
 
 sfui.hide.OnSettingsChanged = function(self, key, value)
-    local _s, _k, _v = self, key, value
     sfui.hide.ApplyAllUnitFrames()
     sfui.hide.ApplyErrorFilters()
 end

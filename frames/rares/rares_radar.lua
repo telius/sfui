@@ -14,12 +14,12 @@ if not sfui.isCamelot then return end
 local R = sfui.rares
 local RAD = R.radar
 local _G = _G
-local next, pairs, type = _G.next, _G.pairs, _G.type
+local next, type = _G.next, _G.type
 local tonumber, tostring = _G.tonumber, _G.tostring
 local math_floor = math.floor
 local string_format = string.format
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 
 RAD.alertCount = 0
 

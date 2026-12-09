@@ -27,7 +27,6 @@ local GetDifficultyColor = _G.GetDifficultyColor
 local DifficultyUtil = _G.DifficultyUtil
 local Enum = _G.Enum
 local string_format = string.format
-local math_floor = math.floor
 
 -- ─────────────────────────────────────────────────────────
 --  DIFFICULTY COLOR RESOLVER

@@ -31,7 +31,7 @@ local InCombatLockdown    = _G.InCombatLockdown
 local GetTotemInfo        = _G.GetTotemInfo
 local GetTime             = _G.GetTime
 local issecretvalue = sfui.common.issecretvalue
-local pcall, type         = _G.pcall, _G.type
+local type                = _G.type
 local tonumber, tostring  = _G.tonumber, _G.tostring
 local ipairs, pairs, wipe = _G.ipairs, _G.pairs, _G.wipe
 local select              = _G.select
@@ -1987,12 +1987,7 @@ function CreateTotemBar()
     dragOverlay:SetFrameStrata("DIALOG")
     dragOverlay:EnableMouse(true)
     dragOverlay:RegisterForDrag("LeftButton")
-    dragOverlay:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        tile = false, tileSize = 0, edgeSize = 1,
-        insets = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
+    dragOverlay:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     dragOverlay:SetBackdropColor(0, 0.6, 0.3, 0.35)
     dragOverlay:SetBackdropBorderColor(0, 1, 0.5, 0.9)
 

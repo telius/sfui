@@ -12,11 +12,7 @@ end
 
 local is_spell_known = sfui.common.is_spell_known
 
-local function get_spell_details(spellID)
-    local name = sfui.common.get_spell_name(spellID)
-    local icon = sfui.common.get_spell_icon(spellID)
-    return name, icon
-end
+local get_spell_details = sfui.ring.get_spell_details
 
 local function build_pet_ring(out)
     if not is_hunter_in_camelot() then return end

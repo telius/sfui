@@ -199,7 +199,7 @@ function Items.CreateItemButton(parent)
     local icon = btn:CreateTexture(nil, "BORDER")
     icon:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
     icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    sfui.widgets.set_square_icon_coords(icon, 0.07)
     btn.Icon = icon
 
     sfui.common.create_border(btn, 1, { 0, 0, 0, 1 })

@@ -123,17 +123,8 @@ function sfui.options.ResetTab(tabID)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
---  Shared Notification & Movers Helpers
+--  Shared Movers Helper
 -- ─────────────────────────────────────────────────────────────────────────────
-function sfui.options.notify_setting_changed(moduleName, key, value)
-    sfui.events.SendMessage("SFUI_SETTING_CHANGED", moduleName, key, value)
-end
-
-function sfui.options.notify_spec_colors_updated()
-    sfui.colors.invalidate_spec_color_cache()
-    sfui.events.SendMessage("SFUI_SPEC_COLORS_UPDATED")
-end
-
 --- Return whether frame movers / edit mode is currently unlocked.
 function sfui.options.is_movers_unlocked(includeExperience)
     return (sfui.movers and sfui.movers.isUnlocked)

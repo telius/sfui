@@ -23,11 +23,7 @@ local tonumber = _G.tonumber
 local is_spell_known = sfui.common.is_spell_known
 u.is_spell_known = is_spell_known
 
-local function get_spell_details(spellID)
-    local name = sfui.common.get_spell_name(spellID)
-    local icon = sfui.common.get_spell_icon(spellID)
-    return name, icon
-end
+local get_spell_details = sfui.ring.get_spell_details
 u.get_spell_details = get_spell_details
 
 local function get_item_details(itemID)

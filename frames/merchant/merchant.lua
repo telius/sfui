@@ -395,9 +395,7 @@ local function ensure_merchant_frame()
     scrollBar:SetPoint("TOPRIGHT", -cfg.scrollbar.right_offset, cfg.grid.offset_y)
     scrollBar:SetPoint("BOTTOMRIGHT", -cfg.scrollbar.right_offset, 65)
     scrollBar:SetWidth(cfg.scrollbar.width)
-    scrollBar:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-    })
+    scrollBar:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     scrollBar:SetBackdropColor(0, 0, 0, 0.3)
     scrollBar:SetMinMaxValues(0, 0)
     scrollBar:SetValue(0)

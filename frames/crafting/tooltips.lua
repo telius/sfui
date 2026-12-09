@@ -12,10 +12,8 @@ if sfui.isRetail then return end
 
 local _G            = _G
 local type          = _G.type
-local tonumber      = _G.tonumber
 local string_format = string.format
 
-local common        = sfui.common or {}
 local issecretvalue = sfui.safety.issecretvalue
 
 local C             = sfui.crafting

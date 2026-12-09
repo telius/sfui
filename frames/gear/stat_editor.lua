@@ -919,11 +919,7 @@ local function styleSliderControl(slider)
     if sfui.widgets and sfui.widgets.FLAT_BACKDROP then
         slider:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     else
-        slider:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8x8",
-            edgeFile = "Interface\\Buttons\\WHITE8x8",
-            edgeSize = 1,
-        })
+        slider:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     end
     slider:SetBackdropColor(0.08, 0.08, 0.08, 0.95)
     slider:SetBackdropBorderColor(0.24, 0.20, 0.14, 0.85)
@@ -1076,11 +1072,7 @@ local function createStatEditorFrame()
     local dragGhost = CreateFrame("Frame", nil, f, "BackdropTemplate")
     dragGhost:SetSize(148, 22)
     dragGhost:SetFrameStrata("TOOLTIP")
-    dragGhost:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = 1,
-    })
+    dragGhost:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     dragGhost:SetBackdropColor(0.16, 0.14, 0.10, 0.95)
     dragGhost:SetBackdropBorderColor(1.0, 0.85, 0.25, 1.0)
     local ghostTxt = dragGhost:CreateFontString(nil, "OVERLAY", "SfuiFontNormalSmall")

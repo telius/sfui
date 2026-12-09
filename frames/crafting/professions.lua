@@ -18,16 +18,13 @@ if sfui.isRetail then return end
 
 local _G            = _G
 local ipairs        = _G.ipairs
-local pairs         = _G.pairs
 local select        = _G.select
 local type          = _G.type
-local tonumber      = _G.tonumber
 local math_min      = math.min
 local math_max      = math.max
 local string_format = string.format
 
 local common        = sfui.common or {}
-local theme         = sfui.theme or {}
 local issecretvalue = sfui.safety.issecretvalue
 
 local C             = sfui.crafting
@@ -270,7 +267,7 @@ end
 local function OnPanelTooltipEnter(p)
     local eco = p._eco
     if not eco then return end
-    local tt = _G.GameTooltip
+    local tt = sfui.common.get_tooltip()
     if not tt then return end
     tt:SetOwner(p, "ANCHOR_TOP")
     tt:AddLine("craft profit breakdown", 1, 0.82, 0)
@@ -413,7 +410,7 @@ local function CreateProfitPanel(form)
 
     p:SetScript("OnEnter", OnPanelTooltipEnter)
     p:SetScript("OnLeave", function()
-        if _G.GameTooltip then _G.GameTooltip:Hide() end
+        sfui.common.hide_tooltip()
     end)
 
     return p

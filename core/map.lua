@@ -419,17 +419,3 @@ end
 
 -- Run immediately on load for already registered mixins
 guard_all_map_pin_mixins()
-
--- Export convenience aliases to sfui.common
-sfui.common = sfui.common or {}
-sfui.common.open_quest_map            = map.OpenToQuest
-sfui.common.toggle_world_map          = map.ToggleWorldMap
-sfui.common.open_world_map            = map.OpenWorldMap
-sfui.common.open_map_event_poi        = map.OpenToEventPoi
-sfui.common.get_map_canvas            = map.GetCanvas
-sfui.common.get_current_map_id        = map.GetCurrentMapID
-sfui.common.set_super_tracked_quest_id = map.SetSuperTrackedQuestID
-sfui.common.set_super_tracked_waypoint = map.SetSuperTrackedUserWaypoint
-sfui.common.set_super_tracked_map_pin  = map.SetSuperTrackedMapPin
-sfui.common.set_super_tracked_content  = map.SetSuperTrackedContent
-sfui.common.set_user_waypoint         = map.SetUserWaypoint

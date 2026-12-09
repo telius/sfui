@@ -16,10 +16,7 @@ local C_Timer = _G.C_Timer
 local GetCursorPosition = _G.GetCursorPosition
 local IsControlKeyDown = _G.IsControlKeyDown
 local hooksecurefunc = _G.hooksecurefunc
-local ipairs = _G.ipairs
-local pairs = _G.pairs
 local type = _G.type
-local tostring = _G.tostring
 local table_concat = table.concat
 local string_format = string.format
 local math_max = math.max
@@ -72,23 +69,7 @@ local hoverCallbacksRegistered = false
 local hyperlinkEnteredFrame = nil
 local eraHyperlinkHooked = {}
 
-local function apply_flat(frame, bg, border)
-    if not frame then return end
-    if sfui.widgets and sfui.widgets.set_pixel_snapping then
-        sfui.widgets.set_pixel_snapping(frame)
-    end
-    if sfui.widgets and sfui.widgets.apply_flat_backdrop then
-        sfui.widgets.apply_flat_backdrop(frame, bg, border)
-    elseif frame.SetBackdrop then
-        frame:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8x8",
-            edgeFile = "Interface\\Buttons\\WHITE8x8",
-            edgeSize = 1,
-        })
-        if bg then frame:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1) end
-        if border then frame:SetBackdropBorderColor(border[1], border[2], border[3], border[4] or 1) end
-    end
-end
+local apply_flat = chat.apply_flat
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Chat Buffer Extraction & UI Escape Stripping

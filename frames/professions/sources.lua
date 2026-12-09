@@ -18,12 +18,7 @@ local common = sfui.common
 if sfui.isRetail then return end
 
 -- Localized APIs
-local C_Map                = _G.C_Map
-local UiMapPoint           = _G.UiMapPoint
-local C_SuperTrack         = _G.C_SuperTrack
-local GetCoinTextureString = _G.GetCoinTextureString
-local print                = _G.print
-local pcall, type          = _G.pcall, _G.type
+local type                 = _G.type
 local tonumber, tostring   = _G.tonumber, _G.tostring
 local pairs, ipairs        = _G.pairs, _G.ipairs
 local math_floor           = math.floor

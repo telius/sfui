@@ -29,7 +29,6 @@ local GetInventoryItemTexture = _G.GetInventoryItemTexture
 local UnitResistance          = _G.UnitResistance
 local C_Timer                 = _G.C_Timer
 local C_Map                   = _G.C_Map
-local C_QuestLog              = _G.C_QuestLog
 local debugprofilestop        = _G.debugprofilestop
 
 local coroutine               = _G.coroutine
@@ -44,7 +43,7 @@ local tostring                = _G.tostring
 local select                  = _G.select
 local wipe                    = (sfui.common and sfui.common.wipe) or _G.wipe
 
-local issecretvalue           = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue = sfui.safety.issecretvalue
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
@@ -194,51 +193,6 @@ do
     end
 end
 
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
 R.ARMOR_LABELS     = UD.ARMOR_LABELS
 R.SKILL_NAMES      = UD.SKILL_NAMES
 
@@ -366,25 +320,14 @@ local function HasQuestieDB()
 end
 
 local function HasTSM()
-    if sfui.prices and sfui.prices.HasAnyPriceSource and sfui.prices.HasAnyPriceSource() then
-        return true
-    end
-    return type(_G.TSM_API) == "table"
-        and type(_G.TSM_API.GetCustomPriceValue) == "function"
+    return sfui.prices and sfui.prices.HasAnyPriceSource and sfui.prices.HasAnyPriceSource() or false
 end
 
 local function GetTSMBuyoutCopper(itemID)
     if type(itemID) ~= "number" or itemID <= 0 then
         return nil
     end
-    if sfui.prices and sfui.prices.GetAHPrice then
-        local price = sfui.prices.GetAHPrice(itemID)
-        return (type(price) == "number" and price > 0) and price or nil
-    end
-    if type(_G.TSM_API) ~= "table" or type(_G.TSM_API.GetCustomPriceValue) ~= "function" then
-        return nil
-    end
-    local price = _G.TSM_API.GetCustomPriceValue("dbminbuyout", "i:" .. tostring(itemID))
+    local price = sfui.prices and sfui.prices.GetAHPrice and sfui.prices.GetAHPrice(itemID)
     return (type(price) == "number" and price > 0) and price or nil
 end
 
@@ -392,29 +335,13 @@ local function FormatCopperShort(copper)
     return common.format_money_short(copper, { compact_gold = true, omit_copper_with_silver = true })
 end
 
-local function GetTooltip()
-    return (common and common.get_tooltip and common.get_tooltip()) or _G.GameTooltip
-end
+local GetTooltip = common.get_tooltip
 
-local function HideTooltip()
-    if common and common.hide_tooltip then
-        common.hide_tooltip()
-    elseif _G.GameTooltip and _G.GameTooltip.Hide then
-        _G.GameTooltip:Hide()
-    end
-end
+local HideTooltip = common.hide_tooltip
 
 local SetSquareIconCoords = sfui.widgets.set_square_icon_coords
 
-local function IsQuestCompleted(questID)
-    if not questID or issecretvalue(questID) or type(questID) ~= "number" or questID <= 0 then
-        return false
-    end
-    if sfui.queststate and sfui.queststate.IsCompleted then
-        return sfui.queststate.IsCompleted(questID) == true
-    end
-    return (common and common.is_quest_completed and common.is_quest_completed(questID)) == true
-end
+local IsQuestCompleted = sfui.queststate.IsCompleted
 
 local function NormalizeCoords(x, y)
     if type(x) ~= "number" or type(y) ~= "number" then return nil, nil end
@@ -1152,52 +1079,6 @@ local function BuildDungeonCandidates(ctx, db, minLvl, maxLvl, equipOnly, candid
                                     end
                                 end
                             end
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
-
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
                         end
                     end
                 end
@@ -2195,52 +2076,6 @@ local function PromoteSlotLoads(targetSlot)
     end
 end
 
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
-
 -- ─── Coroutine Driver for Time-Sliced Scan & Pipelined Loads ──────────────────
 local driverActive = false
 local function StopScanDriver()
@@ -2284,52 +2119,6 @@ local function OnDriverTick()
         end
         if RefreshUI and IsPanelVisible() then
             RefreshUI()
-        end
-    end
-end
-
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
         end
     end
 end
@@ -2468,52 +2257,6 @@ local function RunCraftedPass(serial, ctx, db, minLvl, maxLvl, equipOnly, yieldS
 
         if yieldState.maybeYield() then
             return
-        end
-    end
-end
-
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
         end
     end
 end
@@ -3181,52 +2924,6 @@ local function EnsureRoleBarButtons()
     for k, btn in pairs(ui.roleBtns) do
         if not activeMap[k] then
             btn:Hide()
-        end
-    end
-end
-
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
         end
     end
 end
@@ -3904,52 +3601,6 @@ RenderVisibleRows = function()
             ui.emptyText:Show()
         else
             ui.emptyText:Hide()
-        end
-    end
-end
-
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
         end
     end
 end
@@ -4644,52 +4295,6 @@ function U.MarkDirty()
     end
 end
 
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
-
 function U.Refresh()
     StartScan(true)
 end
@@ -4889,52 +4494,6 @@ SyncItemDataListener = function(active)
     else
         if sfui.events and sfui.events.UnregisterEvent then
             sfui.events.UnregisterEvent("ITEM_DATA_LOAD_RESULT", OnGameEvent)
-        end
-    end
-end
-
-local function BuildRareCandidates(ctx, db, minLvl, maxLvl, equipOnly, candidates, dedupMap)
-    if not (db.sources and db.sources.rare == true) then return end
-    if not (sfui.rares and sfui.rares.loot and sfui.rares.loot.GetItemIndex and sfui.rares_data) then return end
-
-    local itemIndex = sfui.rares.loot.GetItemIndex()
-    if type(itemIndex) ~= "table" then return end
-
-    local ItemDB       = _G.ItemDB
-    local hasItemIlvl  = (type(ItemDB) == "table" and type(ItemDB.itemLevel) == "function")
-    local maxCap       = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or 60
-    local bossMaxLvl   = equipOnly and math.min(maxCap, ctx.playerLevel + 5) or maxLvl
-    local isResistMode = (state.resistFilter ~= nil)
-    local anyArmor     = (state.resistAnyArmor == true)
-
-    for itemID, srcList in pairs(itemIndex) do
-        local canWear, equipLoc, cID, scID = CanClassWearInstant(itemID, ctx.classFile, ctx.activeSpecID)
-        if canWear and not IsPreLoadQualityRejected(itemID, ctx, false) then
-            local armorOK = (not isResistMode) or
-                R.MatchesArmorRule(equipLoc, cID, scID, nil, ctx, maxLvl, equipOnly, anyArmor)
-            if armorOK then
-                local itemIlvl = hasItemIlvl and (ItemDB.itemLevel(itemID) or 0) or 0
-                if isResistMode or not IsBelowEquippedIlvlFloor(equipLoc, itemIlvl, ctx) then
-                    for _, s in ipairs(srcList) do
-                        local lvl = tonumber(s.level)
-                        if lvl == nil or (lvl >= (minLvl - 3) and lvl <= (bossMaxLvl + 3)) then
-                            local zName = (s.mapID and sfui.rares.GetZoneInfo and sfui.rares.GetZoneInfo(s.mapID)) or nil
-                            AddCandidateSource(candidates, dedupMap, itemID, {
-                                kind      = "rare",
-                                rareKind  = s.kind,
-                                sourceID  = s.id,
-                                rareName  = s.name,
-                                zoneName  = zName,
-                                mapID     = s.mapID,
-                                rareLevel = lvl,
-                                isElite   = s.isElite,
-                                dropRate  = (s.pct and s.pct > 0) and s.pct or nil,
-                                coords    = (s.mapID and s.x and s.y) and { mapID = s.mapID, x = s.x, y = s.y } or nil,
-                            }, equipLoc, itemIlvl)
-                        end
-                    end
-                end
-            end
         end
     end
 end

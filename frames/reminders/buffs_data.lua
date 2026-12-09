@@ -1247,7 +1247,7 @@ local function GetBestCastSpell(entry, activeEnchantName)
     end
 
     if entry.key == "weapon_stone" and playerClass == "WARLOCK" then
-        local _, _, _, icon, stoneDef, bagItemID, _, itemName, createSpellName, createID = sfui.buffs.data.GetWarlockStoneAction()
+        local _, _, _, icon, _, bagItemID, _, itemName, createSpellName, createID = sfui.buffs.data.GetWarlockStoneAction()
         return itemName or createSpellName, icon, bagItemID or createID
     end
 

@@ -1164,6 +1164,15 @@ local function DebouncedSidebarRefresh()
     end
 end
 
+local function OnUpgradeContextChanged()
+    InvalidateUpgradeCache()
+    if IsSidebarVisible() then
+        common.debounce("dj_sidebar_upgrades", 0.15, DebouncedSidebarRefresh)
+    else
+        dirtyRefresh = true
+    end
+end
+
 -- Listen for clear-cache, wishlist, gear, and setting messages
 if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_DJ_CLEAR_CACHE", function()
@@ -1185,18 +1194,10 @@ if sfui.events and sfui.events.RegisterMessage then
             dirtyRefresh = true
         end
     end)
-    local function onSidebarUpgradeContextChanged()
-        InvalidateUpgradeCache()
-        if IsSidebarVisible() then
-            common.debounce("dj_sidebar_upgrades", 0.15, DebouncedSidebarRefresh)
-        else
-            dirtyRefresh = true
-        end
-    end
-    sfui.events.RegisterMessage("SFUI_EQUIPMENT_DELTA", onSidebarUpgradeContextChanged)
-    sfui.events.RegisterMessage("SFUI_ROLE_CONTEXT_CHANGED", onSidebarUpgradeContextChanged)
-    sfui.events.RegisterMessage("SFUI_GEAR_TRACKED_CHANGED", onSidebarUpgradeContextChanged)
-    sfui.events.RegisterMessage("SFUI_BANK_GEAR_UPDATED", onSidebarUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_EQUIPMENT_DELTA", OnUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_ROLE_CONTEXT_CHANGED", OnUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_GEAR_TRACKED_CHANGED", OnUpgradeContextChanged)
+    sfui.events.RegisterMessage("SFUI_BANK_GEAR_UPDATED", OnUpgradeContextChanged)
     sfui.events.RegisterMessage("SFUI_DJ_SETTING_CHANGED", function(_, key)
         if key == "showAllDungeons" or key == "showHiddenInSidebar" or key == "hiddenDungeons" or key == "restoreAll" then
             if IsSidebarVisible() then
@@ -1216,14 +1217,6 @@ if sfui.events and sfui.events.RegisterEvent then
         InvalidateQuestProgressCache()
         if IsSidebarVisible() then
             common.debounce("dj_sidebar_quests", 0.15, DebouncedSidebarRefresh)
-        else
-            dirtyRefresh = true
-        end
-    end
-    local function OnUpgradeContextChanged()
-        InvalidateUpgradeCache()
-        if IsSidebarVisible() then
-            common.debounce("dj_sidebar_upgrades", 0.15, DebouncedSidebarRefresh)
         else
             dirtyRefresh = true
         end

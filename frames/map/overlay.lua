@@ -2140,7 +2140,7 @@ pin_on_enter = function(self)
             Minimap:SetScript("OnUpdate", nil)
         end
     end
-    local tip = (sfui.common and sfui.common.get_tooltip and sfui.common.get_tooltip()) or _G.GameTooltip
+    local tip = sfui.common.get_tooltip()
     if not tip then return end
     tip:SetOwner(self, "ANCHOR_RIGHT")
     if tip.SetFrameStrata then

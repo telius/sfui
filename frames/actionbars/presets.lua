@@ -15,7 +15,6 @@ local presets                = sfui.actionbars.presets
 local _G                     = _G
 local type                   = _G.type
 local pairs                  = _G.pairs
-local ipairs                 = _G.ipairs
 local next                   = _G.next
 local tostring               = _G.tostring
 local tonumber               = _G.tonumber
@@ -80,10 +79,7 @@ local function is_secret(v)
     return false
 end
 
-local function trim_str(s)
-    if type(s) ~= "string" then return "" end
-    return s:match("^%s*(.-)%s*$") or ""
-end
+local trim_str = sfui.common.trim
 
 local function normalize_name(name)
     local clean = string_lower(trim_str(name))
@@ -236,15 +232,6 @@ local function hash_macro_body(body)
         h = (h * 131 + string_byte(trimmed, i)) % 2147483647
     end
     return h
-end
-
-local function copy_entry(e)
-    if type(e) ~= "table" then return e end
-    local out = {}
-    for k, v in pairs(e) do
-        out[k] = v
-    end
-    return out
 end
 
 local function capture_slot(slot)

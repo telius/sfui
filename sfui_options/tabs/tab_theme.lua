@@ -12,6 +12,51 @@ local math_ceil = math.ceil
 local string_format = string.format
 local table_insert = _G.table.insert
 
+local THEME_BACKDROP_DEFS = {
+    {
+        id = "oldgod",
+        label = "use textured void nebula background",
+        tooltip = "opt in to the cosmic purple void nebula texture backdrop on windows (disabled by default for clean visibility).",
+        get = function() return sfui.theme.IsOldGodBackdropActive and sfui.theme.IsOldGodBackdropActive() end,
+        set = function(v) if sfui.theme.SetOldGodBackdrop then sfui.theme.SetOldGodBackdrop(v) end end,
+    },
+    {
+        id = "fallensanctum",
+        label = "use textured crypt background",
+        tooltip = "opt in to the charred torghast crypt stone backdrop on windows (disabled by default for clean visibility).",
+        get = function() return sfui.theme.IsFallenSanctumBackdropActive and sfui.theme.IsFallenSanctumBackdropActive() end,
+        set = function(v) if sfui.theme.SetFallenSanctumBackdrop then sfui.theme.SetFallenSanctumBackdrop(v) end end,
+    },
+    {
+        id = "maw",
+        label = "use textured soul-slate background",
+        tooltip = "opt in to the cold swirling soul-slate anima fog backdrop on windows (disabled by default for clean visibility).",
+        get = function() return sfui.theme.IsMawBackdropActive and sfui.theme.IsMawBackdropActive() end,
+        set = function(v) if sfui.theme.SetMawBackdrop then sfui.theme.SetMawBackdrop(v) end end,
+    },
+    {
+        id = "necrolord",
+        label = "use textured crypt moss background",
+        tooltip = "opt in to the deep crypt moss and bone texture backdrop on windows (disabled by default for clean visibility).",
+        get = function() return sfui.theme.IsNecrolordBackdropActive and sfui.theme.IsNecrolordBackdropActive() end,
+        set = function(v) if sfui.theme.SetNecrolordBackdrop then sfui.theme.SetNecrolordBackdrop(v) end end,
+    },
+}
+
+local PREVIEW_BODY_TEXT = {
+    oldgod        = "authentic chonky old gods theme: sculpted blackened void alloy, curling tentacles, glowing void eye crest, side tentacle pillars, and soft void amethyst.",
+    fallensanctum = "bespoke torghast crypt stone: horned gargoyle skull crest, hanging soul chains, blood crimson crypt iron, and soul-fire teal accents.",
+    maw           = "authentic bespoke maw theme: sculpted saronite maw spikes, horned domination crown crest, frost-rimmed soul chains, icy soul-chill blue glow (#65e6f2), and dark soul-slate.",
+    necrolord     = "authentic bespoke necrolord theme: carved bone-plate chitin, horned beast skull crest, ribbed vertebrae spine columns, toxic necrotic slime green (#59d98c), and bone ivory headers.",
+}
+
+local THEME_SELECTED_BG = {
+    oldgod        = { 0.22, 0.12, 0.35, 0.98 },
+    fallensanctum = { 0.24, 0.08, 0.10, 0.98 },
+    maw           = { 0.08, 0.14, 0.18, 0.98 },
+    necrolord     = { 0.06, 0.14, 0.08, 0.98 },
+}
+
 sfui.options.RegisterTab({
     id = "theme",
     name = "theme",
@@ -71,7 +116,7 @@ sfui.options.RegisterTab({
         local toggle_label = ui.section(theme_panel, "select theme mode (account-wide):", status_text, -16)
 
         local toggleButtons = {}
-        local lastBtn = nil
+        local lastBtn
 
         -- 1. Auto-Detect Button
         local THEME_BTN_GAP, THEME_BTN_H, THEME_BTNS_PER_ROW = 6, 26, 4
@@ -210,49 +255,16 @@ sfui.options.RegisterTab({
         square_bronze_cb:SetPoint("TOPLEFT", flat_btn_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
         -- ─── Theme-Specific Backdrop Checkboxes ───────────────────────────────
-        local oldgod_bg_cb = ui.checkbox(theme_panel, "use textured void nebula background", function()
-            return sfui.theme.IsOldGodBackdropActive and sfui.theme.IsOldGodBackdropActive()
-        end, function(checked)
-            if sfui.theme.SetOldGodBackdrop then
-                sfui.theme.SetOldGodBackdrop(checked)
-            end
-            sfui.theme.ApplyCurrentTheme()
-            theme_panel:RefreshThemeControls()
-        end, "opt in to the cosmic purple void nebula texture backdrop on windows (disabled by default for clean visibility).")
-        oldgod_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-
-        local fallensanctum_bg_cb = ui.checkbox(theme_panel, "use textured crypt background", function()
-            return sfui.theme.IsFallenSanctumBackdropActive and sfui.theme.IsFallenSanctumBackdropActive()
-        end, function(checked)
-            if sfui.theme.SetFallenSanctumBackdrop then
-                sfui.theme.SetFallenSanctumBackdrop(checked)
-            end
-            sfui.theme.ApplyCurrentTheme()
-            theme_panel:RefreshThemeControls()
-        end, "opt in to the charred torghast crypt stone backdrop on windows (disabled by default for clean visibility).")
-        fallensanctum_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-
-        local maw_bg_cb = ui.checkbox(theme_panel, "use textured soul-slate background", function()
-            return sfui.theme.IsMawBackdropActive and sfui.theme.IsMawBackdropActive()
-        end, function(checked)
-            if sfui.theme.SetMawBackdrop then
-                sfui.theme.SetMawBackdrop(checked)
-            end
-            sfui.theme.ApplyCurrentTheme()
-            theme_panel:RefreshThemeControls()
-        end, "opt in to the cold swirling soul-slate anima fog backdrop on windows (disabled by default for clean visibility).")
-        maw_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-
-        local necrolord_bg_cb = ui.checkbox(theme_panel, "use textured crypt moss background", function()
-            return sfui.theme.IsNecrolordBackdropActive and sfui.theme.IsNecrolordBackdropActive()
-        end, function(checked)
-            if sfui.theme.SetNecrolordBackdrop then
-                sfui.theme.SetNecrolordBackdrop(checked)
-            end
-            sfui.theme.ApplyCurrentTheme()
-            theme_panel:RefreshThemeControls()
-        end, "opt in to the deep crypt moss and bone texture backdrop on windows (disabled by default for clean visibility).")
-        necrolord_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
+        local backdropCheckboxes = {}
+        for _, def in ipairs(THEME_BACKDROP_DEFS) do
+            local cb = ui.checkbox(theme_panel, def.label, def.get, function(checked)
+                def.set(checked)
+                sfui.theme.ApplyCurrentTheme()
+                theme_panel:RefreshThemeControls()
+            end, def.tooltip)
+            cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
+            backdropCheckboxes[def.id] = cb
+        end
 
         -- ─── Color Palette Swatches ───────────────────────────────────────────
         local palette_header = ui.section(theme_panel, "accent & highlight colors", square_bronze_cb, -20)
@@ -370,18 +382,9 @@ sfui.options.RegisterTab({
                 else
                     preview_body:SetText("tactile cast-bronze window, ornate corner brackets, embossed banners, clean flat dark buttons, and red/gold close button.")
                 end
-            elseif activeID == "oldgod" then
+            elseif PREVIEW_BODY_TEXT[activeID] then
                 preview_body:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3])
-                preview_body:SetText("authentic chonky old gods theme: sculpted blackened void alloy, curling tentacles, glowing void eye crest, side tentacle pillars, and soft void amethyst.")
-            elseif activeID == "fallensanctum" then
-                preview_body:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3])
-                preview_body:SetText("bespoke torghast crypt stone: horned gargoyle skull crest, hanging soul chains, blood crimson crypt iron, and soul-fire teal accents.")
-            elseif activeID == "maw" then
-                preview_body:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3])
-                preview_body:SetText("authentic bespoke maw theme: sculpted saronite maw spikes, horned domination crown crest, frost-rimmed soul chains, icy soul-chill blue glow (#65e6f2), and dark soul-slate.")
-            elseif activeID == "necrolord" then
-                preview_body:SetTextColor(pal.tabNormal[1], pal.tabNormal[2], pal.tabNormal[3])
-                preview_body:SetText("authentic bespoke necrolord theme: carved bone-plate chitin, horned beast skull crest, ribbed vertebrae spine columns, toxic necrotic slime green (#59d98c), and bone ivory headers.")
+                preview_body:SetText(PREVIEW_BODY_TEXT[activeID])
             else
                 preview_body:SetTextColor(0.8, 0.8, 0.8, 1)
                 local activeDef = sfui.theme.GetTheme(activeID)
@@ -403,86 +406,25 @@ sfui.options.RegisterTab({
             update_status_text()
 
             local activeID = sfui.theme.GetActiveThemeID()
-            local isOldGod = (activeID == "oldgod")
-            local isFallenSanctum = (activeID == "fallensanctum")
-            local isMaw = (activeID == "maw")
-            local isNecrolord = (activeID == "necrolord")
-
-            if isCamelotSupported and isCamelot then
-                brackets_cb:Show()
-                textured_bg_cb:Show()
-                flat_btn_cb:Show()
-                square_bronze_cb:Show()
-                oldgod_bg_cb:Hide()
-                fallensanctum_bg_cb:Hide()
-                maw_bg_cb:Hide()
-                necrolord_bg_cb:Hide()
-                palette_header:ClearAllPoints()
-                palette_header:SetPoint("TOPLEFT", square_bronze_cb, "BOTTOMLEFT", 0, -20)
-            elseif isOldGod then
-                brackets_cb:Hide()
-                textured_bg_cb:Hide()
-                flat_btn_cb:Hide()
-                square_bronze_cb:Hide()
-                oldgod_bg_cb:Show()
-                fallensanctum_bg_cb:Hide()
-                maw_bg_cb:Hide()
-                necrolord_bg_cb:Hide()
-                oldgod_bg_cb:ClearAllPoints()
-                oldgod_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-                palette_header:ClearAllPoints()
-                palette_header:SetPoint("TOPLEFT", oldgod_bg_cb, "BOTTOMLEFT", 0, -20)
-            elseif isFallenSanctum then
-                brackets_cb:Hide()
-                textured_bg_cb:Hide()
-                flat_btn_cb:Hide()
-                square_bronze_cb:Hide()
-                oldgod_bg_cb:Hide()
-                fallensanctum_bg_cb:Show()
-                maw_bg_cb:Hide()
-                necrolord_bg_cb:Hide()
-                fallensanctum_bg_cb:ClearAllPoints()
-                fallensanctum_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-                palette_header:ClearAllPoints()
-                palette_header:SetPoint("TOPLEFT", fallensanctum_bg_cb, "BOTTOMLEFT", 0, -20)
-            elseif isMaw then
-                brackets_cb:Hide()
-                textured_bg_cb:Hide()
-                flat_btn_cb:Hide()
-                square_bronze_cb:Hide()
-                oldgod_bg_cb:Hide()
-                fallensanctum_bg_cb:Hide()
-                maw_bg_cb:Show()
-                necrolord_bg_cb:Hide()
-                maw_bg_cb:ClearAllPoints()
-                maw_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-                palette_header:ClearAllPoints()
-                palette_header:SetPoint("TOPLEFT", maw_bg_cb, "BOTTOMLEFT", 0, -20)
-            elseif isNecrolord then
-                brackets_cb:Hide()
-                textured_bg_cb:Hide()
-                flat_btn_cb:Hide()
-                square_bronze_cb:Hide()
-                oldgod_bg_cb:Hide()
-                fallensanctum_bg_cb:Hide()
-                maw_bg_cb:Hide()
-                necrolord_bg_cb:Show()
-                necrolord_bg_cb:ClearAllPoints()
-                necrolord_bg_cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
-                palette_header:ClearAllPoints()
-                palette_header:SetPoint("TOPLEFT", necrolord_bg_cb, "BOTTOMLEFT", 0, -20)
-            else
-                brackets_cb:Hide()
-                textured_bg_cb:Hide()
-                flat_btn_cb:Hide()
-                square_bronze_cb:Hide()
-                oldgod_bg_cb:Hide()
-                fallensanctum_bg_cb:Hide()
-                maw_bg_cb:Hide()
-                necrolord_bg_cb:Hide()
-                palette_header:ClearAllPoints()
-                palette_header:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, -20)
+            local showCamelot = isCamelotSupported and isCamelot
+            for _, cb in ipairs({ brackets_cb, textured_bg_cb, flat_btn_cb, square_bronze_cb }) do
+                cb:SetShown(showCamelot)
             end
+
+            local shownBgCb
+            for _, def in ipairs(THEME_BACKDROP_DEFS) do
+                local cb = backdropCheckboxes[def.id]
+                local show = (not showCamelot) and (activeID == def.id)
+                cb:SetShown(show)
+                if show then
+                    cb:ClearAllPoints()
+                    cb:SetPoint("TOPLEFT", rowFirstBtn, "BOTTOMLEFT", 0, ui.GAP_SECTION)
+                    shownBgCb = cb
+                end
+            end
+
+            palette_header:ClearAllPoints()
+            palette_header:SetPoint("TOPLEFT", showCamelot and square_bronze_cb or shownBgCb or rowFirstBtn, "BOTTOMLEFT", 0, -20)
 
             if square_bronze_cb then
                 local isBronze = sfui.map and sfui.map.square and sfui.map.square.IsBronzeTheme and sfui.map.square:IsBronzeTheme()
@@ -490,6 +432,7 @@ sfui.options.RegisterTab({
             end
 
             local hexAccent = sfui.colors.rgb_to_hex(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3])
+            local flatBd = sfui.widgets.FLAT_BACKDROP
 
             for _, btn in ipairs(toggleButtons) do
                 local isSelected = (btn.themeMode == savedMode) or
@@ -500,12 +443,7 @@ sfui.options.RegisterTab({
                 if not sfui.theme.IsThemeAvailable(btn.themeMode) then
                     btn:Disable()
                     if btn.SetBackdrop then
-                        btn:SetBackdrop({
-                            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeSize = 1,
-                            insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-                        })
+                        btn:SetBackdrop(flatBd)
                         btn:SetBackdropColor(0.04, 0.04, 0.04, 0.40)
                         btn:SetBackdropBorderColor(0.12, 0.12, 0.12, 0.6)
                     end
@@ -519,31 +457,12 @@ sfui.options.RegisterTab({
                 elseif isSelected then
                     btn:Enable()
                     if btn.SetBackdrop then
-                        btn:SetBackdrop({
-                            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeSize = 1,
-                            insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-                        })
-                        if isCamelot then
-                            btn:SetBackdropColor(0.24, 0.18, 0.10, 0.98)
-                            btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
-                        elseif btn.themeMode == "oldgod" then
-                            btn:SetBackdropColor(0.22, 0.12, 0.35, 0.98)
-                            btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
-                        elseif btn.themeMode == "fallensanctum" then
-                            btn:SetBackdropColor(0.24, 0.08, 0.10, 0.98)
-                            btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
-                        elseif btn.themeMode == "maw" then
-                            btn:SetBackdropColor(0.08, 0.14, 0.18, 0.98)
-                            btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
-                        elseif btn.themeMode == "necrolord" then
-                            btn:SetBackdropColor(0.06, 0.14, 0.08, 0.98)
-                            btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
-                        else
-                            btn:SetBackdropColor(0.18, 0.12, 0.28, 0.98)
-                            btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
-                        end
+                        btn:SetBackdrop(flatBd)
+                        local bg = isCamelot and { 0.24, 0.18, 0.10, 0.98 }
+                            or THEME_SELECTED_BG[btn.themeMode]
+                            or { 0.18, 0.12, 0.28, 0.98 }
+                        btn:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
+                        btn:SetBackdropBorderColor(pal.accentColor[1], pal.accentColor[2], pal.accentColor[3], 1)
                     end
                     if fs then
                         fs:SetText("|cff" .. hexAccent .. "•|r " .. btn.baseLabel)
@@ -552,12 +471,7 @@ sfui.options.RegisterTab({
                 else
                     btn:Enable()
                     if btn.SetBackdrop then
-                        btn:SetBackdrop({
-                            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                            edgeSize = 1,
-                            insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-                        })
+                        btn:SetBackdrop(flatBd)
                         if isCamelot then
                             btn:SetBackdropColor(0.09, 0.08, 0.06, 0.90)
                             btn:SetBackdropBorderColor(0.22, 0.18, 0.12, 0.8)

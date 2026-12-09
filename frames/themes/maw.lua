@@ -12,24 +12,11 @@ sfui.theme = sfui.theme or {}
 local MAW_MEDIA = "Interface\\AddOns\\sfui\\frames\\themes\\media\\maw\\"
 
 function sfui.theme.IsMawBackdropActive()
-    if sfui.db and sfui.db.Get then
-        local v = sfui.db.Get("theme", "mawBackdrop")
-        if v ~= nil then return v == true end
-    end
-    if SfuiDB and SfuiDB.theme and SfuiDB.theme.mawBackdrop ~= nil then
-        return SfuiDB.theme.mawBackdrop == true
-    end
-    return SfuiDB and SfuiDB.themeMawBackdrop == true
+    return sfui.theme.IsBackdropActive("mawBackdrop", "themeMawBackdrop")
 end
 
 function sfui.theme.SetMawBackdrop(enabled)
-    SfuiDB = SfuiDB or {}
-    SfuiDB.themeMawBackdrop = enabled and true or false
-    SfuiDB.theme = SfuiDB.theme or {}
-    SfuiDB.theme.mawBackdrop = enabled and true or false
-    if sfui.db and sfui.db.Set then
-        sfui.db.Set("theme", "mawBackdrop", enabled and true or false)
-    end
+    sfui.theme.SetBackdropActive("mawBackdrop", "themeMawBackdrop", enabled)
 end
 
 -- Slices matching sculpted high-definition border suite

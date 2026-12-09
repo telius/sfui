@@ -16,9 +16,7 @@ local UnitClass = _G.UnitClass
 local ChatEdit_GetActiveWindow = _G.ChatEdit_GetActiveWindow
 local ChatFrame_OpenChat = _G.ChatFrame_OpenChat
 
-local function GetTooltip()
-    return (sfui.common and sfui.common.get_tooltip and sfui.common.get_tooltip()) or sfui.tooltip or _G.GameTooltip
-end
+local GetTooltip = sfui.common.get_tooltip
 
 --- Show rich inspection tooltip when hovering experience/reputation bar
 --- @param anchorFrame Frame

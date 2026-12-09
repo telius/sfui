@@ -76,9 +76,7 @@ function sfui.trackedoptions.CreateSection(parent, title, subtitle, yOffset, wid
     local section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     section:SetPoint("TOPLEFT", 0, yOffset)
     section:SetWidth(width or (parent:GetWidth() - 20))
-    section:SetBackdrop({
-        bgFile = "Interface/Buttons/WHITE8X8",
-    })
+    section:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 
     -- Left accent stripe (theme highlight colour)
     local accent = section:CreateTexture(nil, "ARTWORK")
@@ -434,9 +432,7 @@ function sfui.trackedoptions.initialize()
     local function CreateTabButton(text, id)
         local btn = CreateFrame("Button", nil, frame, "BackdropTemplate")
         btn:SetSize(TAB_WIDTH, TAB_HEIGHT)
-        btn:SetBackdrop({
-            bgFile = "Interface/Buttons/WHITE8X8",
-        })
+        btn:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         btn:SetBackdropColor(0, 0, 0, 0)
 
         local t = btn:CreateFontString(nil, "OVERLAY", "SfuiFontHighlightMedium")
@@ -640,7 +636,7 @@ local function CreateSealColorsSubRow(secContent, yOffset, width, camelot, db, r
     local sealRow = CreateFrame("Frame", nil, secContent, "BackdropTemplate")
     sealRow:SetSize(width - 10, 34)
     sealRow:SetPoint("TOPLEFT", 0, yOffset)
-    sealRow:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+    sealRow:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     sealRow:SetBackdropColor(0.07, 0.07, 0.09, 0.65)
 
     local accent = sealRow:CreateTexture(nil, "OVERLAY")
@@ -769,6 +765,35 @@ local function CreateSealColorsSubRow(secContent, yOffset, width, camelot, db, r
     return sealRow
 end
 
+local function make_panel_helpers(db, defaultsCfg, refreshFn)
+    local function Check(secContent, label, getter, setter, tooltip, x, y)
+        local cb = common.create_checkbox(secContent, label, getter, function(val)
+            setter(val)
+            refreshFn()
+        end, tooltip)
+        cb:SetPoint("TOPLEFT", x or 0, y)
+        return cb
+    end
+
+    local function Slider(secContent, label, getter, minV, maxV, step, setter, x, y, w)
+        local s = common.create_slider_input(secContent, label, getter, minV, maxV, step, function(val)
+            setter(val)
+            refreshFn()
+        end)
+        if w then s:SetWidth(w) end
+        s:SetPoint("TOPLEFT", x or 0, y)
+        return s
+    end
+
+    local function Get(k, d)
+        if db[k] ~= nil then return db[k] end
+        if defaultsCfg and defaultsCfg[k] ~= nil then return defaultsCfg[k] end
+        return d
+    end
+
+    return Check, Slider, Get
+end
+
 function sfui.trackedoptions.RenderBarsTab(parent)
     if not parent then return end
 
@@ -789,34 +814,15 @@ function sfui.trackedoptions.RenderBarsTab(parent)
         sfui.trackedbars.ForceLayoutUpdate()
     end
 
-    -- Reuse helpers
-    local function BCheck(secContent, label, getter, setter, tooltip, x, y)
-        local cb = common.create_checkbox(secContent, label, getter, function(val)
-            setter(val)
-            Refresh()
-        end, tooltip)
-        cb:SetPoint("TOPLEFT", x or 0, y)
-        return cb
-    end
-
-    local function BSlider(secContent, label, getter, minV, maxV, step, setter, x, y, w)
-        local s = common.create_slider_input(secContent, label, getter, minV, maxV, step, function(val)
-            setter(val)
-            Refresh()
-        end)
-        if w then s:SetWidth(w) end
-        s:SetPoint("TOPLEFT", x or 0, y)
-        return s
-    end
-
     -- ═══════════════════════════════════
     -- SECTION 1: GLOBAL SETTINGS (2 Columns)
     -- ═══════════════════════════════════
     local db = SfuiDB.trackedBars
     local bar_cfg = sfui.config.trackedBars or {}
+    local BCheck, BSlider, GetB = make_panel_helpers(db, bar_cfg, Refresh)
 
-    local sec1, sec1c, h1 = sfui.trackedoptions.CreateSection(parent, "Global Bar Settings",
-        "Configure defaults for all tracked bars.", yPos, WIDTH)
+    local sec1, sec1c, h1 = sfui.trackedoptions.CreateSection(parent, "global bar settings",
+        "configure defaults for all tracked bars.", yPos, WIDTH)
     sec1:SetPoint("TOPLEFT", 10, yPos)
     local s1y = 0
 
@@ -825,32 +831,26 @@ function sfui.trackedoptions.RenderBarsTab(parent)
     lVis:SetPoint("TOPLEFT", 0, s1y)
     lVis:SetText("visibility & behaviour")
 
-    local function GetB(k, d)
-        if db[k] ~= nil then return db[k] end
-        if bar_cfg[k] ~= nil then return bar_cfg[k] end
-        return d
-    end
-
-    BCheck(sec1c, "Hide Out of Combat", function() return GetB("hideOOC", false) end, function(v) db.hideOOC = v end, nil,
+    BCheck(sec1c, "hide out of combat", function() return GetB("hideOOC", false) end, function(v) db.hideOOC = v end, nil,
         0,
         s1y - 20)
-    BCheck(sec1c, "Hide Inactive Bars", function() return GetB("hideInactive", true) end,
+    BCheck(sec1c, "hide inactive bars", function() return GetB("hideInactive", true) end,
         function(v) db.hideInactive = v end, nil,
         0, s1y - 50)
-    BCheck(sec1c, "Hide While Mounted", function() return GetB("hideMounted", false) end,
+    BCheck(sec1c, "hide while mounted", function() return GetB("hideMounted", false) end,
         function(v) db.hideMounted = v end, nil, 0,
         s1y - 80)
-    BCheck(sec1c, "Hide While in Vehicle UI", function() return GetB("hideInVehicle", true) end,
+    BCheck(sec1c, "hide while in vehicle ui", function() return GetB("hideInVehicle", true) end,
         function(v) db.hideInVehicle = v end, nil, 0,
         s1y - 110)
 
-    BCheck(sec1c, "Show Bar Name", function() return GetB("showName", true) end, function(v) db.showName = v end, nil,
+    BCheck(sec1c, "show bar name", function() return GetB("showName", true) end, function(v) db.showName = v end, nil,
         160,
         s1y - 20)
-    BCheck(sec1c, "Show Duration", function() return GetB("showDuration", true) end, function(v) db.showDuration = v end,
+    BCheck(sec1c, "show duration", function() return GetB("showDuration", true) end, function(v) db.showDuration = v end,
         nil, 160, s1y - 50)
-    BCheck(sec1c, "Show Stack Count", function() return GetB("showStacks", false) end, function(v) db.showStacks = v end,
-        "Show stack counts on the bar icons by default.", 160, s1y - 80)
+    BCheck(sec1c, "show stack count", function() return GetB("showStacks", false) end, function(v) db.showStacks = v end,
+        "show stack counts on the bar icons by default.", 160, s1y - 80)
 
     -- Col 2: Position & Size
     local col2x = 350
@@ -882,7 +882,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
         end
     end
 
-    parent._barXSlider = BSlider(sec1c, "X", function() return (db.anchor and db.anchor.x) or defX end, -1000,
+    parent._barXSlider = BSlider(sec1c, "x", function() return (db.anchor and db.anchor.x) or defX end, -1000,
         1000, 1,
         function(v)
             if not db.anchor then db.anchor = { point = "BOTTOM", relPoint = "BOTTOM", x = defX, y = defY } end
@@ -890,7 +890,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
             sfui.trackedbars.UpdatePosition()
             syncTrackedBarsMover()
         end, col2x, s1y - 20, 120)
-    parent._barYSlider = BSlider(sec1c, "Y", function() return (db.anchor and db.anchor.y) or defY end, -1000,
+    parent._barYSlider = BSlider(sec1c, "y", function() return (db.anchor and db.anchor.y) or defY end, -1000,
         1000, 1,
         function(v)
             if not db.anchor then db.anchor = { point = "BOTTOM", relPoint = "BOTTOM", x = defX, y = defY } end
@@ -899,15 +899,15 @@ function sfui.trackedoptions.RenderBarsTab(parent)
             syncTrackedBarsMover()
         end, col2x + 130, s1y - 20, 120)
 
-    BSlider(sec1c, "Width", function() return db.width or bar_cfg.width or 200 end, 50, 600, 1,
+    BSlider(sec1c, "width", function() return db.width or bar_cfg.width or 200 end, 50, 600, 1,
         function(v) db.width = v end,
         col2x, s1y - 60, 120)
-    BSlider(sec1c, "Height", function() return db.height or bar_cfg.height or 20 end, 10, 60, 1,
+    BSlider(sec1c, "height", function() return db.height or bar_cfg.height or 20 end, 10, 60, 1,
         function(v) db.height = v end, col2x + 130, s1y - 60, 120)
 
-    BSlider(sec1c, "Icon Size", function() return db.iconSize or bar_cfg.icon_size or 20 end, 10, 60, 1,
+    BSlider(sec1c, "icon size", function() return db.iconSize or bar_cfg.icon_size or 20 end, 10, 60, 1,
         function(v) db.iconSize = v end, col2x, s1y - 100, 120)
-    BSlider(sec1c, "Spacing", function() return db.spacing or bar_cfg.spacing or 5 end, 0, 30, 1,
+    BSlider(sec1c, "spacing", function() return db.spacing or bar_cfg.spacing or 5 end, 0, 30, 1,
         function(v) db.spacing = v end, col2x + 130, s1y - 100, 120)
 
     sec1:SetHeight(h1 + 150)
@@ -917,13 +917,13 @@ function sfui.trackedoptions.RenderBarsTab(parent)
     -- ═══════════════════════════════════
     -- SECTION 2: APPEARANCE
     -- ═══════════════════════════════════
-    local sec2, sec2c, h2 = sfui.trackedoptions.CreateSection(parent, "Appearance",
+    local sec2, sec2c, h2 = sfui.trackedoptions.CreateSection(parent, "appearance",
         "customize colors and backdrop.", yPos, WIDTH)
     sec2:SetPoint("TOPLEFT", 10, yPos)
     local s2y = 0
 
     -- Backdrop Alpha
-    BSlider(sec2c, "Backdrop Alpha", function() return (db.backdropAlpha or 0.5) * 100 end, 0, 100, 1,
+    BSlider(sec2c, "backdrop alpha", function() return (db.backdropAlpha or 0.5) * 100 end, 0, 100, 1,
         function(v)
             db.backdropAlpha = v / 100; Refresh()
         end, 0, s2y + 10, 200)
@@ -1024,7 +1024,7 @@ function sfui.trackedoptions.RenderBarsTab(parent)
             local row = CreateFrame("Frame", nil, sec3c, "BackdropTemplate")
             row:SetSize(WIDTH - 10, 44)
             row:SetPoint("TOPLEFT", 0, ly)
-            row:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+            row:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
             row:SetBackdropColor(0.1, 0.1, 0.1, (i % 2 == 0) and 0.5 or 0.3)
 
             -- Icon & Name
@@ -1376,7 +1376,7 @@ local function AcquireBuffRow(parent, sec2c, index, width)
     if not row then
         row = CreateFrame("Frame", nil, sec2c, "BackdropTemplate")
         row:SetHeight(36)
-        row:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+        row:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 
         local iconTex = row:CreateTexture(nil, "ARTWORK")
         iconTex:SetSize(28, 28)
@@ -1561,30 +1561,7 @@ function sfui.trackedoptions.RenderBuffsTab(parent)
         end
     end
 
-    local function BCheck(secContent, label, getter, setter, tooltip, x, y)
-        local cb = common.create_checkbox(secContent, label, getter, function(val)
-            setter(val)
-            Refresh()
-        end, tooltip)
-        cb:SetPoint("TOPLEFT", x or 0, y)
-        return cb
-    end
-
-    local function BSlider(secContent, label, getter, minV, maxV, step, setter, x, y, w)
-        local s = common.create_slider_input(secContent, label, getter, minV, maxV, step, function(val)
-            setter(val)
-            Refresh()
-        end)
-        if w then s:SetWidth(w) end
-        s:SetPoint("TOPLEFT", x or 0, y)
-        return s
-    end
-
-    local function GetB(k, d)
-        if db[k] ~= nil then return db[k] end
-        if buff_cfg[k] ~= nil then return buff_cfg[k] end
-        return d
-    end
+    local BCheck, BSlider, GetB = make_panel_helpers(db, buff_cfg, Refresh)
 
     -- ═══════════════════════════════════
     -- SECTION 1: GLOBAL BUFF SOCKET SETTINGS
@@ -1905,9 +1882,7 @@ function sfui.trackedoptions.GenerateGlobalSettingsControls(parent)
         local pf = CreateFrame("Frame", nil, parent, "BackdropTemplate")
         pf:SetSize(150, 150)
         pf:SetPoint("TOPLEFT", SEC_W + 30, -40)
-        pf:SetBackdrop({
-            bgFile = "Interface/Buttons/WHITE8X8",
-        })
+        pf:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         pf:SetBackdropColor(0, 0, 0, 0.5)
 
         local iconFrame = CreateFrame("Button", nil, pf)
@@ -2238,7 +2213,7 @@ function sfui.trackedoptions.RenderPanelSettings(parent, panel, xOffset, yOffset
             local row = CreateFrame("Frame", nil, s4c, "BackdropTemplate")
             row:SetSize(SEC_W - 10, 36)
             row:SetPoint("TOPLEFT", 0, s4y)
-            row:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+            row:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
             row:SetBackdropColor(0.1, 0.1, 0.1, (i % 2 == 0) and 0.5 or 0.3)
 
             -- Icon

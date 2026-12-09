@@ -99,6 +99,20 @@ if sfui.db and sfui.db.RegisterDefaults then
     sfui.db.RegisterDefaults("chat", DEFAULTS, CHAT_SCHEMA_VERSION, migrate_chat_db)
 end
 
+function chat.apply_flat(frame, bg, border)
+    if not frame then return end
+    if sfui.widgets and sfui.widgets.set_pixel_snapping then
+        sfui.widgets.set_pixel_snapping(frame)
+    end
+    if sfui.widgets and sfui.widgets.apply_flat_backdrop then
+        sfui.widgets.apply_flat_backdrop(frame, bg, border)
+    elseif frame.SetBackdrop then
+        frame:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
+        if bg then frame:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1) end
+        if border then frame:SetBackdropBorderColor(border[1], border[2], border[3], border[4] or 1) end
+    end
+end
+
 function chat.Get(key, fallback)
     if sfui.db and sfui.db.Get then
         local v = sfui.db.Get("chat", key, fallback)

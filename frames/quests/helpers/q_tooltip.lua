@@ -16,7 +16,6 @@ local tonumber = tonumber
 local pairs = pairs
 local ipairs = ipairs
 local setmetatable = setmetatable
-local math_floor = math.floor
 local string_format = string.format
 local string_lower = string.lower
 local string_match = string.match

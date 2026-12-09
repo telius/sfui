@@ -26,10 +26,7 @@ _G.GetItemInfoInstant
 local C_Item_GetItemSubClassInfo     = C_Item.GetItemSubClassInfo or _G.GetItemSubClassInfo
 local C_Item_RequestLoadItemDataByID = C_Item.RequestLoadItemDataByID
 local C_TooltipInfo                  = _G.C_TooltipInfo
-local TooltipDataProcessor           = _G.TooltipDataProcessor
 local TooltipUtil                    = _G.TooltipUtil
-local C_ClassColor                   = _G.C_ClassColor
-local RAID_CLASS_COLORS              = _G.RAID_CLASS_COLORS
 local Enum                           = _G.Enum or {}
 local ITEM_SPELL_KNOWN               = _G.ITEM_SPELL_KNOWN or "Already known"
 local ITEM_MIN_SKILL                 = _G.ITEM_MIN_SKILL or "Requires %s (%d)"
@@ -44,7 +41,6 @@ local tonumber                       = _G.tonumber
 local type                           = _G.type
 local wipe                           = sfui.safety.wipe
 local InCombatLockdown               = _G.InCombatLockdown
-local ItemRefTooltip                 = _G.ItemRefTooltip
 
 -- Recipe item class constant (9 = Recipe)
 local ITEM_CLASS_RECIPE              = (Enum.ItemClass and Enum.ItemClass.Recipe) or 9
@@ -79,11 +75,7 @@ local SKILL_ID_TO_NAME               = {
 }
 
 -- Safe string trimming
-local function StrTrim(s)
-    if not s then return "" end
-    if _G.strtrim then return _G.strtrim(s) end
-    return s:match("^%s*(.-)%s*$") or s
-end
+local StrTrim = sfui.common.trim
 
 -- Escape special regex characters in pattern strings
 local EscapePattern = sfui.common.escape_pattern
@@ -239,6 +231,7 @@ local function IsRecipeKnownInDB(id, guid)
     end
     return false
 end
+sfui.recipes.IsKnownInDB = IsRecipeKnownInDB
 
 --- Check if a recipe ID (itemID or spellID) is marked known for any alt (excluding excludeGUID)
 --- @param id number?

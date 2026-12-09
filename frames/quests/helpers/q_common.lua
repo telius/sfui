@@ -22,7 +22,7 @@ local C_QuestLog = _G.C_QuestLog
 local InCombatLockdown = _G.InCombatLockdown
 local ChatFrameUtil = _G.ChatFrameUtil
 local GetQuestProgressBarPercent = _G.GetQuestProgressBarPercent
-local issecretvalue = sfui.common and sfui.common.issecretvalue
+local issecretvalue = sfui.safety.issecretvalue
 
 --- formats progress indicators, inline objective counts, and completion tags for a quest.
 --- @param questID number
@@ -1047,5 +1047,206 @@ function QuestCommon.ShareQuest(questID, questLogIndex, questTitle)
         sfui.common.print("shared quest: " .. (questTitle or "quest"))
     else
         sfui.common.print("quest cannot be shared.")
+    end
+end
+
+-- ─────────────────────────────────────────────────────────
+--  shared peer & content-tracking helpers
+-- ─────────────────────────────────────────────────────────
+function QuestCommon.CleanPeerKey(name)
+    if type(name) ~= "string" or name == "" then return "" end
+    if sfui.sync and sfui.sync.multibox and sfui.sync.multibox.CleanKey then
+        return sfui.sync.multibox.CleanKey(name)
+    end
+    return string_lower(sfui.common.short_name(name))
+end
+
+local CT = {}
+QuestCommon.ContentTracking = CT
+
+function CT.GetAchievementType()
+    local e = _G.Enum
+    if e and e.ContentTrackingType and e.ContentTrackingType.Achievement then
+        return e.ContentTrackingType.Achievement
+    end
+    return 2 -- ContentTrackingType.Achievement
+end
+
+function CT.GetManualStopType()
+    local e = _G.Enum
+    if e and e.ContentTrackingStopType and e.ContentTrackingStopType.Manual then
+        return e.ContentTrackingStopType.Manual
+    end
+    return 2 -- ContentTrackingStopType.Manual
+end
+
+function CT.UntrackAchievement(achID)
+    if not achID or achID <= 0 then return end
+    local cTrack = _G.C_ContentTracking
+    if cTrack and cTrack.StopTracking then
+        cTrack.StopTracking(CT.GetAchievementType(), achID, CT.GetManualStopType())
+    end
+    if _G.RemoveTrackedAchievement then
+        _G.RemoveTrackedAchievement(achID)
+    end
+    if _G.AchievementFrameAchievements_ForceUpdate then
+        _G.AchievementFrameAchievements_ForceUpdate()
+    end
+    sfui.tracker.RequestRefresh(0.01)
+end
+
+function CT.HandleTrackingEvent(module, event, ...)
+    if event == "CONTENT_TRACKING_UPDATE" then
+        local trackableType = ...
+        if not trackableType or trackableType == CT.GetAchievementType() then
+            module:MarkDirty()
+            sfui.tracker.RequestRefresh(0.01)
+        end
+    elseif event == "TRACKED_ACHIEVEMENT_UPDATE" then
+        local achievementID, _, elapsed, duration = ...
+        if achievementID and elapsed and duration and _G.GetAchievementNumCriteria then
+            local numCriteria = _G.GetAchievementNumCriteria(achievementID) or 0
+            if numCriteria == 0 then
+                module.timedCriteria = module.timedCriteria or {}
+                module.timedCriteria[achievementID] = {
+                    startTime = (_G.GetTime and _G.GetTime() or 0) - elapsed,
+                    duration  = duration,
+                }
+            end
+        end
+        module:MarkDirty()
+        sfui.tracker.RequestRefresh(0.05)
+    else
+        module:MarkDirty()
+        sfui.tracker.RequestRefresh(0.05)
+    end
+end
+
+function CT.InstallHooks(module)
+    if module.hooksInstalled then return end
+    module.hooksInstalled = true
+    local hook = _G.hooksecurefunc
+    if not hook then return end
+
+    local cTrack = _G.C_ContentTracking
+    if cTrack and cTrack.StartTracking then
+        hook(cTrack, "StartTracking", function(trackableType)
+            if not trackableType or trackableType == CT.GetAchievementType() then
+                module:MarkDirty()
+                sfui.tracker.RequestRefresh(0.01)
+            end
+        end)
+    end
+    if cTrack and cTrack.StopTracking then
+        hook(cTrack, "StopTracking", function(trackableType)
+            if not trackableType or trackableType == CT.GetAchievementType() then
+                module:MarkDirty()
+                sfui.tracker.RequestRefresh(0.01)
+            end
+        end)
+    end
+    if _G.AddTrackedAchievement then
+        hook("AddTrackedAchievement", function()
+            module:MarkDirty()
+            sfui.tracker.RequestRefresh(0.01)
+        end)
+    end
+    if _G.RemoveTrackedAchievement then
+        hook("RemoveTrackedAchievement", function()
+            module:MarkDirty()
+            sfui.tracker.RequestRefresh(0.01)
+        end)
+    end
+end
+
+function QuestCommon.GetOrCreateSection(sectionMap, sectionOrder, secID, title, color)
+    if not sectionMap[secID] then
+        local sec = {
+            id     = secID,
+            title  = title,
+            color  = color or { 1, 1, 1 },
+            blocks = {},
+        }
+        sectionMap[secID] = sec
+        table.insert(sectionOrder, sec)
+    end
+    return sectionMap[secID]
+end
+
+function QuestCommon.IsCamelotTrackerEnabled(updateTimerFn)
+    local enabled = sfui.questlog and sfui.questlog.is_enabled and sfui.questlog.is_enabled()
+    if enabled == nil then enabled = true end
+    if not enabled then
+        if updateTimerFn then updateTimerFn(false) end
+        return false
+    end
+    return true
+end
+
+function QuestCommon.HandleQuestLogEvent(mod, state, event, ...)
+    local arg1, arg2 = ...
+    if state.ignoreOtherUnits and event == "UNIT_QUEST_LOG_CHANGED" and arg1 ~= "player" then
+        return
+    end
+    local questID = _G.tonumber(arg1)
+    local added = arg2
+    if not questID and _G.tonumber(arg2) then
+        questID = _G.tonumber(arg2)
+        added = _G.select(3, ...)
+    end
+
+    local pending = state.pendingChangedQuests
+    local recent  = state.recentlyWatched
+    local manual  = state.manualExpanded
+
+    if event == "PLAYER_REGEN_ENABLED" then
+        if _G.next(pending) then
+            for qID, qIdx in _G.pairs(pending) do
+                state.autoTrack(qID, type(qIdx) == "number" and qIdx or nil)
+            end
+            sfui.common.wipe(pending)
+            sfui.tracker.RequestRefresh(0.05)
+        end
+        return
+    end
+
+    if event == "QUEST_ACCEPTED" then
+        if questID and questID > 0 then
+            if not InCombatLockdown or not InCombatLockdown() then
+                state.autoTrack(questID)
+            else
+                pending[questID] = true
+            end
+        end
+    elseif event == "QUEST_WATCH_LIST_CHANGED" then
+        if questID and questID > 0 then
+            if not added then
+                if QuestCommon.recentlyWatched then QuestCommon.recentlyWatched[questID] = nil end
+                recent[questID] = nil
+                manual[questID] = nil
+            end
+        elseif C_QuestLog and C_QuestLog.GetQuestWatchType then
+            for qID in _G.pairs(recent) do
+                if C_QuestLog.GetQuestWatchType(qID) == nil then
+                    recent[qID] = nil
+                    if QuestCommon.recentlyWatched then QuestCommon.recentlyWatched[qID] = nil end
+                end
+            end
+        end
+    elseif event == "QUEST_TURNED_IN" or event == "QUEST_REMOVED" then
+        if questID and questID > 0 then
+            if QuestCommon.recentlyWatched then QuestCommon.recentlyWatched[questID] = nil end
+            recent[questID] = nil
+            manual[questID] = nil
+        end
+    end
+
+    if state.refreshOnUpdate and (event == "QUEST_WATCH_UPDATE" or event == "QUEST_LOG_CRITERIA_UPDATE" or event == "QUEST_AUTOCOMPLETE") then
+        sfui.tracker.RequestRefresh(0.05)
+    end
+    if state.fastDirty and (event == "QUEST_WATCH_LIST_CHANGED" or event == "QUEST_WATCH_UPDATE" or event == "QUEST_LOG_CRITERIA_UPDATE" or event == "QUEST_CRITERIA_UPDATE" or event == "QUEST_ACCEPTED" or event == "QUEST_AUTOCOMPLETE") then
+        mod:MarkDirty(0.01)
+    else
+        mod:MarkDirty()
     end
 end

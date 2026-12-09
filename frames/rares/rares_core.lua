@@ -16,10 +16,10 @@ local pairs, ipairs, next = _G.pairs, _G.ipairs, _G.next
 local tonumber, tostring, type = _G.tonumber, _G.tostring, _G.type
 local math_floor, math_max, math_min = math.floor, math.max, math.min
 local string_sub = string.sub
-local table_insert, table_sort = table.insert, table.sort
+local table_sort = table.sort
 local setmetatable = setmetatable
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 
 -- ─── Defaults & DB Helpers ───────────────────────────────────────────────────
 if sfui.db and sfui.db.RegisterDefaults then

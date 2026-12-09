@@ -12,8 +12,6 @@ local g = sfui.config
 local common = sfui.common
 
 local type = _G.type
-local ipairs = _G.ipairs
-local unpack = _G.unpack
 
 local ui = {}
 sfui.options.ui = ui

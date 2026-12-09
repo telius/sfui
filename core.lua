@@ -1,7 +1,6 @@
 local addonName, addon = ...
 sfui = sfui or {}
 sfui.lootviewer = sfui.lootviewer or {}
-sfui.is_ready_for_vendor_frame = false
 
 local function default_lootviewer_toggle()
     if not sfui.isRetail then
@@ -70,10 +69,6 @@ function sfui.keybinds.get_action_key(action)
     local key = _G.GetBindingKey and _G.GetBindingKey(action)
     return sfui.keybinds.format_key(key)
 end
-
-sfui.common = sfui.common or {}
-sfui.common.format_keybind = sfui.keybinds.format_key
-sfui.common.get_binding_text = sfui.keybinds.get_action_key
 
 local ACTION_CLASS_UTILITY  = "CLICK SfuiClassUtilityBtn:LeftButton"
 local ACTION_TRIAGE_DELETE   = "CLICK SfuiTriageDeleteBtn:LeftButton"

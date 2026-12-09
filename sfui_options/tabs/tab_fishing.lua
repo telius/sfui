@@ -191,13 +191,7 @@ sfui.options.RegisterTab({
             end
         end
 
-        local function is_meta_key(key)
-            if _G.IsMetaKey then return _G.IsMetaKey(key) end
-            return key == "LALT" or key == "RALT" or key == "ALT"
-                or key == "LCTRL" or key == "RCTRL" or key == "CTRL"
-                or key == "LSHIFT" or key == "RSHIFT" or key == "SHIFT"
-                or key == "LMETA" or key == "RMETA" or key == "META"
-        end
+        local is_meta_key = sfui.widgets.is_meta_key
 
         local function build_key_chord(key)
             if not key or key == "" then return nil end

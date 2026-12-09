@@ -5,9 +5,6 @@ sfui.buffs.providers = {}
 
 local P = sfui.buffs.providers
 
-local math_floor = math.floor
-local math_ceil = math.ceil
-local math_max = math.max
 local string_format = string.format
 local tostring = _G.tostring
 local GetTime = _G.GetTime
@@ -15,7 +12,6 @@ local InCombatLockdown = _G.InCombatLockdown
 
 local QUESTION_MARK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 P.QUESTION_MARK_ICON = QUESTION_MARK_ICON
-local issecretvalue = sfui.common.issecretvalue
 
 local IsValidTexture = sfui.common.is_valid_texture
 P.IsValidTexture = IsValidTexture

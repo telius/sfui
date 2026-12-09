@@ -261,11 +261,7 @@ local function CreateRowFrame(parent)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
     local mult = sfui.pixelScale or 1
-    row:SetBackdrop({
-        bgFile   = [[Interface\Buttons\WHITE8x8]],
-        edgeFile = [[Interface\Buttons\WHITE8x8]],
-        edgeSize = mult,
-    })
+    row:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
     row:SetBackdropColor(0, 0, 0, 0.50)
     row:SetBackdropBorderColor(0, 0, 0, 0.50)
 

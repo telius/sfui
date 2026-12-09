@@ -2,7 +2,7 @@ local addonName, addon = ...
 sfui = sfui or {}
 sfui.common = sfui.common or {}
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue) or _G.issecretvalue or function() return false end
+local issecretvalue = sfui.safety.issecretvalue
 sfui.common.issecretvalue = sfui.common.issecretvalue or issecretvalue
 
 function sfui.common.print(msg, ...)
@@ -241,10 +241,6 @@ function sfui.common.get_player_faction()
     return faction, faction and faction:lower() or nil
 end
 
-function sfui.common.SyncTrackedSpells()
-    -- No-op stub for backwards compatibility
-end
-
 function sfui.common.get_tracked_bar_db(id)
     if not id then return {} end
     return (SfuiDB and SfuiDB.trackedBars and SfuiDB.trackedBars[id]) or {}
@@ -456,15 +452,6 @@ if sfui.api then
     sfui.api.GetSpellCooldown = sfui.common.get_spell_cooldown
 end
 
--- Returns normalized item cooldown info: startTime, duration, isEnabled
--- Prioritizes C_Spell.GetItemCooldown (AllowedWhenTainted in Camelot) for combat taint safety.
-function sfui.common.get_item_cooldown(itemID)
-    if sfui.api and sfui.api.GetItemCooldown then
-        return sfui.api.GetItemCooldown(itemID)
-    end
-    return 0, 0, 0
-end
-
 -- ────────────────────────────────────────────────────────────────────────────
 -- Container & Bag Engine (C_Container Modernization)
 -- ────────────────────────────────────────────────────────────────────────────
@@ -553,13 +540,6 @@ function sfui.common.get_map_info(mapID)
         return C_Map_GetMapInfo(mapID)
     end
     return nil
-end
-
---- Returns map info table for the player's current best map or nil
---- @return table|nil
-function sfui.common.get_player_map_info()
-    local mapID = sfui.common.get_player_map_id()
-    return sfui.common.get_map_info(mapID)
 end
 
 --- Returns the localized name of the specified uiMapID or nil
@@ -857,10 +837,6 @@ sfui.events.RegisterUnitEvent("UNIT_FLAGS", "player", sync_combat_state)
 sfui.events.RegisterEvent("PLAYER_FLAGS_CHANGED", sync_combat_state)
 
 sync_combat_state()
-
-function sfui.common.get_state()
-    return sfui.state and sfui.state.current or nil
-end
 
 -- ------------------------------------------------------------
 -- Central Safe CVar Accessors (Combat Lockdown Protected)
@@ -1359,23 +1335,6 @@ function sfui.common.is_quest_completed(questID)
     return false
 end
 
-function sfui.common.is_toy_known(toyID)
-    if not toyID then return false end
-    local id = tonumber(toyID)
-    if not id then return false end
-    local PlayerHasToy = _G.PlayerHasToy
-    if PlayerHasToy then
-        local ok, hasToy = pcall(PlayerHasToy, id)
-        if ok and hasToy then return true end
-    end
-    local C_ToyBox = _G.C_ToyBox
-    if C_ToyBox and C_ToyBox.PlayerHasToy then
-        local ok, hasToy = pcall(C_ToyBox.PlayerHasToy, id)
-        if ok and hasToy then return true end
-    end
-    return false
-end
-
 function sfui.common.is_item_toy(itemID)
     if not itemID then return false end
     local id = tonumber(itemID)
@@ -1556,8 +1515,61 @@ end
 
 
 
+local SCALAR_DB_DEFAULTS = {
+    minimap_collect_buttons    = true,
+    minimap_dock_mail          = true,
+    minimap_rearrange          = true,
+    minimap_buttons_mouseover  = false,
+    minimap_show_status        = true,
+    minimap_show_location      = true,
+    minimap_masque             = true,
+    minimap_auto_zoom          = true,
+    minimap_auto_zoom_delay    = 5,
+    showBoonsDetails           = true,
+    autoSellGreys              = true,
+    autoRepair                 = true,
+    maxAutoRepairCost          = 5000,
+    autoRankUp                 = true,
+    repairThreshold            = 90,
+    enableMasterHammer         = true,
+    enableMerchant             = true,
+    enableCursorRing           = true,
+    cursorRingScale            = 1.0,
+    cursorRing144hz            = false,
+    useSpecColor               = true,
+    healthBarX                 = 0,
+    healthBarY                 = 300,
+    enableHealthBar            = true,
+    enablePowerBar             = true,
+    enableSecondaryPowerBar    = true,
+    enableVigorBar             = true,
+    enableMountSpeedBar        = true,
+    enableSwingBars            = true,
+    enableTargetBar            = true,
+    enableThreatBar            = true,
+    threatBarGroup             = true,
+    threatBarPet               = true,
+    threatBarSolo              = false,
+    enablePetBar               = true,
+    bars_oocAlways             = false,
+    bars_showHealthMissing     = true,
+    bars_showPowerMissing      = false,
+    bars_showCasting           = false,
+    bars_showFriendlyTarget    = false,
+    auto_role_check            = true,
+    auto_sign_lfg              = true,
+    trainAllButton             = true,
+    autoDungeonPortalPopup     = true,
+    portalPopupOnlyWhenFull    = true,
+    trackedBarsX               = -300,
+    trackedBarsY               = 300,
+}
+
 function sfui.initialize_database()
     if type(SfuiDB) ~= "table" then SfuiDB = {} end
+    for k, v in pairs(SCALAR_DB_DEFAULTS) do
+        if SfuiDB[k] == nil then SfuiDB[k] = v end
+    end
     SfuiDB.iconGlobalSettings = SfuiDB.iconGlobalSettings or {}
     local igs = SfuiDB.iconGlobalSettings
     local g = sfui.config.icon_panel_global_defaults
@@ -1599,14 +1611,7 @@ function sfui.initialize_database()
         220 end
     if SfuiDB.minimap_height == nil then SfuiDB.minimap_height = (sfui.config and sfui.config.minimap and (sfui.config.minimap.height or sfui.config.minimap.default_size)) or
         220 end
-    SfuiDB.minimap_collect_buttons = (SfuiDB.minimap_collect_buttons == nil) and true or SfuiDB.minimap_collect_buttons
-    SfuiDB.minimap_dock_mail = (SfuiDB.minimap_dock_mail == nil) and true or SfuiDB.minimap_dock_mail
     SfuiDB.minimap_system_mode = SfuiDB.minimap_system_mode or "system"
-    if SfuiDB.minimap_rearrange == nil then SfuiDB.minimap_rearrange = true end
-    SfuiDB.minimap_buttons_mouseover = (SfuiDB.minimap_buttons_mouseover == nil) and false or
-        SfuiDB.minimap_buttons_mouseover
-    if SfuiDB.minimap_show_status == nil then SfuiDB.minimap_show_status = true end
-    if SfuiDB.minimap_show_location == nil then SfuiDB.minimap_show_location = true end
     if SfuiDB.minimap_zone_x == nil or not SfuiDB._minimapZoneCustomized then
         SfuiDB.minimap_zone_x = (sfui.config and sfui.config.minimap and sfui.config.minimap.zone_x) or 0
     end
@@ -1614,9 +1619,6 @@ function sfui.initialize_database()
         SfuiDB.minimap_zone_y = (sfui.config and sfui.config.minimap and sfui.config.minimap.zone_y) or 35
         SfuiDB._minimapZoneCustomized = nil
     end
-    if SfuiDB.minimap_masque == nil then SfuiDB.minimap_masque = true end
-    if SfuiDB.minimap_auto_zoom == nil then SfuiDB.minimap_auto_zoom = true end
-    if SfuiDB.minimap_auto_zoom_delay == nil then SfuiDB.minimap_auto_zoom_delay = 5 end
     if SfuiDB.minimap_button_x == nil then SfuiDB.minimap_button_x = (sfui.config and sfui.config.minimap and sfui.config.minimap.button_bar and sfui.config.minimap.button_bar.defaultX) or
         0 end
     if SfuiDB.minimap_button_y == nil then SfuiDB.minimap_button_y = (sfui.config and sfui.config.minimap and sfui.config.minimap.button_bar and sfui.config.minimap.button_bar.defaultY) or
@@ -1633,19 +1635,7 @@ function sfui.initialize_database()
         SfuiDB.minimap_relative_point = (sfui.config and sfui.config.minimap and sfui.config.minimap.relative_point) or
         "BOTTOMRIGHT"
     end
-    if SfuiDB.showBoonsDetails == nil then SfuiDB.showBoonsDetails = true end
-    if SfuiDB.autoSellGreys == nil then SfuiDB.autoSellGreys = true end
-    if SfuiDB.autoRepair == nil then SfuiDB.autoRepair = true end
-    if SfuiDB.maxAutoRepairCost == nil then SfuiDB.maxAutoRepairCost = 5000 end
-    if SfuiDB.autoRankUp == nil then SfuiDB.autoRankUp = true end
-    if SfuiDB.repairThreshold == nil then SfuiDB.repairThreshold = 90 end
-    if SfuiDB.enableMasterHammer == nil then SfuiDB.enableMasterHammer = true end
-    if SfuiDB.enableMerchant == nil then SfuiDB.enableMerchant = true end
     if SfuiDB.repairIconColor == nil then SfuiDB.repairIconColor = sfui.config.masterHammer.defaultColor end
-    if SfuiDB.enableCursorRing == nil then SfuiDB.enableCursorRing = true end
-    if SfuiDB.cursorRingScale == nil then SfuiDB.cursorRingScale = 1.0 end
-    if SfuiDB.cursorRing144hz == nil then SfuiDB.cursorRing144hz = false end
-    if SfuiDB.useSpecColor == nil then SfuiDB.useSpecColor = true end
     if SfuiDB.specColorFallback == nil then SfuiDB.specColorFallback = { 1, 1, 1, 1 } end
     if SfuiDB.altMailRouting == nil then
         SfuiDB.altMailRouting = {
@@ -1660,27 +1650,6 @@ function sfui.initialize_database()
             ignoredItems          = {},
         }
     end
-
-    -- Bar settings
-    if SfuiDB.healthBarX == nil then SfuiDB.healthBarX = 0 end
-    if SfuiDB.healthBarY == nil then SfuiDB.healthBarY = 300 end
-    if SfuiDB.enableHealthBar == nil then SfuiDB.enableHealthBar = true end
-    if SfuiDB.enablePowerBar == nil then SfuiDB.enablePowerBar = true end
-    if SfuiDB.enableSecondaryPowerBar == nil then SfuiDB.enableSecondaryPowerBar = true end
-    if SfuiDB.enableVigorBar == nil then SfuiDB.enableVigorBar = true end
-    if SfuiDB.enableMountSpeedBar == nil then SfuiDB.enableMountSpeedBar = true end
-    if SfuiDB.enableSwingBars == nil then SfuiDB.enableSwingBars = true end
-    if SfuiDB.enableTargetBar == nil then SfuiDB.enableTargetBar = true end
-    if SfuiDB.enableThreatBar == nil then SfuiDB.enableThreatBar = true end
-    if SfuiDB.threatBarGroup == nil then SfuiDB.threatBarGroup = true end
-    if SfuiDB.threatBarPet == nil then SfuiDB.threatBarPet = true end
-    if SfuiDB.threatBarSolo == nil then SfuiDB.threatBarSolo = false end
-    if SfuiDB.enablePetBar == nil then SfuiDB.enablePetBar = true end
-    if SfuiDB.bars_oocAlways == nil then SfuiDB.bars_oocAlways = false end
-    if SfuiDB.bars_showHealthMissing == nil then SfuiDB.bars_showHealthMissing = true end
-    if SfuiDB.bars_showPowerMissing == nil then SfuiDB.bars_showPowerMissing = false end
-    if SfuiDB.bars_showCasting == nil then SfuiDB.bars_showCasting = false end
-    if SfuiDB.bars_showFriendlyTarget == nil then SfuiDB.bars_showFriendlyTarget = false end
 
     -- Castbar settings
     if SfuiDB.castBarEnabled == nil then SfuiDB.castBarEnabled = sfui.config.castBar.enabled end
@@ -1697,17 +1666,8 @@ function sfui.initialize_database()
     sfui.config.targetCastBar.pos.x = SfuiDB.targetCastBarX
     sfui.config.targetCastBar.pos.y = SfuiDB.targetCastBarY
 
-    -- automation settings
-    if SfuiDB.auto_role_check == nil then SfuiDB.auto_role_check = true end
-    if SfuiDB.auto_sign_lfg == nil then SfuiDB.auto_sign_lfg = true end
-    if SfuiDB.trainAllButton == nil then SfuiDB.trainAllButton = true end
-    if SfuiDB.autoDungeonPortalPopup == nil then SfuiDB.autoDungeonPortalPopup = true end
-    if SfuiDB.portalPopupOnlyWhenFull == nil then SfuiDB.portalPopupOnlyWhenFull = true end
-
     -- Tracked Bars
     SfuiDB.trackedBars = SfuiDB.trackedBars or {}
-    if SfuiDB.trackedBarsX == nil then SfuiDB.trackedBarsX = -300 end
-    if SfuiDB.trackedBarsY == nil then SfuiDB.trackedBarsY = 300 end
     local tbAnchor = SfuiDB.trackedBars.anchor
     local isLegacyZero = tbAnchor and (tbAnchor.point == nil) and (tbAnchor.x == 0 and tbAnchor.y == 0)
     if not tbAnchor or (tbAnchor.x == nil and tbAnchor.y == nil) or isLegacyZero then
@@ -1799,8 +1759,6 @@ function sfui.common.get_player_display_name()
     end
     return "Unknown"
 end
-
-sfui.common.CAMELOT_RULESETS = { "normal", "pvp", "rp", "rppvp" }
 
 function sfui.common.parse_camelot_ruleset(raw)
     if type(raw) ~= "string" or raw == "" then return nil end
@@ -2383,8 +2341,6 @@ function sfui.common.insert_link_to_chat(link)
 
     return false
 end
-
-sfui.common.insert_link_into_chat = sfui.common.insert_link_to_chat
 
 -- ---------------------------------------------------------------------------
 -- CHARACTER FRAME HEADER BUTTONS

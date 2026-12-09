@@ -31,16 +31,13 @@ local GetAchievementNumCriteria               = _G.GetAchievementNumCriteria
 local GetAchievementCriteriaInfo              = _G.GetAchievementCriteriaInfo
 local GetAchievementCategory                  = _G.GetAchievementCategory
 local GetCategoryInfo                         = _G.GetCategoryInfo
-local RemoveTrackedAchievement                = _G.RemoveTrackedAchievement
 local AddTrackedAchievement                   = _G.AddTrackedAchievement
 local GetAchievementLink                      = _G.GetAchievementLink
 local C_ContentTracking                       = _G.C_ContentTracking
 local C_SuperTrack                            = _G.C_SuperTrack
 local C_Traits                                = _G.C_Traits
-local Enum                                    = _G.Enum
 local Constants                               = _G.Constants
 local IsShiftKeyDown                          = _G.IsShiftKeyDown
-local hooksecurefunc                          = _G.hooksecurefunc
 local pcall                                   = _G.pcall
 
 local ipairs, type, tonumber, tostring = _G.ipairs, _G.type, _G.tonumber, _G.tostring
@@ -54,19 +51,9 @@ local EVAL_FLAG_PROGRESS_BAR                  = 1
 local CRITERIA_TYPE_ACHIEVEMENT               = 8
 local LEGACY_POINTS_TRAIT_CURRENCY_ID         = 4225
 
-local function GetAchievementTrackingType()
-    if Enum and Enum.ContentTrackingType and Enum.ContentTrackingType.Achievement then
-        return Enum.ContentTrackingType.Achievement
-    end
-    return 2 -- ContentTrackingType.Achievement
-end
-
-local function GetManualStopType()
-    if Enum and Enum.ContentTrackingStopType and Enum.ContentTrackingStopType.Manual then
-        return Enum.ContentTrackingStopType.Manual
-    end
-    return 2 -- ContentTrackingStopType.Manual
-end
+local ContentTracking                         = sfui.tracker.helpers and sfui.tracker.helpers.quest and sfui.tracker.helpers.quest.ContentTracking
+local GetAchievementTrackingType              = ContentTracking.GetAchievementType
+local UntrackChallenge                        = ContentTracking.UntrackAchievement
 
 local GetQLState = sfui.questlog.GetState
 
@@ -79,26 +66,6 @@ local function EnsureLegacySystemLoaded()
             pcall(_G.C_AddOns.LoadAddOn, "Blizzard_LegacySystem")
         end
     end
-end
-
---- Untrack an individual challenge
---- @param achID number
-local function UntrackChallenge(achID)
-    if not achID or achID <= 0 then return end
-
-    if C_ContentTracking and C_ContentTracking.StopTracking then
-        C_ContentTracking.StopTracking(GetAchievementTrackingType(), achID, GetManualStopType())
-    end
-
-    if RemoveTrackedAchievement then
-        RemoveTrackedAchievement(achID)
-    end
-
-    if _G.AchievementFrameAchievements_ForceUpdate then
-        _G.AchievementFrameAchievements_ForceUpdate()
-    end
-
-    sfui.tracker.RequestRefresh(0.01)
 end
 
 --- Track an individual challenge
@@ -187,15 +154,7 @@ function CamelotChallengesModule:Init(engine)
 end
 
 function CamelotChallengesModule:IsEnabled()
-    local isCamelotClient = sfui.isCamelot
-        or (sfui.version and sfui.version.camelot)
-        or (sfui.compat and sfui.compat.is_camelot)
-        or (_G.ToggleLegacyChallenges ~= nil)
-        or (_G.LegacySystemFrame_LoadUI ~= nil)
-        or (_G.LegacySystem ~= nil)
-        or (_G.Constants and _G.Constants.LegacyConsts ~= nil)
-
-    if not isCamelotClient then return false end
+    if not sfui.compat.is_camelot_client() then return false end
 
     local enabled = (SfuiDB and SfuiDB.questlogTrackChallenges ~= false and SfuiDB.trackChallenges ~= false)
     if enabled == false then return false end
@@ -204,67 +163,11 @@ function CamelotChallengesModule:IsEnabled()
 end
 
 function CamelotChallengesModule:OnEvent(event, ...)
-    if event == "CONTENT_TRACKING_UPDATE" then
-        local trackableType = ...
-        if not trackableType or trackableType == GetAchievementTrackingType() then
-            self:MarkDirty()
-            sfui.tracker.RequestRefresh(0.01)
-        end
-    elseif event == "TRACKED_ACHIEVEMENT_UPDATE" then
-        local achievementID, _, elapsed, duration = ...
-        if achievementID and elapsed and duration and GetAchievementNumCriteria then
-            local numCriteria = GetAchievementNumCriteria(achievementID) or 0
-            if numCriteria == 0 then
-                self.timedCriteria = self.timedCriteria or {}
-                self.timedCriteria[achievementID] = {
-                    startTime = (_G.GetTime and _G.GetTime() or 0) - elapsed,
-                    duration  = duration,
-                }
-            end
-        end
-        self:MarkDirty()
-        sfui.tracker.RequestRefresh(0.05)
-    else
-        self:MarkDirty()
-        sfui.tracker.RequestRefresh(0.05)
-    end
+    ContentTracking.HandleTrackingEvent(self, event, ...)
 end
 
 function CamelotChallengesModule:SetupHooks()
-    if self.hooksInstalled then return end
-    self.hooksInstalled = true
-
-    if C_ContentTracking and C_ContentTracking.StartTracking then
-        hooksecurefunc(C_ContentTracking, "StartTracking", function(trackableType, id)
-            if not trackableType or trackableType == GetAchievementTrackingType() then
-                self:MarkDirty()
-                sfui.tracker.RequestRefresh(0.01)
-            end
-        end)
-    end
-
-    if C_ContentTracking and C_ContentTracking.StopTracking then
-        hooksecurefunc(C_ContentTracking, "StopTracking", function(trackableType, id)
-            if not trackableType or trackableType == GetAchievementTrackingType() then
-                self:MarkDirty()
-                sfui.tracker.RequestRefresh(0.01)
-            end
-        end)
-    end
-
-    if AddTrackedAchievement then
-        hooksecurefunc("AddTrackedAchievement", function()
-            self:MarkDirty()
-            sfui.tracker.RequestRefresh(0.01)
-        end)
-    end
-
-    if RemoveTrackedAchievement then
-        hooksecurefunc("RemoveTrackedAchievement", function()
-            self:MarkDirty()
-            sfui.tracker.RequestRefresh(0.01)
-        end)
-    end
+    ContentTracking.InstallHooks(self)
 end
 
 function CamelotChallengesModule:BuildBlocks(container)

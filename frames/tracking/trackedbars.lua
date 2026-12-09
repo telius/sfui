@@ -220,11 +220,7 @@ local function CreateBar(cooldownID)
     bar:SetSize(cfg.width, cfg.height)
 
     -- Backdrop styling (Flat, no border)
-    bar:SetBackdrop({
-        bgFile = sfui.config.textures.white,
-        tile = true,
-        tileSize = 32,
-    })
+    bar:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 
     -- Status Bar
     local defaultColor = cfg.backdrop.color

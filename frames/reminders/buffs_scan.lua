@@ -13,7 +13,6 @@ local IsMounted = _G.IsMounted
 local UnitOnTaxi = _G.UnitOnTaxi
 local GetShapeshiftForm = _G.GetShapeshiftForm
 local GetTime = _G.GetTime
-local GetSpellInfo = _G.GetSpellInfo
 local C_Timer = _G.C_Timer
 local C_UnitAuras = _G.C_UnitAuras
 local C_Secrets = _G.C_Secrets

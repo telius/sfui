@@ -34,7 +34,7 @@ local ipairs, pairs, type, tonumber, tostring = _G.ipairs, _G.pairs, _G.type, _G
 local next = _G.next
 local math_floor = math.floor
 local table_insert, table_sort, table_concat = _G.table.insert, _G.table.sort, _G.table.concat
-local string_format, string_lower, string_match = string.format, string.lower, string.match
+local string_format, string_lower = string.format, string.lower
 local GetTime = _G.GetTime
 local UnitClass = _G.UnitClass
 local C_Timer = _G.C_Timer
@@ -472,13 +472,7 @@ local remotePeerSkills      = {} -- [peerKey] = { name, class, spec, cr, cg, cb,
 local lastSentSkillsSig     = nil
 local skillsBroadcastQueued = false
 
-local function CleanPeerKey(name)
-    if type(name) ~= "string" or name == "" then return "" end
-    if sfui.sync and sfui.sync.multibox and sfui.sync.multibox.CleanKey then
-        return sfui.sync.multibox.CleanKey(name)
-    end
-    return string_lower(sfui.common.short_name(name))
-end
+local CleanPeerKey = sfui.tracker.helpers.quest.CleanPeerKey
 
 local function FormatColoredName(name, classToken)
     local clean = string_lower(sfui.common.short_name(tostring(name or "player")))

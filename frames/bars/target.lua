@@ -35,7 +35,6 @@ local UnitGetIncomingHeals       = _G.UnitGetIncomingHeals
 local UnitGetTotalAbsorbs        = _G.UnitGetTotalAbsorbs
 local GetCreatureDifficultyColor = _G.GetCreatureDifficultyColor
 local PowerBarColor              = _G.PowerBarColor
-local RAID_CLASS_COLORS          = _G.RAID_CLASS_COLORS
 local IsShiftKeyDown             = _G.IsShiftKeyDown
 local type                       = _G.type
 local math_floor                 = math.floor
@@ -45,7 +44,7 @@ local UnitClassification         = _G.UnitClassification
 local GetRaidTargetIndex         = _G.GetRaidTargetIndex
 local SetRaidTargetIconTexture   = _G.SetRaidTargetIconTexture
 local GameTooltip                = sfui.common.get_tooltip()
-local issecretvalue              = sfui.common.issecretvalue
+local issecretvalue = sfui.safety.issecretvalue
 local GetUnitName                = _G.GetUnitName
 local NameUtil                   = _G.NameUtil
 
@@ -462,14 +461,7 @@ end
 local function CreateCleanBar(name, parent, width, height, padding, bgColor)
     local backdrop = CreateFrame("Frame", name .. "_Backdrop", parent, "BackdropTemplate")
     backdrop:SetSize(width + padding * 2, height + padding * 2)
-    backdrop:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-        tile     = true,
-        tileSize = 32,
-        insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
+    backdrop:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     backdrop:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], bgColor[4] or 0.5)
     backdrop:SetBackdropBorderColor(0, 0, 0, 1)
 

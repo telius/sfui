@@ -170,11 +170,7 @@ local function CreateHeader(parent)
     h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
     local mult = (sfui.pixelScale or 1)
-    h:SetBackdrop({
-        bgFile   = [[Interface\Buttons\WHITE8x8]],
-        edgeFile = [[Interface\Buttons\WHITE8x8]],
-        edgeSize = mult,
-    })
+    h:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
     h:SetBackdropColor(0, 0, 0, 0.50)
     h:SetBackdropBorderColor(0, 0, 0, 0.50)
 

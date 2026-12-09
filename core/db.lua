@@ -141,9 +141,6 @@ end
 
 sfui.db.get = sfui.db.Get
 sfui.db.set = sfui.db.Set
-sfui.db.register_defaults = sfui.db.RegisterDefaults
-sfui.common.db_get = sfui.db.Get
-sfui.common.db_set = sfui.db.Set
 
 -- ─── Safe Logout Persistence Guard ──────────────────────────────────────────
 -- On client shutdown or reload, broadcast flush intent to modules.

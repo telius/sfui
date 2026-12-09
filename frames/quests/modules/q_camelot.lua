@@ -42,7 +42,6 @@ local IsControlKeyDown                        = _G.IsControlKeyDown
 local IsAltKeyDown                            = _G.IsAltKeyDown
 
 local ipairs, pairs, type, tonumber = _G.ipairs, _G.pairs, _G.type, _G.tonumber
-local math_floor                              = math.floor
 local table_insert, table_sort                = _G.table.insert, _G.table.sort
 local string_format                           = string.format
 
@@ -57,6 +56,7 @@ local FindGroup                               = sfui.tracker.helpers.findgroup
 local QuestCommon                             = sfui.tracker.helpers.quest
 
 local wipe                                    = sfui.common.wipe
+local QuestCommon                             = sfui.tracker.helpers.quest
 
 -- ─────────────────────────────────────────────────────────
 --  EXPANSION & WATCH CACHE
@@ -362,70 +362,14 @@ function CamelotQuestsModule:Init(engine)
 end
 
 function CamelotQuestsModule:OnEvent(event, ...)
-    local arg1, arg2 = ...
-    if event == "UNIT_QUEST_LOG_CHANGED" and arg1 ~= "player" then
-        return
-    end
-    local questID = tonumber(arg1)
-    local added = arg2
-    if not questID and tonumber(arg2) then
-        questID = tonumber(arg2)
-        added = select(3, ...)
-    end
-
-    if event == "PLAYER_REGEN_ENABLED" then
-        if next(pendingChangedQuests) then
-            for qID, qIdx in pairs(pendingChangedQuests) do
-                AutoTrackQuest(qID, type(qIdx) == "number" and qIdx or nil)
-            end
-            wipe(pendingChangedQuests)
-            sfui.tracker.RequestRefresh(0.05)
-        end
-        return
-    end
-
-    if event == "QUEST_ACCEPTED" then
-        if questID and questID > 0 then
-            if not InCombatLockdown or not InCombatLockdown() then
-                AutoTrackQuest(questID)
-            else
-                pendingChangedQuests[questID] = true
-            end
-        end
-    elseif event == "QUEST_WATCH_LIST_CHANGED" then
-        if questID and questID > 0 then
-            if not added then
-                if QuestCommon and QuestCommon.recentlyWatched then
-                    QuestCommon.recentlyWatched[questID] = nil
-                end
-                recentlyWatched[questID] = nil
-                manualExpanded[questID] = nil
-            end
-        elseif C_QuestLog and C_QuestLog.GetQuestWatchType then
-            for qID in pairs(recentlyWatched) do
-                if C_QuestLog.GetQuestWatchType(qID) == nil then
-                    recentlyWatched[qID] = nil
-                    if QuestCommon and QuestCommon.recentlyWatched then
-                        QuestCommon.recentlyWatched[qID] = nil
-                    end
-                end
-            end
-        end
-    elseif event == "QUEST_TURNED_IN" or event == "QUEST_REMOVED" then
-        if questID and questID > 0 then
-            if QuestCommon and QuestCommon.recentlyWatched then
-                QuestCommon.recentlyWatched[questID] = nil
-            end
-            recentlyWatched[questID] = nil
-            manualExpanded[questID] = nil
-        end
-    end
-
-    if event == "QUEST_WATCH_LIST_CHANGED" or event == "QUEST_WATCH_UPDATE" or event == "QUEST_LOG_CRITERIA_UPDATE" or event == "QUEST_CRITERIA_UPDATE" or event == "QUEST_ACCEPTED" or event == "QUEST_AUTOCOMPLETE" then
-        self:MarkDirty(0.01)
-    else
-        self:MarkDirty()
-    end
+    QuestCommon.HandleQuestLogEvent(self, {
+        ignoreOtherUnits     = true,
+        fastDirty            = true,
+        pendingChangedQuests = pendingChangedQuests,
+        recentlyWatched      = recentlyWatched,
+        manualExpanded       = manualExpanded,
+        autoTrack            = AutoTrackQuest,
+    }, event, ...)
 end
 
 -- ─────────────────────────────────────────────────────────
@@ -453,13 +397,7 @@ local function UpdateTimerWatcher(hasAnyTimers)
 end
 
 function CamelotQuestsModule:IsEnabled()
-    local enabled = sfui.questlog and sfui.questlog.is_enabled and sfui.questlog.is_enabled()
-    if enabled == nil then enabled = true end
-    if not enabled then
-        UpdateTimerWatcher(false)
-        return false
-    end
-    return true
+    return QuestCommon.IsCamelotTrackerEnabled(UpdateTimerWatcher)
 end
 
 function CamelotQuestsModule:BuildBlocks(container)
@@ -501,17 +439,7 @@ function CamelotQuestsModule:BuildBlocks(container)
     local sectionOrder = {}
 
     local function GetOrCreateSection(secID, title, color)
-        if not sectionMap[secID] then
-            local sec = {
-                id     = secID,
-                title  = title,
-                color  = color or { 1, 1, 1 },
-                blocks = {},
-            }
-            sectionMap[secID] = sec
-            table_insert(sectionOrder, sec)
-        end
-        return sectionMap[secID]
+        return QuestCommon.GetOrCreateSection(sectionMap, sectionOrder, secID, title, color)
     end
 
     -- Scan Quest Log Entries

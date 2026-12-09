@@ -251,8 +251,8 @@ sfui.options.RegisterTab({
         rep_gain_cb:SetPoint("TOPLEFT", rep_top_cb, "BOTTOMLEFT", 0, ui.GAP_ROW)
 
         local lastRepAnchor = rep_gain_cb
-        local isCamelotClient = sfui.isCamelot or
-            (sfui.experience and sfui.experience.challenges and ((sfui.experience.challenges.IsSupported and sfui.experience.challenges.IsSupported()) or (sfui.experience.challenges.IsAvailable and sfui.experience.challenges.IsAvailable())))
+        local isCamelotClient = sfui.compat.is_camelot_client()
+            or (sfui.experience and sfui.experience.challenges and ((sfui.experience.challenges.IsSupported and sfui.experience.challenges.IsSupported()) or (sfui.experience.challenges.IsAvailable and sfui.experience.challenges.IsAvailable())))
         if isCamelotClient then
             local legacy_cb = reg(ui.checkbox(exp_panel, "track legacy challenges progress", function()
                 return sfui.db.Get("experience", "trackLegacy", false)

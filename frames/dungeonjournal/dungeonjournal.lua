@@ -674,14 +674,7 @@ local function HideCompareTooltip(tip)
 end
 sfui.dungeonjournal.HideCompareTooltip = HideCompareTooltip
 
-local function IsQuestCompleted(questID)
-    if not questID then return false end
-    local qs = sfui.queststate
-    if qs and qs.IsCompleted then
-        return qs.IsCompleted(questID) == true
-    end
-    return sfui.common.is_quest_completed(questID) == true
-end
+local IsQuestCompleted = sfui.queststate.IsCompleted
 sfui.dungeonjournal.IsQuestCompleted = IsQuestCompleted
 sfui.dungeonjournal.IsQuestDone      = IsQuestCompleted
 

@@ -17,7 +17,6 @@ local SendMail = _G.SendMail
 local ClearSendMail = _G.ClearSendMail
 local HasSendMailItem = _G.HasSendMailItem
 local InCombatLockdown = _G.InCombatLockdown
-local GetRealmName = _G.GetRealmName
 local GetInboxNumItems = _G.GetInboxNumItems
 local GetInboxHeaderInfo = _G.GetInboxHeaderInfo
 local GetInboxItem = _G.GetInboxItem

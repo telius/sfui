@@ -90,9 +90,7 @@ sfui.options.RegisterTab({
             "shows accumulated boons and stat buffs below the objective tracker in delves and labyrinths."),
             28)
 
-        local isCamelotClient = sfui.isCamelot or (_G.ToggleLegacyChallenges ~= nil) or
-            (_G.LegacySystemFrame_LoadUI ~= nil)
-        if isCamelotClient then
+        if sfui.compat.is_camelot_client() then
             place(ui.checkbox(p, "track legacy challenges in quest log",
                 function()
                     return SfuiDB.questlogTrackChallenges ~= false and SfuiDB.trackChallenges ~= false

@@ -12,24 +12,11 @@ sfui.theme = sfui.theme or {}
 local FALLENSANCTUM_MEDIA = "Interface\\AddOns\\sfui\\frames\\themes\\media\\fallensanctum\\"
 
 function sfui.theme.IsFallenSanctumBackdropActive()
-    if sfui.db and sfui.db.Get then
-        local v = sfui.db.Get("theme", "fallenSanctumBackdrop")
-        if v ~= nil then return v == true end
-    end
-    if SfuiDB and SfuiDB.theme and SfuiDB.theme.fallenSanctumBackdrop ~= nil then
-        return SfuiDB.theme.fallenSanctumBackdrop == true
-    end
-    return SfuiDB and SfuiDB.themeFallenSanctumBackdrop == true
+    return sfui.theme.IsBackdropActive("fallenSanctumBackdrop", "themeFallenSanctumBackdrop")
 end
 
 function sfui.theme.SetFallenSanctumBackdrop(enabled)
-    SfuiDB = SfuiDB or {}
-    SfuiDB.themeFallenSanctumBackdrop = enabled and true or false
-    SfuiDB.theme = SfuiDB.theme or {}
-    SfuiDB.theme.fallenSanctumBackdrop = enabled and true or false
-    if sfui.db and sfui.db.Set then
-        sfui.db.Set("theme", "fallenSanctumBackdrop", enabled and true or false)
-    end
+    sfui.theme.SetBackdropActive("fallenSanctumBackdrop", "themeFallenSanctumBackdrop", enabled)
 end
 
 -- Slice definitions matching Chonky themesdb

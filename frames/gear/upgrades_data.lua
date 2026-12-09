@@ -3,7 +3,6 @@ local addonName, addon = ...
 sfui = sfui or {}
 
 -- Static filter definitions, slot maps, and lookup tables for frames/gear/upgrades.lua.
-local _G = _G
 local ipairs = ipairs
 
 local D = {}

@@ -16,12 +16,8 @@ if sfui.isRetail then return end
 
 -- Localized APIs
 local GameTooltip          = sfui.common.get_tooltip()
-local ItemRefTooltip       = _G.ItemRefTooltip
-local TooltipDataProcessor = _G.TooltipDataProcessor
-local Enum                 = _G.Enum or {}
 local hooksecurefunc       = _G.hooksecurefunc
 local IsControlKeyDown     = _G.IsControlKeyDown
-local tonumber             = _G.tonumber
 local ipairs               = _G.ipairs
 local min                  = math.min
 

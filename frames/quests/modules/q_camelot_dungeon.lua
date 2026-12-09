@@ -43,7 +43,7 @@ local math_floor, math_max                     = math.floor, math.max
 local string_format, string_match, string_gsub = string.format, string.match, string.gsub
 local table_insert, table_concat               = table.insert, table.concat
 
-local issecretvalue                            = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue = sfui.safety.issecretvalue
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end

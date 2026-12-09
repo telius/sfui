@@ -12,24 +12,11 @@ sfui.theme = sfui.theme or {}
 local OLDGOD_MEDIA = "Interface\\AddOns\\sfui\\frames\\themes\\media\\oldgod\\"
 
 function sfui.theme.IsOldGodBackdropActive()
-    if sfui.db and sfui.db.Get then
-        local v = sfui.db.Get("theme", "oldGodBackdrop")
-        if v ~= nil then return v == true end
-    end
-    if SfuiDB and SfuiDB.theme and SfuiDB.theme.oldGodBackdrop ~= nil then
-        return SfuiDB.theme.oldGodBackdrop == true
-    end
-    return SfuiDB and SfuiDB.themeOldGodBackdrop == true
+    return sfui.theme.IsBackdropActive("oldGodBackdrop", "themeOldGodBackdrop")
 end
 
 function sfui.theme.SetOldGodBackdrop(enabled)
-    SfuiDB = SfuiDB or {}
-    SfuiDB.themeOldGodBackdrop = enabled and true or false
-    SfuiDB.theme = SfuiDB.theme or {}
-    SfuiDB.theme.oldGodBackdrop = enabled and true or false
-    if sfui.db and sfui.db.Set then
-        sfui.db.Set("theme", "oldGodBackdrop", enabled and true or false)
-    end
+    sfui.theme.SetBackdropActive("oldGodBackdrop", "themeOldGodBackdrop", enabled)
 end
 
 -- Slice definitions matching Chonky themesdb

@@ -15,7 +15,7 @@ local R                   = sfui.rares
 local B                   = R.browser
 local _G                  = _G
 local ipairs, next, pairs = _G.ipairs, _G.next, _G.pairs
-local tostring, tonumber  = _G.tostring, _G.tonumber
+local tonumber            = _G.tonumber
 local string_format       = string.format
 
 local ui                  = {
@@ -40,7 +40,7 @@ local searchQuery         = ""
 
 local function on_panel_event(_, arg1)
     if not B.IsVisible() then return end
-    if arg1 ~= nil and sfui.safety and sfui.safety.issecretvalue and sfui.safety.issecretvalue(arg1) then
+    if arg1 ~= nil and sfui.safety.issecretvalue(arg1) then
         return
     end
     B.Refresh()

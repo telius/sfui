@@ -745,40 +745,7 @@ sfui.options.RegisterTab({
         saveLbl:SetWidth(115)
         saveLbl:SetJustifyH("LEFT")
 
-        local presetInputBg = _G.CreateFrame("Frame", nil, panel, "BackdropTemplate")
-        presetInputBg:SetSize(270, 22)
-        presetInputBg:SetPoint("LEFT", saveLbl, "RIGHT", 6, 0)
-        if common.apply_flat_backdrop then
-            common.apply_flat_backdrop(presetInputBg, { 0.03, 0.03, 0.04, 0.95 }, { 0.25, 0.25, 0.30, 1 })
-        end
-
-        local presetInput = _G.CreateFrame("EditBox", nil, presetInputBg)
-        presetInput:SetPoint("TOPLEFT", presetInputBg, "TOPLEFT", 6, -3)
-        presetInput:SetPoint("BOTTOMRIGHT", presetInputBg, "BOTTOMRIGHT", -6, 3)
-        presetInput:SetFontObject("SfuiFontChat")
-        presetInput:SetAutoFocus(false)
-        presetInput:SetMaxLetters(32)
-        if common.apply_font then
-            common.apply_font(presetInput, 11)
-        end
-
-        local presetPlaceholder = presetInput:CreateFontString(nil, "OVERLAY", ui.FONTS.label)
-        presetPlaceholder:SetPoint("LEFT", presetInput, "LEFT", 2, 0)
-        ui.apply_color(presetPlaceholder, "muted")
-        presetPlaceholder:SetText("preset name (e.g. prot, fury, pvp)...")
-
-        presetInput:SetScript("OnTextChanged", function(self)
-            local txt = self:GetText() or ""
-            if txt == "" then
-                presetPlaceholder:Show()
-            else
-                presetPlaceholder:Hide()
-            end
-        end)
-        presetInput:SetScript("OnEscapePressed", function(self)
-            self:ClearFocus()
-        end)
-
+        local presetInput
         local function doSavePreset()
             if not presetsMod then return end
             local txt = presetInput:GetText() or ""
@@ -790,10 +757,25 @@ sfui.options.RegisterTab({
                 if refreshPresetsUI then refreshPresetsUI() end
             end
         end
-        presetInput:SetScript("OnEnterPressed", doSavePreset)
+
+        presetInput = sfui.widgets.create_editbox(panel, 270, 22, {
+            placeholder      = "preset name (e.g. prot, fury, pvp)...",
+            font             = "SfuiFontChat",
+            fontSize         = 11,
+            maxLetters       = 32,
+            bgColor          = { 0.03, 0.03, 0.04, 0.95 },
+            borderColor      = { 0.25, 0.25, 0.30, 1 },
+            placeholderFont  = ui.FONTS.label,
+            keepFocusOnEnter = true,
+            onEnter          = doSavePreset,
+        })
+        presetInput:SetPoint("LEFT", saveLbl, "RIGHT", 6, 0)
+        if presetInput.placeholder and ui.apply_color then
+            ui.apply_color(presetInput.placeholder, "muted")
+        end
 
         local save_preset_btn = ui.button(panel, "save preset", "sm", doSavePreset)
-        save_preset_btn:SetPoint("LEFT", presetInputBg, "RIGHT", 6, 0)
+        save_preset_btn:SetPoint("LEFT", presetInput, "RIGHT", 6, 0)
 
         -- Full-Width Saved Presets List Card
         local presetListBox = _G.CreateFrame("Frame", nil, panel, "BackdropTemplate")
@@ -861,7 +843,7 @@ sfui.options.RegisterTab({
             return row
         end
 
-        local presetHint = ui.muted(panel, "slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list",
+        ui.muted(panel, "slash: /sf bars save <name>  •  /sf bars load <name>  •  /sf bars list",
             presetListBox, ui.GAP_ROW)
 
         refreshPresetsUI = function()

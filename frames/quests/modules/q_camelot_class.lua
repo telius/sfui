@@ -272,75 +272,17 @@ function CamelotClassQuestsModule:Init(engine)
 end
 
 function CamelotClassQuestsModule:IsEnabled()
-    local enabled = sfui.questlog and sfui.questlog.is_enabled and sfui.questlog.is_enabled()
-    if enabled == nil then enabled = true end
-    if not enabled then
-        UpdateTimerWatcher(false)
-        return false
-    end
-    return true
+    return QuestCommon.IsCamelotTrackerEnabled(UpdateTimerWatcher)
 end
 
 function CamelotClassQuestsModule:OnEvent(event, ...)
-    local arg1, arg2 = ...
-    local questID = tonumber(arg1)
-    local added = arg2
-    if not questID and tonumber(arg2) then
-        questID = tonumber(arg2)
-        added = select(3, ...)
-    end
-
-    if event == "PLAYER_REGEN_ENABLED" then
-        if next(pendingChangedQuests) then
-            for qID, qIdx in pairs(pendingChangedQuests) do
-                AutoTrackQuest(qID, type(qIdx) == "number" and qIdx or nil)
-            end
-            wipe(pendingChangedQuests)
-            sfui.tracker.RequestRefresh(0.05)
-        end
-        return
-    end
-
-    if event == "QUEST_ACCEPTED" then
-        if questID and questID > 0 then
-            if not InCombatLockdown or not InCombatLockdown() then
-                AutoTrackQuest(questID)
-            else
-                pendingChangedQuests[questID] = true
-            end
-        end
-    elseif event == "QUEST_WATCH_UPDATE" or event == "QUEST_LOG_CRITERIA_UPDATE" or event == "QUEST_AUTOCOMPLETE" then
-        sfui.tracker.RequestRefresh(0.05)
-    elseif event == "QUEST_WATCH_LIST_CHANGED" then
-        if questID and questID > 0 then
-            if not added then
-                if QuestCommon and QuestCommon.recentlyWatched then
-                    QuestCommon.recentlyWatched[questID] = nil
-                end
-                recentlyWatched[questID] = nil
-                manualExpanded[questID] = nil
-            end
-        elseif C_QuestLog and C_QuestLog.GetQuestWatchType then
-            for qID in pairs(recentlyWatched) do
-                if C_QuestLog.GetQuestWatchType(qID) == nil then
-                    recentlyWatched[qID] = nil
-                    if QuestCommon and QuestCommon.recentlyWatched then
-                        QuestCommon.recentlyWatched[qID] = nil
-                    end
-                end
-            end
-        end
-    elseif event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN" then
-        if questID and questID > 0 then
-            if QuestCommon and QuestCommon.recentlyWatched then
-                QuestCommon.recentlyWatched[questID] = nil
-            end
-            recentlyWatched[questID] = nil
-            manualExpanded[questID] = nil
-        end
-    end
-
-    self:MarkDirty()
+    QuestCommon.HandleQuestLogEvent(self, {
+        refreshOnUpdate      = true,
+        pendingChangedQuests = pendingChangedQuests,
+        recentlyWatched      = recentlyWatched,
+        manualExpanded       = manualExpanded,
+        autoTrack            = AutoTrackQuest,
+    }, event, ...)
 end
 
 function CamelotClassQuestsModule:BuildBlocks(container)

@@ -345,11 +345,7 @@ local function EnsureContainerCreated()
     local backdrop = CreateFrame("Frame", "sfui_SwingBar_Backdrop", UIParent, "BackdropTemplate")
     backdrop:SetFrameStrata("MEDIUM")
     backdrop:SetSize(width + padding * 2, height + padding * 2)
-    backdrop:SetBackdrop({
-        bgFile = cfg.textures.white,
-        tile = true,
-        tileSize = 32,
-    })
+    backdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     local bgColor = (barCfg.backdrop and barCfg.backdrop.color) or { 0, 0, 0, 0.6 }
     backdrop:SetBackdropColor(unpack(bgColor))
     backdrop:Hide()

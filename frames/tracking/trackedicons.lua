@@ -1095,10 +1095,7 @@ function sfui.trackedicons.UpdatePanelLayout(panelFrame, panelConfig, event)
         if not panelFrame.bg then
             panelFrame.bg = CreateFrame("Frame", nil, panelFrame, "BackdropTemplate")
             panelFrame.bg:SetFrameStrata("BACKGROUND")
-            panelFrame.bg:SetBackdrop({
-                bgFile = "Interface/Buttons/WHITE8X8",
-                insets = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            panelFrame.bg:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
             panelFrame.bg:SetBackdropColor(0, 0, 0, bgAlpha)
         else
             panelFrame.bg:SetBackdropColor(0, 0, 0, bgAlpha)

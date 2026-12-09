@@ -13,12 +13,10 @@ local cfg                      = sfui.config
 -- ========================
 -- Localization (upvalue globals for faster access)
 -- ========================
-local str_format               = string.format
 local CreateFrame              = _G.CreateFrame
 local UIParent                 = _G.UIParent
 local C_Spell                  = _G.C_Spell
 local C_ToyBox                 = _G.C_ToyBox
-local C_Item                   = _G.C_Item
 local GetProfessions           = _G.GetProfessions
 local GetProfessionInfo        = _G.GetProfessionInfo
 local PlayerHasToy             = _G.PlayerHasToy
@@ -1055,26 +1053,6 @@ end
 
 function sfui.portals.GetPortalFrame()
     return portalFrame
-end
-
-function sfui.portals.SetPortalFrame(f)
-    portalFrame = f
-end
-
-function sfui.portals.ArmSpell(spellID, frame, portalID)
-    if spellID and frame then
-        arm_spell(spellID, portalID, frame)
-        return true
-    end
-    return false
-end
-
-function sfui.portals.ArmItem(itemID, frame)
-    if itemID and frame then
-        arm_item(itemID, frame)
-        return true
-    end
-    return false
 end
 
 function sfui.portals.Disarm()

@@ -35,7 +35,7 @@ local InCombatLockdown = _G.InCombatLockdown
 local ipairs, pairs, type, tonumber, tostring = _G.ipairs, _G.pairs, _G.type, _G.tonumber, _G.tostring
 local next = _G.next
 local table_insert, table_sort, table_concat = _G.table.insert, _G.table.sort, _G.table.concat
-local string_format, string_lower, string_match = string.format, string.lower, string.match
+local string_format, string_lower = string.format, string.lower
 
 local ScheduleRecipesSyncBroadcast
 local CamelotRecipesModule
@@ -175,13 +175,7 @@ local remotePeerRecipes      = {} -- [peerKey] = { name, class, pins = { { id, n
 local lastSentRecipesSig     = nil
 local recipesBroadcastQueued = false
 
-local function CleanPeerKey(name)
-    if type(name) ~= "string" or name == "" then return "" end
-    if sfui.sync and sfui.sync.multibox and sfui.sync.multibox.CleanKey then
-        return sfui.sync.multibox.CleanKey(name)
-    end
-    return string_lower(sfui.common.short_name(name))
-end
+local CleanPeerKey = sfui.tracker.helpers.quest.CleanPeerKey
 
 local function FormatColoredName(name, classToken)
     local raw = tostring(name or "player")

@@ -16,7 +16,6 @@ local cfg               = sfui.config
 local math_floor        = math.floor
 local CreateFrame       = _G.CreateFrame
 local UIParent          = _G.UIParent
-local C_Item            = _G.C_Item
 local C_ChallengeMode   = _G.C_ChallengeMode
 local tinsert           = _G.tinsert
 local unpack            = _G.unpack
@@ -32,7 +31,6 @@ local TOY_ICON_SPACING  = p.TOY_ICON_SPACING
 local TOY_ICONS_PER_ROW = p.TOY_ICONS_PER_ROW
 local TOY_X_OFFSET      = p.TOY_X_OFFSET
 
-local BACKDROP_ICON     = p.BACKDROP_ICON
 local BACKDROP_MENU     = p.BACKDROP_MENU
 
 local playerClass       = sfui.common.get_player_class()

@@ -17,7 +17,6 @@ local _G                      = _G
 local CreateFrame             = _G.CreateFrame
 local C_Map                   = _G.C_Map
 local C_AddOns                = _G.C_AddOns
-local C_Spell                 = _G.C_Spell
 local Enum                    = _G.Enum
 local UnitLevel               = _G.UnitLevel
 local GetQuestDifficultyColor = _G.GetQuestDifficultyColor

@@ -31,7 +31,6 @@ local embellishCache = embellishBoundedCache.data
 local PVP_CACHE_MAX = 800
 local pvpIlvlBoundedCache = sfui.pool.create_bounded_cache(PVP_CACHE_MAX)
 sfui.highest.pvpIlvlCache = pvpIlvlBoundedCache.data
-local pvpIlvlCache = pvpIlvlBoundedCache.data
 
 sfui.highest.boeAttemptedAt = sfui.highest.boeAttemptedAt or {}
 local boeAttemptedAt = sfui.highest.boeAttemptedAt

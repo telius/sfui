@@ -37,7 +37,6 @@ local math_floor              = _G.math.floor
 local math_max                = _G.math.max
 local math_min                = _G.math.min
 local string_format           = _G.string.format
-local string_lower            = _G.string.lower
 local wipe                    = (sfui.common and sfui.common.wipe) or _G.wipe
 
 local DEFAULT_SPEED           = 30.4
@@ -312,12 +311,7 @@ local function EnsureBar()
     local backdrop = CreateFrame("Frame", nil, bar, "BackdropTemplate")
     backdrop:SetSize(w, h + 2)
     backdrop:SetPoint("CENTER", bar, "CENTER", 0, 4)
-    backdrop:SetBackdrop({
-        bgFile   = WHITE,
-        edgeFile = WHITE,
-        edgeSize = 1,
-        insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
+    backdrop:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     backdrop:SetBackdropColor(0.05, 0.05, 0.05, 0.85)
     backdrop:SetBackdropBorderColor(0, 0, 0, 1)
     bar.backdrop = backdrop
@@ -335,7 +329,6 @@ local function EnsureBar()
     over:SetFrameLevel(backdrop:GetFrameLevel() + 4)
     bar.over = over
 
-    local fontSmall = (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall"
     local fontSmall = (sfui.config and sfui.config.font_small) or "SfuiFontNormalSmall"
     local fontNorm = (sfui.config and sfui.config.font) or "SfuiFontNormal"
 
@@ -398,12 +391,7 @@ local function EnsureBar()
     local exitBtn = CreateFrame("Button", nil, bar, "BackdropTemplate")
     exitBtn:SetSize(EXIT_SIZE, EXIT_SIZE)
     exitBtn:SetPoint("LEFT", backdrop, "RIGHT", 6, 0)
-    exitBtn:SetBackdrop({
-        bgFile   = WHITE,
-        edgeFile = WHITE,
-        edgeSize = 1,
-        insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
+    exitBtn:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
     exitBtn:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
     exitBtn:SetBackdropBorderColor(0, 0, 0, 1)
     local icon = exitBtn:CreateTexture(nil, "ARTWORK")
@@ -416,7 +404,7 @@ local function EnsureBar()
         if RequestEarlyLanding then RequestEarlyLanding() end
     end)
     exitBtn:SetScript("OnEnter", function(self)
-        local tip = (sfui.common and sfui.common.get_tooltip and sfui.common.get_tooltip()) or _G.GameTooltip
+        local tip = sfui.common.get_tooltip()
         if tip then
             tip:SetOwner(self, "ANCHOR_RIGHT")
             tip:SetText("land at next flight point", 1, 1, 1)
@@ -424,11 +412,7 @@ local function EnsureBar()
         end
     end)
     exitBtn:SetScript("OnLeave", function()
-        if sfui.common and sfui.common.hide_tooltip then
-            sfui.common.hide_tooltip()
-        elseif _G.GameTooltip then
-            _G.GameTooltip:Hide()
-        end
+        sfui.common.hide_tooltip()
     end)
     bar.exitBtn = exitBtn
 

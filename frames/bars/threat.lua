@@ -243,11 +243,7 @@ local function CreateThreatFrame()
     local backdrop = CreateFrame("Frame", "SfuiThreatBar_Backdrop", UIParent, "BackdropTemplate")
     backdrop:SetSize(threatW + pad * 2, height + pad * 2)
     backdrop:SetFrameStrata("MEDIUM")
-    backdrop:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        tile = true,
-        tileSize = 32,
-    })
+    backdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     backdrop:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.5)
 
     local bar = CreateFrame("StatusBar", "SfuiThreatBar", backdrop)

@@ -37,7 +37,7 @@ sfui.options.RegisterTab({
         header_icon:SetSize(22, 22)
         header_icon:SetPoint("TOPLEFT", p, "TOPLEFT", ui.PAD_X, ui.PAD_Y)
         header_icon:SetTexture("Interface\\Icons\\INV_Box_PetCarrier_01")
-        header_icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        sfui.widgets.set_square_icon_coords(header_icon, 0.07)
 
         local title = ui.title(p, "companion pet manager")
         title:ClearAllPoints()
@@ -211,7 +211,7 @@ sfui.options.RegisterTab({
             local icon = row:CreateTexture(nil, "ARTWORK")
             icon:SetSize(20, 20)
             icon:SetPoint("LEFT", row, "LEFT", 4, 0)
-            icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            sfui.widgets.set_square_icon_coords(icon, 0.07)
             row.icon = icon
 
             local icon_border = row:CreateTexture(nil, "BORDER")
@@ -420,37 +420,3 @@ sfui.options.RegisterTab({
         end
     end,
 })
-
--- ─────────────────────────────────────────────────────────────────────────────
---  Global & Module Aliases for Pet Manager
--- ─────────────────────────────────────────────────────────────────────────────
-function sfui.pets.Show()
-    sfui.open_options_panel("pets")
-end
-
-function sfui.pets.Hide()
-    local f = sfui.options.GetFrame()
-    if f and f:IsShown() and f.selected_tab and f.selected_tab.tabID == "pets" then
-        f:Hide()
-    end
-end
-
-function sfui.pets.Toggle()
-    sfui.toggle_options_panel("pets")
-end
-
-sfui.pets.Open = sfui.pets.Show
-
-sfui.pets_ui = sfui.pets_ui or {}
-sfui.pets_ui.CreateFrame = function()
-    if not sfui.options.GetFrame() then
-        sfui.create_options_panel()
-    end
-    return sfui.options.GetFrame()
-end
-sfui.pets_ui.Toggle      = sfui.pets.Toggle
-sfui.pets_ui.Show        = sfui.pets.Show
-sfui.pets_ui.Hide        = sfui.pets.Hide
-sfui.pets_ui.Open        = sfui.pets.Show
-
-_G["SFUI_PET_MANAGER"] = function() sfui.pets.Toggle() end

@@ -211,8 +211,6 @@ function sfui.colors.get_class_or_spec_color()
     _specColorDirty = false
     return _specColorCache
 end
-sfui.colors.get_current_spec_color = sfui.colors.get_class_or_spec_color
-sfui.common.get_current_spec_color = sfui.colors.get_class_or_spec_color
 sfui.common.get_class_or_spec_color = sfui.colors.get_class_or_spec_color
 
 function sfui.colors.get_spec_color_options()

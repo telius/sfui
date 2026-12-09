@@ -24,53 +24,10 @@ local GetServerTime    = _G.GetServerTime
 local time             = _G.time
 
 local function create_styled_editbox(parent, width, height, placeholder, onCommit)
-    local app = sfui.config.appearance
-    local ui = sfui.options.ui
-    local eb = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    eb:SetSize(width or 140, height or 20)
-    eb:SetAutoFocus(false)
-    eb:SetFontObject(ui.FONTS.body)
-    eb:SetTextInsets(6, 6, 0, 0)
-    eb:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
-    eb:SetBackdropColor(app.editBoxColor[1], app.editBoxColor[2], app.editBoxColor[3], app.editBoxColor[4])
-    eb:SetBackdropBorderColor(0, 0, 0, 1)
-
-    if placeholder then
-        local ph = eb:CreateFontString(nil, "OVERLAY", ui.FONTS.muted)
-        ph:SetPoint("LEFT", eb, "LEFT", 6, 0)
-        ph:SetText(placeholder)
-        ph:SetTextColor(0.45, 0.45, 0.5, 0.9)
-        eb.placeholder = ph
-        eb:HookScript("OnTextChanged", function(self)
-            local txt = self:GetText()
-            if txt and txt ~= "" then
-                ph:Hide()
-            else
-                ph:Show()
-            end
-        end)
-    end
-
-    eb:SetScript("OnEscapePressed", function(self)
-        self:ClearFocus()
-    end)
-    eb:SetScript("OnEnterPressed", function(self)
-        self:ClearFocus()
-        if onCommit then
-            onCommit(self:GetText() or "", self)
-        end
-    end)
-    eb:SetScript("OnEditFocusGained", function(self)
-        self:SetBackdropBorderColor(app.highlightColor[1], app.highlightColor[2], app.highlightColor[3], 1)
-    end)
-    eb:SetScript("OnEditFocusLost", function(self)
-        self:SetBackdropBorderColor(0, 0, 0, 1)
-        if onCommit then
-            onCommit(self:GetText() or "", self)
-        end
-    end)
-
-    return eb
+    return sfui.widgets.create_editbox(parent, width, height, {
+        placeholder = placeholder,
+        onCommit = onCommit,
+    })
 end
 
 local function format_ago(ts)

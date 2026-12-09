@@ -100,7 +100,6 @@ local _repData = {}
 local _sessionData = {}
 local _repColor = { 0, 0, 0, 1 }
 local _legacyData = {}
-local _legacyColor = { 0.85, 0.65, 0.20, 1 }
 
 -- ─── Experience Data ──────────────────────────────────────────────────────────
 --- Query active experience values

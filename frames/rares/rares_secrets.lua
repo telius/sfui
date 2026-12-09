@@ -14,7 +14,7 @@ if not sfui.isCamelot then return end
 local R = sfui.rares
 local S = R.secrets
 local _G = _G
-local pairs, ipairs, type = _G.pairs, _G.ipairs, _G.type
+local ipairs, type = _G.ipairs, _G.type
 
 local progressCache = {}
 local secretsRev = 1

@@ -140,7 +140,7 @@ function sfui.items.populate_slots_for_invtype(targetTable, equipLoc, canDualWie
 end
 sfui.common.populate_slots_for_invtype = sfui.items.populate_slots_for_invtype
 
-local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
+local issecretvalue = sfui.safety.issecretvalue
     or (sfui.common and sfui.common.issecretvalue)
     or _G.issecretvalue
     or function() return false end
@@ -1763,7 +1763,6 @@ function sfui.items.is_buff_food(bag, slot, itemID, itemLink)
     return hasWellFed
 end
 sfui.common.is_buff_food = sfui.items.is_buff_food
-sfui.items.has_well_fed = sfui.items.is_buff_food
 
 -- ─── Player Class / Spec Restriction Check (consolidated from lootviewer & dj_bosses) ───
 local itemClassBoundedCache = sfui.pool.create_bounded_cache(2000)

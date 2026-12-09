@@ -155,13 +155,7 @@ function sfui.actionbars.ApplyAutoPushSetting()
     end
 end
 
-local function SilenceSelection(selection)
-    if not selection then return end
-    if selection.SetAlpha then selection:SetAlpha(0) end
-    if selection.EnableMouse then selection:EnableMouse(false) end
-    if selection.EnableMouseClicks then selection:EnableMouseClicks(false) end
-    if selection.EnableMouseMotion then selection:EnableMouseMotion(false) end
-end
+local SilenceSelection = sfui.hide.SilenceSelection
 
 local function KillPagerMouse(bar)
     local pager = bar and bar.ActionBarPageNumber

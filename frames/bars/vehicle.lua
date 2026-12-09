@@ -89,7 +89,6 @@ local TICK_RATE   = 0.05
 local STACK_OFFSET_Y = 69 -- 54 + 4 + 8 + 3 = 69px offset to align health bar at (hx, hy)
 
 -- ─── Locals (zero-allocation tick & state tracking) ──────────────────────────
-local _start, _duration, _enable
 local _lastHealthCur, _lastHealthMax
 local _lastPowerCur, _lastPowerMax, _lastPowerType
 local _lastVisibleButtons = 0
@@ -264,11 +263,7 @@ local healthBackdrop = CreateFrame("Frame", "SfuiVehicleHealthBackdrop", frame, 
 healthBackdrop:SetHeight(16)
 healthBackdrop:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 15)
 healthBackdrop:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 15)
-healthBackdrop:SetBackdrop({
-    bgFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-    tile = true,
-    tileSize = 32,
-})
+healthBackdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 healthBackdrop:Show()
 
 local healthStatusBar = CreateFrame("StatusBar", "SfuiVehicleHealthBar", healthBackdrop)
@@ -319,11 +314,7 @@ local powerBackdrop = CreateFrame("Frame", "SfuiVehiclePowerBackdrop", frame, "B
 powerBackdrop:SetHeight(8)
 powerBackdrop:SetPoint("TOPLEFT", healthBackdrop, "BOTTOMLEFT", 15, -3)
 powerBackdrop:SetPoint("TOPRIGHT", healthBackdrop, "BOTTOMRIGHT", -15, -3)
-powerBackdrop:SetBackdrop({
-    bgFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-    tile = true,
-    tileSize = 32,
-})
+powerBackdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 powerBackdrop:Hide()
 
 local powerStatusBar = CreateFrame("StatusBar", "SfuiVehiclePowerBar", powerBackdrop)
@@ -381,11 +372,7 @@ local castBackdrop = CreateFrame("Frame", "SfuiVehicleCastBackdrop", frame, "Bac
 castBackdrop:SetHeight(16)
 castBackdrop:SetPoint("BOTTOMLEFT", healthBackdrop, "TOPLEFT", 0, 4)
 castBackdrop:SetPoint("BOTTOMRIGHT", healthBackdrop, "TOPRIGHT", 0, 4)
-castBackdrop:SetBackdrop({
-    bgFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-    tile = true,
-    tileSize = 32,
-})
+castBackdrop:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 castBackdrop:Hide()
 
 local castStatusBar = CreateFrame("StatusBar", "SfuiVehicleCastBar", castBackdrop)
@@ -396,17 +383,13 @@ castStatusBar:SetStatusBarTexture(GetBarTexture())
 local castIconFrame = CreateFrame("Frame", nil, castBackdrop, "BackdropTemplate")
 castIconFrame:SetSize(16, 16)
 castIconFrame:SetPoint("RIGHT", castBackdrop, "LEFT", -4, 0)
-castIconFrame:SetBackdrop({
-    bgFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-    tile = true,
-    tileSize = 32,
-})
+castIconFrame:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 castIconFrame:SetBackdropColor(0, 0, 0, 1)
 
 local castIcon = castIconFrame:CreateTexture(nil, "ARTWORK")
 castIcon:SetPoint("TOPLEFT", 1, -1)
 castIcon:SetPoint("BOTTOMRIGHT", -1, 1)
-castIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+sfui.widgets.set_square_icon_coords(castIcon, 0.07)
 
 local castNameText = castStatusBar:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
 sfui.common.clear_font_shadow(castNameText)

@@ -19,6 +19,67 @@ local CreateFrame = _G.CreateFrame
 local math_max = math.max
 local math_min = math.min
 
+local insetBackdropCache = {}
+local function get_inset_backdrop(inset)
+    local bd = insetBackdropCache[inset]
+    if not bd then
+        local white = sfui.widgets.WHITE_TEX
+        bd = {
+            bgFile   = white,
+            tile     = true,
+            tileSize = 32,
+            insets   = { left = inset, right = inset, top = inset, bottom = inset },
+        }
+        insetBackdropCache[inset] = bd
+    end
+    return bd
+end
+
+local THEME_ID_ALIASES = {
+    bronze     = "camelot",
+    oldgods    = "oldgod",
+    sanctum    = "fallensanctum",
+    torghast   = "fallensanctum",
+    necrolords = "necrolord",
+    maldraxxus = "necrolord",
+}
+
+local function normalize_theme_id(id)
+    if type(id) ~= "string" then return id end
+    return THEME_ID_ALIASES[id] or id
+end
+
+local SLICE_KEYS_BY_THEME = {
+    oldgod        = { layer = "sfuiOldGodLayers",        container = "sfuiOldGodContainer",        header = "sfuiOldGodHeader" },
+    fallensanctum = { layer = "sfuiFallenSanctumLayers", container = "sfuiFallenSanctumContainer", header = "sfuiFallenSanctumHeader" },
+    maw           = { layer = "sfuiMawLayers",           container = "sfuiMawContainer",           header = "sfuiMawHeader" },
+    necrolord     = { layer = "sfuiNecrolordLayers",     container = "sfuiNecrolordContainer",     header = "sfuiNecrolordHeader" },
+}
+
+function sfui.theme.IsBackdropActive(themeKey, legacyKey)
+    if sfui.db and sfui.db.Get then
+        local v = sfui.db.Get("theme", themeKey)
+        if v ~= nil then return v == true end
+    end
+    if SfuiDB and SfuiDB.theme and SfuiDB.theme[themeKey] ~= nil then
+        return SfuiDB.theme[themeKey] == true
+    end
+    return SfuiDB and legacyKey and SfuiDB[legacyKey] == true or false
+end
+
+function sfui.theme.SetBackdropActive(themeKey, legacyKey, enabled)
+    local val = enabled and true or false
+    SfuiDB = SfuiDB or {}
+    if legacyKey then
+        SfuiDB[legacyKey] = val
+    end
+    SfuiDB.theme = SfuiDB.theme or {}
+    SfuiDB.theme[themeKey] = val
+    if sfui.db and sfui.db.Set then
+        sfui.db.Set("theme", themeKey, val)
+    end
+end
+
 -- ─── Internal Theme Store ─────────────────────────────────────────────────────
 local registeredThemes = {}
 local themeOrder = {}
@@ -71,11 +132,7 @@ end
 --- @param id string
 --- @return table|nil
 function sfui.theme.GetTheme(id)
-    if id == "bronze" then id = "camelot" end
-    if id == "oldgods" then id = "oldgod" end
-    if id == "sanctum" or id == "torghast" then id = "fallensanctum" end
-    if id == "necrolords" or id == "maldraxxus" then id = "necrolord" end
-    return registeredThemes[id]
+    return registeredThemes[normalize_theme_id(id)]
 end
 
 --- Get all registered themes and their insertion order.
@@ -159,23 +216,9 @@ function sfui.theme.GetActiveThemeID()
         return defaultTheme
     end
 
-    if mode == "oldgods" then
-        mode = "oldgod"
-    elseif mode == "sanctum" or mode == "torghast" then
-        mode = "fallensanctum"
-    elseif mode == "necrolords" or mode == "maldraxxus" then
-        mode = "necrolord"
-    end
-
-    if mode == "camelot" or mode == "bronze" then
-        if not isCamelot then
-            return "modern"
-        end
-        return "camelot"
-    end
-
-    if mode == "oldgods" then
-        mode = "oldgod"
+    mode = normalize_theme_id(mode)
+    if mode == "camelot" then
+        return isCamelot and "camelot" or "modern"
     end
 
     if registeredThemes[mode] and sfui.theme.IsThemeAvailable(mode) then
@@ -184,6 +227,22 @@ function sfui.theme.GetActiveThemeID()
 
     return defaultTheme
 end
+
+local BAR_TEX_TARGETS = {
+    { key = "bars",          method = "set_bar_texture" },
+    { key = "castbar",       method = "set_bar_texture" },
+    { key = "vehicle",       method = "set_bar_texture" },
+    { key = "trackedbars",   method = "SetBarTexture" },
+    { key = "experience",    method = "SetBarTexture" },
+    { key = "recipes",       method = "SetBarTexture" },
+    { key = "soulfragments", method = "SetBarTexture", retailOnly = true },
+    { key = "swing",         method = "SetBarTexture", classicOnly = true },
+    { key = "target",        method = "SetBarTexture", classicOnly = true },
+    { key = "threat",        method = "SetBarTexture", classicOnly = true },
+    { key = "pet",           method = "SetBarTexture", classicOnly = true },
+}
+local BAR_TEX_NOTIFY_ALL     = { "bars", "castbar", "trackedbars", "experience" }
+local BAR_TEX_NOTIFY_CLASSIC = { "target", "pet" }
 
 --- Apply a bar texture to all SFUI status bars, saving it to database and updating configs/options.
 --- @param textureName string e.g. "Blizzard Nameplate", "Flat", or an atlas/path
@@ -197,50 +256,29 @@ function sfui.theme.ApplyThemeBarTexture(textureName)
     SfuiDB.barTexture = val
     sfui.config.barTexture = texturePath
 
-    sfui.bars.set_bar_texture(texturePath)
-    sfui.castbar.set_bar_texture(texturePath)
-    sfui.vehicle.set_bar_texture(texturePath)
-    sfui.trackedbars.SetBarTexture(texturePath)
+    local isRetail = sfui.isRetail
+    for i = 1, #BAR_TEX_TARGETS do
+        local entry = BAR_TEX_TARGETS[i]
+        if (not entry.retailOnly or isRetail) and (not entry.classicOnly or not isRetail) then
+            local mod = sfui[entry.key]
+            local fn = mod and mod[entry.method]
+            if fn then fn(texturePath) end
+        end
+    end
+
     sfui.tracker.blocks.SetBarTexture(texturePath)
     if sfui.tracker and sfui.tracker.helpers and sfui.tracker.helpers.timerbars then
         sfui.tracker.helpers.timerbars.SetBarTexture(texturePath)
     end
     sfui.tracker.RequestRefresh()
 
-    if sfui.experience and sfui.experience.SetBarTexture then
-        sfui.experience.SetBarTexture(texturePath)
+    for i = 1, #BAR_TEX_NOTIFY_ALL do
+        sfui.options.notify_setting_changed(BAR_TEX_NOTIFY_ALL[i], "barTexture", val)
     end
-
-    if sfui.recipes and sfui.recipes.SetBarTexture then
-        sfui.recipes.SetBarTexture(texturePath)
-    end
-
-    if sfui.isRetail then
-        if sfui.soulfragments and sfui.soulfragments.SetBarTexture then
-            sfui.soulfragments.SetBarTexture(texturePath)
+    if not isRetail then
+        for i = 1, #BAR_TEX_NOTIFY_CLASSIC do
+            sfui.options.notify_setting_changed(BAR_TEX_NOTIFY_CLASSIC[i], "barTexture", val)
         end
-    else
-        if sfui.swing and sfui.swing.SetBarTexture then
-            sfui.swing.SetBarTexture(texturePath)
-        end
-        if sfui.target and sfui.target.SetBarTexture then
-            sfui.target.SetBarTexture(texturePath)
-        end
-        if sfui.threat and sfui.threat.SetBarTexture then
-            sfui.threat.SetBarTexture(texturePath)
-        end
-        if sfui.pet and sfui.pet.SetBarTexture then
-            sfui.pet.SetBarTexture(texturePath)
-        end
-    end
-
-    sfui.options.notify_setting_changed("bars", "barTexture", val)
-    sfui.options.notify_setting_changed("castbar", "barTexture", val)
-    sfui.options.notify_setting_changed("trackedbars", "barTexture", val)
-    sfui.options.notify_setting_changed("experience", "barTexture", val)
-    if not sfui.isRetail then
-        sfui.options.notify_setting_changed("target", "barTexture", val)
-        sfui.options.notify_setting_changed("pet", "barTexture", val)
     end
 
     if sfui.options.mainTab and sfui.options.mainTab.texture_dropdown then
@@ -255,11 +293,10 @@ function sfui.theme.SetTheme(mode)
         return false, "the bronze theme is exclusive to camelot/forever (bronze assets are not in retail)."
     end
 
-    if mode == "oldgods" then mode = "oldgod" end
-    if mode == "sanctum" or mode == "torghast" then mode = "fallensanctum" end
-    if mode == "necrolords" or mode == "maldraxxus" then mode = "necrolord" end
-
-    local targetTheme = (mode == "bronze") and "camelot" or mode
+    local targetTheme = normalize_theme_id(mode)
+    if targetTheme ~= "camelot" then
+        mode = targetTheme
+    end
     if mode ~= "auto" and not registeredThemes[targetTheme] then
         return false, "Unknown theme mode: " .. tostring(mode)
     end
@@ -343,10 +380,6 @@ function sfui.theme.SetFlatButtons(isFlat)
     end
     SfuiDB.themeAuctionHouseButtons = not isFlat
     SfuiDB.themeBronzeButtons = nil
-end
-
-function sfui.theme.IsBronzeButtonActive()
-    return sfui.theme.IsAuctionHouseButtonActive()
 end
 
 local function SetupAuctionHouseTextures(btn, isSelected)
@@ -438,6 +471,14 @@ local function SetupAuctionHouseTextures(btn, isSelected)
     if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0, 0, 0, 0) end
 end
 
+local SELECTED_BTN_BG = {
+    camelot       = { 0.18, 0.14, 0.10, 0.98 },
+    oldgod        = { 0.22, 0.12, 0.35, 0.98 },
+    fallensanctum = { 0.28, 0.08, 0.09, 0.98 },
+    maw           = { 0.08, 0.14, 0.18, 0.98 },
+    necrolord     = { 0.08, 0.18, 0.10, 0.98 },
+}
+
 function sfui.theme.SetButtonSelected(btn, isSelected)
     if not btn then return end
     btn.isSelected = (isSelected == true)
@@ -471,25 +512,14 @@ function sfui.theme.SetButtonSelected(btn, isSelected)
             local hl = pal.accentColor or pal.highlightColor or { 0.82, 0.65, 0.32, 1.0 }
             if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(hl[1], hl[2], hl[3], 1.0) end
             if btn.SetBackdropColor then
-                if activeID == "camelot" then
-                    btn:SetBackdropColor(0.18, 0.14, 0.10, 0.98)
-                elseif activeID == "oldgod" then
-                    btn:SetBackdropColor(0.22, 0.12, 0.35, 0.98)
-                elseif activeID == "fallensanctum" then
-                    btn:SetBackdropColor(0.28, 0.08, 0.09, 0.98)
-                elseif activeID == "maw" then
-                    btn:SetBackdropColor(0.08, 0.14, 0.18, 0.98)
-                elseif activeID == "necrolord" then
-                    btn:SetBackdropColor(0.08, 0.18, 0.10, 0.98)
-                else
-                    btn:SetBackdropColor(0.15, 0.15, 0.15, 1.0)
-                end
+                local bg = SELECTED_BTN_BG[activeID] or { 0.15, 0.15, 0.15, 1.0 }
+                btn:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
             end
         else
             if activeID == "camelot" then
                 if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0.28, 0.22, 0.14, 0.85) end
                 if btn.SetBackdropColor then btn:SetBackdropColor(0.12, 0.10, 0.08, 0.95) end
-            elseif activeID == "oldgod" or activeID == "fallensanctum" or activeID == "maw" or activeID == "necrolord" then
+            elseif SLICE_KEYS_BY_THEME[activeID] then
                 if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(pal.borderColor[1], pal.borderColor[2], pal.borderColor[3], 0.90) end
                 if btn.SetBackdropColor then btn:SetBackdropColor(pal.containerColor[1], pal.containerColor[2], pal.containerColor[3], 0.95) end
             else
@@ -537,23 +567,6 @@ end
 -- ─── Component Style Providers ────────────────────────────────────────────────
 
 -- 0. Window Layer Elevation & Header Helpers
---- Create a dedicated header child frame that is properly elevated above theme layers.
---- @param parent Frame
---- @param height number?
---- @return Frame
-function sfui.theme.CreateHeaderFrame(parent, height)
-    if not parent then return end
-    local base = parent:GetFrameLevel() or 1
-    local headerFrame = CreateFrame("Frame", nil, parent)
-    headerFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    headerFrame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    headerFrame:SetHeight(height or 40)
-    headerFrame:SetFrameLevel(base + 15)
-    headerFrame:EnableMouse(false)
-    parent.headerFrame = headerFrame
-    return headerFrame
-end
-
 --- Create and register a standardized window title header bar (centered banner).
 --- @param parent Frame The window frame hosting the header
 --- @param titleText string? Title label displayed in the banner
@@ -593,17 +606,9 @@ function sfui.theme.ElevateWindowContents(frame)
     if frame.sfuiActiveNineSlice then
         frame.sfuiActiveNineSlice:SetFrameLevel(base + 1)
     end
-    if frame.sfuiOldGodLayers and frame.sfuiOldGodLayers.borderFrame then
-        frame.sfuiOldGodLayers.borderFrame:SetFrameLevel(base + 1)
-    end
-    if frame.sfuiFallenSanctumLayers and frame.sfuiFallenSanctumLayers.borderFrame then
-        frame.sfuiFallenSanctumLayers.borderFrame:SetFrameLevel(base + 1)
-    end
-    if frame.sfuiMawLayers and frame.sfuiMawLayers.borderFrame then
-        frame.sfuiMawLayers.borderFrame:SetFrameLevel(base + 1)
-    end
-    if frame.sfuiNecrolordLayers and frame.sfuiNecrolordLayers.borderFrame then
-        frame.sfuiNecrolordLayers.borderFrame:SetFrameLevel(base + 1)
+    for _, keys in pairs(SLICE_KEYS_BY_THEME) do
+        local l = frame[keys.layer]
+        if l and l.borderFrame then l.borderFrame:SetFrameLevel(base + 1) end
     end
     local h = frame.headerFrame or frame.headerBar or frame.header
     if h and h.SetFrameLevel then
@@ -680,17 +685,9 @@ function sfui.theme.ElevateWindowContents(frame)
     local cLevel = base + 2
     if content and content.SetFrameLevel then
         content:SetFrameLevel(cLevel)
-        if content.sfuiOldGodContainer and content.sfuiOldGodContainer.frame then
-            content.sfuiOldGodContainer.frame:SetFrameLevel(cLevel + 1)
-        end
-        if content.sfuiFallenSanctumContainer and content.sfuiFallenSanctumContainer.frame then
-            content.sfuiFallenSanctumContainer.frame:SetFrameLevel(cLevel + 1)
-        end
-        if content.sfuiMawContainer and content.sfuiMawContainer.frame then
-            content.sfuiMawContainer.frame:SetFrameLevel(cLevel + 1)
-        end
-        if content.sfuiNecrolordContainer and content.sfuiNecrolordContainer.frame then
-            content.sfuiNecrolordContainer.frame:SetFrameLevel(cLevel + 1)
+        for _, keys in pairs(SLICE_KEYS_BY_THEME) do
+            local c = content[keys.container]
+            if c and c.frame then c.frame:SetFrameLevel(cLevel + 1) end
         end
     end
 
@@ -1321,13 +1318,7 @@ local function apply_nineslice_window(frame, theme, pal)
 
     -- flat fill under the border; inset keeps the fill inside thick frame art
     if frame.SetBackdrop then
-        local inset = win.fillInset or 4
-        frame:SetBackdrop({
-            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-            tile     = true,
-            tileSize = 32,
-            insets   = { left = inset, right = inset, top = inset, bottom = inset },
-        })
+        frame:SetBackdrop(get_inset_backdrop(win.fillInset or 4))
         local bg = pal.backdropColor or { 0.05, 0.05, 0.05, 0.9 }
         frame:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 0.94)
         if frame.SetBackdropBorderColor then
@@ -1350,17 +1341,11 @@ function sfui.theme.ApplyWindowStyle(frame, options)
     local theme = registeredThemes[activeID] or registeredThemes.modern or {}
     local pal = sfui.theme.GetPalette()
 
-    if activeID ~= "oldgod" and frame.sfuiOldGodLayers and frame.sfuiOldGodLayers.borderFrame then
-        frame.sfuiOldGodLayers.borderFrame:Hide()
-    end
-    if activeID ~= "fallensanctum" and frame.sfuiFallenSanctumLayers and frame.sfuiFallenSanctumLayers.borderFrame then
-        frame.sfuiFallenSanctumLayers.borderFrame:Hide()
-    end
-    if activeID ~= "maw" and frame.sfuiMawLayers and frame.sfuiMawLayers.borderFrame then
-        frame.sfuiMawLayers.borderFrame:Hide()
-    end
-    if activeID ~= "necrolord" and frame.sfuiNecrolordLayers and frame.sfuiNecrolordLayers.borderFrame then
-        frame.sfuiNecrolordLayers.borderFrame:Hide()
+    for tID, keys in pairs(SLICE_KEYS_BY_THEME) do
+        if activeID ~= tID then
+            local l = frame[keys.layer]
+            if l and l.borderFrame then l.borderFrame:Hide() end
+        end
     end
 
     -- Allow theme definition to supply custom ApplyWindow hook
@@ -1646,14 +1631,7 @@ function sfui.theme.ApplyWindowStyle(frame, options)
                 layers.innerBg:Hide()
             end
             if frame.SetBackdrop then
-                frame:SetBackdrop({
-                    bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                    edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                    edgeSize = 1,
-                    tile     = true,
-                    tileSize = 32,
-                    insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-                })
+                frame:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
                 frame:SetBackdropColor(pal.backdropColor[1], pal.backdropColor[2], pal.backdropColor[3], pal.backdropColor[4] or 0.94)
                 if frame.SetBackdropBorderColor then
                     frame:SetBackdropBorderColor(0.40, 0.30, 0.15, 0.9)
@@ -1668,14 +1646,7 @@ function sfui.theme.ApplyWindowStyle(frame, options)
 
         if frame.SetBackdrop then
             local edgeCol = (theme.window and theme.window.borderColor) or pal.borderColor or { 0, 0, 0, 1 }
-            frame:SetBackdrop({
-                bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeSize = (theme.window and theme.window.borderSize) or 1,
-                tile     = true,
-                tileSize = 32,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            frame:SetBackdrop(sfui.widgets.get_pixel_backdrop((theme.window and theme.window.borderSize) or 1))
             frame:SetBackdropColor(unpack(pal.backdropColor))
             if frame.SetBackdropBorderColor then
                 frame:SetBackdropBorderColor(edgeCol[1], edgeCol[2], edgeCol[3], edgeCol[4] or 1)
@@ -1697,17 +1668,11 @@ function sfui.theme.ApplyContainerStyle(containerPanel)
     local theme = registeredThemes[activeID] or registeredThemes.modern or {}
     local pal = sfui.theme.GetPalette()
 
-    if activeID ~= "oldgod" and containerPanel.sfuiOldGodContainer and containerPanel.sfuiOldGodContainer.frame then
-        containerPanel.sfuiOldGodContainer.frame:Hide()
-    end
-    if activeID ~= "fallensanctum" and containerPanel.sfuiFallenSanctumContainer and containerPanel.sfuiFallenSanctumContainer.frame then
-        containerPanel.sfuiFallenSanctumContainer.frame:Hide()
-    end
-    if activeID ~= "maw" and containerPanel.sfuiMawContainer and containerPanel.sfuiMawContainer.frame then
-        containerPanel.sfuiMawContainer.frame:Hide()
-    end
-    if activeID ~= "necrolord" and containerPanel.sfuiNecrolordContainer and containerPanel.sfuiNecrolordContainer.frame then
-        containerPanel.sfuiNecrolordContainer.frame:Hide()
+    for tID, keys in pairs(SLICE_KEYS_BY_THEME) do
+        if activeID ~= tID then
+            local c = containerPanel[keys.container]
+            if c and c.frame then c.frame:Hide() end
+        end
     end
 
     if theme.ApplyContainer then
@@ -1723,14 +1688,7 @@ function sfui.theme.ApplyContainerStyle(containerPanel)
             end
             containerPanel.nineSliceInset:Hide()
         end
-        containerPanel:SetBackdrop({
-            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-            edgeSize = 1,
-            tile     = true,
-            tileSize = 32,
-            insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-        })
+        containerPanel:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
         containerPanel:SetBackdropColor(pal.containerColor[1], pal.containerColor[2], pal.containerColor[3], 0.88)
         if containerPanel.SetBackdropBorderColor then
             containerPanel:SetBackdropBorderColor(0, 0, 0, 0)
@@ -1742,14 +1700,7 @@ function sfui.theme.ApplyContainerStyle(containerPanel)
             end
             containerPanel.nineSliceInset:Hide()
         end
-        containerPanel:SetBackdrop({
-            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-            edgeSize = 1,
-            tile     = true,
-            tileSize = 32,
-            insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-        })
+        containerPanel:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
         containerPanel:SetBackdropColor(unpack(pal.containerColor))
         if containerPanel.SetBackdropBorderColor then
             containerPanel:SetBackdropBorderColor(unpack(pal.borderColor))
@@ -1941,17 +1892,10 @@ function sfui.theme.ApplyQuestHeaderStyle(header)
     local theme = registeredThemes[activeID] or registeredThemes.modern or {}
     local pal = sfui.theme.GetPalette()
 
-    if activeID ~= "oldgod" and header.sfuiOldGodHeader then
-        header.sfuiOldGodHeader:Hide()
-    end
-    if activeID ~= "fallensanctum" and header.sfuiFallenSanctumHeader then
-        header.sfuiFallenSanctumHeader:Hide()
-    end
-    if activeID ~= "maw" and header.sfuiMawHeader then
-        header.sfuiMawHeader:Hide()
-    end
-    if activeID ~= "necrolord" and header.sfuiNecrolordHeader then
-        header.sfuiNecrolordHeader:Hide()
+    for tID, keys in pairs(SLICE_KEYS_BY_THEME) do
+        if activeID ~= tID and header[keys.header] then
+            header[keys.header]:Hide()
+        end
     end
 
     if theme.ApplyHeader then
@@ -2002,11 +1946,7 @@ function sfui.theme.ApplyQuestHeaderStyle(header)
         local mult = (sfui.pixelScale or 1)
         local isOldGod = (activeID == "oldgod")
         if header.SetBackdrop then
-            header:SetBackdrop({
-                bgFile   = "Interface\\Buttons\\WHITE8x8",
-                edgeFile = "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-            })
+            header:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
             if isOldGod then
                 header:SetBackdropColor(0.08, 0.05, 0.14, 0.70)
                 header:SetBackdropBorderColor(0.24, 0.16, 0.34, 0.75)
@@ -2125,12 +2065,7 @@ function sfui.theme.ApplyButtonStyle(btn, isStyled)
         if btn._sfuiCamelotBg then btn._sfuiCamelotBg:Hide() end
 
         if btn.SetBackdrop then
-            btn:SetBackdrop({
-                bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            btn:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
         end
         if isCamelot then
             if btn.SetBackdropColor then
@@ -2348,12 +2283,7 @@ function sfui.theme.ApplyDropdownStyle(btn)
         if btn._sfuiCamelotBg then btn._sfuiCamelotBg:Hide() end
 
         if btn.SetBackdrop then
-            btn:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8x8",
-                edgeFile = "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            btn:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
         end
         if isCamelot then
             if btn.SetBackdropColor then btn:SetBackdropColor(0.12, 0.10, 0.08, 0.95) end
@@ -2391,6 +2321,49 @@ function sfui.theme.ApplyDropdownStyle(btn)
 end
 
 -- 5. Close Button Styling
+local CLOSE_BTN_STYLES = {
+    camelot = {
+        bg        = { 0.20, 0.08, 0.08, 0.95 },
+        border    = { 0.65, 0.50, 0.25, 1 },
+        text      = { 1.0,  0.85, 0.55, 1 },
+        hover     = { 0.90, 0.75, 0.40, 1.0 },
+        hoverText = { 1.0,  0.95, 0.70, 1.0 },
+    },
+    oldgod = {
+        bg        = { 0.14, 0.08, 0.20, 0.95 },
+        border    = { 0.45, 0.22, 0.65, 1 },
+        text      = { 0.85, 0.65, 1.00, 1 },
+        hover     = { 0.85, 0.45, 1.00, 1.0 },
+        hoverText = { 1.0,  0.70, 1.0,  1.0 },
+    },
+    fallensanctum = {
+        bg        = { 0.20, 0.05, 0.06, 0.95 },
+        border    = { 0.65, 0.15, 0.15, 1 },
+        text      = { 0.95, 0.65, 0.65, 1 },
+        hover     = { 0.114, 0.949, 0.776, 1.0 },
+        hoverText = { 0.114, 0.949, 0.776, 1.0 },
+    },
+    maw = {
+        bg        = { 0.05, 0.08, 0.10, 0.95 },
+        border    = { 0.25, 0.45, 0.55, 1 },
+        text      = { 0.75, 0.85, 0.90, 1 },
+        hover     = { 0.40, 0.90, 0.95, 1.0 },
+        hoverText = { 0.40, 0.90, 0.95, 1.0 },
+    },
+    necrolord = {
+        bg        = { 0.04, 0.08, 0.05, 0.95 },
+        border    = { 0.30, 0.65, 0.40, 1 },
+        text      = { 0.84, 0.82, 0.73, 1 },
+        hover     = { 0.35, 0.85, 0.55, 1.0 },
+        hoverText = { 0.35, 0.85, 0.55, 1.0 },
+    },
+    default = {
+        bg     = { 0, 0, 0, 1 },
+        border = { 0, 0, 0, 1 },
+        text   = { 1, 1, 1, 1 },
+    },
+}
+
 function sfui.theme.ApplyCloseButtonStyle(btn)
     if not btn then return end
     btn.isCloseButton = true
@@ -2436,32 +2409,11 @@ function sfui.theme.ApplyCloseButtonStyle(btn)
         end
 
         local mult = sfui.pixelScale or 1
+        local st = CLOSE_BTN_STYLES[activeID] or CLOSE_BTN_STYLES.default
         if btn.SetBackdrop then
-            btn:SetBackdrop({
-                bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
-            if activeID == "camelot" then
-                btn:SetBackdropColor(0.20, 0.08, 0.08, 0.95)
-                btn:SetBackdropBorderColor(0.65, 0.50, 0.25, 1)
-            elseif activeID == "oldgod" then
-                btn:SetBackdropColor(0.14, 0.08, 0.20, 0.95)
-                btn:SetBackdropBorderColor(0.45, 0.22, 0.65, 1)
-            elseif activeID == "fallensanctum" then
-                btn:SetBackdropColor(0.20, 0.05, 0.06, 0.95)
-                btn:SetBackdropBorderColor(0.65, 0.15, 0.15, 1)
-            elseif activeID == "maw" then
-                btn:SetBackdropColor(0.05, 0.08, 0.10, 0.95)
-                btn:SetBackdropBorderColor(0.25, 0.45, 0.55, 1)
-            elseif activeID == "necrolord" then
-                btn:SetBackdropColor(0.04, 0.08, 0.05, 0.95)
-                btn:SetBackdropBorderColor(0.30, 0.65, 0.40, 1)
-            else
-                btn:SetBackdropColor(0, 0, 0, 1)
-                btn:SetBackdropBorderColor(0, 0, 0, 1)
-            end
+            btn:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
+            btn:SetBackdropColor(st.bg[1], st.bg[2], st.bg[3], st.bg[4])
+            btn:SetBackdropBorderColor(st.border[1], st.border[2], st.border[3], st.border[4])
         end
 
         local fs = (btn.GetFontString and btn:GetFontString()) or btn._sfuiCloseFS
@@ -2476,63 +2428,33 @@ function sfui.theme.ApplyCloseButtonStyle(btn)
         if fs and fs.SetTextColor then
             if fs.Show then fs:Show() end
             if fs.SetText then fs:SetText("X") end
-            if activeID == "camelot" then
-                fs:SetTextColor(1.0, 0.85, 0.55, 1)
-            elseif activeID == "oldgod" then
-                fs:SetTextColor(0.85, 0.65, 1.00, 1)
-            elseif activeID == "fallensanctum" then
-                fs:SetTextColor(0.95, 0.65, 0.65, 1)
-            elseif activeID == "maw" then
-                fs:SetTextColor(0.75, 0.85, 0.90, 1)
-            elseif activeID == "necrolord" then
-                fs:SetTextColor(0.84, 0.82, 0.73, 1)
-            else
-                fs:SetTextColor(1, 1, 1, 1)
-            end
+            fs:SetTextColor(st.text[1], st.text[2], st.text[3], st.text[4])
         end
 
         if not btn._sfuiThemeCloseHook then
             btn._sfuiThemeCloseHook = true
             btn:HookScript("OnEnter", function(self)
                 if self.isThemedClose then return end
-                local aID = sfui.theme.GetActiveThemeID()
+                local curSt = CLOSE_BTN_STYLES[sfui.theme.GetActiveThemeID()]
+                if not curSt or not curSt.hover then return end
                 local sfs = (self.GetFontString and self:GetFontString()) or self._sfuiCloseFS
-                if aID == "camelot" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.90, 0.75, 0.40, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(1.0, 0.95, 0.70, 1.0) end
-                elseif aID == "oldgod" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.85, 0.45, 1.00, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(1.0, 0.70, 1.0, 1.0) end
-                elseif aID == "fallensanctum" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.114, 0.949, 0.776, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.114, 0.949, 0.776, 1.0) end
-                elseif aID == "maw" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.40, 0.90, 0.95, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.40, 0.90, 0.95, 1.0) end
-                elseif aID == "necrolord" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.35, 0.85, 0.55, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.35, 0.85, 0.55, 1.0) end
+                if self.SetBackdropBorderColor then
+                    self:SetBackdropBorderColor(curSt.hover[1], curSt.hover[2], curSt.hover[3], curSt.hover[4])
+                end
+                if sfs and sfs.SetTextColor and curSt.hoverText then
+                    sfs:SetTextColor(curSt.hoverText[1], curSt.hoverText[2], curSt.hoverText[3], curSt.hoverText[4])
                 end
             end)
             btn:HookScript("OnLeave", function(self)
                 if self.isThemedClose then return end
-                local aID = sfui.theme.GetActiveThemeID()
+                local curSt = CLOSE_BTN_STYLES[sfui.theme.GetActiveThemeID()]
+                if not curSt or not curSt.hover then return end
                 local sfs = (self.GetFontString and self:GetFontString()) or self._sfuiCloseFS
-                if aID == "camelot" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.65, 0.50, 0.25, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(1.0, 0.85, 0.55, 1.0) end
-                elseif aID == "oldgod" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.45, 0.22, 0.65, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.85, 0.65, 1.00, 1.0) end
-                elseif aID == "fallensanctum" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.65, 0.15, 0.15, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.95, 0.65, 0.65, 1.0) end
-                elseif aID == "maw" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.25, 0.45, 0.55, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.75, 0.85, 0.90, 1.0) end
-                elseif aID == "necrolord" then
-                    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.30, 0.65, 0.40, 1.0) end
-                    if sfs and sfs.SetTextColor then sfs:SetTextColor(0.84, 0.82, 0.73, 1.0) end
+                if self.SetBackdropBorderColor then
+                    self:SetBackdropBorderColor(curSt.border[1], curSt.border[2], curSt.border[3], 1.0)
+                end
+                if sfs and sfs.SetTextColor then
+                    sfs:SetTextColor(curSt.text[1], curSt.text[2], curSt.text[3], 1.0)
                 end
             end)
         end
@@ -2590,12 +2512,7 @@ function sfui.theme.ApplyTabStyle(btn, isSelected)
 
         local mult = sfui.pixelScale or 1
         if btn.SetBackdrop then
-            btn:SetBackdrop({
-                bgFile   = "Interface\\Buttons\\WHITE8x8",
-                edgeFile = "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            btn:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
         end
         if isCamelot then
             if btn.isSelectedTab then
@@ -3132,7 +3049,7 @@ function sfui.theme.ApplyScrollBarStyle(scrollBar)
         end
 
         if scrollBar.SetBackdrop then
-            scrollBar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+            scrollBar:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
             scrollBar:SetBackdropColor(0, 0, 0, 0.3)
         end
 
@@ -3183,14 +3100,7 @@ function sfui.theme.ApplyMinimapButtonBarStyle(bar)
         if bar.bgBanner then bar.bgBanner:Hide() end
         local mult = sfui.pixelScale or 1
         if bar.SetBackdrop then
-            bar:SetBackdrop({
-                bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                tile     = true,
-                tileSize = 16,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            bar:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
             if activeID == "oldgod" then
                 bar:SetBackdropColor(0.08, 0.05, 0.14, 0.65)
                 bar:SetBackdropBorderColor(0.24, 0.16, 0.34, 0.70)
@@ -3341,12 +3251,7 @@ function sfui.theme.ApplyLootfeedRowStyle(row, color, quality, isOther)
             if row.iconBorder then row.iconBorder:Hide() end
 
             if row.SetBackdrop then
-                row:SetBackdrop({
-                    bgFile   = "Interface\\Buttons\\WHITE8x8",
-                    edgeFile = "Interface\\Buttons\\WHITE8x8",
-                    edgeSize = mult,
-                    insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-                })
+                row:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
                 if otherLoot then
                     row:SetBackdropColor(0.20, 0.20, 0.23, 0.92)
                     if row.SetBackdropBorderColor then
@@ -3462,12 +3367,7 @@ function sfui.theme.ApplyLootfeedRowStyle(row, color, quality, isOther)
         hide_corners(row)
 
         if row.SetBackdrop then
-            row:SetBackdrop({
-                bgFile   = "Interface\\Buttons\\WHITE8x8",
-                edgeFile = "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            row:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
             if otherLoot then
                 row:SetBackdropColor(0.22, 0.22, 0.26, 0.75)
                 if row.SetBackdropBorderColor then
@@ -3534,12 +3434,7 @@ function sfui.theme.ApplyLootfeedPendingHeaderStyle(pendingHeader)
 
     if isCamelot then
         if pendingHeader.SetBackdrop then
-            pendingHeader:SetBackdrop({
-                bgFile   = "Interface\\Buttons\\WHITE8x8",
-                edgeFile = "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            pendingHeader:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
             pendingHeader:SetBackdropColor(pal.backdropColor[1], pal.backdropColor[2], pal.backdropColor[3], 0.94)
             if pendingHeader.SetBackdropBorderColor then
                 pendingHeader:SetBackdropBorderColor(0.38, 0.28, 0.12, 0.90)
@@ -3550,12 +3445,7 @@ function sfui.theme.ApplyLootfeedPendingHeaderStyle(pendingHeader)
         end
     else
         if pendingHeader.SetBackdrop then
-            pendingHeader:SetBackdrop({
-                bgFile   = "Interface\\Buttons\\WHITE8x8",
-                edgeFile = "Interface\\Buttons\\WHITE8x8",
-                edgeSize = mult,
-                insets   = { left = 0, right = 0, top = 0, bottom = 0 }
-            })
+            pendingHeader:SetBackdrop(sfui.widgets.get_pixel_backdrop(mult))
             pendingHeader:SetBackdropColor(0.12, 0.12, 0.12, 0.85)
             if pendingHeader.SetBackdropBorderColor then
                 pendingHeader:SetBackdropBorderColor(0.25, 0.25, 0.25, 0.90)
@@ -3606,14 +3496,7 @@ function sfui.theme.ApplyStatusBarStyle(bar, barType)
     local bdSize = (bars_def[barType] and bars_def[barType].borderSize)    or 1
 
     if backdrop.SetBackdrop then
-        backdrop:SetBackdrop({
-            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-            edgeSize = bdSize,
-            tile     = true,
-            tileSize = 32,
-            insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-        })
+        backdrop:SetBackdrop(sfui.widgets.get_pixel_backdrop(bdSize))
         backdrop:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4] or 0.55)
 
         if backdrop.SetBackdropBorderColor then
@@ -3647,12 +3530,7 @@ function sfui.theme.ApplyCastBarDecoration(bar)
     local iconFrame = bar.IconFrame
     if iconFrame and iconFrame.SetBackdrop then
         local bc = (bars_def.castbar and bars_def.castbar.iconBorderColor) or { 0, 0, 0, 1 }
-        iconFrame:SetBackdrop({
-            bgFile   = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-            edgeFile = (sfui.config and sfui.config.textures and sfui.config.textures.white) or "Interface\\Buttons\\WHITE8X8",
-            edgeSize = 1,
-            insets   = { left = 0, right = 0, top = 0, bottom = 0 },
-        })
+        iconFrame:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
         iconFrame:SetBackdropColor(0, 0, 0, 1)
         iconFrame:SetBackdropBorderColor(bc[1], bc[2], bc[3], bc[4] or 1)
         if iconFrame.borderBackdrop then

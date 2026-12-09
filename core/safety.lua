@@ -329,8 +329,6 @@ local function FormatCoinString(amount)
 end
 sfui.safety.FormatCoinString = FormatCoinString
 sfui.common.FormatCoinString = FormatCoinString
-sfui.safety.format_money = FormatCoinString
-sfui.common.format_money = FormatCoinString
 
 --- Format copper amount into compact plain text (e.g. "12g 34s", "45s", "80c")
 --- @param copper number?
@@ -468,7 +466,6 @@ function sfui.safety.CanModifyRegion(f)
     return true
 end
 sfui.common.CanModifyRegion = sfui.safety.CanModifyRegion
-sfui.common.can_modify_region = sfui.safety.CanModifyRegion
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Priority-Budgeted Out-of-Combat Execution Queue (P0 / P1 / P2)
@@ -801,6 +798,12 @@ sfui.common.register_unit_watch = sfui.safety.register_unit_watch
 sfui.common.unregister_unit_watch = sfui.safety.unregister_unit_watch
 sfui.common.register_state_driver = sfui.safety.register_state_driver
 sfui.common.unregister_state_driver = sfui.safety.unregister_state_driver
+
+function sfui.safety.trim(s)
+    if type(s) ~= "string" then return "" end
+    return s:match("^%s*(.-)%s*$") or ""
+end
+sfui.common.trim = sfui.safety.trim
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Centralized Duration, Money, Text & Realm Formatting Helpers

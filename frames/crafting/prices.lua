@@ -17,11 +17,9 @@ if sfui.isRetail then return end
 
 local _G              = _G
 local pairs           = _G.pairs
-local ipairs          = _G.ipairs
 local type            = _G.type
 local tonumber        = _G.tonumber
 local tostring        = _G.tostring
-local select          = _G.select
 local wipe            = sfui.safety.wipe
 local time            = _G.time
 local math_floor      = math.floor

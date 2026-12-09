@@ -96,6 +96,14 @@ sfui.compat = {
 }
 sfui.has = sfui.compat.has
 
+function sfui.compat.is_camelot_client()
+    return IS_CAMELOT == true
+        or (_G.ToggleLegacyChallenges ~= nil)
+        or (_G.LegacySystemFrame_LoadUI ~= nil)
+        or (_G.LegacySystem ~= nil)
+        or (_G.Constants and _G.Constants.LegacyConsts ~= nil)
+end
+
 -- ══════════════════════════════════════════════════════════════════════════════
 --  sfui.api  — Unified API namespace
 --
@@ -289,10 +297,7 @@ end
 --- Fast query to test if a spell ID is part of a registered aura/rank group
 --- @param spellID number
 --- @return boolean
-function sfui.api.IsKnownAuraSpellID(spellID)
-    if not spellID then return false end
-    return _spellIDToGroup[spellID] ~= nil
-end
+sfui.api.IsKnownAuraSpellID = sfui.spells_db.IsKnownAuraSpellID
 
 --- Searches a unit's aura list for a specific spellID or spell name.
 --- Handles Vanilla spell ranks, Seals, Blessings, and Greater blessing equivalence.

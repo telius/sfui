@@ -21,7 +21,7 @@ local CreateFrame = _G.CreateFrame
 local UIParent = _G.UIParent
 local InCombatLockdown = _G.InCombatLockdown
 local hooksecurefunc = _G.hooksecurefunc
-local issecretvalue = _G.issecretvalue
+local issecretvalue = sfui.safety.issecretvalue
 
 local playerauras = sfui.playerauras
 

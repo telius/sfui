@@ -29,7 +29,6 @@ local UnitName              = _G.UnitName
 local C_Spell               = _G.C_Spell
 local C_SpellBook           = _G.C_SpellBook
 local C_ActionBar           = _G.C_ActionBar
-local C_Timer               = _G.C_Timer
 local Enum                  = _G.Enum
 local tonumber              = _G.tonumber
 local string_format         = _G.string.format
@@ -65,9 +64,7 @@ local function GetAccentPrefix()
     return "|cff" .. sfui.colors.rgb_to_hex(cyan[1] or 0, cyan[2] or 1, cyan[3] or 1)
 end
 
-local function GetSpellNameSafe(spellID)
-    return sfui.common.get_spell_name(spellID)
-end
+local GetSpellNameSafe = sfui.common.get_spell_name
 
 local function GetSpellSubtextSafe(spellID)
     if not spellID then return nil end

@@ -15,7 +15,6 @@ local R = sfui.rares
 local B = R.browser
 local _G = _G
 local ipairs = _G.ipairs
-local tostring = _G.tostring
 local math_max = math.max
 local string_format = string.format
 

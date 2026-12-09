@@ -17,7 +17,6 @@ local pairs = _G.pairs
 local ipairs = _G.ipairs
 local tostring = _G.tostring
 local tonumber = _G.tonumber
-local string_lower = string.lower
 local string_format = string.format
 local table_sort = table.sort
 local math_min = math.min

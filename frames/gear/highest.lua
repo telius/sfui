@@ -11,7 +11,6 @@ local pairs = _G.pairs
 local ipairs = _G.ipairs
 local string = _G.string
 local table = _G.table
-local math = _G.math
 local wipe = _G.wipe
 local issecretvalue = sfui.common.issecretvalue
 

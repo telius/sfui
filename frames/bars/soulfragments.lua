@@ -20,7 +20,6 @@ local GetTime = _G.GetTime
 local math_floor = math.floor
 local math_min = math.min
 local math_max = math.max
-local string_format = string.format
 
 -- Class Gate: Demon Hunter only
 local playerClass = sfui.common.get_player_class()
@@ -525,11 +524,7 @@ local function CreateSoulFragmentsFrame()
     container:SetFrameStrata("MEDIUM")
     container:SetFrameLevel(15)
     container:SetSize(width, height)
-    container:SetBackdrop({
-        bgFile = sfui.config.textures.white,
-        tile   = true,
-        tileSize = 32,
-    })
+    container:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     container:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], bgColor[4] or 0.9)
 
     -- Fallback StatusBar (used when CustomAuraContainer is unavailable)
@@ -620,11 +615,7 @@ local function CreateVoidMetaFrame()
     metaContainer:SetFrameStrata("MEDIUM")
     metaContainer:SetFrameLevel(15)
     metaContainer:SetSize(width, metaHeight)
-    metaContainer:SetBackdrop({
-        bgFile = sfui.config.textures.white,
-        tile   = true,
-        tileSize = 32,
-    })
+    metaContainer:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
     metaContainer:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], bgColor[4] or 0.9)
 
     metaBar = CreateFrame("StatusBar", "SfuiVoidMetaStatusBar", metaContainer)

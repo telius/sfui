@@ -15,7 +15,6 @@ local InCombatLockdown = _G.InCombatLockdown
 
 local providers = sfui.buffs.providers
 local FormatTime = providers and providers.FormatTime
-local issecretvalue = sfui.common.issecretvalue
 
 local IsValidTexture = sfui.common.is_valid_texture
 

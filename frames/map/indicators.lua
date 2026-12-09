@@ -7,11 +7,9 @@ sfui.minimap = sfui.minimap or {}
 -- ========================
 local _G = _G
 local math_max = _G.math.max
-local InCombatLockdown = _G.InCombatLockdown
 local hooksecurefunc = _G.hooksecurefunc
 local UIParent = _G.UIParent
 local MinimapCluster = _G.MinimapCluster
-local issecretvalue = sfui.safety.issecretvalue
 
 local can_modify_region = sfui.safety.CanModifyRegion
 

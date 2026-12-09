@@ -14,7 +14,6 @@ if sfui.isRetail then return end
 
 local _G = _G
 local ipairs = _G.ipairs
-local pairs = _G.pairs
 local type = _G.type
 local tonumber = _G.tonumber
 local table_concat = _G.table.concat

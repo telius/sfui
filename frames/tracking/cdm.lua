@@ -465,7 +465,7 @@ local function AcquirePreviewBar(parent)
     local bar = previewBarPool[previewBarCount]
     if not bar then
         bar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        bar:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+        bar:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
 
         local iconFrame = CreateFrame("Button", nil, bar)
         iconFrame:SetSize(20, 20)
@@ -988,9 +988,7 @@ local function AcquireZoneFrame(parent, name, yPos, xPos, width, panelData, isTr
     local zone = zoneFramePool[zoneFrameCount]
     if not zone then
         zone = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        zone:SetBackdrop({
-            bgFile = "Interface/Buttons/WHITE8X8",
-        })
+        zone:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         AddVerticalAccent(zone)
 
         local label = zone:CreateFontString(nil, "OVERLAY", "SfuiFontNormal")
@@ -1688,7 +1686,7 @@ RefreshZones = function()
     local addCC = pal_container()
     if not addFrame then
         addFrame = CreateFrame("Frame", nil, leftContainer, "BackdropTemplate")
-        addFrame:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8" })
+        addFrame:SetBackdrop(sfui.widgets.BG_ONLY_BACKDROP)
         addFrame:SetBackdropBorderColor(0, 0, 0, 0)
         AddVerticalAccent(addFrame)
 

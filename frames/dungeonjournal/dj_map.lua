@@ -127,14 +127,7 @@ local function GetShowQuestPins()
     return SfuiDB.djMapShowQuests
 end
 
-local function IsQuestCompleted(questID)
-    if not questID then return false end
-    local qs = sfui.queststate
-    if qs and qs.IsCompleted then return qs.IsCompleted(questID) == true end
-    local dj = sfui.dungeonjournal
-    if dj and dj.IsQuestCompleted then return dj.IsQuestCompleted(questID) end
-    return (sfui.common and sfui.common.is_quest_completed and sfui.common.is_quest_completed(questID)) == true
-end
+local IsQuestCompleted = sfui.queststate.IsCompleted
 
 local function IsQuestInLog(questID)
     if not questID then return false end

@@ -918,21 +918,7 @@ function B.GetLearnedCacheSize()
 end
 
 --- Check if a recipe ID is marked known for a character GUID in SfuiDB.recipes across any realm key
-local function IsKnownInRecipeDB(id, guid)
-    if not id or not guid or not SfuiDB or type(SfuiDB.recipes) ~= "table" then
-        return false
-    end
-    local realmMap = SfuiDB.recipes[id]
-    if type(realmMap) ~= "table" then
-        return false
-    end
-    for _, guidMap in pairs(realmMap) do
-        if type(guidMap) == "table" and guidMap[guid] then
-            return true
-        end
-    end
-    return false
-end
+local IsKnownInRecipeDB = sfui.recipes.IsKnownInDB
 
 --- Check if the active character or an alt knows a recipe
 --- @param recipeOrSpellID table|number

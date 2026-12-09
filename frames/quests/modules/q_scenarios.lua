@@ -20,7 +20,6 @@ local _G = _G
 local C_Scenario = _G.C_Scenario
 local C_ScenarioInfo = _G.C_ScenarioInfo
 local C_DelvesUI = _G.C_DelvesUI
-local C_Spell = _G.C_Spell
 local ipairs, type = _G.ipairs, _G.type
 local table_insert = _G.table.insert
 local table_concat = _G.table.concat
