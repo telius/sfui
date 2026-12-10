@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build the sfui_dungeon_maps companion addon: DXT1/DXT5 BLP2 textures and Classic map patch table."""
+import argparse
 import os
 import re
 import shutil
@@ -10,7 +11,22 @@ from PIL import Image
 
 REPO_ROOT = Path("/home/james/projects/sfui")
 SRC_MEDIA = REPO_ROOT / "media" / "dungeonmaps"
-FDJ_ROOT = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
+DEFAULT_CACHE_FDJ = REPO_ROOT / ".agent" / "fdj_cache" / "ForeverDungeonJournal"
+LEGACY_LOCAL_FDJ = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
+
+
+def resolve_fdj_root(cli_dir: str | None = None) -> Path:
+    if cli_dir:
+        return Path(cli_dir)
+    env_dir = os.environ.get("SFUI_FDJ_DIR")
+    if env_dir:
+        return Path(env_dir)
+    if (DEFAULT_CACHE_FDJ / "ForeverDungeonJournal.toc").exists():
+        return DEFAULT_CACHE_FDJ
+    return LEGACY_LOCAL_FDJ
+
+
+FDJ_ROOT = resolve_fdj_root()
 FDJ_JOURNAL = FDJ_ROOT / "Core" / "Journal.lua"
 FDJ_MAPS_DIR = FDJ_ROOT / "Media" / "Maps"
 FDJ_PATCHES = FDJ_ROOT / "Media" / "MapPatches"
@@ -285,6 +301,17 @@ def parse_fdj_patrols():
 
 
 def main():
+    global FDJ_ROOT, FDJ_JOURNAL, FDJ_MAPS_DIR, FDJ_PATCHES
+    parser = argparse.ArgumentParser(description="Build sfui_dungeon_maps from ForeverDungeonJournal")
+    parser.add_argument("--fdj-dir", help="Path to ForeverDungeonJournal directory")
+    args = parser.parse_args()
+
+    FDJ_ROOT = resolve_fdj_root(args.fdj_dir)
+    FDJ_JOURNAL = FDJ_ROOT / "Core" / "Journal.lua"
+    FDJ_MAPS_DIR = FDJ_ROOT / "Media" / "Maps"
+    FDJ_PATCHES = FDJ_ROOT / "Media" / "MapPatches"
+    assert FDJ_JOURNAL.exists(), f"missing ForeverDungeonJournal Core/Journal.lua: {FDJ_JOURNAL}"
+
     total_src = 0
     total_dst = 0
 

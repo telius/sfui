@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 SFUI ForeverDungeonJournal Automated Sync & AI Feature Integrator
-Watches ForeverDungeonJournal for updates, runs deterministic map/data builders,
-invokes `agy` to integrate any new maps, pins, loot, quests, or systems while
-strictly adhering to SFUI's architecture & coding philosophy, validates Lua syntax
-and data integrity, and commits/pushes cleanly to main.
+Polls CurseForge for ForeverDungeonJournal releases (with local zip/extraction caching),
+runs deterministic map/data builders, invokes `agy` to integrate any new maps, pins,
+loot, quests, or systems while strictly adhering to SFUI's architecture & coding philosophy,
+validates Lua syntax and data integrity, and commits/pushes cleanly to main.
 """
 
 import argparse
@@ -12,14 +12,22 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
 SFUI_DIR = Path(__file__).resolve().parent.parent
-FDJ_DIR = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
+CFWIDGET_URL = "https://api.cfwidget.com/wow/addons/dungeonjournal"
+CF_PROJECT_URL = "https://www.curseforge.com/wow/addons/dungeonjournal"
+FDJ_CACHE_DIR = SFUI_DIR / ".agent" / "fdj_cache"
+FDJ_CACHE_ADDON_DIR = FDJ_CACHE_DIR / "ForeverDungeonJournal"
+FDJ_CACHE_ID_FILE = FDJ_CACHE_DIR / ".cached_file_id"
 STATE_FILE = SFUI_DIR / ".agent" / "fdj_sync_state.json"
 
 
@@ -32,6 +40,8 @@ def load_state() -> dict:
     return {
         "last_version": "0.0.0",
         "last_fingerprint": "",
+        "last_remote_file_id": None,
+        "last_remote_file_name": "",
         "last_run": 0,
         "last_sync": "none",
         "last_sync_time": 0,
@@ -45,45 +55,164 @@ def save_state(state: dict) -> None:
     STATE_FILE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
-def get_fdj_version() -> str:
-    toc = FDJ_DIR / "ForeverDungeonJournal.toc"
+def fetch_remote_metadata() -> dict:
+    req = urllib.request.Request(
+        CFWIDGET_URL,
+        headers={"User-Agent": "sfui-fdj-sync/1.0", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    dl = data.get("download") or ((data.get("files") or [None])[0])
+    if not isinstance(dl, dict) or not dl.get("id") or not dl.get("name"):
+        raise RuntimeError(f"unexpected cfwidget payload from {CFWIDGET_URL}")
+
+    file_id = int(dl["id"])
+    fid_str = str(file_id)
+    if len(fid_str) < 4:
+        raise RuntimeError(f"unexpected CurseForge file_id format: {fid_str}")
+    p1 = fid_str[:-3]
+    p2 = str(int(fid_str[-3:]))
+    qname = urllib.parse.quote(dl["name"])
+    urls = [
+        f"https://mediafilez.forgecdn.net/files/{p1}/{p2}/{qname}",
+        f"https://edge.forgecdn.net/files/{p1}/{p2}/{qname}",
+    ]
+    return {
+        "file_id": file_id,
+        "file_name": dl["name"],
+        "uploaded_at": dl.get("uploaded_at", ""),
+        "filesize": int(dl.get("filesize") or 0),
+        "urls": urls,
+    }
+
+
+def _safe_extract_zip(zip_path: Path, dest_dir: Path) -> None:
+    dest_real = dest_dir.resolve()
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for member in zf.infolist():
+            member_path = (dest_dir / member.filename).resolve()
+            if member_path != dest_real and dest_real not in member_path.parents:
+                raise RuntimeError(f"unsafe zip path detected: {member.filename}")
+        zf.extractall(dest_dir)
+
+
+def download_and_extract_fdj(meta: dict) -> Path:
+    FDJ_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    file_id_str = str(meta["file_id"])
+
+    if (
+        FDJ_CACHE_ID_FILE.exists()
+        and FDJ_CACHE_ID_FILE.read_text(encoding="utf-8").strip() == file_id_str
+        and (FDJ_CACHE_ADDON_DIR / "ForeverDungeonJournal.toc").exists()
+    ):
+        return FDJ_CACHE_ADDON_DIR
+
+    tmp_zip = FDJ_CACHE_DIR / ".download.zip.tmp"
+    staging = FDJ_CACHE_DIR / ".staging"
+    old_dir = FDJ_CACHE_DIR / ".old"
+
+    last_err = None
+    downloaded = False
+    for url in meta["urls"]:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "sfui-fdj-sync/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_zip, "wb") as out:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+            downloaded = True
+            break
+        except Exception as ex:
+            last_err = ex
+            if tmp_zip.exists():
+                tmp_zip.unlink()
+
+    if not downloaded:
+        raise RuntimeError(f"failed to download {meta['file_name']} from CurseForge CDN: {last_err}")
+
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True, exist_ok=True)
+
+    try:
+        _safe_extract_zip(tmp_zip, staging)
+        direct_candidate = staging / "ForeverDungeonJournal"
+        if (direct_candidate / "ForeverDungeonJournal.toc").exists():
+            extracted_addon = direct_candidate
+        else:
+            toc_match = next(staging.rglob("ForeverDungeonJournal.toc"), None)
+            if toc_match is None:
+                raise RuntimeError(f"ForeverDungeonJournal.toc not found in archive {meta['file_name']}")
+            extracted_addon = toc_match.parent
+
+        if old_dir.exists():
+            shutil.rmtree(old_dir)
+        if FDJ_CACHE_ADDON_DIR.exists():
+            shutil.move(str(FDJ_CACHE_ADDON_DIR), str(old_dir))
+        shutil.move(str(extracted_addon), str(FDJ_CACHE_ADDON_DIR))
+        if old_dir.exists():
+            shutil.rmtree(old_dir)
+        FDJ_CACHE_ID_FILE.write_text(file_id_str + "\n", encoding="utf-8")
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        if tmp_zip.exists():
+            tmp_zip.unlink()
+
+    return FDJ_CACHE_ADDON_DIR
+
+
+def get_fdj_version(fdj_dir: Path) -> str:
+    toc = fdj_dir / "ForeverDungeonJournal.toc"
     if not toc.exists():
         return "unknown"
     m = re.search(r"^##\s*Version:\s*(.+)$", toc.read_text(encoding="utf-8", errors="replace"), re.M)
     return m.group(1).strip() if m else "unknown"
 
 
-def compute_fdj_fingerprint() -> str:
+def _hash_file_chunks(h: "hashlib._Hash", path: Path) -> None:
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+
+
+def compute_fdj_fingerprint(fdj_dir: Path) -> str:
     """Compute a deterministic SHA-256 across FDJ code, data, and media assets."""
     h = hashlib.sha256()
-    if not FDJ_DIR.exists():
+    if not fdj_dir.exists():
         return ""
 
     paths = []
     for sub in ("ForeverDungeonJournal.toc", "Core/Journal.lua"):
-        p = FDJ_DIR / sub
+        p = fdj_dir / sub
         if p.exists():
             paths.append(p)
     for folder in ("Data", "Systems"):
-        d = FDJ_DIR / folder
+        d = fdj_dir / folder
         if d.exists():
             paths.extend(sorted(d.glob("*.lua")))
 
     for p in paths:
         if p.name == "WalkNet.lua":
             continue
-        rel = str(p.relative_to(FDJ_DIR)).replace("\\", "/")
+        rel = str(p.relative_to(fdj_dir)).replace("\\", "/")
         h.update(rel.encode("utf-8"))
-        h.update(p.read_bytes())
+        _hash_file_chunks(h, p)
 
     for media_sub in ("Media", "Media/Maps", "Media/MapPatches"):
-        md = FDJ_DIR / media_sub
+        md = fdj_dir / media_sub
         if md.exists():
             for f in sorted(md.iterdir()):
                 if f.is_file():
-                    st = f.stat()
-                    rel = str(f.relative_to(FDJ_DIR)).replace("\\", "/")
-                    h.update(f"{rel}:{st.st_size}:{int(st.st_mtime)}".encode("utf-8"))
+                    rel = str(f.relative_to(fdj_dir)).replace("\\", "/")
+                    h.update(rel.encode("utf-8"))
+                    _hash_file_chunks(h, f)
 
     return h.hexdigest()
 
@@ -119,8 +248,11 @@ def get_best_high_model() -> str:
     return default_model
 
 
-def get_diff_report() -> dict:
-    res = run_cmd([sys.executable, str(SFUI_DIR / "scripts" / "import_fdj_data.py"), "--diff-json"], check=False)
+def get_diff_report(fdj_dir: Path) -> dict:
+    res = run_cmd(
+        [sys.executable, str(SFUI_DIR / "scripts" / "import_fdj_data.py"), "--diff-json", "--fdj-dir", str(fdj_dir)],
+        check=False,
+    )
     if res.returncode == 0 and res.stdout.strip():
         try:
             return json.loads(res.stdout)
@@ -129,27 +261,32 @@ def get_diff_report() -> dict:
     return {}
 
 
-def build_agy_prompt(version: str, diff_report: dict, git_stat: str) -> str:
+def build_agy_prompt(version: str, diff_report: dict, git_stat: str, fdj_dir: Path, remote_meta: dict | None = None) -> str:
+    source_note = (
+        f"CurseForge release {remote_meta['file_name']} (file_id={remote_meta['file_id']}, {CF_PROJECT_URL}), cached at {fdj_dir}"
+        if remote_meta
+        else f"local directory {fdj_dir}"
+    )
     return (
-        f"ForeverDungeonJournal updated to v{version} at {FDJ_DIR}.\n"
+        f"ForeverDungeonJournal updated to v{version} from {source_note}.\n"
         f"Our deterministic scripts (`build_dungeon_maps.py`, `import_fdj_data.py`, `pack_dj_camelot.py`) "
         f"have already synced textures, patches, boss/trash loot, quests, and pins.\n\n"
         f"Detected diff before deterministic import:\n{json.dumps(diff_report, indent=2)}\n\n"
         f"Deterministic file changes (`git status --short`):\n{git_stat or '(none)'}\n\n"
         f"Task:\n"
-        f"1. Inspect the updated FDJ files (`ForeverDungeonJournal/Core/Journal.lua`, `Data/*.lua`, `Systems/*.lua`) "
+        f"1. Inspect the updated FDJ files under `{fdj_dir}` (`Core/Journal.lua`, `Data/*.lua`, `Systems/*.lua`) "
         f"for any NEW dungeon maps, floor layouts, new quest chains, new boss mechanics/summons, or new features "
         f"that our deterministic scripts did not automatically handle (e.g., new map entries in FDJ_TO_SFUI_ID, "
         f"new UI features, or new utility textures).\n"
-        f"2. Only if genuinely needed, adapt and integrate them into `sfui` (`frames/dungeonjournal/*`, "
-        f"`scripts/build_dungeon_maps.py`, `scripts/import_fdj_data.py`). If the deterministic import already "
-        f"handled everything cleanly, make no extra code edits.\n\n"
+        f"2. Only if genuinely needed, adapt and integrate them into `sfui` (`sfui_camelot_ui/dungeonjournal/*`, "
+        f"`frames/dungeonjournal/*`, `scripts/build_dungeon_maps.py`, `scripts/import_fdj_data.py`). If the deterministic "
+        f"import already handled everything cleanly, make no extra code edits.\n\n"
         f"Mandatory SFUI Project Philosophies (STRICT):\n"
         f"- Strictly lowercase text in all UI strings, tooltips, labels, comments, and commit messages ('no caps').\n"
         f"- NEVER create standalone event frames (`CreateFrame` + `RegisterEvent`). Route ALL events and `RegisterUpdate` "
         f"loops through `sfui.events` (`dispatcher.lua`) with an `_initialized` guard and 0% idle CPU when hidden/inactive.\n"
         f"- Keep heavy cold tables (maps, BLPs) inside the `LoadOnDemand: 1` "
-        f"companion addon `sfui_dungeon_maps/` so main `sfui` startup heap stays minimal.\n"
+        f"companion addons `sfui_dungeon_maps/` and `sfui_camelot_data/` so main `sfui` startup heap stays minimal.\n"
         f"- WalkNet / dynamic waypoint routing and DungeonPosition (`C_Navigation.GetDistance` trilateration, blocked in 1.60.1 build 71309) are intentionally excluded from `sfui`; do not import or wire them.\n"
         f"- Zero taint & secret-value safety: NEVER inspect, compare, branch on, format, or do math on secret values "
         f"(`sfui.safety.issecretvalue`). Guard any secure attributes with `InCombatLockdown()` and `PLAYER_REGEN_ENABLED`.\n"
@@ -199,23 +336,44 @@ def verify_sfui_lua() -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description="SFUI ForeverDungeonJournal Automated Sync")
     parser.add_argument("--dry-run", action="store_true", help="Simulate without modifying files, invoking agy, or pushing")
-    parser.add_argument("--force", action="store_true", help="Run even if FDJ fingerprint matches last_fingerprint")
-    parser.add_argument("--seed-baseline", action="store_true", help="Record current FDJ v/fingerprint as synced baseline without modifying files")
+    parser.add_argument("--force", action="store_true", help="Run even if remote file_id / FDJ fingerprint matches state")
+    parser.add_argument("--seed-baseline", action="store_true", help="Record current FDJ version/fingerprint as synced baseline without modifying files")
+    parser.add_argument("--local-dir", help="Override remote CurseForge fetch and scan a local ForeverDungeonJournal directory")
     parser.add_argument("--verbose", action="store_true", help="Print verbose diagnostic details")
     args = parser.parse_args()
 
-    if not FDJ_DIR.exists():
-        print(f"fdj directory not found: {FDJ_DIR}")
-        return
-
     state = load_state()
     state["last_run"] = int(time.time())
-    version = get_fdj_version()
-    fp = compute_fdj_fingerprint()
+    remote_meta = None
+
+    if args.local_dir:
+        fdj_dir = Path(args.local_dir)
+        if not (fdj_dir / "ForeverDungeonJournal.toc").exists():
+            print(f"fdj directory not found: {fdj_dir}")
+            return
+    else:
+        remote_meta = fetch_remote_metadata()
+        if (
+            not args.force
+            and not args.seed_baseline
+            and remote_meta["file_id"] == state.get("last_remote_file_id")
+            and state.get("last_fingerprint")
+        ):
+            if not args.dry_run:
+                save_state(state)
+            print(f"no new dungeonjournal updates (remote file_id={remote_meta['file_id']}).")
+            return
+        fdj_dir = download_and_extract_fdj(remote_meta)
+
+    version = get_fdj_version(fdj_dir)
+    fp = compute_fdj_fingerprint(fdj_dir)
 
     if args.seed_baseline:
         state["last_version"] = version
         state["last_fingerprint"] = fp
+        if remote_meta:
+            state["last_remote_file_id"] = remote_meta["file_id"]
+            state["last_remote_file_name"] = remote_meta["file_name"]
         state["last_sync"] = f"v{version} baseline"
         state["last_sync_time"] = int(time.time())
         save_state(state)
@@ -223,16 +381,20 @@ def main() -> None:
         return
 
     if not args.force and fp and fp == state.get("last_fingerprint"):
+        if remote_meta:
+            state["last_remote_file_id"] = remote_meta["file_id"]
+            state["last_remote_file_name"] = remote_meta["file_name"]
         if not args.dry_run:
             save_state(state)
         print("no new dungeonjournal updates.")
         return
 
-    print(f"detected fdj state change: v{version} (fp={fp[:12]})")
-    diff_report = get_diff_report()
+    src_desc = f"remote file_id={remote_meta['file_id']} ({remote_meta['file_name']})" if remote_meta else f"local={fdj_dir}"
+    print(f"detected fdj state change: v{version} (fp={fp[:12]}, {src_desc})")
+    diff_report = get_diff_report(fdj_dir)
 
     if args.dry_run:
-        prompt = build_agy_prompt(version, diff_report, "(dry-run)")
+        prompt = build_agy_prompt(version, diff_report, "(dry-run)", fdj_dir, remote_meta=remote_meta)
         print("\n[DRY RUN] Diff summary:")
         print(json.dumps(diff_report, indent=2))
         print("\n[DRY RUN] Generated agy prompt:")
@@ -253,13 +415,13 @@ def main() -> None:
         head_before = run_cmd(["git", "rev-parse", "HEAD"], check=False).stdout.strip()
 
         # 1. Deterministic map/data rebuild
-        run_cmd([sys.executable, str(SFUI_DIR / "scripts" / "build_dungeon_maps.py")], check=True)
-        run_cmd([sys.executable, str(SFUI_DIR / "scripts" / "import_fdj_data.py")], check=True)
+        run_cmd([sys.executable, str(SFUI_DIR / "scripts" / "build_dungeon_maps.py"), "--fdj-dir", str(fdj_dir)], check=True)
+        run_cmd([sys.executable, str(SFUI_DIR / "scripts" / "import_fdj_data.py"), "--fdj-dir", str(fdj_dir)], check=True)
         run_cmd([sys.executable, str(SFUI_DIR / "scripts" / "pack_dj_camelot.py")], check=True)
 
         # 2. Invoke agy for any new maps/systems/quirks beyond deterministic tables
         git_stat = run_cmd(["git", "status", "--short"], check=False).stdout.strip()
-        prompt = build_agy_prompt(version, diff_report, git_stat)
+        prompt = build_agy_prompt(version, diff_report, git_stat, fdj_dir, remote_meta=remote_meta)
         best_model = get_best_high_model()
         print(f"invoking agy ({best_model}) for fdj v{version} integration check...")
         res = subprocess.run(
@@ -271,8 +433,19 @@ def main() -> None:
         )
         print("agy finished. returncode:", res.returncode)
 
-        # 3. Release protection: ensure sfui.toc version & CHANGELOG.md are never bumped by auto-sync
-        run_cmd(["git", "checkout", "--", "sfui.toc", "CHANGELOG.md"], check=False)
+        # 3. Release protection: ensure .toc versions & CHANGELOG.md are never bumped by auto-sync
+        run_cmd(
+            [
+                "git",
+                "checkout",
+                "--",
+                "sfui.toc",
+                "sfui_camelot_data/sfui_camelot_data.toc",
+                "sfui_camelot_ui/sfui_camelot_ui.toc",
+                "CHANGELOG.md",
+            ],
+            check=False,
+        )
 
         if not verify_sfui_lua():
             print("verification failed! reverting changes.")
@@ -292,6 +465,9 @@ def main() -> None:
 
         state["last_version"] = version
         state["last_fingerprint"] = fp
+        if remote_meta:
+            state["last_remote_file_id"] = remote_meta["file_id"]
+            state["last_remote_file_name"] = remote_meta["file_name"]
         if did_sync:
             state["total_synced"] = state.get("total_synced", 0) + 1
             state["last_sync"] = f"v{version.lower()} synced"

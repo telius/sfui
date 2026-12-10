@@ -19,7 +19,22 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path("/home/james/projects/sfui")
-FDJ_ROOT = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
+DEFAULT_CACHE_FDJ = REPO_ROOT / ".agent" / "fdj_cache" / "ForeverDungeonJournal"
+LEGACY_LOCAL_FDJ = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
+
+
+def resolve_fdj_root(cli_dir: str | None = None) -> Path:
+    if cli_dir:
+        return Path(cli_dir)
+    env_dir = os.environ.get("SFUI_FDJ_DIR")
+    if env_dir:
+        return Path(env_dir)
+    if (DEFAULT_CACHE_FDJ / "ForeverDungeonJournal.toc").exists():
+        return DEFAULT_CACHE_FDJ
+    return LEGACY_LOCAL_FDJ
+
+
+FDJ_ROOT = resolve_fdj_root()
 DJ_CAMELOT_PATH = REPO_ROOT / "sfui_camelot_data" / "data" / "dj_camelot.lua"
 DJ_MAPS_PATH = REPO_ROOT / "sfui_camelot_data" / "data" / "dj_maps_camelot.lua"
 DM_TOC_PATH = REPO_ROOT / "sfui_dungeon_maps" / "sfui_dungeon_maps.toc"
@@ -1167,9 +1182,14 @@ def ensure_dungeon_maps_toc() -> None:
 
 
 def main() -> None:
+    global FDJ_ROOT
     parser = argparse.ArgumentParser(description="Import ForeverDungeonJournal data into SFUI")
     parser.add_argument("--diff-json", action="store_true", help="Print JSON diff summary without modifying files")
+    parser.add_argument("--fdj-dir", help="Path to ForeverDungeonJournal directory")
     args = parser.parse_args()
+
+    FDJ_ROOT = resolve_fdj_root(args.fdj_dir)
+    assert (FDJ_ROOT / "ForeverDungeonJournal.toc").exists(), f"missing ForeverDungeonJournal directory: {FDJ_ROOT}"
 
     data = load_extracted_data()
     summary = compute_diff_summary(data)
