@@ -224,6 +224,17 @@
     "uimap": 1457,
     "wh_id": 1657
   },
+  "16587": {
+    "auto_discovered": true,
+    "category": 3,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Southern Peaks",
+    "uimap": 116587,
+    "wh_id": 16587
+  },
   "16591": {
     "category": 0,
     "continent": "eastern_kingdoms",
@@ -239,6 +250,17 @@
     "name": "Zephras Isle",
     "uimap": 2521,
     "wh_id": 16593
+  },
+  "16597": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Hyjal Summit",
+    "uimap": 116597,
+    "wh_id": 16597
   },
   "16606": {
     "auto_discovered": true,
@@ -323,6 +345,39 @@
     "name": "The Barrens",
     "uimap": 1413,
     "wh_id": 17
+  },
+  "17179": {
+    "auto_discovered": true,
+    "category": 3,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Shimmering Cavern",
+    "uimap": 117179,
+    "wh_id": 17179
+  },
+  "17184": {
+    "auto_discovered": true,
+    "category": 3,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Seat of the Raven",
+    "uimap": 117184,
+    "wh_id": 17184
+  },
+  "17186": {
+    "auto_discovered": true,
+    "category": 3,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Lucent Grotto",
+    "uimap": 117186,
+    "wh_id": 17186
   },
   "1977": {
     "category": 3,
