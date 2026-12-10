@@ -1,4 +1,7 @@
-local _, sfui = ...
+local addonName, addon = ...
+sfui = sfui or {}
+sfui.widgets = sfui.widgets or {}
+sfui.common = sfui.common or {}
 local GameTooltip      = sfui.common.get_tooltip()
 local CreateFrame      = _G.CreateFrame
 local UIParent         = _G.UIParent
