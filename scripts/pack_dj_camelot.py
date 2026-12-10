@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-TARGET = Path("/home/james/projects/sfui/data/dj_camelot.lua")
+TARGET = Path("/home/james/projects/sfui/sfui_camelot_data/data/dj_camelot.lua")
 
 EXTRACT_LUA = r"""
 dofile("__TARGET__")

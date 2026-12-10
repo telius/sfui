@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-TARGET = Path("/home/james/projects/sfui/data/recipes_camelot.lua")
+TARGET = Path("/home/james/projects/sfui/sfui_camelot_data/data/recipes_camelot.lua")
 
 SRC_EXTRACT_LUA = r"""
 local txt = io.open(__TARGET_JSON__, "r"):read("*a")

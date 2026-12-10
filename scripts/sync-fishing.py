@@ -34,7 +34,7 @@ from sync_core import (
 )
 
 CACHE_FILE = os.path.join(DATA_DIR, "fishing_wowhead.json")
-LUA_TARGET = os.path.join(DATA_DIR, "fishing_camelot.lua")
+LUA_TARGET = os.path.join(REPO_ROOT, "sfui_camelot_data", "data", "fishing_camelot.lua")
 
 # ─── Authoritative Classic & Forever Zone Mapping (Wowhead Zone ID -> UiMapID) ─
 WOWHEAD_ZONE_TO_UIMAP = {

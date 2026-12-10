@@ -1887,3 +1887,62 @@ events.RegisterMessage("SFUI_SYNC_STATUS_UPDATED", function(_, key)
 end)
 events.RegisterMessage("SFUI_CRAFTING_PRICES_UPDATED", OnPriceOrSettingChanged)
 events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnPriceOrSettingChanged)
+
+-- ─── Item Tooltip Hint Provider ──────────────────────────────────────────────
+local function OnFishingItemTooltip(tip, ctxOrData)
+    if not tip or not tip.AddLine or tip._sfuiInFishingAtlas or tip._sfuiFishingHintDone then return end
+    if not data then return end
+
+    local itemID = (ctxOrData and (ctxOrData.itemID or ctxOrData.id)) or nil
+    if not itemID and tip.GetItem then
+        local _, link = tip:GetItem()
+        itemID = sfui.items.get_item_id(link)
+    end
+    if not itemID then return end
+
+    local spNames = data.SPECIES_NAMES
+    if spNames and not spNames[itemID] then
+        local saved = _G.SfuiDB and _G.SfuiDB.fishing and _G.SfuiDB.fishing.species
+        if not (saved and saved[itemID]) then return end
+    end
+
+    if data.GetAllSpecies then
+        local allSpecies = data.GetAllSpecies()
+        if not allSpecies or not allSpecies[itemID] then return end
+    end
+
+    tip._sfuiFishingHintDone = true
+    local totalCaught = 0
+    if sfui.fishing and sfui.fishing.GetSpeciesCounts then
+        local _, total = sfui.fishing.GetSpeciesCounts(itemID)
+        totalCaught = total or 0
+    elseif sfui.fishing and sfui.fishing.GetSpeciesCharBreakdown then
+        local _, total = sfui.fishing.GetSpeciesCharBreakdown(itemID)
+        totalCaught = total or 0
+    elseif _G.SfuiDB and _G.SfuiDB.fishing and _G.SfuiDB.fishing.species and _G.SfuiDB.fishing.species[itemID] then
+        totalCaught = _G.SfuiDB.fishing.species[itemID].n or 0
+    end
+
+    tip:AddLine(" ")
+    if totalCaught > 0 then
+        tip:AddLine(string.format("|cff00e5fffishing atlas:|r caught %d · |cff80c0ffctrl-click to open|r", totalCaught),
+            0.5, 0.8, 1)
+    else
+        tip:AddLine("|cff80c0ffctrl-click to open fishing atlas|r", 0.5, 0.8, 1)
+    end
+    if tip:IsShown() then
+        tip:Show()
+    end
+end
+
+local function ClearFishingItemTooltip(tip)
+    if tip then
+        tip._sfuiFishingHintDone = nil
+        tip._sfuiInFishingAtlas = nil
+    end
+end
+
+if sfui.tooltips and sfui.tooltips.RegisterItemProvider then
+    sfui.tooltips.RegisterItemProvider("fishing_atlas", 45, OnFishingItemTooltip)
+    sfui.tooltips.RegisterClearCallback("fishing_atlas", ClearFishingItemTooltip)
+end

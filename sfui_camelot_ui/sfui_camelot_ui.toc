@@ -1,0 +1,29 @@
+## Interface: 120105, 16001, 11509
+## Title: |cff6600ffsf|rui camelot ui
+## Author: teli
+## Version: v1.167
+## Notes: on-demand camelot ui panels (dungeon journal, sets, upgrades, recipe browser, craft radar, fishing atlas, rares) for sfui.
+## Dependencies: sfui, sfui_camelot_data
+## Group: sfui
+## LoadOnDemand: 1
+## IconTexture: Interface/AddOns/sfui/icon.png
+
+dungeonjournal/dj_map.lua [AllowLoadGameType camelot, classic]
+dungeonjournal/dungeonjournal.lua [AllowLoadGameType camelot, classic]
+dungeonjournal/dj_sidebar.lua [AllowLoadGameType camelot, classic]
+dungeonjournal/dj_bosses.lua [AllowLoadGameType camelot, classic]
+dungeonjournal/dj_quests.lua [AllowLoadGameType camelot, classic]
+dungeonjournal/dj_chains.lua [AllowLoadGameType camelot, classic]
+sets/sets.lua [AllowLoadGameType camelot, classic]
+upgrades/upgrades_data.lua [AllowLoadGameType camelot]
+upgrades/upgrades_engine.lua [AllowLoadGameType camelot]
+upgrades/upgrades_ui.lua [AllowLoadGameType camelot]
+professions/progress.lua [AllowLoadGameType camelot, classic]
+professions/rows.lua [AllowLoadGameType camelot, classic]
+professions/browser.lua [AllowLoadGameType camelot, classic]
+crafting/radar.lua [AllowLoadGameType camelot, classic]
+fishing/fishing_atlas.lua [AllowLoadGameType camelot, classic]
+rares/rares_tab_list.lua [AllowLoadGameType camelot]
+rares/rares_tab_detail.lua [AllowLoadGameType camelot]
+rares/rares_tab_secrets.lua [AllowLoadGameType camelot]
+rares/rares_tab.lua [AllowLoadGameType camelot]

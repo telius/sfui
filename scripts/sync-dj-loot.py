@@ -31,7 +31,7 @@ from sync_core import (
     write_lua_atomically,
 )
 
-TARGET_FILE = os.path.join(DATA_DIR, "dj_camelot.lua")
+TARGET_FILE = os.path.join(REPO_ROOT, "sfui_camelot_data", "data", "dj_camelot.lua")
 CACHE_FILE = os.path.join(DATA_DIR, "dj_droprates.json")
 QUEST_CACHE_FILE = os.path.join(DATA_DIR, "dj_questrewards.json")
 WOWHEAD_QUESTS_CACHE = os.path.join(DATA_DIR, "dj_wowhead_quests.json")

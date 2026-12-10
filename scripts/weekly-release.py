@@ -17,6 +17,8 @@ TOC_FILE = os.path.join(SFUI_DIR, "sfui.toc")
 COMPANION_TOCS = [
     os.path.join("sfui_overlay_maps", "sfui_overlay_maps.toc"),
     os.path.join("sfui_dungeon_maps", "sfui_dungeon_maps.toc"),
+    os.path.join("sfui_camelot_data", "sfui_camelot_data.toc"),
+    os.path.join("sfui_camelot_ui", "sfui_camelot_ui.toc"),
     os.path.join("sfui_options", "sfui_options.toc"),
 ]
 CHANGELOG_FILE = os.path.join(SFUI_DIR, "CHANGELOG.md")

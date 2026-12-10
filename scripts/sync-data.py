@@ -3,9 +3,9 @@
 SFUI Unified Data Synchronizer (Camelot / Classic Forever)
 Single authoritative runner that orchestrates all SFUI data pipelines using the shared `sync_core` engine:
   1. zones     — Auto-discovers new Forever open-world zones, dungeons & raids -> data/forever_zones.json
-  2. dj        — Synchronizes Dungeon Journal boss loot, drop rates & quests    -> data/dj_camelot.lua
-  3. recipes   — Synchronizes all 11 professions, recipes, reagents & sources   -> data/recipes_camelot.lua
-  4. fishing   — Synchronizes Fishing Atlas species, waters, pools & habitats   -> data/fishing_camelot.lua
+  2. dj        — Synchronizes Dungeon Journal boss loot, drop rates & quests    -> sfui_camelot_data/data/dj_camelot.lua
+  3. recipes   — Synchronizes all 11 professions, recipes, reagents & sources   -> sfui_camelot_data/data/recipes_camelot.lua
+  4. fishing   — Synchronizes Fishing Atlas species, waters, pools & habitats   -> sfui_camelot_data/data/fishing_camelot.lua
   5. rares     — Synchronizes Rares, Treasures & drop tables                    -> data/rares_camelot.lua
   6. presets   — Synchronizes Forever meta & off-meta EP presets via WoWSims  -> data/presets_camelot.lua
   7. bonusroll — Synchronizes Retail Bonus Roll chest database (DB2 & Wowhead)  -> frames/gear/bonusroll.lua

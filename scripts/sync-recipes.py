@@ -43,7 +43,7 @@ CACHE_FILE = os.path.join(DATA_DIR, "recipes_wowhead.json")
 NPC_CACHE_FILE = os.path.join(DATA_DIR, "recipes_npcs.json")
 ZONE_CACHE_FILE = os.path.join(DATA_DIR, "recipes_zones.json")
 REP_CACHE_FILE = os.path.join(DATA_DIR, "recipes_rep_cache.json")
-LUA_TARGET = os.path.join(DATA_DIR, "recipes_camelot.lua")
+LUA_TARGET = os.path.join(REPO_ROOT, "sfui_camelot_data", "data", "recipes_camelot.lua")
 
 PROFESSIONS = {
     "cooking":        { "skillID": 185, "type": "secondary", "name": "Cooking" },

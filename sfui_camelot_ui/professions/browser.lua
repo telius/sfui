@@ -1308,72 +1308,6 @@ function sfui.recipes_debug_info()
     return debugCache
 end
 
--- ─── Blizzard TradeSkill Frame Hook ───────────────────────────────────────────
-local function HookBlizzardFrames()
-    local function AttachButton(parentFrame, getProfFunc)
-        if not parentFrame or parentFrame._sfuiRecipeBtn then return end
-        local closeBtn = parentFrame.CloseButton or _G[parentFrame:GetName() .. "CloseButton"]
-        if not closeBtn then return end
-
-        local btn = CreateFrame("Button", nil, parentFrame, "BackdropTemplate")
-        parentFrame._sfuiRecipeBtn = btn
-        btn:SetSize(20, 20)
-        btn:SetPoint("RIGHT", closeBtn, "LEFT", -4, 0)
-        btn:SetFrameLevel(closeBtn:GetFrameLevel() + 1)
-
-        btn:SetBackdrop(sfui.widgets.FLAT_BACKDROP)
-        btn:SetBackdropColor(0.10, 0.10, 0.12, 0.85)
-        btn:SetBackdropBorderColor(0.25, 0.25, 0.30, 0.85)
-
-        local icon = btn:CreateTexture(nil, "ARTWORK")
-        icon:SetPoint("CENTER", btn, "CENTER", 0, 0)
-        icon:SetSize(14, 14)
-        icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
-        set_square_icon_coords(icon)
-
-        btn:SetScript("OnClick", function()
-            local prof = getProfFunc and getProfFunc()
-            sfui.recipes.OpenBrowser(prof)
-        end)
-
-        btn:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine("recipe browser", 1, 0.82, 0)
-            GameTooltip:AddLine("click to open sfui recipe and source browser.", 0.9, 0.9, 0.9, true)
-            GameTooltip:Show()
-        end)
-        btn:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-    end
-
-    if _G.TradeSkillFrame then
-        AttachButton(_G.TradeSkillFrame, _G.GetTradeSkillLine)
-    end
-    if _G.CraftFrame then
-        AttachButton(_G.CraftFrame, _G.GetCraftSkillLine)
-    end
-    if _G.ProfessionsFrame then
-        AttachButton(_G.ProfessionsFrame, function()
-            if C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo then
-                local p = C_TradeSkillUI.GetBaseProfessionInfo()
-                return p and p.professionName
-            end
-        end)
-    end
-end
-
-if sfui.events and sfui.events.RegisterEvent then
-    sfui.events.RegisterEvent("PLAYER_ENTERING_WORLD", HookBlizzardFrames)
-    sfui.events.RegisterEvent("TRADE_SKILL_SHOW", HookBlizzardFrames)
-    sfui.events.RegisterEvent("CRAFT_SHOW", HookBlizzardFrames)
-    sfui.events.RegisterEvent("ADDON_LOADED", function(_, loadedAddon)
-        if loadedAddon == "Blizzard_TradeSkillUI" or loadedAddon == "Blizzard_CraftUI" or loadedAddon == "Blizzard_Professions" then
-            HookBlizzardFrames()
-        end
-    end)
-end
-
 -- ─── Live Theme Synchronization ──────────────────────────────────────────────
 if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_THEME_CHANGED", function()
@@ -1392,44 +1326,6 @@ if sfui.events and sfui.events.RegisterMessage then
     sfui.events.RegisterMessage("SFUI_CRAFTING_SETTINGS_CHANGED", OnCraftingChanged)
 end
 
-
--- ─── Debug Telemetry & Module Registration ───────────────────────────────────
+-- ─── Debug Telemetry Alias ────────────────────────────────────────────────────
 sfui.recipes.GetDebugInfo = sfui.recipes_debug_info
-
-local modDef = {
-    name = "recipes",
-    OnInit = function()
-        -- Sanitize any legacy config keys from alt database table SfuiDB.recipes
-        if SfuiDB and SfuiDB.recipes then
-            for k in pairs(SfuiDB.recipes) do
-                if type(k) ~= "number" then
-                    SfuiDB.recipes[k] = nil
-                end
-            end
-        end
-        if sfui.db and sfui.db.RegisterDefaults then
-            sfui.db.RegisterDefaults("recipe_catalog", {
-                showMapPins         = true,
-                filterState         = "unlearned",
-                showEventRecipes    = false,
-                showCurrentZoneOnly = false,
-            })
-        end
-    end,
-    OnEnable = function()
-        HookBlizzardFrames()
-    end,
-    OnSettingsChanged = function(_, key)
-        if key == "showMapPins" then
-            if sfui.recipes.pins and sfui.recipes.pins.UpdatePins then
-                sfui.recipes.pins.UpdatePins(true)
-            end
-        end
-    end,
-    GetDebugInfo = sfui.recipes_debug_info,
-}
-
-if sfui.RegisterModule then
-    sfui.RegisterModule("recipes", modDef)
-    sfui.recipe_catalog = sfui.recipes
-end
+sfui.recipe_catalog = sfui.recipes

@@ -46,6 +46,9 @@ core/queststate.lua
 core/tooltips.lua
 core/navigation.lua
 core/widgets.lua
+core/widgets_dropdowns.lua
+frames/themes/engine_core.lua
+frames/themes/engine_nineslice.lua
 frames/themes/engine.lua
 frames/themes/modern.lua
 frames/themes/camelot.lua [AllowLoadGameType camelot, classic]
@@ -54,10 +57,14 @@ frames/themes/fallensanctum.lua
 frames/themes/maw.lua
 frames/themes/necrolord.lua
 core.lua
+core/camelot_data_loader.lua [AllowLoadGameType camelot, classic]
+core/camelot_ui_loader.lua [AllowLoadGameType camelot, classic]
 
 # Multi-Account Content Sync Engine
 frames/sync/codec.lua
 frames/sync/merge.lua
+frames/sync/sync_state.lua
+frames/sync/sync_protocol.lua
 frames/sync/sync.lua
 frames/sync/multibox.lua
 frames/sync/quests.lua
@@ -154,6 +161,8 @@ frames/gear/gear_camelot.lua [AllowLoadGameType camelot, classic]
 frames/gear/stat_editor.lua [AllowLoadGameType camelot, classic]
 frames/character/infopanel.lua [AllowLoadGameType camelot, classic]
 frames/character/infopanel_classic.lua [AllowLoadGameType classic]
+frames/character/trainer_engine.lua [AllowLoadGameType camelot, classic]
+frames/character/trainer_spellbook.lua [AllowLoadGameType camelot, classic]
 frames/character/trainer.lua [AllowLoadGameType camelot, classic]
 frames/gear/highest/tooltips.lua
 frames/gear/highest/validator.lua
@@ -163,8 +172,6 @@ frames/gear/highest/executor.lua
 frames/gear/highest.lua
 frames/gear/lootspec.lua [AllowLoadGameType standard]
 frames/gear/lootviewer.lua [AllowLoadGameType standard]
-frames/gear/upgrades_data.lua [AllowLoadGameType camelot]
-frames/gear/upgrades.lua [AllowLoadGameType camelot]
 frames/gear/bonusroll.lua [AllowLoadGameType standard]
 frames/gear/hammer.lua [AllowLoadGameType standard]
 frames/gear/lootfeed.lua
@@ -182,6 +189,8 @@ frames/map/pin_areas.lua [AllowLoadGameType camelot, classic]
 frames/map/pins.lua [AllowLoadGameType camelot, classic]
 frames/map/zonelevels.lua [AllowLoadGameType camelot, classic]
 frames/map/gatherskill.lua [AllowLoadGameType camelot, classic]
+frames/map/overlay_engine.lua [AllowLoadGameType camelot, classic]
+frames/map/overlay_pins.lua [AllowLoadGameType camelot, classic]
 frames/map/overlay.lua [AllowLoadGameType camelot, classic]
 frames/map/compass.lua [AllowLoadGameType camelot, classic]
 
@@ -189,30 +198,17 @@ frames/map/compass.lua [AllowLoadGameType camelot, classic]
 frames/crafting/prices.lua [AllowLoadGameType camelot, classic]
 
 # Camelot Dungeon Journal
-data/dj_camelot.lua [AllowLoadGameType camelot, classic]
-data/dj_maps_camelot.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_map.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dungeonjournal.lua [AllowLoadGameType camelot, classic]
+frames/dungeonjournal/dj_core.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_itemtags.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_sidebar.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_bosses.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_quests.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_tooltips.lua [AllowLoadGameType camelot, classic]
 frames/dungeonjournal/dj_onyxia.lua [AllowLoadGameType camelot, classic]
-frames/dungeonjournal/dj_chains.lua [AllowLoadGameType camelot, classic]
-data/sets_camelot.lua [AllowLoadGameType camelot, classic]
-frames/gear/sets.lua [AllowLoadGameType camelot, classic]
 frames/map/providers/pins_dungeonjournal.lua [AllowLoadGameType camelot, classic]
 
 # Camelot Recipes & Professions
-data/recipes_camelot.lua [AllowLoadGameType camelot, classic]
 frames/professions/sources.lua [AllowLoadGameType camelot, classic]
 frames/professions/contacts.lua [AllowLoadGameType camelot, classic]
 frames/professions/tooltips.lua [AllowLoadGameType camelot, classic]
 frames/professions/filters.lua [AllowLoadGameType camelot, classic]
-frames/professions/progress.lua [AllowLoadGameType camelot, classic]
-frames/professions/rows.lua [AllowLoadGameType camelot, classic]
-frames/professions/browser.lua [AllowLoadGameType camelot, classic]
 frames/professions/reagents.lua [AllowLoadGameType camelot, classic]
 frames/map/providers/pins_recipes.lua [AllowLoadGameType camelot, classic]
 
@@ -221,7 +217,6 @@ frames/crafting/engine.lua [AllowLoadGameType camelot, classic]
 frames/crafting/professions.lua [AllowLoadGameType camelot, classic]
 frames/crafting/trainer.lua [AllowLoadGameType camelot, classic]
 frames/crafting/tooltips.lua [AllowLoadGameType camelot, classic]
-frames/crafting/radar.lua [AllowLoadGameType camelot, classic]
 
 # Camelot Library Books
 data/books_camelot.lua [AllowLoadGameType camelot]
@@ -230,22 +225,16 @@ frames/map/providers/pins_library.lua [AllowLoadGameType camelot]
 # Camelot Rares, Treasures & Secrets
 data/rares_camelot.lua [AllowLoadGameType camelot]
 data/rares_secrets_camelot.lua [AllowLoadGameType camelot]
-frames/rares/rares_core.lua [AllowLoadGameType camelot]
+frames/rares/rares_core.lua
 frames/rares/rares_loot.lua [AllowLoadGameType camelot]
 frames/rares/rares_secrets.lua [AllowLoadGameType camelot]
 frames/rares/rares_recorder.lua [AllowLoadGameType camelot]
 frames/rares/rares_radar.lua [AllowLoadGameType camelot]
-frames/rares/rares_tab_list.lua [AllowLoadGameType camelot]
-frames/rares/rares_tab_detail.lua [AllowLoadGameType camelot]
-frames/rares/rares_tab_secrets.lua [AllowLoadGameType camelot]
-frames/rares/rares_tab.lua [AllowLoadGameType camelot]
 frames/map/providers/pins_rares.lua [AllowLoadGameType camelot]
 frames/map/providers/pins_secrets.lua [AllowLoadGameType camelot]
 
 # Camelot Fishing Atlas & Waters
-data/fishing_camelot.lua [AllowLoadGameType camelot, classic]
 frames/fishing/fishing_hud.lua [AllowLoadGameType camelot, classic]
-frames/fishing/fishing_atlas.lua [AllowLoadGameType camelot, classic]
 
 
 
@@ -281,7 +270,9 @@ frames/quests/modules/q_activities.lua [AllowLoadGameType standard, camelot]
 frames/quests/modules/q_collectables.lua [AllowLoadGameType standard, camelot]
 frames/quests/modules/q_recipes.lua [AllowLoadGameType standard]
 frames/quests/modules/q_camelot_recipes.lua [AllowLoadGameType camelot, classic]
-frames/quests/q_mythic.lua [AllowLoadGameType standard]
+frames/quests/mythic/q_mythic_data.lua [AllowLoadGameType standard]
+frames/quests/mythic/q_mythic_ui.lua [AllowLoadGameType standard]
+frames/quests/mythic/q_mythic.lua [AllowLoadGameType standard]
 
 # Reminders
 frames/reminders/buffs_providers.lua [AllowLoadGameType camelot, classic]

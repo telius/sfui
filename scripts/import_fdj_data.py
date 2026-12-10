@@ -20,8 +20,8 @@ from pathlib import Path
 
 REPO_ROOT = Path("/home/james/projects/sfui")
 FDJ_ROOT = Path("/home/james/Games/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
-DJ_CAMELOT_PATH = REPO_ROOT / "data" / "dj_camelot.lua"
-DJ_MAPS_PATH = REPO_ROOT / "data" / "dj_maps_camelot.lua"
+DJ_CAMELOT_PATH = REPO_ROOT / "sfui_camelot_data" / "data" / "dj_camelot.lua"
+DJ_MAPS_PATH = REPO_ROOT / "sfui_camelot_data" / "data" / "dj_maps_camelot.lua"
 DM_TOC_PATH = REPO_ROOT / "sfui_dungeon_maps" / "sfui_dungeon_maps.toc"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))

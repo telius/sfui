@@ -182,8 +182,8 @@ def verify_sfui_lua() -> bool:
             "-e",
             (
                 '_G.sfui = { isRetail = false }; '
-                'dofile("data/dj_camelot.lua"); '
-                'dofile("data/dj_maps_camelot.lua"); '
+                'dofile("sfui_camelot_data/data/dj_camelot.lua"); '
+                'dofile("sfui_camelot_data/data/dj_maps_camelot.lua"); '
                 'dofile("sfui_dungeon_maps/data/dungeon_maps_camelot.lua"); '
                 'assert(sfui.dj_camelot.maps.shapers_terrace and #sfui.dj_camelot.maps.shapers_terrace.floors >= 2)'
             ),
