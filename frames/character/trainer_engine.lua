@@ -1,6 +1,6 @@
 sfui = sfui or {}
 sfui.character = sfui.character or {}
-sfui.character.trainer = {}
+sfui.character.trainer = sfui.character.trainer or {}
 
 local trainerModule = sfui.character.trainer
 

@@ -1,6 +1,6 @@
 sfui = sfui or {}
 sfui.character = sfui.character or {}
-sfui.character.trainer = {}
+sfui.character.trainer = sfui.character.trainer or {}
 
 local trainerModule = sfui.character.trainer
 
@@ -97,6 +97,7 @@ local EMPTY_PALETTE = {}
 local FILTER_KEYS = { "ready", "upcoming", "all" }
 
 local I                         = trainerModule._internal
+if not I then return end
 local S                         = I.state
 local COLORS                    = I.COLORS
 local EMPTY_PALETTE             = I.EMPTY_PALETTE
