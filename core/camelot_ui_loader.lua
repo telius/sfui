@@ -19,9 +19,11 @@ local GameTooltip          = sfui.common.get_tooltip()
 local set_square_icon      = sfui.widgets and sfui.widgets.set_square_icon_coords
 local type                 = _G.type
 local pairs                = _G.pairs
+local tostring             = _G.tostring
 
 local _loaded              = false
 local _loading             = false
+local _warned              = false
 
 function sfui.EnsureCamelotUI()
     if _loaded or sfui._camelotUILoaded then
@@ -39,10 +41,13 @@ function sfui.EnsureCamelotUI()
 
     local loadFn = (_G.C_AddOns and _G.C_AddOns.LoadAddOn) or _G.LoadAddOn
     if loadFn then
-        local ok = loadFn("sfui_camelot_ui")
+        local ok, reason = loadFn("sfui_camelot_ui")
         if ok then
             _loaded = true
             sfui._camelotUILoaded = true
+        elseif not _warned and sfui.print then
+            _warned = true
+            sfui.print("could not load sfui_camelot_ui (" .. tostring(reason or "unknown") .. ") — ensure sfui_camelot_ui and sfui_camelot_data are installed and enabled.")
         end
     end
 

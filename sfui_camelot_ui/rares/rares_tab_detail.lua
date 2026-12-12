@@ -35,12 +35,6 @@ local detailState = {
 local function sync_mark_button()
     local btn = detailState.markBtn
     if not btn then return end
-    if _G.InCombatLockdown and _G.InCombatLockdown() then
-        if sfui.safety and sfui.safety.DeferOutOfCombat then
-            sfui.safety.DeferOutOfCombat("sfui_rares_detail_mark", sfui.safety.OOC_P0, sync_mark_button)
-        end
-        return
-    end
     local entry = detailState.curEntry
     if detailState.frame and detailState.frame:IsShown() and entry and entry.kind == "rare" then
         if sfui.widgets and sfui.widgets.configure_target_mark_button then

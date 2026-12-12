@@ -330,6 +330,17 @@
     "uimap": 116842,
     "wh_id": 16842
   },
+  "16870": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Archimonde's Fall",
+    "uimap": 116870,
+    "wh_id": 16870
+  },
   "16919": {
     "category": 2,
     "continent": "eastern_kingdoms",

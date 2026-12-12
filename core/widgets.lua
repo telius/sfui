@@ -1710,23 +1710,26 @@ end
 sfui.common.attach_item_click = sfui.widgets.attach_item_click
 
 -- ──────────────────────────────────────────────────────────────────────────────
--- Combat-Safe Secure NPC Target & Raid-Mark Button
+-- Combat-Safe Secure NPC Target & Raid-Mark Button (Detached Overlay)
+-- Parent frames stay unprotected so Adventure Guide / Rares close in combat.
 -- ──────────────────────────────────────────────────────────────────────────────
 do
-    local InCombatLockdown = _G.InCombatLockdown
-    local pairs            = _G.pairs
-    local type             = _G.type
-    local tostring         = _G.tostring
-    local setmetatable     = _G.setmetatable
+    local InCombatLockdown      = _G.InCombatLockdown
+    local RegisterStateDriver   = _G.RegisterStateDriver
+    local UnregisterStateDriver = _G.UnregisterStateDriver
+    local type                  = _G.type
+    local tostring              = _G.tostring
 
     local issecretvalue = (sfui.safety and sfui.safety.issecretvalue)
         or (sfui.common and sfui.common.issecretvalue)
         or _G.issecretvalue
         or function() return false end
 
-    local pendingMarkBtns = setmetatable({}, { __mode = "k" })
-    local regenWired      = false
-    local nextMarkIdx     = 1
+    local sharedSecBtn  = nil
+    local activeSlot    = nil
+    local pendingDetach = false
+    local regenWired    = false
+    local nextMarkIdx   = 1
 
     local function safe_mark_str(v)
         if issecretvalue(v) then return nil end
@@ -1734,24 +1737,94 @@ do
         return nil
     end
 
-    local function apply_mark_attributes(btn)
-        if not btn then return end
+    local function show_tooltip_for_slot(owner, slot, inCombat)
+        if not GameTooltip or not slot or not slot._targetNpcName then return end
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:SetText("target & mark npc", 1, 0.82, 0.25)
+        GameTooltip:AddLine("targets " .. slot._targetNpcName:lower() .. " and toggles raid mark.", 0.85, 0.85, 0.90, true)
+        if inCombat then
+            GameTooltip:AddLine("unavailable in combat", 1, 0.4, 0.4)
+        end
+        GameTooltip:Show()
+    end
+
+    local function detach_overlay()
+        activeSlot = nil
+        if not sharedSecBtn then return end
         if InCombatLockdown and InCombatLockdown() then
-            pendingMarkBtns[btn] = true
+            pendingDetach = true
             return
         end
-        pendingMarkBtns[btn] = nil
-        local npc = btn._targetNpcName
-        if not npc or npc == "" then
-            btn:SetAttribute("type1", nil)
-            btn:SetAttribute("macrotext1", nil)
-            return
+        pendingDetach = false
+        if UnregisterStateDriver then
+            UnregisterStateDriver(sharedSecBtn, "visibility")
         end
-        local markIdx = btn._raidMarkIndex or 1
-        local macroText = "/targetexact " .. npc .. "\n/tm ~" .. tostring(markIdx)
-        btn:SetAttribute("type1", "macro")
-        btn:SetAttribute("macrotext1", macroText)
-        btn:SetAttribute("useOnKeyDown", false)
+        sharedSecBtn:SetAttribute("type1", nil)
+        sharedSecBtn:SetAttribute("macrotext1", nil)
+        sharedSecBtn:Hide()
+    end
+
+    local function ensure_shared_overlay()
+        if sharedSecBtn then return sharedSecBtn end
+        local sec = CreateFrame("Button", "SfuiTargetMarkSecureOverlay", UIParent, "SecureActionButtonTemplate")
+        sec:RegisterForClicks("AnyUp")
+        local hi = sec:CreateTexture(nil, "HIGHLIGHT")
+        hi:SetAllPoints()
+        hi:SetColorTexture(1, 1, 1, 0.12)
+        sec:SetScript("OnEnter", function(self)
+            if activeSlot and activeSlot._targetNpcName then
+                show_tooltip_for_slot(self, activeSlot, false)
+            end
+        end)
+        sec:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+            detach_overlay()
+        end)
+        sec:SetScript("OnHide", function(self)
+            if GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() == self then
+                GameTooltip:Hide()
+            end
+            activeSlot = nil
+            if InCombatLockdown and InCombatLockdown() then
+                pendingDetach = true
+            end
+        end)
+        sec:Hide()
+        sharedSecBtn = sec
+        return sec
+    end
+
+    local function attach_overlay(slot)
+        if not slot or not slot._targetNpcName or not slot:IsVisible() then return false end
+        if InCombatLockdown and InCombatLockdown() then return false end
+
+        local l, b, w, h = slot:GetRect()
+        if not l or not w or not h or w <= 0 or h <= 0 then return false end
+
+        local uiScale = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+        local slotScale = (slot.GetEffectiveScale and slot:GetEffectiveScale()) or 1
+        local ratio = slotScale / uiScale
+
+        local sec = ensure_shared_overlay()
+        sec:ClearAllPoints()
+        sec:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l * ratio, b * ratio)
+        sec:SetSize(w * ratio, h * ratio)
+        sec:SetFrameStrata(slot:GetFrameStrata() or "DIALOG")
+        sec:SetFrameLevel((slot:GetFrameLevel() or 10) + 10)
+
+        local markIdx = slot._raidMarkIndex or 1
+        local macroText = "/targetexact " .. slot._targetNpcName .. "\n/tm ~" .. tostring(markIdx)
+        sec:SetAttribute("type1", "macro")
+        sec:SetAttribute("macrotext1", macroText)
+        sec:SetAttribute("useOnKeyDown", false)
+        if RegisterStateDriver then
+            RegisterStateDriver(sec, "visibility", "[combat] hide; show")
+        end
+        sec:Show()
+
+        activeSlot = slot
+        pendingDetach = false
+        return true
     end
 
     local function ensure_mark_regen_flush()
@@ -1759,8 +1832,10 @@ do
         regenWired = true
         if sfui.events and sfui.events.RegisterEvent then
             sfui.events.RegisterEvent("PLAYER_REGEN_ENABLED", function()
-                for btn in pairs(pendingMarkBtns) do
-                    apply_mark_attributes(btn)
+                if not sharedSecBtn then return end
+                if pendingDetach or not activeSlot or not activeSlot:IsVisible() or not sharedSecBtn:IsMouseOver() then
+                    pendingDetach = false
+                    detach_overlay()
                 end
             end)
         end
@@ -1775,13 +1850,19 @@ do
             btn._raidMarkIndex = nextMarkIdx
             nextMarkIdx = (nextMarkIdx % 6) + 1
         end
-        apply_mark_attributes(btn)
+        if activeSlot == btn and not (InCombatLockdown and InCombatLockdown()) then
+            if clean then
+                attach_overlay(btn)
+            else
+                detach_overlay()
+            end
+        end
     end
     sfui.common.configure_target_mark_button = sfui.widgets.configure_target_mark_button
 
     function sfui.widgets.create_target_mark_button(parent, width, height)
         ensure_mark_regen_flush()
-        local btn = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate, BackdropTemplate")
+        local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
         btn:SetSize(width or 104, height or 22)
         btn:RegisterForClicks("AnyUp")
         local fs = btn:CreateFontString(nil, "OVERLAY", (sfui.config and sfui.config.font_highlight_small) or "SfuiFontHighlightSmall")
@@ -1796,15 +1877,24 @@ do
             sfui.common.apply_flat_backdrop(btn, { 0.10, 0.10, 0.14, 0.9 }, { 0.24, 0.24, 0.28, 1 })
         end
         btn:SetScript("OnEnter", function(self)
-            if GameTooltip and self._targetNpcName then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText("target & mark npc", 1, 0.82, 0.25)
-                GameTooltip:AddLine("targets " .. self._targetNpcName:lower() .. " and toggles raid mark.", 0.85, 0.85, 0.90, true)
-                GameTooltip:Show()
+            if InCombatLockdown and InCombatLockdown() then
+                show_tooltip_for_slot(self, self, true)
+            elseif attach_overlay(self) then
+                show_tooltip_for_slot(sharedSecBtn, self, false)
+            else
+                show_tooltip_for_slot(self, self, false)
             end
         end)
-        btn:SetScript("OnLeave", function()
+        btn:SetScript("OnLeave", function(self)
+            if activeSlot == self and sharedSecBtn and sharedSecBtn:IsShown() and sharedSecBtn:IsMouseOver() then
+                return
+            end
             if GameTooltip then GameTooltip:Hide() end
+        end)
+        btn:SetScript("OnHide", function(self)
+            if activeSlot == self then
+                detach_overlay()
+            end
         end)
         btn:Hide()
         return btn

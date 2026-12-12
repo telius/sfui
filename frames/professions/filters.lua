@@ -1047,6 +1047,7 @@ function sfui.recipes.IsAltNeeded(recipeOrID)
     if not recipeOrID or not SfuiDB or not SfuiDB.alts then return false end
     local r = recipeOrID
     if type(recipeOrID) == "number" then
+        r = nil
         if sfui.recipes_camelot and sfui.recipes_camelot.recipes then
             r = sfui.recipes_camelot.recipes[recipeOrID]
         end
@@ -1055,7 +1056,7 @@ function sfui.recipes.IsAltNeeded(recipeOrID)
             r = sID and sfui.recipes_camelot.recipes and sfui.recipes_camelot.recipes[sID]
         end
     end
-    if not r then return false end
+    if type(r) ~= "table" then return false end
 
     local skillID = r.skillID
     local myGUID, myRealm = GetPlayerIdentifiers()
