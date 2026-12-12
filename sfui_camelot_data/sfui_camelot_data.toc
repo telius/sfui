@@ -1,7 +1,7 @@
 ## Interface: 120105, 16001, 11509
 ## Title: |cff6600ffsf|rui camelot data
 ## Author: teli
-## Version: v1.167
+## Version: v1.168
 ## Notes: on-demand camelot databases (recipes, dungeon journal, fishing, item sets) for sfui.
 ## Dependencies: sfui
 ## Group: sfui

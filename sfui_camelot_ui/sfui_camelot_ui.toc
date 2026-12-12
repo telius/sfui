@@ -1,7 +1,7 @@
 ## Interface: 120105, 16001, 11509
 ## Title: |cff6600ffsf|rui camelot ui
 ## Author: teli
-## Version: v1.167
+## Version: v1.168
 ## Notes: on-demand camelot ui panels (dungeon journal, sets, upgrades, recipe browser, craft radar, fishing atlas, rares) for sfui.
 ## Dependencies: sfui, sfui_camelot_data
 ## Group: sfui
