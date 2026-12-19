@@ -235,6 +235,17 @@
     "uimap": 116587,
     "wh_id": 16587
   },
+  "16590": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Verdant Labyrinth",
+    "uimap": 116590,
+    "wh_id": 16590
+  },
   "16591": {
     "category": 0,
     "continent": "eastern_kingdoms",
@@ -292,6 +303,17 @@
     "uimap": 116620,
     "wh_id": 16620
   },
+  "16638": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Valanaar",
+    "uimap": 116638,
+    "wh_id": 16638
+  },
   "16651": {
     "category": 1,
     "continent": "kalimdor",
@@ -319,6 +341,17 @@
     "uimap": 116732,
     "wh_id": 16732
   },
+  "16805": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "The Undergrove",
+    "uimap": 116805,
+    "wh_id": 16805
+  },
   "16842": {
     "auto_discovered": true,
     "category": 2,
@@ -329,6 +362,17 @@
     "name": "Krol'dok Stronghold",
     "uimap": 116842,
     "wh_id": 16842
+  },
+  "16848": {
+    "auto_discovered": true,
+    "category": 2,
+    "continent": "eastern_kingdoms",
+    "fishing_skill": null,
+    "maxlevel": 0,
+    "minlevel": 0,
+    "name": "Elderwild",
+    "uimap": 116848,
+    "wh_id": 16848
   },
   "16870": {
     "auto_discovered": true,

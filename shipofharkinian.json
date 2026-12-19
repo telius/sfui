@@ -1,0 +1,16 @@
+{
+    "CVars": {
+        "gOpenWindows": {
+            "ModalWindow": 1
+        },
+        "gSettings": {
+            "OverlayFont": "Press Start 2P"
+        }
+    },
+    "Window": {
+        "Backend": {
+            "Id": 2,
+            "Name": "OpenGL"
+        }
+    }
+}
