@@ -1270,13 +1270,13 @@ function WorldEventsModule:BuildBlocks(container)
                     if pinID == curPoiID then
                         if sfui.map and sfui.map.SetSuperTrackedMapPin then
                             sfui.map.SetSuperTrackedMapPin(pinType, nil)
-                        elseif C_SuperTrack and C_SuperTrack.ClearSuperTrackedMapPin then
+                        elseif not (_G.InCombatLockdown and _G.InCombatLockdown()) and C_SuperTrack and C_SuperTrack.ClearSuperTrackedMapPin then
                             pcall(C_SuperTrack.ClearSuperTrackedMapPin, pinType)
                         end
                     else
                         if sfui.map and sfui.map.SetSuperTrackedMapPin then
                             sfui.map.SetSuperTrackedMapPin(pinType, curPoiID)
-                        elseif C_SuperTrack and C_SuperTrack.SetSuperTrackedMapPin then
+                        elseif not (_G.InCombatLockdown and _G.InCombatLockdown()) and C_SuperTrack and C_SuperTrack.SetSuperTrackedMapPin then
                             pcall(C_SuperTrack.SetSuperTrackedMapPin, pinType, curPoiID)
                         end
                         if sfui.map and sfui.map.OpenToEventPoi then

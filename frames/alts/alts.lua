@@ -2230,11 +2230,12 @@ function sfui.alts.initialize()
         local firstBankBag = (_G.NUM_BAG_SLOTS or 4) + 1
         local lastBankBag = firstBankBag + (_G.NUM_BANKBAGSLOTS or 7) - 1
         if _G.Enum and _G.Enum.BagIndex and _G.Enum.BagIndex.CharacterBankTab_1 then
-            for i = 1, 6 do
+            local i = 1
+            while i <= 20 do
                 local tabIdx = _G.Enum.BagIndex["CharacterBankTab_" .. i]
-                if type(tabIdx) == "number" then
-                    bankContainers[#bankContainers + 1] = tabIdx
-                end
+                if type(tabIdx) ~= "number" then break end
+                bankContainers[#bankContainers + 1] = tabIdx
+                i = i + 1
             end
         else
             for b = firstBankBag, lastBankBag do

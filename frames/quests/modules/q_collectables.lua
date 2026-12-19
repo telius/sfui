@@ -202,7 +202,7 @@ function CollectablesModule:BuildBlocks(container)
 
                         if sfui.map and sfui.map.SetSuperTrackedContent then
                             sfui.map.SetSuperTrackedContent(trackableType, trackableID)
-                        elseif C_SuperTrack and C_SuperTrack.SetSuperTrackedContent then
+                        elseif not (_G.InCombatLockdown and _G.InCombatLockdown()) and C_SuperTrack and C_SuperTrack.SetSuperTrackedContent then
                             pcall(C_SuperTrack.SetSuperTrackedContent, trackableType, trackableID)
                         end
                     end,
